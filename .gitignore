@@ -1,0 +1,39 @@
+# Bí mật — tuyệt đối không commit
+.env
+*.key
+*credentials*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Odoo
+*.log
+.odoorc
+odoo.conf
+filestore/
+sessions/
+
+# ChromaDB
+chroma_data/
+.chroma/
+
+# Công cụ soạn thảo
+.vscode/
+.idea/
+*.swp
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# Tệp tạm khi dựng tài liệu
+docs/_fit_*
+docs/*.pdf
+docs/*.jpg
+~$*
