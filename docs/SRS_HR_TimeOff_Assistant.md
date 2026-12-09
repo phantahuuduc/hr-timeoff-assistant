@@ -16,7 +16,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
 | Nền tảng | Odoo Community 17.0 |
-| Kho mã nguồn | github.com/phantahuuduc/HiFive_Odoo |
+| Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
 | Đối tượng sử dụng | Thành viên nhóm phát triển, Tester, Mentor hướng dẫn, Hội đồng nghiệm thu |
 
@@ -135,7 +135,7 @@ Nguyên tắc xuyên suốt: **không thay thế Odoo, mà làm cho Odoo dùng �
 - LangChain Documentation — Document Loaders, Text Splitters, Vector Stores, Tool Calling.
 - ChromaDB Documentation — Collections, Persistent Client, Metadata Filtering.
 - Bộ luật Lao động 2019 và Nghị định 145/2020/NĐ-CP — căn cứ nghiệp vụ về chế độ nghỉ phép, dùng để xây dựng bộ tài liệu chính sách mẫu.
-- Kho mã nguồn dự án: github.com/phantahuuduc/HiFive_Odoo (README.md, docs/, hr_timeoff_assistant/).
+- Kho mã nguồn dự án: github.com/phantahuuduc/hr-timeoff-assistant (README.md, docs/, hr_timeoff_assistant/).
 
 ## **1.7. Phạm vi loại trừ (Out of Scope) và đề xuất mở rộng**
 
@@ -222,7 +222,7 @@ Dự án áp dụng Agile/Scrum với Sprint dài 1–2 tuần, tổng thời l�
 
 | **Sprint** | **Tuần** | **Mục tiêu Sprint** | **Đầu ra kỳ vọng (Increment)** |
 |---|---|---|---|
-| Sprint 0 — Khởi tạo | Tuần 1 | Thống nhất phạm vi, dựng môi trường, chốt backlog | Odoo 17 + PostgreSQL chạy bằng `docker-compose`; repo `HiFive_Odoo` với nhánh được bảo vệ và `.gitignore`; Product Backlog trên Trello; SRS V1.0 được Mentor duyệt; Definition of Done được thống nhất |
+| Sprint 0 — Khởi tạo | Tuần 1 | Thống nhất phạm vi, dựng môi trường, chốt backlog | Odoo 17 + PostgreSQL chạy bằng `docker-compose`; repo `hr-timeoff-assistant` với nhánh được bảo vệ và `.gitignore`; Product Backlog trên Trello; SRS V1.0 được Mentor duyệt; Definition of Done được thống nhất |
 | Sprint 1 — Khung module | Tuần 2–3 | Module cài đặt được và có phân quyền đúng | `__manifest__.py` khai báo đủ phụ thuộc; 6 model mới tạo bảng thành công; `ir.model.access.csv` và record rule; menu và form view quản trị; module cài/gỡ không lỗi |
 | Sprint 2 — Hội thoại nền | Tuần 4–5 | Người dùng gửi được tin nhắn và nhận được phản hồi | Widget OWL ở systray; controller `/chat/send` và `/chat/history`; lưu phiên và tin nhắn; đấu nối Gemini; bộ phân loại ý định 3 nhãn; câu trả lời dự phòng khi API lỗi |
 | Sprint 3 — Truy hồi tri thức | Tuần 6–7 | Trả lời được câu hỏi chính sách kèm trích dẫn | Form tải tài liệu PDF/DOCX; tách chunk và sinh embedding; nạp vào ChromaDB; truy hồi k đoạn; prompt trả lời có nguồn; cơ chế từ chối khi không tìm thấy căn cứ |

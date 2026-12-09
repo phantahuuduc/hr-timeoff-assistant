@@ -86,8 +86,8 @@ Luồng một lượt hội thoại: phân loại ý định → chọn nhánh t
 ### 1. Lấy mã nguồn
 
 ```bash
-git clone https://github.com/phantahuuduc/HiFive_Odoo.git
-cd HiFive_Odoo
+git clone https://github.com/phantahuuduc/hr-timeoff-assistant.git
+cd hr-timeoff-assistant
 ```
 
 ### 2. Cấu hình biến môi trường
@@ -160,7 +160,7 @@ Quản lý vòng đời tài liệu chính sách, xem báo cáo sử dụng (s�
 Phần `docs/` và các tệp cấu hình đã có. Cây thư mục `hr_timeoff_assistant/` dưới đây là cấu trúc đích, được dựng dần qua Sprint 1 đến Sprint 5 theo lộ trình ở cuối trang.
 
 ```
-HiFive_Odoo/
+hr-timeoff-assistant/
 ├── README.md
 ├── docker-compose.yml
 ├── .env.example

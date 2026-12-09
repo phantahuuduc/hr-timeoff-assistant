@@ -14,7 +14,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.0 |
 | Tên module Odoo | `hr_timeoff_assistant` |
 | Nền tảng | Odoo Community 17.0, Python 3.10+, PostgreSQL 14+ |
-| Kho mã nguồn | github.com/phantahuuduc/HiFive_Odoo |
+| Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
 
 ## **Mục lục**
@@ -285,7 +285,7 @@ Quyết định quan trọng ở bước [8]: hệ thống **xóa sạch rồi n
     "category": "Human Resources/Time Off",
     "summary": "Trợ lý hội thoại hỗ trợ tra cứu chính sách và lập đơn nghỉ phép",
     "author": "Nhóm Hi5 — Kiến Vua x ITC",
-    "website": "https://github.com/phantahuuduc/HiFive_Odoo",
+    "website": "https://github.com/phantahuuduc/hr-timeoff-assistant",
     "license": "LGPL-3",
     "depends": ["base", "hr", "hr_holidays", "mail", "web"],
     "external_dependencies": {
