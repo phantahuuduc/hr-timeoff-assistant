@@ -1,0 +1,1 @@
+[{"code": "POC-11b", "title": "Nhan vien rut don dang cho duyet bang cach xoa (unlink)", "result": "PASS", "detail": "da xoa"}, {"code": "INFO", "title": "Don thu hai da duoc quan ly duyet", "result": "PASS", "detail": "state=validate"}, {"code": "POC-11c", "title": "Nhan vien huy don DA DUYET, ngay o tuong lai", "result": "PASS", "detail": "state=cancel"}]

@@ -1,0 +1,2 @@
+2026-12-10 07:23:36,104 1512 WARNING hi5_poc py.warnings: /home/claude/poc/addons/poc_hi5_check/controllers/main.py:4: DeprecationWarning: Since 19.0, @route(type='json') is a deprecated alias to @route(type='jsonrpc')
+2026-12-10 07:23:36,104 1512 WARNING hi5_poc odoo.registry: Model attribute '_sql_constraints' is no longer supported, please define models.Constraint on the model. 

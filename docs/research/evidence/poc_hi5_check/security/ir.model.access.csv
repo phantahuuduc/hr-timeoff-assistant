@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_poc_draft_old,poc.draft.old,model_poc_draft_old,base.group_system,1,1,1,1
+access_poc_draft_new,poc.draft.new,model_poc_draft_new,base.group_system,1,1,1,1

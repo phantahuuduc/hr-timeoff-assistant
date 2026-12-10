@@ -1,0 +1,5 @@
+     bang      |              conname              | pg_get_constraintdef 
+---------------+-----------------------------------+----------------------
+ poc_draft_new | poc_draft_new_one_leave_per_draft | UNIQUE (leave_id)
+(1 row)
+

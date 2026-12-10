@@ -1,0 +1,6 @@
+POC-12 ChromaDB (chay ngay 2026-12-10, Python 3.13, chromadb 1.5.9, PersistentClient)
+- Tao collection metric cosine, them 3 doan co metadata category
+- Truy van vector gan doan 'nghi phep', loc where={'category':'leave'}, n_results=2
+Ket qua: [['Nghi phep nam 12 ngay', 'Phep nam cong don']] khoang cach [0.0012, 0.0018]
+Ghi chu: Chroma tra ve KHOANG CACH cosine = 1 - do tuong dong.
+=> Nguong tuong dong 0.62 trong SRS tuong ung khoang cach <= 0.38.

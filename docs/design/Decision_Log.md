@@ -1,0 +1,17 @@
+# Decision Log — HR & Time Off Assistant
+
+Chủ sở hữu: Đô — vùng 03, Architecture. Mỗi quyết định ghi bối cảnh, lựa chọn, lý do, bằng chứng. Trạng thái: **Đã chốt**, **Đề xuất** (chờ nhóm xác nhận), **Thay thế** (bị quyết định sau thay).
+
+| Mã | Ngày | Quyết định | Trạng thái | Lý do | Bằng chứng |
+|---|---|---|---|---|---|
+| DEC-01 | 10/12/2026 | Phiên bản đích là **Odoo 19.0 Community**, ảnh Docker `odoo:19.0` (không dùng `latest`, vì `latest` là 20.0) | Đã chốt | Baseline chính thức của môn | D3 slide 7; Odoo Research mục 1 |
+| DEC-02 | 10/12/2026 | Nhà cung cấp AI: **OpenAI** (`gpt-6.2-sol` trả lời và gọi công cụ, `gpt-6-luna` phân loại, `text-embedding-3-small` embedding). Claude được hỗ trợ qua cùng giao diện `LlmClient` | **Đề xuất** | Một khóa cho cả sinh văn bản và embedding; Claude cần thêm nhà cung cấp embedding | AI Research mục 2; chờ POC-14 |
+| DEC-03 | 10/12/2026 | Kho vector: ChromaDB chạy thành dịch vụ riêng trong Compose, Odoo dùng gói `chromadb-client` 1.5.9; phiên bản máy chủ Chroma ghim cùng 1.5.9 | Đã chốt | Không cần extension PostgreSQL; client nhẹ, không kéo theo thư viện nặng vào ảnh Odoo | POC-12; chưa dựng Compose (POC-15) |
+| DEC-04 | 10/12/2026 | MVP nhận tài liệu quy chế **DOCX**; PDF là Should, bắt buộc xem trước đoạn | Đã chốt | PDF tiếng Việt mẫu bị vỡ dấu với cả ba thư viện | POC-13 |
+| DEC-05 | 10/12/2026 | Ràng buộc dùng `models.Constraint`; route dùng `type='jsonrpc'` | Đã chốt | Odoo 19 bỏ qua `_sql_constraints`; `type='json'` lỗi thời | POC-09 |
+| DEC-06 | 10/12/2026 | Bỏ LangChain khỏi `external_dependencies`; tự viết bộ tách đoạn và vòng gọi công cụ | Đã chốt | Chỉ dùng hai chức năng nhỏ; thêm một phụ thuộc lớn làm khó cài và khó giải thích mã khi bảo vệ | SDS 1.0 mục 3.2 chỉ dùng splitter |
+| DEC-07 | 10/12/2026 | Số dư phép lấy từ `hr.leave.type.get_allocation_data()` | Đã chốt | Cách tự tính trong SDS 1.0 đếm số đơn thay vì số ngày, bỏ qua phép cộng dồn và hết hạn | POC-01, POC-07c |
+| DEC-08 | 10/12/2026 | Lịch nghỉ đồng nghiệp đọc từ `hr.leave.report.calendar` | Đã chốt | Nhân viên không đọc được `hr.leave` của người khác; báo cáo lịch cho thấy tên và khoảng ngày, ẩn lý do | POC-06, POC-10 |
+| DEC-09 | 10/12/2026 | Trợ lý chỉ **rút đơn đang chờ duyệt** (xóa, có xác nhận); không hủy đơn đã duyệt | Đã chốt | Odoo 19 không "hủy" được đơn `confirm`; hủy đơn đã duyệt giữ trên giao diện Odoo theo BR-01 | POC-11, POC-11b, POC-11c |
+| DEC-10 | 10/12/2026 | Quản lý trực tiếp là người được đặt `leave_manager_id`; không gán `group_hr_holidays_user` cho quản lý | Đã chốt | Nhóm `group_hr_holidays_user` thấy toàn bộ đơn của công ty | Odoo Research mục 5.1; POC-00b |
+| DEC-11 | 10/12/2026 | Trường mới trên `hr.leave` tên `assistant_origin`, `assistant_conversation_id` (không dùng tiền tố `x_`) | Đã chốt | `x_` là quy ước cho trường tạo thủ công | `ir_model.py` dòng 1380 |

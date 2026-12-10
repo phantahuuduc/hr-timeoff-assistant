@@ -10,14 +10,15 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
-| Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.0 |
-| Phiên bản hiện hành | 1.0 |
-| Ngày ban hành | 09/12/2026 |
+| Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.1 |
+| Phiên bản hiện hành | 1.1 |
+| Ngày ban hành | 10/12/2026 |
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
-| Nền tảng | Odoo Community 17.0 |
+| Nền tảng | Odoo Community 19.0 |
 | Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
+| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Tín (04) · Hiếu (05) |
 | Đối tượng sử dụng | Thành viên nhóm phát triển, Tester, Mentor hướng dẫn, Hội đồng nghiệm thu |
 
 ## **Lịch sử cập nhật tài liệu (Change Log)**
@@ -25,7 +26,8 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | **Phiên bản** | **Ngày** | **Nội dung thay đổi chính** | **Người soạn** |
 |---|---|---|---|
 | 0.1 | 25/11/2026 | Bản nháp đầu tiên: mô tả ý tưởng, 6 nhóm chức năng, 5 use case tóm tắt. | Nhóm Hi5 |
-| 1.0 | 09/12/2026 | Cấu trúc lại toàn bộ theo ISO/IEC/IEEE 29148: 58 yêu cầu chức năng thuộc 11 EPIC; 8 use case chi tiết; 20 yêu cầu phi chức năng định lượng; Product Backlog ánh xạ 7 Sprint / 12 tuần; Ma trận truy vết phủ 58/58 yêu cầu; bổ sung chương phân chia công việc, tiêu chí nghiệm thu và quản trị rủi ro. | Nhóm Hi5 |
+| 1.0 | 09/12/2026 | Cấu trúc lại toàn bộ theo ISO/IEC/IEEE 29148: 58 yêu cầu chức năng thuộc 11 EPIC; 8 use case chi tiết; 20 yêu cầu phi chức năng định lượng; Product Backlog ánh xạ 7 Sprint; Ma trận truy vết phủ 58/58 yêu cầu; bổ sung chương phân chia công việc, tiêu chí nghiệm thu và quản trị rủi ro. | Nhóm Hi5 |
+| 1.1 | 10/12/2026 | Chuyển nền tảng sang Odoo 19.0 theo baseline môn học; sửa các điểm đã kiểm chứng sai trên Odoo 19 (vòng đời đơn không có `draft`, nhóm quyền của quản lý trực tiếp, nguồn số dư, rút đơn, lịch đồng nghiệp, `type='jsonrpc'`); nhà cung cấp AI theo DEC-02; MVP nhận DOCX; lộ trình theo buổi học 5–19; phân công theo 5 vùng trách nhiệm. Căn cứ: `docs/research/Odoo_Technical_Research.md` mục 7 và `Feasibility_POC.md`. | Nhóm Hi5 |
 
 ## **Mục lục**
 
@@ -51,7 +53,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 
 Tài liệu này đặc tả đầy đủ yêu cầu phần mềm của module `hr_timeoff_assistant` — một custom module cài đặt được trên Odoo Community 17, bổ sung lớp trợ lý hội thoại có hỗ trợ trí tuệ nhân tạo cho nghiệp vụ quản lý nghỉ phép. Tài liệu đóng vai trò baseline để nhóm Hi5 triển khai mã nguồn theo quy trình SDLC kết hợp Agile/Scrum, đồng thời là căn cứ để Tester thiết kế bộ kiểm thử và để Hội đồng nghiệm thu đánh giá sản phẩm cuối kỳ.
 
-Khác với một bản mô tả ý tưởng, tài liệu V1.0 cung cấp: (1) Product Backlog ánh xạ trực tiếp từng yêu cầu vào Sprint cụ thể; (2) yêu cầu phi chức năng định lượng được, đo bằng công cụ chứ không bằng cảm tính; (3) đặc tả hợp đồng dữ liệu giữa lớp giao diện OWL và lớp controller Odoo theo nguyên tắc contract-first; (4) Ma trận truy vết yêu cầu phục vụ kiểm thử và nghiệm thu; (5) ranh giới rõ ràng giữa phần Odoo Community đã cung cấp sẵn và phần nhóm Hi5 phải tự xây dựng — đây là nội dung mà Hội đồng sẽ chất vấn trước tiên.
+Khác với một bản mô tả ý tưởng, tài liệu này cung cấp: (1) Product Backlog ánh xạ trực tiếp từng yêu cầu vào Sprint cụ thể; (2) yêu cầu phi chức năng định lượng được, đo bằng công cụ chứ không bằng cảm tính; (3) đặc tả hợp đồng dữ liệu giữa lớp giao diện OWL và lớp controller Odoo theo nguyên tắc contract-first; (4) Ma trận truy vết yêu cầu phục vụ kiểm thử và nghiệm thu; (5) ranh giới rõ ràng giữa phần Odoo Community đã cung cấp sẵn và phần nhóm Hi5 phải tự xây dựng — đây là nội dung mà Hội đồng sẽ chất vấn trước tiên.
 
 ## **1.2. Phạm vi sản phẩm (Product Scope)**
 
@@ -67,10 +69,10 @@ Phạm vi không bao gồm: chấm công và tính lương, tự động phê du
 
 Đây là mục quan trọng nhất của chương 1. Odoo Community đã có module `hr_holidays` với đầy đủ nghiệp vụ nghỉ phép; vì vậy giá trị của đồ án nằm ở lớp bổ sung chứ không ở việc viết lại nghiệp vụ.
 
-| **Hạng mục** | **Odoo Community 17 đã có** | **Nhóm Hi5 xây dựng thêm** |
+| **Hạng mục** | **Odoo 19 Community đã có** | **Nhóm Hi5 xây dựng thêm** |
 |---|---|---|
 | Loại nghỉ phép & phân bổ | `hr.leave.type`, `hr.leave.allocation`, chu kỳ cấp phép, đơn vị ngày/giờ | Không sửa — chỉ đọc qua ORM |
-| Đơn nghỉ phép | `hr.leave` với vòng đời draft → confirm → validate → refuse | Trường `x_assistant_origin` đánh dấu đơn tạo từ trợ lý; không đổi vòng đời |
+| Đơn nghỉ phép | `hr.leave` với trạng thái `confirm` (chờ duyệt, mặc định khi tạo) → `validate1` (duyệt cấp 1, nếu cần hai cấp) → `validate`; nhánh `refuse`, `cancel`. Không có trạng thái nháp | Trường `assistant_origin` đánh dấu đơn tạo từ trợ lý; không đổi vòng đời |
 | Phê duyệt | Quy trình duyệt một hoặc hai cấp theo cấu hình loại phép | Bản tóm tắt ngữ cảnh đính kèm chatter cho người duyệt; không tự duyệt |
 | Lịch & dashboard | Calendar view, Gantt, dashboard phép còn lại | Cảnh báo trùng lịch nhóm tính tại thời điểm hội thoại |
 | Tra cứu chính sách | Không có | Kho tài liệu chính sách + lập chỉ mục vector + hỏi đáp có trích dẫn |
@@ -97,7 +99,7 @@ Nguyên tắc xuyên suốt: **không thay thế Odoo, mà làm cho Odoo dùng �
 | SRS | Software Requirement Specification — tài liệu đặc tả yêu cầu phần mềm. |
 | SDS | Software Design Specification — tài liệu thiết kế chi tiết hệ thống. |
 | SDLC | Software Development Life Cycle — vòng đời phát triển phần mềm. |
-| Scrum / Sprint | Khung làm việc Agile; Sprint là một chu kỳ phát triển ngắn, ở đây tương ứng 1–2 tuần. |
+| Scrum / Sprint | Khung làm việc Agile; Sprint là một chu kỳ phát triển ngắn, ở đây tương ứng 2–3 buổi học. |
 | DoR / DoD | Definition of Ready / Definition of Done — tiêu chí một hạng mục được phép bắt đầu / được xem là hoàn tất. |
 | MoSCoW | Kỹ thuật ưu tiên yêu cầu: Must have, Should have, Could have, Won't have. |
 | RTM | Requirement Traceability Matrix — ma trận truy vết yêu cầu. |
@@ -110,7 +112,7 @@ Nguyên tắc xuyên suốt: **không thay thế Odoo, mà làm cho Odoo dùng �
 | `hr.leave` | Model đơn nghỉ phép chuẩn của Odoo. |
 | `hr.leave.type` | Model loại nghỉ phép (phép năm, nghỉ ốm, nghỉ cưới…). |
 | `hr.leave.allocation` | Model phân bổ số ngày phép cho nhân viên theo kỳ. |
-| LLM | Large Language Model — mô hình ngôn ngữ lớn, ở đây dùng Google Gemini qua API. |
+| LLM | Large Language Model — mô hình ngôn ngữ lớn, ở đây dùng OpenAI hoặc Claude qua API (DEC-02). |
 | RAG | Retrieval-Augmented Generation — truy hồi đoạn tài liệu liên quan rồi đưa vào prompt để mô hình trả lời có căn cứ. |
 | Embedding | Vector số biểu diễn ngữ nghĩa của một đoạn văn bản, dùng để tìm kiếm theo độ tương đồng. |
 | Chunk | Đoạn văn bản ngắn (200–400 từ) cắt ra từ tài liệu gốc để lập chỉ mục. |
@@ -129,10 +131,10 @@ Nguyên tắc xuyên suốt: **không thay thế Odoo, mà làm cho Odoo dùng �
 - IEEE Std 830-1998 — Recommended Practice for Software Requirements Specifications.
 - ISO/IEC/IEEE 29148:2018 — Systems and software engineering — Life cycle processes — Requirements engineering.
 - Scrum Guide (scrumguides.org) — khung lý thuyết Scrum.
-- Odoo 17 Developer Documentation — ORM API, Security (ACL & Record Rules), OWL Framework, HTTP Controllers.
-- Odoo 17 Functional Documentation — module Time Off (`hr_holidays`).
-- Google Gemini API Documentation — Text Generation, Function Calling, Embeddings.
-- LangChain Documentation — Document Loaders, Text Splitters, Vector Stores, Tool Calling.
+- Mã nguồn Odoo 19.0 (`odoo/odoo`, commit `ccb6424`) — `addons/hr_holidays`, `addons/hr`, `addons/resource`, `odoo/orm`, `odoo/http.py`.
+- Odoo 19 Developer Documentation — ORM API, Security (ACL & Record Rules), OWL Framework, HTTP Controllers.
+- Tài liệu OpenAI API (Function Calling, Embeddings) và Claude API (Tool Use) — tra ngày 10/12/2026.
+- Tài liệu nhóm: Odoo Technical Research, AI & Chatbot Research, Technical Feasibility & POC, Decision Log.
 - ChromaDB Documentation — Collections, Persistent Client, Metadata Filtering.
 - Bộ luật Lao động 2019 và Nghị định 145/2020/NĐ-CP — căn cứ nghiệp vụ về chế độ nghỉ phép, dùng để xây dựng bộ tài liệu chính sách mẫu.
 - Kho mã nguồn dự án: github.com/phantahuuduc/hr-timeoff-assistant (README.md, docs/, hr_timeoff_assistant/).
@@ -154,38 +156,38 @@ Nguyên tắc xuyên suốt: **không thay thế Odoo, mà làm cho Odoo dùng �
 
 Sản phẩm không phải ứng dụng độc lập mà là một addon chạy bên trong tiến trình Odoo. Khi người dùng cài module, Odoo nạp thêm các model, view, controller và tài nguyên tĩnh của module vào registry hiện có; widget hội thoại xuất hiện ở systray của Odoo web client và dùng chung phiên đăng nhập, chung cơ sở dữ liệu PostgreSQL với toàn bộ hệ thống.
 
-Hệ thống gồm bốn khối triển khai: (1) **Odoo server** chứa module `hr_timeoff_assistant` cùng các module phụ thuộc; (2) **PostgreSQL** lưu toàn bộ dữ liệu nghiệp vụ, hội thoại và metadata tài liệu; (3) **ChromaDB** lưu vector embedding của các đoạn tài liệu chính sách, chạy ở chế độ nhúng cho môi trường phát triển hoặc chế độ server trong Docker cho môi trường triển khai; (4) **Google Gemini API** cung cấp dịch vụ sinh văn bản, phân loại ý định, gọi hàm và sinh embedding.
+Hệ thống gồm bốn khối triển khai: (1) **Odoo server** chứa module `hr_timeoff_assistant` cùng các module phụ thuộc; (2) **PostgreSQL** lưu toàn bộ dữ liệu nghiệp vụ, hội thoại và metadata tài liệu; (3) **ChromaDB** lưu vector embedding của các đoạn tài liệu chính sách, chạy ở chế độ nhúng cho môi trường phát triển hoặc chế độ server trong Docker cho môi trường triển khai; (4) **API của nhà cung cấp AI** (OpenAI hoặc Claude, DEC-02) cung cấp dịch vụ sinh văn bản, phân loại ý định, gọi hàm và sinh embedding.
 
-Ba phụ thuộc ngoài cần lưu ý khi thiết kế: Gemini API là dịch vụ trả phí theo token và có hạn mức tần suất; ChromaDB giữ chỉ mục tách khỏi PostgreSQL nên cần cơ chế đồng bộ lại khi tài liệu thay đổi; và mọi lệnh gọi mạng ra ngoài đều có thể thất bại, nên mọi luồng hội thoại phải có câu trả lời dự phòng thay vì để người dùng nhìn thấy lỗi kỹ thuật.
+Ba phụ thuộc ngoài cần lưu ý khi thiết kế: API mô hình ngôn ngữ là dịch vụ trả phí theo token và có hạn mức tần suất; ChromaDB giữ chỉ mục tách khỏi PostgreSQL nên cần cơ chế đồng bộ lại khi tài liệu thay đổi; và mọi lệnh gọi mạng ra ngoài đều có thể thất bại, nên mọi luồng hội thoại phải có câu trả lời dự phòng thay vì để người dùng nhìn thấy lỗi kỹ thuật.
 
 ## **2.2. Đối tượng người dùng và đặc điểm sử dụng**
 
 | **Nhóm người dùng** | **Nhóm quyền Odoo** | **Đặc điểm và thao tác chính** |
 |---|---|---|
 | Nhân viên (Employee) | `base.group_user` | Người dùng cuối phổ thông, nhiều người chỉ mở Odoo vài lần mỗi tháng và không nhớ đường dẫn menu. Thao tác: hỏi chính sách, tra số phép còn lại, nhờ trợ lý lập đơn nghỉ và xác nhận gửi, hỏi trạng thái đơn, xem ai trong nhóm đang nghỉ. |
-| Quản lý trực tiếp (Manager) | `hr_holidays.group_hr_holidays_user` | Trưởng nhóm, trưởng phòng. Thao tác: xem danh sách đơn chờ duyệt kèm bản tóm tắt ngữ cảnh của trợ lý (số dư, lịch sử nghỉ, xung đột lịch nhóm), rồi tự phê duyệt hoặc từ chối trên giao diện Odoo chuẩn. |
-| Cán bộ nhân sự (HR Officer) | `hr_holidays.group_hr_holidays_manager` | Thao tác: nạp và cập nhật tài liệu chính sách, kích hoạt lập chỉ mục lại, xem thống kê câu hỏi để phát hiện khoảng trống chính sách, xử lý các câu hỏi trợ lý không trả lời được. |
+| Quản lý trực tiếp (Manager) | Được đặt làm `leave_manager_id` của nhân viên; Odoo tự thêm vào `hr_holidays.group_hr_holidays_responsible` | Trưởng nhóm, trưởng phòng. Thao tác: xem danh sách đơn chờ duyệt kèm bản tóm tắt ngữ cảnh của trợ lý (số dư, lịch sử nghỉ, xung đột lịch nhóm), rồi tự phê duyệt hoặc từ chối trên giao diện Odoo chuẩn. |
+| Cán bộ nhân sự (HR Officer) | `hr_holidays.group_hr_holidays_user` (cấu hình loại phép cần thêm `group_hr_holidays_manager`) | Thao tác: nạp và cập nhật tài liệu chính sách, kích hoạt lập chỉ mục lại, xem thống kê câu hỏi để phát hiện khoảng trống chính sách, xử lý các câu hỏi trợ lý không trả lời được. |
 | Quản trị hệ thống (Admin) | `base.group_system` | Thao tác: cấu hình API key, chọn mô hình và tham số, bật/tắt từng công cụ nghiệp vụ, đặt hạn mức tần suất và ngân sách token, xem nhật ký gọi công cụ. |
 
 ## **2.3. Ràng buộc thiết kế và công nghệ (Design & Implementation Constraints)**
 
 | **Lớp / Hạng mục** | **Công nghệ bắt buộc** |
 |---|---|
-| Nền tảng ứng dụng | Odoo Community 17.0 (không dùng tính năng Enterprise như Studio, Approvals, Sign) |
-| Ngôn ngữ backend | Python 3.10+ theo chuẩn mã nguồn Odoo (`models.Model`, `fields`, `api.depends`, `http.Controller`) |
-| Cơ sở dữ liệu | PostgreSQL 14+ — mọi model do Odoo ORM sinh bảng, không viết DDL thủ công |
+| Nền tảng ứng dụng | Odoo Community 19.0 (không dùng tính năng Enterprise như Studio, Approvals, Sign) |
+| Ngôn ngữ backend | Python 3.10–3.14 (Odoo 19), 3.12 trong ảnh Docker, theo chuẩn mã nguồn Odoo (`models.Model`, `fields`, `api.depends`, `http.Controller`) |
+| Cơ sở dữ liệu | PostgreSQL 16 — mọi model do Odoo ORM sinh bảng, không viết DDL thủ công |
 | Module phụ thuộc | `base`, `hr`, `hr_holidays`, `mail`, `web` khai báo trong `depends` của `__manifest__.py` |
 | Frontend | Odoo OWL 2 + SCSS, đăng ký asset qua `web.assets_backend`; không dùng React/Vue |
-| Điều phối AI | LangChain cho pipeline RAG và đăng ký công cụ |
-| Mô hình ngôn ngữ | Google Gemini (`gemini-1.5-flash` mặc định, `gemini-1.5-pro` tùy chọn) qua REST API |
-| Embedding | Google `text-embedding-004`, 768 chiều |
+| Điều phối AI | Mã Python của nhóm (bộ tách đoạn, sổ đăng ký công cụ, vòng gọi công cụ); không dùng LangChain (DEC-06) |
+| Mô hình ngôn ngữ | OpenAI hoặc Claude qua SDK chính thức; đề xuất `gpt-6.2-sol` trả lời và gọi công cụ, `gpt-6-luna` phân loại ý định (DEC-02, chờ POC-14) |
+| Embedding | OpenAI `text-embedding-3-small`, 1536 chiều |
 | Vector store | ChromaDB 0.4+ — chế độ nhúng khi phát triển, chế độ server qua Docker khi triển khai |
 | Đọc tài liệu | `pypdf` cho PDF, `python-docx` cho DOCX |
 | Bảo mật | Phân quyền bằng ACL (`ir.model.access.csv`) và Record Rule; mọi công cụ nghiệp vụ chạy dưới quyền của `env.user`, nghiêm cấm `sudo()` khi đọc dữ liệu cá nhân |
 | Quản lý bí mật | API key lưu trong `ir.config_parameter` hoặc biến môi trường; tuyệt đối không commit vào Git |
 | Kiểm thử | `odoo.tests.common.TransactionCase` và `HttpCase` cho backend; `unittest.mock` cho lớp gọi LLM |
 | Quản lý mã nguồn | Git/GitHub, nhánh `main` được bảo vệ, phát triển trên nhánh `feat/*`, `fix/*`, hợp nhất qua Pull Request |
-| Quản lý công việc | Trello hoặc GitHub Projects (Backlog, Sprint Board) |
+| Quản lý công việc | Jira, dự án `HTA` |
 | Đóng gói | `docker-compose` gồm `odoo`, `db` (PostgreSQL), `chroma` |
 | Công cụ AI hỗ trợ lập trình | Được phép dùng để tra cứu và sinh mã, nhưng thành viên phải giải trình được mọi dòng mã khi phản biện |
 
@@ -195,8 +197,8 @@ Ba phụ thuộc ngoài cần lưu ý khi thiết kế: Gemini API là dịch v�
 - HR đã cấu hình các loại nghỉ phép và phân bổ phép cho năm hiện hành; trợ lý chỉ đọc chứ không tạo phân bổ.
 - Tài liệu chính sách do HR cung cấp ở định dạng PDF hoặc DOCX có lớp văn bản — tài liệu scan ảnh không có OCR nằm ngoài phạm vi.
 - Mỗi nhân viên có một tài khoản `res.users` riêng; trợ lý xác định danh tính qua `env.user` chứ không qua thông tin người dùng tự khai trong câu hỏi.
-- Hạn mức miễn phí của Gemini API đủ cho khối lượng kiểm thử và demo của nhóm; nếu vượt, nhóm chuẩn bị khóa dự phòng thứ hai.
-- Máy chạy Odoo có kết nối internet ổn định tới `generativelanguage.googleapis.com`.
+- Chi phí API cho phát triển, kiểm thử và demo ước tính 30–40 USD cho cả nhóm (AI Research mục 7.1); nhóm tự nạp tiền và đặt hạn mức chi tiêu trên trang quản trị của nhà cung cấp.
+- Máy chạy Odoo có kết nối internet ổn định tới API của nhà cung cấp AI đã chọn.
 - Nhóm có tối thiểu một thành viên kiêm vai trò Scrum Master và một thành viên kiêm vai trò Tester.
 
 # **CHƯƠNG 3: TÁC NHÂN HỆ THỐNG (ACTORS)**
@@ -208,7 +210,7 @@ Ba phụ thuộc ngoài cần lưu ý khi thiết kế: Gemini API là dịch v�
 | ACT-03 | Cán bộ nhân sự (HR Officer) | Chính | Quản lý vòng đời tài liệu chính sách: tải lên, phân loại, kích hoạt lập chỉ mục, vô hiệu hóa bản cũ. Theo dõi thống kê câu hỏi và tỷ lệ trả lời được. |
 | ACT-04 | Quản trị hệ thống (Admin) | Chính | Cấu hình kết nối mô hình ngôn ngữ, tham số sinh văn bản, bật/tắt công cụ nghiệp vụ, đặt hạn mức tần suất và ngân sách token, giám sát nhật ký và chi phí. |
 | ACT-05 | Module `hr_holidays` | Phụ (hệ thống nội bộ) | Cung cấp nghiệp vụ nghỉ phép gốc: loại phép, phân bổ, đơn nghỉ, quy trình duyệt. Trợ lý đọc và ghi thông qua ORM, không can thiệp vào logic duyệt. |
-| ACT-06 | Google Gemini API | Phụ (dịch vụ ngoài) | Phân loại ý định, sinh câu trả lời từ ngữ cảnh truy hồi, chọn công cụ và tham số khi Function Calling, sinh embedding cho tài liệu và câu hỏi. |
+| ACT-06 | API nhà cung cấp AI (OpenAI hoặc Claude) | Phụ (dịch vụ ngoài) | Phân loại ý định, sinh câu trả lời từ ngữ cảnh truy hồi, chọn công cụ và tham số khi Function Calling, sinh embedding cho tài liệu và câu hỏi. |
 | ACT-07 | ChromaDB | Phụ (dịch vụ ngoài) | Lưu embedding của các chunk tài liệu, trả về k đoạn liên quan nhất theo độ tương đồng cosine kèm metadata nguồn. |
 | ACT-08 | Bộ lập lịch Odoo (`ir.cron`) | Phụ (hệ thống nội bộ) | Chạy định kỳ: lập chỉ mục lại tài liệu ở trạng thái chờ, dọn phiên hội thoại quá hạn lưu trữ, tổng hợp thống kê sử dụng theo ngày. |
 
@@ -216,19 +218,19 @@ Ba phụ thuộc ngoài cần lưu ý khi thiết kế: Gemini API là dịch v�
 
 ## **4.1. Nguyên tắc ánh xạ**
 
-Dự án áp dụng Agile/Scrum với Sprint dài 1–2 tuần, tổng thời lượng 12 tuần. Mỗi yêu cầu chức năng ở Chương 5 đều mang một nhãn Sprint; không có yêu cầu nào không thuộc Sprint nào. Thứ tự Sprint tuân theo ba nguyên tắc: (1) hạ tầng module và phân quyền phải xong trước mọi chức năng nghiệp vụ, vì mọi thứ khác phụ thuộc vào model và ACL; (2) luồng hội thoại tối thiểu chạy được trước khi thêm AI, để luôn có bản demo trình bày được; (3) hạng mục rủi ro cao nhất — Function Calling có ghi dữ liệu — làm sớm chứ không để cuối kỳ.
+Dự án áp dụng Agile/Scrum. Giai đoạn phát triển gồm 15 buổi học (buổi 5 đến 19); mỗi Sprint dài 2–4 buổi. Mỗi yêu cầu chức năng ở Chương 5 đều mang một nhãn Sprint; không có yêu cầu nào không thuộc Sprint nào. Thứ tự Sprint tuân theo ba nguyên tắc: (1) hạ tầng module và phân quyền phải xong trước mọi chức năng nghiệp vụ, vì mọi thứ khác phụ thuộc vào model và ACL; (2) luồng hội thoại tối thiểu chạy được trước khi thêm AI, để luôn có bản demo trình bày được; (3) hạng mục rủi ro cao nhất — Function Calling có ghi dữ liệu — làm sớm chứ không để cuối kỳ.
 
 ## **4.2. Bảng Sprint Roadmap**
 
-| **Sprint** | **Tuần** | **Mục tiêu Sprint** | **Đầu ra kỳ vọng (Increment)** |
+| **Sprint** | **Buổi** | **Mục tiêu Sprint** | **Đầu ra kỳ vọng (Increment)** |
 |---|---|---|---|
-| Sprint 0 — Khởi tạo | Tuần 1 | Thống nhất phạm vi, dựng môi trường, chốt backlog | Odoo 17 + PostgreSQL chạy bằng `docker-compose`; repo `hr-timeoff-assistant` với nhánh được bảo vệ và `.gitignore`; Product Backlog trên Trello; SRS V1.0 được Mentor duyệt; Definition of Done được thống nhất |
-| Sprint 1 — Khung module | Tuần 2–3 | Module cài đặt được và có phân quyền đúng | `__manifest__.py` khai báo đủ phụ thuộc; 6 model mới tạo bảng thành công; `ir.model.access.csv` và record rule; menu và form view quản trị; module cài/gỡ không lỗi |
-| Sprint 2 — Hội thoại nền | Tuần 4–5 | Người dùng gửi được tin nhắn và nhận được phản hồi | Widget OWL ở systray; controller `/chat/send` và `/chat/history`; lưu phiên và tin nhắn; đấu nối Gemini; bộ phân loại ý định 3 nhãn; câu trả lời dự phòng khi API lỗi |
-| Sprint 3 — Truy hồi tri thức | Tuần 6–7 | Trả lời được câu hỏi chính sách kèm trích dẫn | Form tải tài liệu PDF/DOCX; tách chunk và sinh embedding; nạp vào ChromaDB; truy hồi k đoạn; prompt trả lời có nguồn; cơ chế từ chối khi không tìm thấy căn cứ |
-| Sprint 4 — Công cụ nghiệp vụ | Tuần 8–9 | Thao tác dữ liệu qua hội thoại có xác nhận | 11 công cụ đăng ký; vòng Function Calling; luồng xác nhận hai bước cho hành động ghi; tạo `hr.leave` ở trạng thái nháp; nhật ký gọi công cụ |
-| Sprint 5 — Hỗ trợ phê duyệt & hoàn thiện | Tuần 10–11 | Hoàn thiện nghiệp vụ quản lý và trải nghiệm | Bản tóm tắt ngữ cảnh cho người duyệt; cảnh báo xung đột lịch nhóm; thông báo qua `mail.thread`; màn hình thống kê; tối ưu truy hồi và prompt |
-| Sprint Release | Tuần 12 | Đóng gói, kiểm thử toàn diện, nghiệm thu | Bộ test tự động chạy xanh; `docker-compose` đầy đủ ba dịch vụ; tài liệu SRS/SDS/README hoàn chỉnh; dữ liệu demo; kịch bản demo 15 phút; video dự phòng |
+| Sprint 0 — Khởi tạo | 1–4 | Thống nhất phạm vi, nghiên cứu, chốt backlog | Repo `hr-timeoff-assistant` với nhánh được bảo vệ và `.gitignore`; Product Backlog trên Jira; bộ tài liệu tiền phát triển nộp trước 13/12/2026; mentor ra quyết định Readiness Gate |
+| Sprint 1 — Khung module | 5–6 | Module cài đặt được và có phân quyền đúng | `__manifest__.py` khai báo đủ phụ thuộc; 8 model mới (conversation, message, document, chunk, draft, log, feedback, tool — SDS mục 3.3, 4.8) tạo bảng thành công; `ir.model.access.csv` và record rule; menu và form view quản trị; module cài/gỡ không lỗi |
+| Sprint 2 — Hội thoại nền | 7–8 | Người dùng gửi được tin nhắn và nhận được phản hồi | Widget OWL ở systray; controller `/chat/send` và `/chat/history`; lưu phiên và tin nhắn; đấu nối API mô hình ngôn ngữ; bộ phân loại ý định 3 nhãn; câu trả lời dự phòng khi API lỗi |
+| Sprint 3 — Truy hồi tri thức | 9–10 | Trả lời được câu hỏi chính sách kèm trích dẫn | Form tải tài liệu DOCX; tách chunk và sinh embedding; nạp vào ChromaDB; truy hồi k đoạn; prompt trả lời có nguồn; cơ chế từ chối khi không tìm thấy căn cứ |
+| Sprint 4 — Công cụ nghiệp vụ | 11–13 | Thao tác dữ liệu qua hội thoại có xác nhận | 11 công cụ đăng ký; vòng Function Calling; luồng xác nhận hai bước cho hành động ghi; bản nháp lưu ở model của module, xác nhận xong mới tạo `hr.leave` (trạng thái `confirm`); nhật ký gọi công cụ |
+| Sprint 5 — Hỗ trợ phê duyệt & hoàn thiện | 14–17 | Hoàn thiện nghiệp vụ quản lý và trải nghiệm | Bản tóm tắt ngữ cảnh cho người duyệt; cảnh báo xung đột lịch nhóm; thông báo qua `mail.thread`; màn hình thống kê; tối ưu truy hồi và prompt |
+| Sprint Release | 18–19 | Đóng gói, kiểm thử toàn diện, nghiệm thu | Bộ test tự động chạy xanh; `docker-compose` đầy đủ ba dịch vụ; tài liệu SRS/SDS/README hoàn chỉnh; dữ liệu demo; kịch bản demo 15 phút; video dự phòng |
 
 ## **4.3. Definition of Ready và Definition of Done**
 
@@ -258,7 +260,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 
 | **Mã YC** | **User Story (Là… tôi muốn… để…)** | **Tiêu chí chấp nhận chính** | **Ưu tiên** | **Sprint** |
 |---|---|---|---|---|
-| REQ-CORE-01 | Là Quản trị hệ thống, tôi muốn cài module từ menu Apps để đưa trợ lý vào hệ thống Odoo đang chạy mà không phải sửa mã nguồn lõi. | `__manifest__.py` khai báo `name`, `version` theo chuẩn `17.0.1.0.0`, `depends = ['base','hr','hr_holidays','mail','web']`, `license = 'LGPL-3'`, `installable = True`, `application = True`. Module xuất hiện khi bấm **Update Apps List**, cài đặt thành công trên cơ sở dữ liệu trống và trên cơ sở dữ liệu đã có sẵn dữ liệu nhân sự. Gỡ cài đặt không để lại bảng mồ côi và không xóa bất kỳ bản ghi `hr.leave` nào. | M | Sprint 1 |
+| REQ-CORE-01 | Là Quản trị hệ thống, tôi muốn cài module từ menu Apps để đưa trợ lý vào hệ thống Odoo đang chạy mà không phải sửa mã nguồn lõi. | `__manifest__.py` khai báo `name`, `version` theo chuẩn `19.0.1.0.0`, `depends = ['base','hr','hr_holidays','mail','web']`, `license = 'LGPL-3'`, `installable = True`, `application = True`. Module xuất hiện khi bấm **Update Apps List**, cài đặt thành công trên cơ sở dữ liệu trống và trên cơ sở dữ liệu đã có sẵn dữ liệu nhân sự. Gỡ cài đặt không để lại bảng mồ côi và không xóa bất kỳ bản ghi `hr.leave` nào. | M | Sprint 1 |
 | REQ-CORE-02 | Là Quản trị hệ thống, tôi muốn khai báo API key và chọn mô hình ngôn ngữ trong Settings để không ai phải sửa file cấu hình trên server. | Trang **Settings → Nhân sự → Trợ lý nghỉ phép** cho nhập API key (widget password, không hiển thị lại giá trị đã lưu), chọn mô hình từ danh sách, đặt `temperature` trong khoảng 0,0–1,0 và `max_output_tokens`. Giá trị lưu vào `ir.config_parameter` với khóa có tiền tố `hr_timeoff_assistant.`. Khi chưa cấu hình API key, widget hội thoại hiển thị thông báo mời liên hệ quản trị viên thay vì báo lỗi kỹ thuật. | M | Sprint 1 |
 | REQ-CORE-03 | Là Quản trị hệ thống, tôi muốn kiểm tra kết nối tới mô hình ngôn ngữ bằng một nút bấm để biết cấu hình đã đúng trước khi mở cho người dùng. | Nút **Kiểm tra kết nối** gửi một prompt ngắn cố định tới nhà cung cấp và hiển thị kết quả dạng thông báo: thành công kèm tên mô hình và thời gian phản hồi tính bằng mili giây, hoặc thất bại kèm nguyên nhân đã diễn giải (sai khóa, hết hạn mức, không ra được internet). Không in nguyên văn phản hồi lỗi của nhà cung cấp lên giao diện. | S | Sprint 1 |
 | REQ-CORE-04 | Là Quản trị hệ thống, tôi muốn bật hoặc tắt từng công cụ nghiệp vụ để kiểm soát phạm vi hành động của trợ lý theo từng giai đoạn triển khai. | Model cấu hình có danh sách công cụ với cờ `active`; công cụ bị tắt không được đăng ký vào vòng Function Calling và không xuất hiện trong prompt hệ thống. Tắt công cụ ghi dữ liệu thì trợ lý vẫn trả lời tra cứu bình thường và thông báo rõ chức năng tạo đơn hiện không khả dụng. | S | Sprint 4 |
@@ -299,7 +301,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 
 | **Mã YC** | **User Story** | **Tiêu chí chấp nhận chính** | **Ưu tiên** | **Sprint** |
 |---|---|---|---|---|
-| REQ-DOC-01 | Là Cán bộ nhân sự, tôi muốn tải tài liệu quy chế lên hệ thống để trợ lý có căn cứ trả lời. | Form cho tải tệp PDF hoặc DOCX kích thước tối đa 20 MB, nhập tiêu đề, danh mục (quy chế chung, nghỉ phép, nghỉ chế độ, nội quy), ngày hiệu lực. Tệp lưu dưới dạng `ir.attachment` gắn với bản ghi tài liệu. Định dạng khác bị từ chối kèm thông báo rõ định dạng được chấp nhận. | M | Sprint 3 |
+| REQ-DOC-01 | Là Cán bộ nhân sự, tôi muốn tải tài liệu quy chế lên hệ thống để trợ lý có căn cứ trả lời. | Form cho tải tệp DOCX kích thước tối đa 20 MB (PDF thuộc mức Should, chỉ nhận khi qua bước xem trước đoạn REQ-DOC-05, vì trích PDF tiếng Việt có thể vỡ dấu — POC-13), nhập tiêu đề, danh mục (quy chế chung, nghỉ phép, nghỉ chế độ, nội quy), ngày hiệu lực. Tệp lưu dưới dạng `ir.attachment` gắn với bản ghi tài liệu. Định dạng khác bị từ chối kèm thông báo rõ định dạng được chấp nhận. | M | Sprint 3 |
 | REQ-DOC-02 | Là Cán bộ nhân sự, tôi muốn thấy trạng thái xử lý của từng tài liệu để biết tài liệu đã sẵn sàng được trợ lý sử dụng hay chưa. | Trạng thái chuyển theo chuỗi `draft` → `processing` → `indexed`, hoặc `failed` khi lỗi. Trường chỉ-đọc hiển thị số chunk đã tạo, thời điểm lập chỉ mục gần nhất và thông điệp lỗi nếu có. Chỉ tài liệu ở trạng thái `indexed` mới tham gia truy hồi. | M | Sprint 3 |
 | REQ-DOC-03 | Là Cán bộ nhân sự, tôi muốn thay bản quy chế cũ bằng bản mới mà trợ lý không trích dẫn lẫn lộn hai bản. | Mỗi tài liệu có `version` và cờ `active`. Khi một bản mới cùng danh mục được lập chỉ mục, bản cũ chuyển `active = False` và toàn bộ chunk của bản cũ bị xóa khỏi vector store. Truy hồi không bao giờ trả về nội dung của bản đã vô hiệu hóa. | M | Sprint 3 |
 | REQ-DOC-04 | Là Cán bộ nhân sự, tôi muốn lập chỉ mục lại một tài liệu bằng một nút bấm khi sửa nội dung. | Nút **Lập chỉ mục lại** xóa toàn bộ chunk cũ của tài liệu rồi chạy lại quy trình tách và sinh embedding. Thao tác chạy nền qua hàng đợi, giao diện không bị treo, và trạng thái cập nhật khi hoàn tất. | S | Sprint 3 |
@@ -311,7 +313,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | **Mã YC** | **User Story** | **Tiêu chí chấp nhận chính** | **Ưu tiên** | **Sprint** |
 |---|---|---|---|---|
 | REQ-RAG-01 | Là hệ thống, tôi cần tách tài liệu thành các đoạn có kích thước phù hợp để truy hồi được chính xác. | Bộ tách dùng chiến lược đệ quy theo ranh giới đoạn văn, kích thước mục tiêu 400 token với phần chồng lấn 60 token. Tiêu đề mục được gắn kèm vào đầu mỗi chunk để giữ ngữ cảnh. Metadata mỗi chunk gồm `document_id`, `title`, `category`, `page`, `chunk_index`. | M | Sprint 3 |
-| REQ-RAG-02 | Là hệ thống, tôi cần sinh và lưu embedding cho từng đoạn để tìm kiếm theo ngữ nghĩa thay vì theo từ khóa. | Dùng `text-embedding-004` sinh vector 768 chiều, nạp vào collection ChromaDB đặt tên theo cơ sở dữ liệu Odoo để nhiều database không lẫn nhau. Sinh theo lô 20 đoạn một lần; lô lỗi được thử lại tối đa 2 lần trước khi đánh dấu tài liệu `failed`. | M | Sprint 3 |
+| REQ-RAG-02 | Là hệ thống, tôi cần sinh và lưu embedding cho từng đoạn để tìm kiếm theo ngữ nghĩa thay vì theo từ khóa. | Dùng mô hình embedding của nhà cung cấp đã chọn (đề xuất `text-embedding-3-small`, 1536 chiều), nạp vào collection ChromaDB đặt tên theo cơ sở dữ liệu Odoo để nhiều database không lẫn nhau. Sinh theo lô 20 đoạn một lần; lô lỗi được thử lại tối đa 2 lần trước khi đánh dấu tài liệu `failed`. | M | Sprint 3 |
 | REQ-RAG-03 | Là Nhân viên, tôi muốn câu trả lời chính sách luôn kèm nguồn trích dẫn để tôi tự kiểm chứng được. | Truy hồi `k = 5` đoạn có độ tương đồng cao nhất. Câu trả lời hiển thị danh sách nguồn gồm tên tài liệu và số trang, mỗi nguồn bấm được để mở tài liệu gốc. Trả lời không có nguồn bị coi là lỗi nghiệp vụ. | M | Sprint 3 |
 | REQ-RAG-04 | Là Nhân viên, tôi muốn trợ lý nói thẳng là không biết thay vì bịa ra quy định không tồn tại. | Khi điểm tương đồng cao nhất thấp hơn ngưỡng 0,62 hoặc không truy hồi được đoạn nào, trợ lý trả lời rằng chưa tìm thấy quy định liên quan trong kho tài liệu hiện có và gợi ý liên hệ HR, không đưa ra bất kỳ con số hay điều khoản nào. Ngưỡng này cấu hình được. | M | Sprint 3 |
 | REQ-RAG-05 | Là Nhân viên, tôi muốn câu trả lời ngắn gọn và bám sát câu hỏi để không phải đọc lại cả trang quy chế. | Prompt hệ thống ràng buộc: chỉ dùng thông tin trong ngữ cảnh được cung cấp, trả lời tối đa 150 từ, dùng gạch đầu dòng khi liệt kê điều kiện, không mở đầu bằng câu xã giao, không nhắc lại câu hỏi. | S | Sprint 3 |
@@ -322,22 +324,22 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | **Mã YC** | **User Story** | **Tiêu chí chấp nhận chính** | **Ưu tiên** | **Sprint** |
 |---|---|---|---|---|
 | REQ-FUNC-01 | Là hệ thống, tôi cần một sổ đăng ký công cụ để thêm chức năng mới mà không phải sửa lớp điều phối. | Mỗi công cụ khai báo bằng decorator kèm tên, mô tả tiếng Việt, lược đồ tham số JSON Schema và cờ `requires_confirmation`. Sổ đăng ký sinh danh sách khai báo gửi cho mô hình. Thêm công cụ mới chỉ cần thêm một hàm, không sửa file điều phối. | M | Sprint 4 |
-| REQ-FUNC-02 | Là Nhân viên, tôi muốn hỏi số ngày phép còn lại bằng câu nói thường để khỏi tìm menu. | Công cụ `get_leave_balance` nhận `leave_type_id` tùy chọn; không truyền thì trả toàn bộ loại phép người dùng có phân bổ. Kết quả gồm: tên loại phép, số đã cấp, số đã dùng, số đang chờ duyệt, số còn lại, đơn vị tính. Số liệu đối chiếu khớp tuyệt đối với dashboard Time Off của Odoo. | M | Sprint 4 |
+| REQ-FUNC-02 | Là Nhân viên, tôi muốn hỏi số ngày phép còn lại bằng câu nói thường để khỏi tìm menu. | Công cụ `get_leave_balance` nhận `leave_type_name` tùy chọn; số liệu lấy từ `hr.leave.type.get_allocation_data()` của Odoo, không tự tính; không truyền thì trả toàn bộ loại phép người dùng có phân bổ. Kết quả gồm: tên loại phép, số đã cấp, số đã dùng, số đang chờ duyệt, số còn lại, đơn vị tính. Số liệu đối chiếu khớp tuyệt đối với dashboard Time Off của Odoo. | M | Sprint 4 |
 | REQ-FUNC-03 | Là Nhân viên, tôi muốn biết trong khoảng ngày định nghỉ có vướng gì không trước khi nộp đơn. | Công cụ `check_leave_conflict` nhận `date_from`, `date_to` và trả về: số ngày làm việc thực tế theo lịch làm việc của nhân viên, các ngày lễ rơi vào khoảng, các đơn nghỉ đã có của chính người dùng bị chồng lấn, và số đồng nghiệp cùng phòng ban đã nghỉ trong khoảng đó. | M | Sprint 4 |
 | REQ-FUNC-04 | Là Nhân viên, tôi muốn trợ lý lập sẵn đơn nghỉ rồi cho tôi xem lại trước khi gửi, để không gửi nhầm. | Công cụ `prepare_leave_request` chỉ tạo một bản ghi nháp nội bộ của module (chưa tạo `hr.leave`), chứa loại phép, ngày bắt đầu, ngày kết thúc, số ngày quy đổi, lý do. Giao diện hiển thị thẻ xác nhận với đầy đủ thông tin và hai nút **Xác nhận gửi** / **Hủy**. Bản nháp hết hạn sau 15 phút không thao tác. | M | Sprint 4 |
-| REQ-FUNC-05 | Là Nhân viên, tôi muốn đơn chỉ thực sự được tạo khi tôi bấm xác nhận để giữ quyền quyết định. | `POST /hr_timeoff_assistant/chat/confirm` nhận `draft_id`, kiểm tra bản nháp thuộc về người gọi và chưa hết hạn, rồi tạo bản ghi `hr.leave` ở trạng thái `confirm` đúng như quy trình Odoo. Trường `x_assistant_origin = True` đánh dấu nguồn gốc. Trả về số hiệu đơn và liên kết mở đơn. Gọi lại cùng `draft_id` lần hai trả lỗi đã xử lý, không tạo đơn trùng. | M | Sprint 4 |
+| REQ-FUNC-05 | Là Nhân viên, tôi muốn đơn chỉ thực sự được tạo khi tôi bấm xác nhận để giữ quyền quyết định. | `POST /hr_timeoff_assistant/chat/confirm` nhận `draft_id`, kiểm tra bản nháp thuộc về người gọi và chưa hết hạn, rồi tạo bản ghi `hr.leave` ở trạng thái `confirm` đúng như quy trình Odoo. Trường `assistant_origin = True` đánh dấu nguồn gốc. Trả về `id` của đơn và liên kết mở đơn (đơn nghỉ trong Odoo không có số hiệu riêng). Gọi lại cùng `draft_id` lần hai trả lỗi đã xử lý, không tạo đơn trùng. | M | Sprint 4 |
 | REQ-FUNC-06 | Là Nhân viên, tôi muốn hỏi tình trạng các đơn của mình để biết đơn nào đã duyệt, đơn nào còn chờ. | Công cụ `get_my_leave_requests` nhận bộ lọc trạng thái và khoảng thời gian tùy chọn, trả tối đa 10 đơn gần nhất gồm số hiệu, loại phép, khoảng ngày, số ngày, trạng thái tiếng Việt và tên người đang chờ duyệt. | M | Sprint 4 |
-| REQ-FUNC-07 | Là Nhân viên, tôi muốn hủy một đơn chưa được duyệt ngay trong hội thoại khi kế hoạch thay đổi. | Công cụ `cancel_leave_request` chỉ áp dụng cho đơn thuộc về người gọi và ở trạng thái `draft` hoặc `confirm`. Thao tác yêu cầu xác nhận hai bước như REQ-FUNC-04. Đơn đã `validate` không hủy được qua trợ lý; trợ lý hướng dẫn liên hệ quản lý. | S | Sprint 4 |
-| REQ-FUNC-08 | Là Nhân viên, tôi muốn biết ngày nghỉ lễ sắp tới và ai trong nhóm đang nghỉ để sắp xếp công việc. | Công cụ `get_public_holidays` trả danh sách ngày lễ theo lịch công ty trong khoảng được hỏi. Công cụ `get_team_absences` trả danh sách đồng nghiệp cùng phòng ban đang nghỉ hoặc sắp nghỉ, chỉ gồm họ tên và khoảng ngày — không trả loại phép, vì lý do nghỉ là thông tin riêng tư. | S | Sprint 4 |
+| REQ-FUNC-07 | Là Nhân viên, tôi muốn rút một đơn chưa được duyệt ngay trong hội thoại khi kế hoạch thay đổi. | Công cụ `cancel_leave_request` chỉ áp dụng cho đơn thuộc về người gọi và ở trạng thái `confirm` hoặc `validate1`; rút đơn là xóa đơn (`unlink`) bằng quyền người gọi, đúng như record rule của Odoo 19 cho phép (POC-11b). Thao tác yêu cầu xác nhận hai bước như REQ-FUNC-04. Đơn đã `validate` không hủy qua trợ lý; trợ lý gửi liên kết để người dùng tự hủy trên form đơn. | S | Sprint 4 |
+| REQ-FUNC-08 | Là Nhân viên, tôi muốn biết ngày nghỉ lễ sắp tới và ai trong nhóm đang nghỉ để sắp xếp công việc. | Công cụ `get_public_holidays` trả danh sách ngày lễ theo lịch công ty trong khoảng được hỏi. Công cụ `get_team_absences` đọc `hr.leave.report.calendar` (nhân viên không đọc được `hr.leave` của người khác — POC-06, POC-10), trả danh sách đồng nghiệp cùng phòng ban đang nghỉ hoặc sắp nghỉ, chỉ gồm họ tên và khoảng ngày — không trả loại phép, vì lý do nghỉ là thông tin riêng tư. | S | Sprint 4 |
 
 ## **5.8. EPIC-LEAVE — Mở rộng nghiệp vụ nghỉ phép**
 
 | **Mã YC** | **User Story** | **Tiêu chí chấp nhận chính** | **Ưu tiên** | **Sprint** |
 |---|---|---|---|---|
-| REQ-LEAVE-01 | Là hệ thống, tôi cần đánh dấu các đơn do trợ lý lập để phân biệt với đơn nhập tay khi thống kê. | `hr.leave` được kế thừa thêm trường boolean `x_assistant_origin` và trường many2one `x_assistant_conversation_id`. Hai trường hiển thị chỉ-đọc trong form đơn cho nhóm HR. Đơn nhập tay giữ giá trị mặc định `False`. | M | Sprint 4 |
+| REQ-LEAVE-01 | Là hệ thống, tôi cần đánh dấu các đơn do trợ lý lập để phân biệt với đơn nhập tay khi thống kê. | `hr.leave` được kế thừa thêm trường boolean `assistant_origin` và trường many2one `assistant_conversation_id`. Hai trường hiển thị chỉ-đọc trong form đơn cho nhóm HR. Đơn nhập tay giữ giá trị mặc định `False`. | M | Sprint 4 |
 | REQ-LEAVE-02 | Là Nhân viên, tôi muốn được cảnh báo trước khi gửi đơn vượt số dư phép để không bị trả đơn. | Trước khi hiển thị thẻ xác nhận, hệ thống đối chiếu số ngày của đơn với số dư còn lại. Nếu vượt, thẻ xác nhận hiển thị cảnh báo nêu rõ số dư và số ngày thiếu, và vẫn cho phép người dùng tiếp tục nếu loại phép đó cho phép âm — quyết định cuối thuộc về người dùng và người duyệt. | M | Sprint 4 |
-| REQ-LEAVE-03 | Là Nhân viên, tôi muốn trợ lý tính đúng số ngày nghỉ theo lịch làm việc chứ không đếm cả thứ bảy chủ nhật. | Số ngày quy đổi lấy từ phương thức tính của Odoo dựa trên `resource.calendar` của nhân viên, có trừ ngày lễ toàn công ty. Kiểm thử với ba trường hợp: khoảng không chứa cuối tuần, khoảng vắt qua cuối tuần, khoảng chứa ngày lễ. | M | Sprint 4 |
-| REQ-LEAVE-04 | Là Nhân viên, tôi muốn được nhắc về yêu cầu báo trước của loại phép đang chọn để nộp đơn kịp hạn. | Loại nghỉ phép được mở rộng trường `x_min_notice_days`. Khi ngày bắt đầu cách hiện tại ít hơn giá trị này, thẻ xác nhận hiển thị cảnh báo kèm trích dẫn điều khoản tương ứng trong quy chế nếu truy hồi được. | S | Sprint 5 |
+| REQ-LEAVE-03 | Là Nhân viên, tôi muốn trợ lý tính đúng số ngày nghỉ theo lịch làm việc chứ không đếm cả thứ bảy chủ nhật. | Số ngày quy đổi lấy từ chính cách tính của Odoo: tạo bản ghi ảo `hr.leave.new({...})` (không lưu) rồi đọc `number_of_days` — đã thử: thứ Sáu đến thứ Hai ra 2 ngày, không tạo bản ghi nào (POC-16). Kiểm thử với ba trường hợp: khoảng không chứa cuối tuần, khoảng vắt qua cuối tuần, khoảng chứa ngày lễ. | M | Sprint 4 |
+| REQ-LEAVE-04 | Là Nhân viên, tôi muốn được nhắc về yêu cầu báo trước của loại phép đang chọn để nộp đơn kịp hạn. | Loại nghỉ phép được mở rộng trường `min_notice_days`. Khi ngày bắt đầu cách hiện tại ít hơn giá trị này, thẻ xác nhận hiển thị cảnh báo kèm trích dẫn điều khoản tương ứng trong quy chế nếu truy hồi được. | S | Sprint 5 |
 | REQ-LEAVE-05 | Là Quản lý trực tiếp, tôi muốn biết khi nhiều người trong nhóm xin nghỉ cùng lúc để cân đối nhân lực. | Khi số người cùng phòng ban nghỉ trong một ngày vượt ngưỡng cấu hình (mặc định 30% quân số), đơn mới được gắn nhãn cảnh báo và quản lý nhận thông báo qua chatter của đơn. Nhãn chỉ mang tính cảnh báo, không chặn việc tạo đơn. | S | Sprint 5 |
 
 ## **5.9. EPIC-APPR — Hỗ trợ phê duyệt**
@@ -346,7 +348,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 |---|---|---|---|---|
 | REQ-APPR-01 | Là Quản lý trực tiếp, tôi muốn thấy tóm tắt ngữ cảnh ngay trên đơn để quyết định nhanh mà vẫn đủ căn cứ. | Khi đơn chuyển sang trạng thái chờ duyệt, hệ thống đăng một thông điệp vào chatter gồm: số dư phép còn lại sau đơn này, số lần nghỉ trong 90 ngày gần nhất, số đồng nghiệp cùng phòng nghỉ trùng ngày, và cảnh báo báo trước nếu có. Thông điệp sinh từ truy vấn ORM, không qua mô hình ngôn ngữ, để bảo đảm con số chính xác tuyệt đối. | M | Sprint 5 |
 | REQ-APPR-02 | Là Quản lý trực tiếp, tôi muốn hỏi trợ lý danh sách đơn đang chờ tôi duyệt để không bỏ sót. | Công cụ `get_pending_approvals` chỉ khả dụng với người dùng thuộc nhóm quản lý nghỉ phép, trả danh sách đơn mà người gọi là người duyệt, gồm tên nhân viên, loại phép, khoảng ngày, số ngày và số ngày đơn đã chờ. | M | Sprint 5 |
-| REQ-APPR-03 | Là Quản lý trực tiếp, tôi muốn phê duyệt trên giao diện Odoo chuẩn để giữ nguyên quy trình và dấu vết kiểm toán. | Trợ lý không có công cụ phê duyệt hay từ chối. Khi người dùng yêu cầu duyệt qua hội thoại, trợ lý trả về liên kết mở đơn và nêu rõ việc phê duyệt phải thực hiện trên form đơn. Kiểm thử: không tồn tại bất kỳ đường dẫn mã nguồn nào gọi `action_approve` hoặc `action_validate` từ lớp công cụ. | M | Sprint 4 |
+| REQ-APPR-03 | Là Quản lý trực tiếp, tôi muốn phê duyệt trên giao diện Odoo chuẩn để giữ nguyên quy trình và dấu vết kiểm toán. | Trợ lý không có công cụ phê duyệt hay từ chối. Khi người dùng yêu cầu duyệt qua hội thoại, trợ lý trả về liên kết mở đơn và nêu rõ việc phê duyệt phải thực hiện trên form đơn. Kiểm thử: không tồn tại bất kỳ đường dẫn mã nguồn nào gọi `action_approve`, `action_refuse` hoặc `_action_validate` từ lớp công cụ. | M | Sprint 4 |
 | REQ-APPR-04 | Là Nhân viên, tôi muốn được thông báo khi đơn của tôi được duyệt hoặc bị từ chối để biết kết quả ngay. | Khi trạng thái đơn do trợ lý tạo thay đổi, hệ thống gửi thông báo qua `mail.thread` tới người nộp đơn. Lần mở trợ lý kế tiếp, panel hiển thị một dòng nhắc về thay đổi gần nhất chưa xem. | S | Sprint 5 |
 
 ## **5.10. EPIC-OBS — Nhật ký, thống kê và kiểm soát chi phí**
@@ -384,7 +386,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 ## **6.2. UC-01: Tra cứu chính sách nghỉ phép**
 
 **Tác nhân chính:** Nhân viên.
-**Tác nhân hỗ trợ:** ChromaDB (truy hồi đoạn liên quan), Google Gemini (sinh câu trả lời).
+**Tác nhân hỗ trợ:** ChromaDB (truy hồi đoạn liên quan), API nhà cung cấp AI (sinh câu trả lời).
 **Tiền điều kiện:** Người dùng đã đăng nhập Odoo; có ít nhất một tài liệu chính sách ở trạng thái `indexed`; API key đã cấu hình hợp lệ.
 **Hậu điều kiện:** Người dùng nhận câu trả lời kèm tối thiểu một nguồn trích dẫn; một bản ghi tin nhắn được lưu với nhãn ý định `policy_query` và danh sách chunk đã dùng.
 
@@ -445,7 +447,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 **Tác nhân chính:** Nhân viên.
 **Tác nhân hỗ trợ:** Module `hr_holidays`, bộ lịch làm việc `resource.calendar`.
 **Tiền điều kiện:** Người dùng đã đăng nhập, có hồ sơ nhân sự và có phân bổ phép; công cụ ghi dữ liệu đang bật.
-**Hậu điều kiện:** Một bản ghi `hr.leave` ở trạng thái chờ duyệt được tạo với `x_assistant_origin = True`; bản nháp nội bộ chuyển trạng thái đã xử lý; người duyệt nhận thông báo kèm bản tóm tắt ngữ cảnh.
+**Hậu điều kiện:** Một bản ghi `hr.leave` ở trạng thái chờ duyệt được tạo với `assistant_origin = True`; bản nháp nội bộ chuyển trạng thái đã xử lý; người duyệt nhận thông báo kèm bản tóm tắt ngữ cảnh.
 
 **Luồng xử lý chính:**
 
@@ -487,7 +489,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 3. Công cụ trả tối đa 10 đơn gần nhất kèm trạng thái đã dịch sang tiếng Việt và tên người đang chờ duyệt.
 4. Trợ lý trình bày danh sách; mỗi dòng có liên kết mở đơn.
 5. Người dùng nói "Hủy đơn ngày 20 giúp tôi".
-6. Mô hình chọn `cancel_leave_request`; hệ thống kiểm tra đơn thuộc về người gọi và đang ở trạng thái cho phép hủy, rồi trả thẻ xác nhận.
+6. Mô hình chọn `cancel_leave_request`; hệ thống kiểm tra đơn thuộc về người gọi và đang ở trạng thái `confirm` hoặc `validate1`, rồi trả thẻ xác nhận rút đơn.
 7. Người dùng xác nhận; hệ thống thực hiện hủy qua ORM và báo kết quả.
 
 **Luồng ngoại lệ:**
@@ -520,7 +522,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 ## **6.7. UC-06: Nạp và lập chỉ mục tài liệu chính sách**
 
 **Tác nhân chính:** Cán bộ nhân sự.
-**Tác nhân hỗ trợ:** Google Gemini (sinh embedding), ChromaDB.
+**Tác nhân hỗ trợ:** API nhà cung cấp AI (sinh embedding), ChromaDB.
 **Tiền điều kiện:** Người dùng thuộc nhóm quản lý nghỉ phép; tệp ở định dạng PDF hoặc DOCX có lớp văn bản.
 **Hậu điều kiện:** Tài liệu ở trạng thái `indexed`, các chunk đã có trong vector store và sẵn sàng tham gia truy hồi.
 
@@ -658,7 +660,7 @@ Chương này nêu yêu cầu ở mức hợp đồng; thiết kế chi tiết n
 
 ## **9.2. Giao diện lập trình (hợp đồng API nội bộ)**
 
-Tất cả endpoint dùng `type='json'`, yêu cầu phiên đăng nhập Odoo hợp lệ (`auth='user'`) và trả về đối tượng JSON có khóa `status` cùng `data` hoặc `error`. Tiền tố chung của mọi đường dẫn là `/hr_timeoff_assistant`, được lược bỏ trong bảng dưới đây cho gọn.
+Tất cả endpoint dùng `type='jsonrpc'` (Odoo 19 coi `type='json'` là bí danh lỗi thời — POC-09), yêu cầu phiên đăng nhập Odoo hợp lệ (`auth='user'`) và trả về đối tượng JSON có khóa `status` cùng `data` hoặc `error`. Tiền tố chung của mọi đường dẫn là `/hr_timeoff_assistant`, được lược bỏ trong bảng dưới đây cho gọn.
 
 | **Đường dẫn** | **Tham số vào** | **Dữ liệu trả về** | **Yêu cầu** |
 |---|---|---|---|
@@ -673,8 +675,8 @@ Tất cả endpoint dùng `type='json'`, yêu cầu phiên đăng nhập Odoo h�
 
 | **Hệ thống** | **Giao thức** | **Nội dung trao đổi** | **Xử lý khi lỗi** |
 |---|---|---|---|
-| Google Gemini — sinh văn bản | HTTPS REST | Prompt hệ thống, ngữ cảnh truy hồi, lịch sử hội thoại rút gọn, khai báo công cụ | Thử lại 1 lần với độ trễ lũy tiến, sau đó trả câu dự phòng và ghi nhật ký |
-| Google Gemini — embedding | HTTPS REST | Văn bản chunk hoặc câu hỏi | Thử lại 2 lần theo lô; thất bại thì đánh dấu tài liệu `failed` và dọn chunk dở dang |
+| Nhà cung cấp AI — sinh văn bản | HTTPS REST | Prompt hệ thống, ngữ cảnh truy hồi, lịch sử hội thoại rút gọn, khai báo công cụ | Thử lại 1 lần với độ trễ lũy tiến, sau đó trả câu dự phòng và ghi nhật ký |
+| Nhà cung cấp AI — embedding | HTTPS REST | Văn bản chunk hoặc câu hỏi | Thử lại 2 lần theo lô; thất bại thì đánh dấu tài liệu `failed` và dọn chunk dở dang |
 | ChromaDB | HTTP (chế độ server) hoặc gọi trong tiến trình (chế độ nhúng) | Nạp vector kèm metadata; truy vấn k lân cận gần nhất | Trả về nhánh "chưa có căn cứ"; Odoo và nghiệp vụ nghỉ phép không bị ảnh hưởng |
 | PostgreSQL | Qua Odoo ORM | Toàn bộ dữ liệu nghiệp vụ, hội thoại, metadata tài liệu, nhật ký | Theo cơ chế giao dịch chuẩn của Odoo; lỗi khiến giao dịch rollback hoàn toàn |
 
@@ -718,18 +720,18 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 | REQ-RAG-05 | UC-01 | `prompt_builder.py` | — | TC-RAG-05x |
 | REQ-RAG-06 | UC-07 | Báo cáo thống kê trích dẫn | `...message`, `...chunk` | TC-RAG-06x |
 | REQ-FUNC-01 | — | `tool_registry.py`, decorator đăng ký | `hr.timeoff.assistant.tool` | TC-FUNC-01x |
-| REQ-FUNC-02 | UC-02 | `tools/leave_balance.py` | `hr.leave.allocation`, `hr.leave` | TC-FUNC-02x |
+| REQ-FUNC-02 | UC-02 | `tools/leave_balance.py` | `hr.leave.type` (`get_allocation_data`) | TC-FUNC-02x |
 | REQ-FUNC-03 | UC-03 | `tools/leave_conflict.py` | `hr.leave`, `resource.calendar.leaves` | TC-FUNC-03x |
 | REQ-FUNC-04 | UC-03 | `tools/prepare_request.py`, model bản nháp | `hr.timeoff.assistant.draft` | TC-FUNC-04x |
 | REQ-FUNC-05 | UC-03 | `chat/confirm`, `draft.action_submit()` | `...draft`, `hr.leave` | TC-FUNC-05x |
 | REQ-FUNC-06 | UC-04 | `tools/my_requests.py` | `hr.leave` | TC-FUNC-06x |
 | REQ-FUNC-07 | UC-04 | `tools/cancel_request.py` | `hr.leave` | TC-FUNC-07x |
-| REQ-FUNC-08 | UC-03, UC-04 | `tools/holidays.py`, `tools/team_absences.py` | `resource.calendar.leaves`, `hr.leave` | TC-FUNC-08x |
+| REQ-FUNC-08 | UC-03, UC-04 | `tools/holidays.py`, `tools/team_absences.py` | `resource.calendar.leaves`, `hr.leave.report.calendar` | TC-FUNC-08x |
 | REQ-LEAVE-01 | UC-03 | `hr_leave.py` (kế thừa) | `hr.leave` | TC-LEAVE-01x |
-| REQ-LEAVE-02 | UC-03 | `draft.compute_warnings()` | `hr.leave.allocation`, `...draft` | TC-LEAVE-02x |
-| REQ-LEAVE-03 | UC-03 | `leave_calculator.py` | `resource.calendar` | TC-LEAVE-03x |
+| REQ-LEAVE-02 | UC-03 | `draft.compute_warnings()` | `hr.leave.type` (`get_allocation_data`), `...draft` | TC-LEAVE-02x |
+| REQ-LEAVE-03 | UC-03 | `leave_calculator.py` (bản ghi ảo `hr.leave.new()`, POC-16) | `hr.leave`, `resource.calendar` | TC-LEAVE-03x |
 | REQ-LEAVE-04 | UC-03 | `hr_leave_type.py` (kế thừa) | `hr.leave.type` | TC-LEAVE-04x |
-| REQ-LEAVE-05 | UC-05 | `team_capacity.py` | `hr.leave`, `hr.department` | TC-LEAVE-05x |
+| REQ-LEAVE-05 | UC-05 | `team_capacity.py` | `hr.leave.report.calendar`, `hr.department` | TC-LEAVE-05x |
 | REQ-APPR-01 | UC-05 | `approval_summary.py`, `mail.thread` | `hr.leave`, `mail.message` | TC-APPR-01x |
 | REQ-APPR-02 | UC-05 | `tools/pending_approvals.py` | `hr.leave` | TC-APPR-02x |
 | REQ-APPR-03 | UC-05 | Rà soát sổ đăng ký công cụ | — | TC-APPR-03x |
@@ -749,21 +751,21 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 
 ## **11.1. Ma trận giao việc theo module**
 
-Nhóm Hi5 gồm bốn thành viên. Công việc chia theo module kỹ thuật để hạn chế xung đột mã nguồn; mỗi module có một người chịu trách nhiệm chính và một người review bắt buộc trong Pull Request.
+Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trách nhiệm (`docs/planning/PhanCong_VaiTro_Hi5.md`): vùng 01 Đức, vùng 02 Khiêm, vùng 03 Đô, vùng 04 Tín, vùng 05 Hiếu. Cột "Phụ trách" ghi vùng chịu trách nhiệm chính; viết mã là việc chung, mọi Pull Request cần một người review.
 
 | **Module** | **Nhiệm vụ phát triển** | **Nhiệm vụ kiểm thử** | **Phụ trách** | **Sprint** |
 |---|---|---|---|---|
-| MOD-CORE | `__manifest__.py`, khai báo phụ thuộc, 7 model, menu, view quản trị, `res.config.settings`, nút kiểm tra kết nối | Cài/gỡ/nâng cấp module trên cơ sở dữ liệu trống và có dữ liệu; kiểm tra bảng sinh ra đúng; kiểm tra lưu và đọc tham số cấu hình | Thành viên 1 (Trưởng nhóm, Backend) | Sprint 1 |
-| MOD-SEC | `ir.model.access.csv`, record rule, bộ lọc PII trong nhật ký, kiểm soát nội dung prompt | Kiểm thử chéo tài khoản: nhân viên A truy cập dữ liệu nhân viên B qua mọi đường dẫn; kiểm tra log không chứa PII; kiểm tra prompt không chứa trường bị cấm | Thành viên 1 | Sprint 1–4 |
-| MOD-CHAT | Widget systray OWL, panel hội thoại, thẻ xác nhận, khối trích dẫn, controller `chat/*` | Kiểm thử giao diện trên màn hình rộng và hẹp; gửi tin nhắn rỗng, tin nhắn rất dài, bấm gửi liên tiếp; kiểm tra ô nhập khóa đúng lúc | Thành viên 3 (Frontend) | Sprint 2 |
-| MOD-INTENT | Bộ phân loại ý định, lớp điều phối, bộ dựng ngữ cảnh hội thoại | Bộ 60 câu kiểm thử phân loại có nhãn chuẩn; đo độ chính xác từng nhãn; kiểm tra xử lý phản hồi sai định dạng | Thành viên 2 (AI) | Sprint 2–4 |
-| MOD-DOC | Model tài liệu và chunk, form tải lên, trích văn bản PDF/DOCX, quản lý phiên bản, `ir.cron` | Kiểm thử tệp hợp lệ, tệp sai định dạng, tệp vượt dung lượng, PDF scan không có lớp văn bản; kiểm tra bản cũ bị vô hiệu hóa đúng | Thành viên 4 (Dữ liệu, QA) | Sprint 3 |
-| MOD-RAG | Bộ tách chunk, dịch vụ embedding, kho vector, truy hồi, dựng prompt, kiểm tra ngưỡng tin cậy | Bộ 50 câu hỏi vàng đo độ chính xác và chất lượng trích dẫn; bộ 20 câu không có căn cứ đo khả năng từ chối | Thành viên 2 | Sprint 3 |
-| MOD-FUNC | Sổ đăng ký công cụ, 11 công cụ nghiệp vụ, vòng Function Calling, mô hình bản nháp, luồng xác nhận hai bước | Đối chiếu 30 ca số liệu với giao diện Time Off; kiểm thử gọi `confirm` hai lần; kiểm thử bản nháp hết hạn; kiểm thử tham số sai lược đồ | Thành viên 2 và Thành viên 1 | Sprint 4 |
-| MOD-LEAVE | Kế thừa `hr.leave` và `hr.leave.type`, bộ tính ngày theo lịch làm việc, cảnh báo số dư và báo trước, cảnh báo quân số | Kiểm thử tính ngày với ba kịch bản lịch; kiểm thử cảnh báo vượt số dư; kiểm thử đơn nhập tay không bị gắn nhãn sai | Thành viên 4 | Sprint 4–5 |
-| MOD-APPR | Bản tóm tắt ngữ cảnh đăng vào chatter, công cụ danh sách đơn chờ duyệt, thông báo kết quả duyệt | Kiểm thử quyền truy cập công cụ của người không phải quản lý; đối chiếu bốn chỉ số tóm tắt với dữ liệu thật | Thành viên 3 | Sprint 5 |
-| MOD-OBS | Nhật ký gọi công cụ, đo token, kiểm soát ngân sách, báo cáo sử dụng và xuất bảng tính | Kiểm thử ghi nhật ký đủ trường; kiểm thử ngưỡng 80% và 100% ngân sách; kiểm tra tệp xuất mở được | Thành viên 4 | Sprint 5 |
-| MOD-OPS | `docker-compose.yml`, `.env.example`, dữ liệu demo, GitHub Actions, README | Dựng lại toàn bộ hệ thống từ máy sạch theo đúng README; chạy kịch bản demo đầu cuối trước ngày bảo vệ | Thành viên 3 và Thành viên 1 | Sprint Release |
+| MOD-CORE | `__manifest__.py`, khai báo phụ thuộc, 8 model, menu, view quản trị, `res.config.settings`, nút kiểm tra kết nối | Cài/gỡ/nâng cấp module trên cơ sở dữ liệu trống và có dữ liệu; kiểm tra bảng sinh ra đúng; kiểm tra lưu và đọc tham số cấu hình | Vùng 05 | Sprint 1 |
+| MOD-SEC | `ir.model.access.csv`, record rule, bộ lọc PII trong nhật ký, kiểm soát nội dung prompt | Kiểm thử chéo tài khoản: nhân viên A truy cập dữ liệu nhân viên B qua mọi đường dẫn; kiểm tra log không chứa PII; kiểm tra prompt không chứa trường bị cấm | Vùng 04 (kiểm thử), Vùng 03 (cài đặt) | Sprint 1–4 |
+| MOD-CHAT | Widget systray OWL, panel hội thoại, thẻ xác nhận, khối trích dẫn, controller `chat/*` | Kiểm thử giao diện trên màn hình rộng và hẹp; gửi tin nhắn rỗng, tin nhắn rất dài, bấm gửi liên tiếp; kiểm tra ô nhập khóa đúng lúc | Vùng 03 | Sprint 2 |
+| MOD-INTENT | Bộ phân loại ý định, lớp điều phối, bộ dựng ngữ cảnh hội thoại | Bộ 60 câu kiểm thử phân loại có nhãn chuẩn; đo độ chính xác từng nhãn; kiểm tra xử lý phản hồi sai định dạng | Vùng 03 | Sprint 2–4 |
+| MOD-DOC | Model tài liệu và chunk, form tải lên, trích văn bản DOCX (PDF ở mức Should), quản lý phiên bản, `ir.cron` | Kiểm thử tệp hợp lệ, tệp sai định dạng, tệp vượt dung lượng, PDF scan không có lớp văn bản; kiểm tra bản cũ bị vô hiệu hóa đúng | Vùng 02 | Sprint 3 |
+| MOD-RAG | Bộ tách chunk, dịch vụ embedding, kho vector, truy hồi, dựng prompt, kiểm tra ngưỡng tin cậy | Bộ 50 câu hỏi vàng đo độ chính xác và chất lượng trích dẫn; bộ 20 câu không có căn cứ đo khả năng từ chối | Vùng 03 | Sprint 3 |
+| MOD-FUNC | Sổ đăng ký công cụ, 11 công cụ nghiệp vụ, vòng Function Calling, mô hình bản nháp, luồng xác nhận hai bước | Đối chiếu 30 ca số liệu với giao diện Time Off; kiểm thử gọi `confirm` hai lần; kiểm thử bản nháp hết hạn; kiểm thử tham số sai lược đồ | Vùng 03 | Sprint 4 |
+| MOD-LEAVE | Kế thừa `hr.leave` và `hr.leave.type`, bộ tính ngày theo lịch làm việc, cảnh báo số dư và báo trước, cảnh báo quân số | Kiểm thử tính ngày với ba kịch bản lịch; kiểm thử cảnh báo vượt số dư; kiểm thử đơn nhập tay không bị gắn nhãn sai | Vùng 02 (nghiệp vụ), Vùng 03 (cài đặt) | Sprint 4–5 |
+| MOD-APPR | Bản tóm tắt ngữ cảnh đăng vào chatter, công cụ danh sách đơn chờ duyệt, thông báo kết quả duyệt | Kiểm thử quyền truy cập công cụ của người không phải quản lý; đối chiếu bốn chỉ số tóm tắt với dữ liệu thật | Vùng 02 | Sprint 5 |
+| MOD-OBS | Nhật ký gọi công cụ, đo token, kiểm soát ngân sách, báo cáo sử dụng và xuất bảng tính | Kiểm thử ghi nhật ký đủ trường; kiểm thử ngưỡng 80% và 100% ngân sách; kiểm tra tệp xuất mở được | Vùng 04 | Sprint 5 |
+| MOD-OPS | `docker-compose.yml`, `.env.example`, dữ liệu demo, GitHub Actions, README | Dựng lại toàn bộ hệ thống từ máy sạch theo đúng README; chạy kịch bản demo đầu cuối trước ngày bảo vệ | Vùng 05 | Sprint Release |
 
 ## **11.2. Chiến lược kiểm thử theo cấp độ**
 
@@ -815,14 +817,14 @@ Nhóm Hi5 gồm bốn thành viên. Công việc chia theo module kỹ thuật �
 | Mô hình ngôn ngữ trả lời sai quy định do bịa nội dung không có trong tài liệu. | Cao | Rất cao — người lao động làm sai chế độ, mất uy tín hệ thống | Bắt buộc trả lời có trích dẫn (REQ-RAG-03); đặt ngưỡng tin cậy và từ chối khi dưới ngưỡng (REQ-RAG-04); prompt ràng buộc chỉ dùng ngữ cảnh được cung cấp; bộ 20 câu kiểm thử từ chối an toàn là tiêu chí chặn nghiệm thu. |
 | Trợ lý tạo đơn nghỉ ngoài ý muốn của người dùng do hiểu sai câu nói. | Trung bình | Cao — dữ liệu nghiệp vụ sai, mất lòng tin | Luồng xác nhận hai bước bắt buộc (BR-02); thẻ xác nhận hiển thị đầy đủ thông tin trước khi gửi; bản nháp hết hạn sau 15 phút; chống xác nhận trùng bằng khóa một lần (BR-09). |
 | Lộ dữ liệu cá nhân của nhân viên này cho nhân viên khác qua hội thoại. | Trung bình | Rất cao — vi phạm bảo vệ dữ liệu | Mọi công cụ chạy dưới quyền `env.user`, nghiêm cấm `sudo()` khi đọc dữ liệu cá nhân (REQ-SEC-01); record rule trên model hội thoại; bộ kiểm thử chéo tài khoản chạy mỗi Sprint. |
-| Lộ API key do commit nhầm lên GitHub public. | Trung bình | Cao — bị lạm dụng hạn mức, phát sinh chi phí | Đưa `.env` vào `.gitignore` ngay Sprint 0; chỉ dùng `ir.config_parameter` và biến môi trường; quét mã trước mỗi lần phát hành; nếu lộ thì thu hồi khóa trên Google AI Studio ngay trong ngày. |
-| Chi phí gọi mô hình vượt dự tính khi nhiều người dùng cùng thử nghiệm. | Trung bình | Trung bình | Hạn mức tần suất theo người dùng (REQ-CORE-05); ngân sách token tháng với cảnh báo ở 80% và giảm chức năng có kiểm soát ở 100% (REQ-OBS-03); dùng mô hình `flash` rẻ hơn làm mặc định. |
-| Hạn mức miễn phí của nhà cung cấp hết đúng vào ngày bảo vệ. | Trung bình | Cao — không demo được | Chuẩn bị khóa dự phòng thứ hai cấu hình sẵn; ghi sẵn một phiên hội thoại mẫu trong dữ liệu demo; quay video demo dự phòng từ tuần 11. |
+| Lộ API key do commit nhầm lên GitHub public. | Trung bình | Cao — bị lạm dụng hạn mức, phát sinh chi phí | Đưa `.env` vào `.gitignore` ngay Sprint 0; chỉ dùng `ir.config_parameter` và biến môi trường; quét mã trước mỗi lần phát hành; nếu lộ thì thu hồi khóa trên trang quản trị của nhà cung cấp ngay trong ngày. |
+| Chi phí gọi mô hình vượt dự tính khi nhiều người dùng cùng thử nghiệm. | Trung bình | Trung bình | Hạn mức tần suất theo người dùng (REQ-CORE-05); ngân sách token tháng với cảnh báo ở 80% và giảm chức năng có kiểm soát ở 100% (REQ-OBS-03); dùng mô hình nhỏ giá thấp cho bước phân loại ý định. |
+| Hết tiền hoặc hết hạn mức của nhà cung cấp đúng vào ngày bảo vệ. | Trung bình | Cao — không demo được | Chuẩn bị khóa dự phòng thứ hai cấu hình sẵn; ghi sẵn một phiên hội thoại mẫu trong dữ liệu demo; quay video demo dự phòng từ buổi 17. |
 | Chất lượng truy hồi kém vì tài liệu chính sách viết dưới dạng bảng biểu phức tạp. | Cao | Trung bình | Cho HR xem trước các chunk đã tách (REQ-DOC-05); chuẩn hóa tài liệu mẫu sang dạng văn xuôi có tiêu đề mục rõ ràng; gắn tiêu đề mục vào đầu mỗi chunk để giữ ngữ cảnh. |
 | Chỉ mục ChromaDB lệch với dữ liệu tài liệu trong PostgreSQL sau khi sửa tài liệu. | Trung bình | Trung bình | Quy tắc lập chỉ mục lại là xóa sạch rồi nạp lại, không cập nhật từng phần (REQ-DOC-04); vô hiệu hóa và dọn chunk của bản cũ khi có bản mới (BR-10); tác vụ định kỳ rà soát tài liệu ở trạng thái lỗi. |
-| Xung đột mã nguồn do bốn thành viên cùng sửa một tệp. | Cao | Trung bình | Chia module theo thư mục độc lập (Chương 11.1); nhánh tính năng nhỏ, vòng đời ngắn; Pull Request bắt buộc có người review; nhánh `main` được bảo vệ. |
-| Thành viên chưa quen kiến trúc Odoo, mất nhiều thời gian ở Sprint 1. | Cao | Trung bình | Sprint 1 dành trọn cho khung module và phân quyền, không làm AI; buổi đọc mã chung về ORM và ACL trong tuần 2; dùng module `hr_holidays` làm mẫu tham chiếu. |
-| Thời lượng 12 tuần không đủ cho toàn bộ backlog. | Trung bình | Cao | Ưu tiên nghiêm ngặt theo MoSCoW; cắt hạng mục Could have trước, Should have sau, tuyệt đối không cắt Must have; rà soát backlog cuối mỗi Sprint. |
+| Xung đột mã nguồn do năm thành viên cùng sửa một tệp. | Cao | Trung bình | Chia module theo thư mục độc lập (Chương 11.1); nhánh tính năng nhỏ, vòng đời ngắn; Pull Request bắt buộc có người review; nhánh `main` được bảo vệ. |
+| Thành viên chưa quen kiến trúc Odoo, mất nhiều thời gian ở Sprint 1. | Cao | Trung bình | Sprint 1 dành trọn cho khung module và phân quyền, không làm AI; buổi đọc mã chung về ORM và ACL ở buổi 5; dùng module `hr_holidays` làm mẫu tham chiếu. |
+| Thời lượng 15 buổi phát triển không đủ cho toàn bộ backlog. | Trung bình | Cao | Ưu tiên nghiêm ngặt theo MoSCoW; cắt hạng mục Could have trước, Should have sau, tuyệt đối không cắt Must have; rà soát backlog cuối mỗi Sprint. |
 | Nghiệp vụ nghỉ phép của doanh nghiệp thực tế phức tạp hơn mô hình mẫu (nghỉ nửa ngày, nghỉ bù, phép tồn năm trước). | Trung bình | Trung bình | Dựa hoàn toàn vào cách tính của `hr_holidays` thay vì tự tính (BR-07); các trường hợp đặc biệt được liệt kê trong phạm vi loại trừ và nêu rõ khi demo. |
 
 # **PHỤ LỤC**
@@ -837,7 +839,7 @@ Nhóm Hi5 gồm bốn thành viên. Công việc chia theo module kỹ thuật �
 | `prepare_leave_request` | Lập bản nháp đơn nghỉ | Chỉ bản nháp nội bộ | Có | Nhân viên |
 | `submit_leave_request` | Tạo `hr.leave` từ bản nháp đã xác nhận | Có | Đã xác nhận ở bước trước | Nhân viên |
 | `get_my_leave_requests` | Danh sách đơn của chính mình | Không | Không | Nhân viên |
-| `cancel_leave_request` | Hủy đơn chưa duyệt | Có | Có | Nhân viên |
+| `cancel_leave_request` | Rút đơn đang chờ duyệt | Có | Có | Nhân viên |
 | `get_public_holidays` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
 | `get_team_absences` | Đồng nghiệp cùng phòng đang nghỉ (chỉ tên và khoảng ngày) | Không | Không | Nhân viên |
 | `get_pending_approvals` | Đơn đang chờ người gọi duyệt | Không | Không | Quản lý |
@@ -863,4 +865,5 @@ Nhóm Hi5 gồm bốn thành viên. Công việc chia theo module kỹ thuật �
 | **Phiên bản** | **Ngày** | **Người soạn** | **Người duyệt** | **Ghi chú** |
 |---|---|---|---|---|
 | 0.1 | 25/11/2026 | Nhóm Hi5 | — | Bản nháp nội bộ |
-| 1.0 | 09/12/2026 | Nhóm Hi5 | Mentor hướng dẫn | Bản phát hành cho Sprint 1 |
+| 1.0 | 09/12/2026 | Nhóm Hi5 | — | Bản trình bày buổi 3 |
+| 1.1 | 10/12/2026 | Nhóm Hi5 | Chờ mentor duyệt | Cập nhật theo Odoo 19 và kết quả POC |

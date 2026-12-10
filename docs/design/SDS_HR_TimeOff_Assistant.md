@@ -8,14 +8,16 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
-| Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.0 |
-| Phiên bản hiện hành | 1.0 |
-| Ngày ban hành | 09/12/2026 |
-| Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.0 |
+| Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
+| Phiên bản hiện hành | 1.1 |
+| Ngày ban hành | 10/12/2026 |
+| Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
+| Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
 | Tên module Odoo | `hr_timeoff_assistant` |
-| Nền tảng | Odoo Community 17.0, Python 3.10+, PostgreSQL 14+ |
+| Nền tảng | Odoo Community 19.0, Python 3.12 (ảnh Docker; Odoo 19 hỗ trợ 3.10–3.14), PostgreSQL 16 |
 | Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
+| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Tín (04) · Hiếu (05) |
 
 ## **Mục lục**
 
@@ -52,7 +54,7 @@ Mỗi mục thiết kế đều tham chiếu ngược về mã yêu cầu trong 
 
 **Nguyên tắc 4 — Quyền của trợ lý là quyền của người dùng.** Mọi truy vấn dữ liệu cá nhân chạy qua `self.env` của người đang đăng nhập. Module không dùng `sudo()` để đọc dữ liệu nhân sự. Phân quyền do Odoo đảm nhiệm, module không tự viết lại (BR-03, NFR-08).
 
-**Nguyên tắc 5 — Dịch vụ ngoài có thể chết bất cứ lúc nào.** Mọi lệnh gọi mạng đều có thời gian chờ cứng, số lần thử lại giới hạn và một câu trả lời dự phòng cụ thể. Khi Gemini hoặc ChromaDB không khả dụng, Odoo vẫn chạy và người dùng vẫn làm việc được bằng giao diện thủ công (NFR-12).
+**Nguyên tắc 5 — Dịch vụ ngoài có thể chết bất cứ lúc nào.** Mọi lệnh gọi mạng đều có thời gian chờ cứng, số lần thử lại giới hạn và một câu trả lời dự phòng cụ thể. Khi API mô hình ngôn ngữ hoặc ChromaDB không khả dụng, Odoo vẫn chạy và người dùng vẫn làm việc được bằng giao diện thủ công (NFR-12).
 
 **Nguyên tắc 6 — Logic AI tách khỏi logic Odoo.** Thư mục `models/` chỉ chứa định nghĩa dữ liệu và ràng buộc. Thư mục `services/` chứa toàn bộ logic AI và không import view hay controller. Thư mục `controllers/` chỉ nhận, kiểm tra và trả dữ liệu. Nhờ vậy lớp AI kiểm thử được độc lập bằng đối tượng giả lập (NFR-15, NFR-16).
 
@@ -64,8 +66,8 @@ Mỗi mục thiết kế đều tham chiếu ngược về mã yêu cầu trong 
 |---|---|---|
 | Dùng RAG thay vì fine-tuning mô hình | Fine-tune một mô hình nhỏ trên bộ quy chế công ty | Quy chế thay đổi vài lần mỗi năm; RAG chỉ cần nạp lại tài liệu, fine-tune phải huấn luyện lại. RAG còn cho phép trích dẫn nguồn, fine-tune thì không. |
 | Dùng ChromaDB thay vì `pgvector` | Cài extension `pgvector` cho PostgreSQL của Odoo | Môi trường học tập thường dùng ảnh Docker PostgreSQL chuẩn, cài extension cần quyền quản trị cơ sở dữ liệu và có thể không khả thi. ChromaDB chạy nhúng ngay lần đầu, không cần cấu hình. Điểm đánh đổi là phải đồng bộ hai kho, xử lý bằng quy tắc xóa sạch rồi nạp lại. |
-| Gemini `1.5-flash` làm mặc định | `gemini-1.5-pro`, GPT-4o, mô hình chạy cục bộ | Chi phí thấp, độ trễ thấp, hạn mức miễn phí rộng, hỗ trợ tiếng Việt và Function Calling tốt. Mô hình `pro` để tùy chọn khi cần chất lượng cao hơn. Mô hình cục bộ cần GPU, vượt điều kiện phần cứng của nhóm. |
-| Bản nháp đơn lưu thành bảng riêng | Tạo thẳng `hr.leave` ở trạng thái `draft` rồi cho người dùng xác nhận | `hr.leave` ở trạng thái `draft` đã là bản ghi nghiệp vụ thật, xuất hiện trong báo cáo và trong danh sách của HR. Bảng nháp riêng giữ cho dữ liệu nghiệp vụ sạch, và bản nháp bỏ quên tự hết hạn sau 15 phút. |
+| Nhà cung cấp AI qua lớp `LlmClient`, đề xuất OpenAI (DEC-02) | Claude API; mô hình chạy cục bộ | Baseline môn học là OpenAI hoặc Claude. OpenAI dùng một khóa cho cả sinh văn bản và embedding; Claude cần thêm nhà cung cấp embedding. Lớp `LlmClient` cho phép đổi nhà cung cấp bằng cấu hình. Mô hình cục bộ cần GPU, vượt điều kiện phần cứng của nhóm. |
+| Bản nháp đơn lưu thành bảng riêng | Tạo thẳng `hr.leave` rồi cho người dùng xác nhận | Odoo 19 không có trạng thái nháp: `hr.leave` tạo ra là vào ngay trạng thái `confirm` (chờ duyệt) và người duyệt nhận việc (POC-02). Bảng nháp riêng giữ cho dữ liệu nghiệp vụ sạch, và bản nháp bỏ quên tự hết hạn sau 15 phút. |
 | Widget đặt ở systray thay vì một menu riêng | Thêm menu **Trợ lý** trong ứng dụng Nhân sự | Người dùng cần hỏi ngay khi đang làm việc khác. Một menu riêng buộc họ rời màn hình hiện tại, đúng cái bất tiện mà dự án muốn loại bỏ. |
 | Bản tóm tắt cho người duyệt tính bằng ORM, không qua mô hình | Nhờ mô hình ngôn ngữ viết đoạn tóm tắt | Bốn chỉ số trong bản tóm tắt là căn cứ để duyệt đơn, sai một con số là sai quyết định. Truy vấn ORM cho kết quả tất định, mô hình ngôn ngữ thì không. |
 | Phân loại ý định bằng một lượt gọi mô hình riêng | Gộp vào prompt chính, để mô hình tự quyết | Tách ra giúp đo được độ chính xác phân loại, ghi nhật ký được nhãn, và cho phép chặn sớm các câu ngoài phạm vi mà không tốn lượt sinh văn bản. |
@@ -83,7 +85,7 @@ Hệ thống chia thành năm lớp, phụ thuộc luôn hướng xuống: lớp
 │  ConfirmationCard · CitationBlock                             │
 │  Công nghệ: OWL 2 + SCSS, đăng ký vào web.assets_backend      │
 └───────────────────────────┬──────────────────────────────────┘
-                            │ RPC type='json', auth='user'
+                            │ route type='jsonrpc', auth='user'
 ┌───────────────────────────▼──────────────────────────────────┐
 │  LỚP 2 — CONTROLLER (controllers/)                           │
 │  ChatController: send · history · confirm · cancel · feedback │
@@ -103,7 +105,7 @@ Hệ thống chia thành năm lớp, phụ thuộc luôn hướng xuống: lớp
 │        ├──► ToolRegistry ──► 11 công cụ nghiệp vụ             │
 │        │                                                      │
 │        └──► LlmClient (giao diện trừu tượng)                  │
-│                  └── GeminiClient · FakeClient (cho test)     │
+│                  └── OpenAIClient · ClaudeClient · FakeClient │
 └───────────────────────────┬──────────────────────────────────┘
                             │ Odoo ORM (quyền của env.user)
 ┌───────────────────────────▼──────────────────────────────────┐
@@ -116,7 +118,7 @@ Hệ thống chia thành năm lớp, phụ thuộc luôn hướng xuống: lớp
                             │
 ┌───────────────────────────▼──────────────────────────────────┐
 │  LỚP 5 — HẠ TẦNG                                             │
-│  PostgreSQL (qua Odoo) · ChromaDB · Google Gemini API         │
+│  PostgreSQL (qua Odoo) · ChromaDB · API OpenAI / Claude       │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -124,16 +126,16 @@ Hệ thống chia thành năm lớp, phụ thuộc luôn hướng xuống: lớp
 
 | **Thành phần** | **Tệp** | **Trách nhiệm** | **Không được làm** |
 |---|---|---|---|
-| `ChatController` | `controllers/chat_controller.py` | Xác thực phiên, chống vượt hạn mức, kiểm tra kiểu tham số, gọi `Orchestrator`, bọc kết quả thành JSON chuẩn | Không gọi trực tiếp Gemini, không truy vấn `hr.leave` |
+| `ChatController` | `controllers/chat_controller.py` | Xác thực phiên, chống vượt hạn mức, kiểm tra kiểu tham số, gọi `Orchestrator`, bọc kết quả thành JSON chuẩn | Không gọi trực tiếp API mô hình, không truy vấn `hr.leave` |
 | `Orchestrator` | `services/orchestrator.py` | Điều phối toàn bộ một lượt hội thoại: phân loại ý định, chọn nhánh, ghép kết quả, ghi nhật ký | Không tự truy vấn ORM nghiệp vụ, không dựng prompt |
 | `IntentRouter` | `services/intent_router.py` | Gọi mô hình với prompt phân loại, trả về một trong ba nhãn kèm độ tin cậy | Không trả lời câu hỏi |
 | `RagService` | `services/rag_service.py` | Sinh embedding câu hỏi, truy hồi k đoạn, kiểm tra ngưỡng, dựng prompt, gọi mô hình, gom trích dẫn | Không ghi dữ liệu nghiệp vụ |
-| `Chunker` | `services/chunker.py` | Trích văn bản từ PDF/DOCX, chuẩn hóa, cắt chunk 400 token chồng lấn 60, gắn tiêu đề mục | Không gọi mạng |
+| `Chunker` | `services/chunker.py` | Trích văn bản từ DOCX (PDF ở mức Should, POC-13), chuẩn hóa, cắt chunk 400 token chồng lấn 60, gắn tiêu đề mục | Không gọi mạng |
 | `EmbeddingService` | `services/embedding_service.py` | Sinh vector theo lô 20, thử lại khi lỗi | Không quyết định nghiệp vụ |
 | `VectorStore` | `services/vector_store.py` | Bọc ChromaDB: tạo collection, nạp, truy vấn, xóa theo `document_id` | Không biết gì về Odoo model |
 | `ToolRegistry` | `services/tool_registry.py` | Đăng ký công cụ bằng decorator, sinh khai báo JSON Schema, kiểm tra tham số, thực thi | Không gọi mô hình |
 | 11 công cụ nghiệp vụ | `services/tools/*.py` | Mỗi tệp một nhóm công cụ, truy vấn ORM dưới quyền người dùng, trả dict tối giản | Không gọi `sudo()`, không ghi `hr.leave` trực tiếp |
-| `LlmClient` | `services/llm_client.py` | Giao diện trừu tượng `generate()`, `classify()`, `embed()`; cài đặt Gemini và cài đặt giả lập | Không chứa logic nghiệp vụ |
+| `LlmClient` | `services/llm_client.py` | Giao diện trừu tượng `generate()`, `classify()`, `embed()`; cài đặt OpenAI, Claude và cài đặt giả lập | Không chứa logic nghiệp vụ |
 | `PromptBuilder` | `services/prompt_builder.py` | Dựng prompt hệ thống, chèn ngữ cảnh, lọc trường nhạy cảm trước khi gửi ra ngoài | Không gọi mạng |
 | `LogService` | `services/log_service.py` | Ghi nhật ký gọi công cụ và lượt gọi mô hình, che PII, cộng dồn token | Không chặn luồng chính khi ghi lỗi |
 
@@ -154,7 +156,7 @@ Người dùng gõ câu hỏi
 [2] Orchestrator.handle
         │
         ▼
-[3] IntentRouter.classify  ──► gọi Gemini (prompt phân loại)
+[3] IntentRouter.classify  ──► gọi mô hình nhỏ (prompt phân loại)
         │
         ├── out_of_scope ──► [4a] trả lời từ chối lịch sự, dừng
         │
@@ -200,9 +202,9 @@ Mô hình chọn prepare_leave_request
 [1] Công cụ tạo bản ghi hr.timeoff.assistant.draft
     ├─ state = 'pending'
     ├─ expires_at = now + 15 phút
-    ├─ tính số ngày theo resource.calendar
-    ├─ đối chiếu số dư phép  ──► sinh cảnh báo nếu vượt
-    └─ đối chiếu x_min_notice_days ──► sinh cảnh báo nếu thiếu
+    ├─ tính số ngày bằng bản ghi ảo hr.leave.new() (POC-16)
+    ├─ đối chiếu số dư (get_allocation_data) ──► cảnh báo nếu vượt
+    └─ đối chiếu min_notice_days ──► sinh cảnh báo nếu thiếu
         │
         ▼
 [2] Trả pending_action = {draft_id, tóm tắt, cảnh báo[]}
@@ -221,7 +223,7 @@ Mô hình chọn prepare_leave_request
                 ├─ kiểm tra draft.state == 'pending'       ──► sai: đã xử lý
                 ├─ kiểm tra now <= draft.expires_at        ──► sai: hết hạn
                 ├─ tạo hr.leave (state='confirm',
-                │                x_assistant_origin=True)
+                │                assistant_origin=True)
                 ├─ draft.state = 'submitted', ghi leave_id
                 ├─ đăng bản tóm tắt ngữ cảnh vào chatter của đơn
                 └─ trả {leave_id, leave_name, url}
@@ -239,8 +241,8 @@ HR tải tệp lên và bấm "Lập chỉ mục"
         │
         ▼
 [2] Chunker.extract(attachment)
-    ├─ PDF  ──► pypdf, trích theo từng trang, giữ số trang
-    └─ DOCX ──► python-docx, trích theo paragraph và bảng
+    ├─ DOCX ──► python-docx, trích theo paragraph và bảng (MVP)
+    └─ PDF  ──► pypdf có sẵn trong Odoo, theo trang (Should; bắt buộc xem trước, POC-13)
         │
         ▼
 [3] Chunker.normalize() — gộp khoảng trắng, bỏ header/footer lặp
@@ -281,7 +283,7 @@ Quyết định quan trọng ở bước [8]: hệ thống **xóa sạch rồi n
 # hr_timeoff_assistant/__manifest__.py
 {
     "name": "HR & Time Off Assistant",
-    "version": "17.0.1.0.0",
+    "version": "19.0.1.0.0",
     "category": "Human Resources/Time Off",
     "summary": "Trợ lý hội thoại hỗ trợ tra cứu chính sách và lập đơn nghỉ phép",
     "author": "Nhóm Hi5 — Kiến Vua x ITC",
@@ -289,7 +291,8 @@ Quyết định quan trọng ở bước [8]: hệ thống **xóa sạch rồi n
     "license": "LGPL-3",
     "depends": ["base", "hr", "hr_holidays", "mail", "web"],
     "external_dependencies": {
-        "python": ["langchain", "chromadb", "pypdf", "python-docx", "requests"],
+        # Odoo 19 kiểm tra theo tên gói PyPI (odoo/modules/module.py, check_python_external_dependency)
+        "python": ["chromadb-client", "python-docx", "openai", "anthropic"],
     },
     "data": [
         "security/security_groups.xml",
@@ -318,7 +321,7 @@ Quyết định quan trọng ở bước [8]: hệ thống **xóa sạch rồi n
 }
 ```
 
-Ba điểm cần lưu ý trong tệp này. Thứ nhất, `depends` liệt kê đủ năm module; thiếu `hr_holidays` thì Odoo vẫn cài được nhưng sẽ lỗi khi module tham chiếu `hr.leave`. Thứ hai, `external_dependencies` khai báo thư viện Python để Odoo báo lỗi rõ ràng ngay lúc cài thay vì lỗi `ImportError` giữa chừng. Thứ ba, thứ tự trong `data` quan trọng: tệp bảo mật phải nạp trước view, vì view tham chiếu tới nhóm quyền.
+Ba điểm cần lưu ý trong tệp này. Thứ nhất, `depends` liệt kê đủ năm module; thiếu `hr_holidays` thì Odoo vẫn cài được nhưng sẽ lỗi khi module tham chiếu `hr.leave`. Thứ hai, `external_dependencies` khai báo thư viện Python để Odoo báo lỗi rõ ràng ngay lúc cài thay vì lỗi `ImportError` giữa chừng; Odoo 19 tra theo tên gói PyPI nên ghi `python-docx`, không ghi `docx`. LangChain đã bỏ (DEC-06). Thứ ba, thứ tự trong `data` quan trọng: tệp bảo mật phải nạp trước view, vì view tham chiếu tới nhóm quyền.
 
 ## **3.2. Cấu trúc thư mục**
 
@@ -352,7 +355,7 @@ hr_timeoff_assistant/
 │   ├── vector_store.py             # bọc ChromaDB
 │   ├── prompt_builder.py           # dựng prompt, lọc trường nhạy cảm
 │   ├── tool_registry.py            # sổ đăng ký công cụ
-│   ├── llm_client.py               # giao diện trừu tượng + cài đặt Gemini
+│   ├── llm_client.py               # giao diện trừu tượng + OpenAI, Claude, Fake
 │   ├── rate_limiter.py             # hạn mức tần suất theo người dùng
 │   ├── budget_guard.py             # kiểm soát ngân sách token
 │   ├── log_service.py              # ghi nhật ký, che PII
@@ -536,10 +539,11 @@ class AssistantDraft(models.Model):
                                  + timedelta(minutes=15))
     leave_id = fields.Many2one("hr.leave", string="Đơn đã tạo", readonly=True)
 
-    _sql_constraints = [
-        ("one_leave_per_draft", "UNIQUE(leave_id)",
-         "Mỗi bản nháp chỉ được tạo ra tối đa một đơn nghỉ."),
-    ]
+    # Odoo 19 bỏ qua _sql_constraints (POC-09): phải dùng models.Constraint
+    _one_leave_per_draft = models.Constraint(
+        "UNIQUE(leave_id)",
+        "Mỗi bản nháp chỉ được tạo ra tối đa một đơn nghỉ.",
+    )
 ```
 
 Ràng buộc `UNIQUE(leave_id)` ở mức cơ sở dữ liệu là lớp bảo vệ cuối cùng chống tạo đơn trùng. Kể cả khi hai yêu cầu `confirm` chạy đồng thời và cùng vượt qua kiểm tra ở tầng Python, PostgreSQL vẫn chặn bản ghi thứ hai.
@@ -577,9 +581,9 @@ class AssistantLog(models.Model):
 class HrLeave(models.Model):
     _inherit = "hr.leave"
 
-    x_assistant_origin = fields.Boolean(
+    assistant_origin = fields.Boolean(
         string="Tạo từ trợ lý", default=False, readonly=True, copy=False)
-    x_assistant_conversation_id = fields.Many2one(
+    assistant_conversation_id = fields.Many2one(
         "hr.timeoff.assistant.conversation",
         string="Phiên hội thoại nguồn", readonly=True, copy=False)
 
@@ -587,13 +591,13 @@ class HrLeave(models.Model):
 class HrLeaveType(models.Model):
     _inherit = "hr.leave.type"
 
-    x_min_notice_days = fields.Integer(
+    min_notice_days = fields.Integer(
         string="Số ngày báo trước tối thiểu", default=0,
         help="Số ngày nhân viên cần nộp đơn trước ngày nghỉ. "
              "Trợ lý cảnh báo khi đơn không đáp ứng, nhưng không chặn.")
 ```
 
-Việc mở rộng bằng cách **thêm trường** thay vì **ghi đè phương thức** là quyết định có chủ đích. Module không override `action_approve`, `action_validate` hay `_compute_number_of_days` của `hr_holidays`; nhờ đó nâng cấp Odoo lên phiên bản vá lỗi không làm hỏng module, và gỡ module không làm thay đổi hành vi nghiệp vụ gốc (NFR-18).
+Việc mở rộng bằng cách **thêm trường** thay vì **ghi đè phương thức** là quyết định có chủ đích. Module không override `create`, `write`, `action_approve`, `_action_validate` hay `_get_durations` của `hr_holidays`; tên trường không dùng tiền tố `x_` vì tiền tố này dành cho trường tạo thủ công (DEC-11); nhờ đó nâng cấp Odoo lên phiên bản vá lỗi không làm hỏng module, và gỡ module không làm thay đổi hành vi nghiệp vụ gốc (NFR-18).
 
 # **CHƯƠNG 4: THIẾT KẾ CƠ SỞ DỮ LIỆU**
 
@@ -747,7 +751,7 @@ ChromaDB không phải cơ sở dữ liệu quan hệ nên không có lược đ
 |---|---|---|
 | Tên collection | chuỗi | `hr_timeoff_policy_<tên_database_odoo>` — tách biệt nhiều cơ sở dữ liệu trên cùng một máy chủ ChromaDB. |
 | `id` | chuỗi | `doc<document_id>_c<chunk_index>` — trùng với `vector_id` lưu trong PostgreSQL. |
-| `embedding` | vector 768 chiều | Sinh bằng `text-embedding-004`. |
+| `embedding` | vector 1536 chiều | Sinh bằng `text-embedding-3-small` (theo DEC-02). |
 | `document` | chuỗi | Nội dung đoạn đã gắn tiêu đề mục. |
 | `metadata.document_id` | số nguyên | Dùng để xóa toàn bộ chunk của một tài liệu bằng một lệnh. |
 | `metadata.title` | chuỗi | Hiển thị trong khối trích dẫn. |
@@ -778,15 +782,25 @@ class LlmClient(ABC):
 
     @abstractmethod
     def embed(self, texts: list[str]) -> list[list[float]]:
-        """Trả về danh sách vector 768 chiều."""
+        """Trả về danh sách vector (1536 chiều với text-embedding-3-small)."""
 
 
-class GeminiClient(LlmClient):
+class OpenAIClient(LlmClient):
+    """Responses API: công cụ khai báo strict=True, parallel_tool_calls=False;
+    lời gọi công cụ trả về arguments là chuỗi JSON (AI Research mục 2.2)."""
     TIMEOUT = 20          # giây, theo NFR-04
     MAX_RETRY = 1         # chỉ thử lại một lần, tránh dồn độ trễ
 
-    def __init__(self, api_key, model, temperature, max_output_tokens):
+    def __init__(self, api_key, model, router_model, embed_model):
         ...
+
+
+class ClaudeClient(LlmClient):
+    """Messages API: input_schema + strict=True, disable_parallel_tool_use=True;
+    stop_reason == 'tool_use'. Không có embedding: embed() ủy quyền cho
+    nhà cung cấp embedding cấu hình riêng."""
+    TIMEOUT = 20
+    MAX_RETRY = 1
 
 
 class FakeLlmClient(LlmClient):
@@ -840,6 +854,8 @@ Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ 
 # services/rag_service.py (rút gọn)
 SIMILARITY_THRESHOLD = 0.62   # cấu hình được qua ir.config_parameter
 TOP_K = 5
+# VectorStore đổi khoảng cách cosine của Chroma thành điểm: score = 1 - distance
+# (Chroma trả khoảng cách, không trả độ tương đồng — POC-12)
 
 def answer(self, question, history):
     vector = self.embedding.embed([question])[0]
@@ -930,25 +946,29 @@ def get_leave_balance(env, leave_type_name=None):
     if not employee:
         return {"error": "NO_EMPLOYEE"}
 
-    domain = [("employee_id", "=", employee.id)]
-    allocations = env["hr.leave.allocation"].search(
-        domain + [("state", "=", "validate")])
+    leave_types = env["hr.leave.type"].search([("requires_allocation", "=", True)])
+    if leave_type_name:
+        leave_types = leave_types.filtered(
+            lambda lt: leave_type_name.lower() in lt.name.lower())
 
+    # Hàm chính thức của hr_holidays (hr_leave_type.py dòng 497): đã tính
+    # phép cộng dồn, phép hết hạn, đơn đang chờ duyệt. Không tự cộng trừ.
+    data = leave_types.get_allocation_data(employee, fields.Date.today())
     rows = []
-    for alloc in allocations:
-        taken = env["hr.leave"].search_count([
-            ("employee_id", "=", employee.id),
-            ("holiday_status_id", "=", alloc.holiday_status_id.id),
-            ("state", "=", "validate"),
-        ])
+    for name, info, *_ in data.get(employee, []):
+        if not info.get("max_leaves"):
+            continue
         rows.append({
-            "type": alloc.holiday_status_id.name,
-            "allocated": alloc.number_of_days,
-            "taken": taken,
-            "remaining": alloc.number_of_days - taken,
+            "type": name,
+            "allocated": info["max_leaves"],
+            "taken": info["leaves_taken"],
+            "pending": info["leaves_requested"],
+            "remaining": info["virtual_remaining_leaves"],
         })
     return {"balances": rows}
 ```
+
+Bản 1.0 của hàm này tự cộng trừ `number_of_days` và đếm **số đơn** thay vì số ngày; bản 1.1 gọi thẳng `get_allocation_data` — đã chạy thử bằng quyền nhân viên, trả `max_leaves = 5.0` rồi `virtual_remaining_leaves = 3.0` sau khi đơn 2 ngày được duyệt (POC-01, POC-07c).
 
 Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: tham số `env` luôn là môi trường của người dùng đang đăng nhập chứ không phải `sudo()`; công cụ không nhận tham số định danh nhân viên khác nên không có cách nào hỏi hộ người khác; và kết quả trả về là dict tối giản, không chứa họ tên hay mã nhân viên, phù hợp NFR-10.
 
@@ -962,9 +982,9 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: tham số 
 | `prepare_leave_request` | `leave_type_name`, `date_from`, `date_to`, `reason?` | `draft_id`, tóm tắt, danh sách cảnh báo | Chỉ bản nháp | Có | Nhân viên |
 | `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Đã xác nhận ở bước trước | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
-| `cancel_leave_request` | `leave_id` | Kết quả hủy | Có | Có | Nhân viên |
+| `cancel_leave_request` | `leave_id` | Rút đơn `confirm`/`validate1` của chính mình bằng `unlink()` (POC-11b) | Có | Có | Nhân viên |
 | `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
-| `get_team_absences` | `date_from`, `date_to` | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ | Không | Không | Nhân viên |
+| `get_team_absences` | `date_from`, `date_to` | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt kèm số ngày đã chờ | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
 
@@ -1010,7 +1030,9 @@ Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nh�
 FORBIDDEN_KEYS = {
     "employee_name", "full_name", "work_email", "private_email",
     "mobile_phone", "identification_id", "passport_id", "ssnid",
-    "bank_account_id", "wage", "salary",
+    # Odoo 19: bank_account_ids / primary_bank_account_id (hr_employee.py dòng 137, 149)
+    "bank_account_ids", "primary_bank_account_id", "wage", "salary",
+    "private_name",   # lý do nghỉ trên hr.leave
 }
 
 def sanitize(payload):
@@ -1140,7 +1162,7 @@ Thiết kế thẻ tuân thủ ba quy tắc: không nút nào được đặt l�
 class ChatController(http.Controller):
 
     @http.route("/hr_timeoff_assistant/chat/send",
-                type="json", auth="user", methods=["POST"], csrf=True)
+                type="jsonrpc", auth="user", methods=["POST"])
     def send(self, message, conversation_id=None, **kwargs):
         env = request.env
 
@@ -1232,7 +1254,7 @@ Trường `message` trong khối lỗi luôn là câu tiếng Việt hiển th�
 
 ## **8.1. Ma trận quyền truy cập (`ir.model.access.csv`)**
 
-| **Model** | **Nhân viên** | **Quản lý nghỉ phép** | **HR Manager** | **Quản trị hệ thống** |
+| **Model** | **Nhân viên** (`base.group_user`) | **Quản lý nghỉ phép** (`group_hr_holidays_responsible`) | **Cán bộ nhân sự** (`group_hr_holidays_user`) | **Quản trị hệ thống** |
 |---|---|---|---|---|
 | `...conversation` | đọc, tạo, sửa (của mình) | như nhân viên | như nhân viên | đọc toàn bộ |
 | `...message` | đọc, tạo (của mình) | như nhân viên | như nhân viên | đọc toàn bộ |
@@ -1293,9 +1315,9 @@ Record rule là lớp bảo vệ quan trọng nhất vì nó hoạt động ở 
 | **Tình huống** | **Phát hiện ở đâu** | **Hành động hệ thống** | **Điều người dùng nhìn thấy** |
 |---|---|---|---|
 | Chưa cấu hình API key | `LlmClient` khởi tạo | Không gọi mạng, ghi nhật ký | "Trợ lý chưa được cấu hình. Anh/chị vui lòng liên hệ quản trị viên hệ thống." |
-| Gemini trả lỗi xác thực | `GeminiClient` | Ghi nhật ký `provider_error`, không thử lại | "Trợ lý tạm thời chưa kết nối được. Anh/chị có thể xem phép còn lại tại Nhân sự → Time Off." |
-| Gemini quá thời gian chờ | `GeminiClient` | Thử lại 1 lần, rồi dừng | Như trên |
-| Gemini hết hạn mức | `GeminiClient` | Ghi nhật ký, tạm dừng gọi 10 phút nếu lặp lại | "Trợ lý đang quá tải. Anh/chị thử lại sau ít phút giúp tôi." |
+| Nhà cung cấp trả lỗi xác thực | `LlmClient` | Ghi nhật ký `provider_error`, không thử lại | "Trợ lý tạm thời chưa kết nối được. Anh/chị có thể xem phép còn lại tại Nhân sự → Time Off." |
+| Gọi API quá thời gian chờ | `LlmClient` | Thử lại 1 lần, rồi dừng | Như trên |
+| Nhà cung cấp trả 429 (vượt hạn mức) | `LlmClient` | Ghi nhật ký, tạm dừng gọi 10 phút nếu lặp lại | "Trợ lý đang quá tải. Anh/chị thử lại sau ít phút giúp tôi." |
 | ChromaDB không kết nối được | `VectorStore` | Ghi nhật ký, nhánh tri thức trả dự phòng; nhánh công cụ vẫn chạy bình thường | "Tôi chưa tra cứu được kho quy định lúc này. Anh/chị liên hệ bộ phận nhân sự giúp nhé." |
 | Không truy hồi được đoạn nào | `RagService` | Không gọi mô hình sinh văn bản | "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu hiện có." |
 | Mô hình sinh tham số sai lược đồ | `ToolRegistry` | Gửi lại kèm mô tả lỗi, tối đa 1 lần | Nếu vẫn sai: "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?" |
@@ -1338,14 +1360,14 @@ services:
       - db-data:/var/lib/postgresql/data
 
   chroma:
-    image: chromadb/chroma:latest
+    image: chromadb/chroma:1.5.9        # cùng phiên bản với chromadb-client
     ports:
       - "8000:8000"
     volumes:
-      - chroma-data:/chroma/chroma
+      - chroma-data:/data               # Chroma 1.x lưu ở /data, không phải /chroma/chroma
 
   odoo:
-    image: odoo:17
+    build: .                            # Dockerfile: FROM odoo:19.0 + thư viện module
     depends_on:
       - db
       - chroma
@@ -1357,6 +1379,8 @@ services:
       PASSWORD: ${DB_PASSWORD}
       CHROMA_HOST: chroma
       CHROMA_PORT: 8000
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     volumes:
       - ./hr_timeoff_assistant:/mnt/extra-addons/hr_timeoff_assistant
       - odoo-data:/var/lib/odoo
@@ -1374,20 +1398,21 @@ volumes:
 | 1 | Sao chép `.env.example` thành `.env`, điền `DB_PASSWORD` | Tệp `.env` tồn tại và không nằm trong Git |
 | 2 | `docker compose up -d` | Ba container ở trạng thái running |
 | 3 | Truy cập `localhost:8069`, tạo cơ sở dữ liệu | Màn hình đăng nhập hiện ra |
-| 4 | Cài module **Time Off** từ Apps | Menu Nhân sự → Time Off xuất hiện |
-| 5 | Bấm **Update Apps List**, cài **HR & Time Off Assistant** | Biểu tượng trợ lý xuất hiện ở systray |
-| 6 | Settings → Nhân sự → Trợ lý nghỉ phép: nhập API key, bấm **Kiểm tra kết nối** | Thông báo thành công kèm thời gian phản hồi |
-| 7 | Nhân sự → Cấu hình → Tài liệu chính sách: tải tài liệu, bấm **Lập chỉ mục** | Trạng thái chuyển `indexed`, `chunk_count` > 0 |
-| 8 | Mở trợ lý, hỏi một câu về quy định | Nhận câu trả lời kèm khối trích dẫn |
+| 4 | Bấm **Update Apps List**, cài **HR & Time Off Assistant** (tự kéo theo `hr_holidays`) | Menu Time Off và biểu tượng trợ lý ở systray xuất hiện |
+| 5 | Settings → Trợ lý nghỉ phép: chọn nhà cung cấp, nhập API key, bấm **Kiểm tra kết nối** | Thông báo thành công kèm thời gian phản hồi |
+| 6 | Nhân sự → Cấu hình → Tài liệu chính sách: tải tệp DOCX, bấm **Lập chỉ mục** | Trạng thái chuyển `indexed`, `chunk_count` > 0 |
+| 7 | Mở trợ lý, hỏi một câu về quy định | Nhận câu trả lời kèm khối trích dẫn |
 
 ## **10.3. Biến môi trường**
 
 | **Biến** | **Bắt buộc** | **Mặc định** | **Mô tả** |
 |---|---|---|---|
 | `DB_PASSWORD` | Có | — | Mật khẩu PostgreSQL. |
-| `CHROMA_HOST` | Không | `localhost` | Máy chủ ChromaDB; bỏ trống để chạy chế độ nhúng. |
+| `CHROMA_HOST` | Không | `chroma` | Máy chủ ChromaDB (dịch vụ trong Compose). |
 | `CHROMA_PORT` | Không | `8000` | Cổng ChromaDB. |
-| `GEMINI_API_KEY` | Không | — | Khóa API; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings, tiện cho môi trường triển khai. |
+| `AI_PROVIDER` | Không | `openai` | `openai` hoặc `claude` (DEC-02). |
+| `OPENAI_API_KEY` | Không | — | Khóa OpenAI; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings. |
+| `ANTHROPIC_API_KEY` | Không | — | Chỉ cần khi dùng Claude. |
 
 ## **10.4. Tích hợp liên tục**
 
@@ -1398,6 +1423,7 @@ on: [push, pull_request]
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    container: odoo:19.0        # chạy test trong chính ảnh Odoo 19; Odoo không phát hành trên PyPI
     services:
       postgres:
         image: postgres:16
@@ -1406,15 +1432,15 @@ jobs:
           --health-cmd pg_isready --health-interval 10s --health-retries 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.10"}
-      - run: pip install ruff
+      - run: pip3 install --break-system-packages ruff chromadb-client==1.5.9 python-docx==1.2.0 openai anthropic
       - run: ruff check hr_timeoff_assistant
-      - run: pip install odoo==17.0 -r requirements.txt
-      - run: odoo -d test -i hr_timeoff_assistant --test-enable --stop-after-init
+      - run: >-
+          odoo --db_host postgres --db_user odoo --db_password odoo -d test
+          --addons-path /usr/lib/python3/dist-packages/odoo/addons,$GITHUB_WORKSPACE
+          -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init
 ```
 
-Quy ước nhánh: `main` được bảo vệ, không push trực tiếp. Nhánh tính năng đặt tên `feat/<tên-ngắn>`, nhánh sửa lỗi `fix/<tên-ngắn>`. Pull Request phải xanh workflow và có ít nhất một lượt review trước khi merge.
+Workflow này chưa chạy thử; HTA-08 (buổi 6) xác nhận đường dẫn addons trong ảnh `odoo:19.0`. Quy ước nhánh: `main` được bảo vệ, không push trực tiếp. Nhánh tính năng `feature/HTA-xx-mo-ta`, nhánh sửa lỗi `fix/HTA-xx-mo-ta` (giống `AGENTS.md`). Pull Request phải xanh workflow và có ít nhất một lượt review trước khi merge.
 
 # **CHƯƠNG 11: THIẾT KẾ KIỂM THỬ**
 
@@ -1432,8 +1458,8 @@ class AssistantCase(TransactionCase):
         cls.user_b = cls._make_user("nhanvien.b")
         cls.leave_type = cls.env["hr.leave.type"].create({
             "name": "Phép năm",
-            "requires_allocation": "yes",
-            "x_min_notice_days": 3,
+            "requires_allocation": True,   # Odoo 19: Boolean (hr_leave_type.py dòng 92), không còn "yes"/"no"
+            "min_notice_days": 3,
         })
         cls._allocate(cls.user_a, days=12)
         cls.llm = FakeLlmClient()        # không gọi mạng trong bất kỳ test nào
@@ -1457,8 +1483,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `test_draft_flow.py` | Gọi `confirm` hai lần cùng `draft_id` | Lần hai trả `DRAFT_ALREADY_PROCESSED`, chỉ một `hr.leave` tồn tại |
 | | Xác nhận bản nháp đã quá 15 phút | Trả `DRAFT_EXPIRED`, không tạo đơn |
 | | Hủy bản nháp rồi xác nhận | Trả lỗi, không tạo đơn |
-| | Đơn tạo ra | `state == 'confirm'`, `x_assistant_origin is True` |
-| | Rà soát sổ đăng ký công cụ | Không công cụ nào gọi `action_approve` hay `action_validate` |
+| | Đơn tạo ra | `state == 'confirm'`, `assistant_origin is True` |
+| | Rà soát sổ đăng ký công cụ | Không công cụ nào gọi `action_approve`, `action_refuse` hay `_action_validate` |
 | `test_rag.py` | Điểm tương đồng cao nhất 0,50 | Không gọi `generate`, trả thông điệp chưa có căn cứ |
 | | Điểm tương đồng 0,85 | Câu trả lời có ít nhất một phần tử trong `citations` |
 | | Lập chỉ mục bản mới cùng danh mục | Bản cũ `active is False`, `VectorStore.delete` được gọi đúng một lần |
@@ -1524,3 +1550,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | **Phiên bản** | **Ngày** | **Người soạn** | **Ghi chú** |
 |---|---|---|---|
 | 1.0 | 09/12/2026 | Nhóm Hi5 | Bản thiết kế đầu tiên, đồng bộ với SRS V1.0 |
+| 1.1 | 10/12/2026 | Nhóm Hi5 | Chuyển sang Odoo 19.0; sửa 11 điểm đã kiểm chứng ở Odoo Technical Research mục 7 (`models.Constraint`, `type='jsonrpc'`, `get_allocation_data`, `hr.leave.report.calendar`, rút đơn bằng `unlink`, tên trường không tiền tố `x_`…); `LlmClient` hỗ trợ OpenAI và Claude; bỏ LangChain; Compose ghim phiên bản |

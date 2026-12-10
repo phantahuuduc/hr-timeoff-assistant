@@ -1,0 +1,1 @@
+Odoo 19.0 commit ccb6424153ecfcc4618afac8b7eabdfe2b98d55e (2026-12-10), PostgreSQL 16.15, Python 3.13.18, DB hi5_poc co du lieu demo

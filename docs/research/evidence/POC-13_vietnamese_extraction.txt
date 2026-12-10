@@ -1,0 +1,12 @@
+POC-13 Trich van ban tieng Viet tu DOCX va PDF (2026-12-10, Python 3.13)
+Mau: quyche.docx tao bang python-docx 1.2.0 (1 tieu de, 1 doan, 1 bang 2x2);
+     quyche.pdf xuat tu chinh file do bang LibreOffice (soffice --convert-to pdf).
+DOCX (python-docx): doan va bang trich dung nguyen dau tieng Viet -> DAT
+PDF  (pypdf 7.3.1):        tieu de dung; doan than bai vo dau ("Ng i lao đ ng k t hôn ...") -> KHONG DAT
+PDF  (pypdf + NFC):        van KHONG DAT
+PDF  (pdfminer.six 20260107): KHONG DAT
+PDF  (PyMuPDF 2.2, AGPL):  KHONG DAT (va giay phep AGPL khong phu hop)
+Ket luan: chat luong trich PDF tieng Viet phu thuoc cach file PDF duoc tao (font, cach dat glyph).
+Chi thu 1 mau PDF - chua du de ket luan moi PDF deu loi.
+Quyet dinh: MVP nhan DOCX lam dinh dang chinh; PDF duoc nhan nhung bat buoc qua buoc xem truoc doan (REQ-DOC-05)
+va tu choi neu ty le ky tu dau dung rieng le vuot nguong. HR duoc huong dan nop DOCX.

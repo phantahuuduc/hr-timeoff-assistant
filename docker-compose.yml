@@ -1,3 +1,5 @@
+# Odoo 19.0 + PostgreSQL 16 + ChromaDB 1.5.9
+# Ghim phiên bản cụ thể: thẻ odoo:latest hiện là Odoo 20.0, không dùng.
 services:
   db:
     image: postgres:16
@@ -13,14 +15,16 @@ services:
       retries: 5
 
   chroma:
-    image: chromadb/chroma:latest
+    # Cùng phiên bản với chromadb-client trong Dockerfile.
+    image: chromadb/chroma:1.5.9
     ports:
       - "8000:8000"
     volumes:
-      - chroma-data:/chroma/chroma
+      # Chroma 1.x lưu dữ liệu ở /data (rust/frontend/sample_configs/docker_single_node.yaml, thẻ 1.5.9)
+      - chroma-data:/data
 
   odoo:
-    image: odoo:17
+    build: .
     depends_on:
       db:
         condition: service_healthy
@@ -34,7 +38,9 @@ services:
       PASSWORD: ${DB_PASSWORD}
       CHROMA_HOST: ${CHROMA_HOST:-chroma}
       CHROMA_PORT: ${CHROMA_PORT:-8000}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - ./hr_timeoff_assistant:/mnt/extra-addons/hr_timeoff_assistant
       - odoo-data:/var/lib/odoo
