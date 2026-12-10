@@ -1,0 +1,65 @@
+# Rule nghiệp vụ: Ngày lễ Việt Nam và phép năm
+
+Mã code: `hr_timeoff_assistant/services/leave_rules/` · Test: `leave_rules/tests/test_leave_rules.py`
+
+## 1. Rule
+
+| Mã | Rule |
+|---|---|
+| BR-13 | Mỗi tháng làm việc đủ được cộng **1 ngày phép năm**, tối đa 12 ngày/năm. Phép chưa nghỉ được cộng dồn trong năm (ví dụ 5 tháng chưa nghỉ = 5 ngày). |
+| BR-07 (cụ thể hóa) | Trong một đơn nghỉ, **chỉ ngày làm việc bị trừ phép**. Ngày lễ, Tết luật định, ngày nghỉ bù, ngày công ty cho nghỉ và ngày nghỉ hằng tuần **không trừ phép**. |
+| BR-14 | Ngày lễ trùng ngày nghỉ hằng tuần thì được **nghỉ bù vào ngày làm việc kế tiếp**. |
+| BR-15 | Chatbot không tự đếm ngày hay tự nhớ ngày lễ. Mọi con số đều do công cụ `calculate_leave_days` / `list_public_holidays` tính, chatbot chỉ diễn đạt lại. |
+
+## 2. Danh sách ngày lễ hưởng nguyên lương
+
+| Ngày lễ | Số ngày | Áp dụng từ | Căn cứ |
+|---|---|---|---|
+| Tết Dương lịch (1/1) | 1 | trước 2021 | Khoản 1 Điều 112 BLLĐ 2019 |
+| Tết Âm lịch | 5 | trước 2021 | Khoản 1 Điều 112 |
+| Giỗ Tổ Hùng Vương (10/3 âm lịch) | 1 | trước 2021 | Khoản 1 Điều 112 |
+| Chiến thắng 30/4 | 1 | trước 2021 | Khoản 1 Điều 112 |
+| Quốc tế Lao động 1/5 | 1 | trước 2021 | Khoản 1 Điều 112 |
+| Quốc khánh (2/9 + 1 ngày liền kề) | 2 | trước 2021 | Khoản 1 Điều 112 |
+| Ngày Văn hóa Việt Nam (24/11) | 1 | 01/7/2026 | Nghị quyết 28/2026/QH16 |
+| Ngày Tổ quốc tri ân, Thương binh liệt sĩ (27/7) | 1 | 01/3/2027 | Luật 52/2026/QH16 sửa đổi BLLĐ |
+
+Tổng số ngày lễ: **11 ngày (2025) → 12 ngày (2026) → 13 ngày (từ 2027)**. Code tự áp đúng theo ngày hiệu lực.
+
+Ngày cụ thể của Tết Âm lịch và ngày thứ hai của Quốc khánh do Nhà nước công bố hằng năm. Doanh nghiệp được chọn phương án riêng nhưng phải báo trước cho người lao động ít nhất 30 ngày. Vì vậy hai điểm này là **tham số** (`YearOverride`), không viết cứng:
+- Năm 2027 mặc định theo khu vực nhà nước (Thông báo 11483/TB-BNV): Tết nghỉ 04/02–10/02/2027, Quốc khánh 02–03/9.
+- Năm chưa có thông báo: nghỉ 30 Tết + mùng 1–4, và Quốc khánh 2/9 + 3/9.
+
+## 3. Ví dụ để kiểm chứng tay
+
+Một nhân viên chưa nghỉ ngày nào từ đầu năm 2027. Ngày 01/6/2027 nhân viên này đã tích lũy 5 ngày phép, và hỏi nghỉ từ 30/8 đến 06/9/2027:
+
+| Ngày | Loại | Trừ phép |
+|---|---|---|
+| 30/8, 31/8, 01/9 | Ngày làm việc | Có (3) |
+| 02/9, 03/9 | Quốc khánh | Không |
+| 04/9, 05/9 | Thứ Bảy, Chủ nhật | Không |
+| 06/9 | Ngày làm việc | Có (1) |
+
+Kết quả: nghỉ 8 ngày, **trừ 4 ngày phép**, còn lại 5 − 4 = **1 ngày**.
+
+## 4. Giả định đang dùng (vùng 02 cần xác nhận với nhóm)
+
+1. Phép được cộng khi **làm đủ tháng**: vào làm 15/3 thì đến hết 14/4 mới được cộng ngày đầu tiên. Có thể đổi sang cộng ngay đầu tháng bằng `AccrualPolicy(credit_at_month_start=True)`.
+2. Ngày nghỉ hằng tuần mặc định là thứ Bảy và Chủ nhật. Công ty làm thứ Bảy thì cấu hình `weekly_rest_days={6}`.
+3. Số dư chỉ tính phép **đã tích lũy đến hôm nay**, không cộng trước phép của các tháng tương lai.
+4. Chỉ tính ngày trọn. Nghỉ nửa ngày, nghỉ theo giờ, +1 ngày phép mỗi 5 năm thâm niên (Điều 114) và 2 ngày lễ thêm cho lao động nước ngoài chưa làm.
+
+## 5. Cần làm tiếp khi ghép vào Odoo (vùng 03)
+
+- Odoo tính số ngày nghỉ dựa trên lịch làm việc và "ngày nghỉ chung" (public holidays) của công ty. Để số liệu của chatbot **khớp 100% với màn hình Time Off** (NFR-05), cần đồng bộ `holiday_calendar(year)` vào ngày nghỉ chung của Odoo. Ngoài ra cần cấu hình accrual plan 1 ngày/tháng. Tên model và field phải **đối chiếu với source Odoo 19** trước khi code.
+- `EmployeeLeaveContext` (ngày vào làm, phép đã dùng, phép chờ duyệt) phải do server lấy theo `env.user`. Không nhận từ tham số mà LLM sinh ra.
+
+## 6. Nguồn tra cứu (ngày 10/12/2026)
+
+- [LuatVietnam: Chính thức bổ sung 2 ngày lễ hưởng nguyên lương vào Bộ luật Lao động](https://luatvietnam.vn/tin-van-ban-moi/chinh-thuc-bo-sung-2-ngay-le-huong-nguyen-luong-vao-bo-luat-lao-dong-186-116674-article.html)
+- [LuatVietnam: 9 điểm mới của Bộ luật Lao động 2019 sau sửa đổi năm 2026](https://luatvietnam.vn/lao-dong-tien-luong/diem-moi-cua-bo-luat-lao-dong-2019-sau-sua-doi-nam-2026-562-116719-article.html)
+- [Cổng TTĐT Hà Tĩnh: Ngày Văn hóa Việt Nam 24/11, người lao động được nghỉ hưởng nguyên lương](https://hatinh.gov.vn/vi/bai-viet/ngay-van-hoa-viet-nam---2411-nguoi-lao-dong-duoc-nghi-huong-nguyen-luong)
+- [Bộ Nội vụ: Thông báo lịch nghỉ Tết Âm lịch và lễ Quốc khánh năm 2027](https://moha.gov.vn/tin-tuc/thong-bao-lich-nghi-tet-am-lich-va-le-quoc-khanh-nam-2027---id19741) (trang chưa đọc được nội dung, ngày lấy qua báo chí)
+
+**Chưa kiểm chứng trên văn bản gốc:** số hiệu và ngày hiệu lực của Luật 52/2026/QH16, và nội dung Thông báo 11483/TB-BNV. Mới đọc qua bài báo, phải đối chiếu Công báo hoặc vbpl.vn trước khi nộp mentor.
