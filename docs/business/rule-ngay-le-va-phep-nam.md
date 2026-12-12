@@ -62,4 +62,9 @@ Kết quả: nghỉ 8 ngày, **trừ 4 ngày phép**, còn lại 5 − 4 = **1 n
 - [Cổng TTĐT Hà Tĩnh: Ngày Văn hóa Việt Nam 24/11, người lao động được nghỉ hưởng nguyên lương](https://hatinh.gov.vn/vi/bai-viet/ngay-van-hoa-viet-nam---2411-nguoi-lao-dong-duoc-nghi-huong-nguyen-luong)
 - [Bộ Nội vụ: Thông báo lịch nghỉ Tết Âm lịch và lễ Quốc khánh năm 2027](https://moha.gov.vn/tin-tuc/thong-bao-lich-nghi-tet-am-lich-va-le-quoc-khanh-nam-2027---id19741) (trang chưa đọc được nội dung, ngày lấy qua báo chí)
 
-**Chưa kiểm chứng trên văn bản gốc:** số hiệu và ngày hiệu lực của Luật 52/2026/QH16, và nội dung Thông báo 11483/TB-BNV. Mới đọc qua bài báo, phải đối chiếu Công báo hoặc vbpl.vn trước khi nộp mentor.
+**Đối chiếu ngày 12/12/2026:**
+- Nghị quyết 28/2026/QH16 (24/11 là Ngày Văn hóa Việt Nam, người lao động nghỉ hưởng nguyên lương) thông qua 24/4/2026, hiệu lực 01/7/2026 — khớp với bảng trên (nguồn: thuvienphapluat.vn, luatvietnam.vn, cổng TTĐT Cần Thơ).
+- Luật sửa đổi, bổ sung một số điều của Bộ luật Lao động thông qua 21/11/2026, hiệu lực 01/3/2027; ngày 27/7 áp dụng từ năm 2027 — khớp (nguồn: moj.gov.vn, baolaocai.vn). **Số hiệu 52/2026/QH16 vẫn chưa tìm thấy trong nguồn chính thức.**
+- Thông báo 11483/TB-BNV ngày 09/10/2026: khu vực nhà nước nghỉ Tết 04/02–10/02/2027, Quốc khánh 02–03/9/2027 — khớp (nguồn: hatinh.gov.vn). Doanh nghiệp được chọn một trong ba phương án nghỉ Tết và ngày liền kề Quốc khánh là 1/9 hoặc 3/9.
+
+Cách ghép gói này vào Odoo đã ghi ở `docs/design/Decision_Log.md` (DEC-12) và ca kiểm thử T-FUNC-08 trong `docs/testing/Testing_Strategy.md`.

@@ -642,6 +642,9 @@ Quy tắc nghiệp vụ là các ràng buộc đúng với hệ thống bất k�
 | BR-10 | Khi một bản tài liệu chính sách mới được lập chỉ mục, bản cũ cùng danh mục bị vô hiệu hóa và gỡ khỏi chỉ mục. | Tránh trường hợp trợ lý trích dẫn quy định đã hết hiệu lực. |
 | BR-11 | Nhật ký không lưu nội dung đầy đủ câu hỏi và không lưu thông tin định danh cá nhân. | Cân bằng giữa nhu cầu truy vết sự cố và nghĩa vụ bảo vệ dữ liệu. |
 | BR-12 | Khi vượt ngân sách token tháng, hệ thống giảm chức năng có kiểm soát thay vì dừng hẳn hoặc tiếp tục chi tiêu. | Giữ hệ thống có ích ở mức tối thiểu và tránh hóa đơn ngoài dự kiến. |
+| BR-13 | Mỗi tháng làm việc đủ được cộng 1 ngày phép năm, tối đa 12 ngày/năm; phép chưa nghỉ cộng dồn trong năm. Trên Odoo cấu hình bằng `hr.leave.accrual.plan` (mức cộng theo tháng), số dư vẫn đọc qua `get_allocation_data()`. | Điều 113 BLLĐ 2019 (12 ngày/năm với điều kiện làm việc bình thường); chi tiết và giả định ở `docs/business/rule-ngay-le-va-phep-nam.md`. |
+| BR-14 | Ngày lễ trùng ngày nghỉ hằng tuần thì được nghỉ bù vào ngày làm việc kế tiếp; ngày lễ, nghỉ bù và ngày nghỉ hằng tuần không trừ phép. Danh sách ngày lễ từng năm được nạp vào `resource.calendar.leaves` để Odoo tự trừ khi tính số ngày. | Khoản 3 Điều 111, Điều 112 BLLĐ 2019; NQ 28/2026/QH16 (24/11, từ 01/7/2026); luật sửa đổi BLLĐ thông qua 21/11/2026 (27/7, từ 01/3/2027). |
+| BR-15 | Trợ lý không tự đếm ngày và không tự nhớ ngày lễ; mọi con số do công cụ tính, trợ lý chỉ diễn đạt lại. | Tránh mô hình ngôn ngữ đếm sai ngày; thống nhất với REQ-LEAVE-03 và DEC-07. |
 # **CHƯƠNG 9: YÊU CẦU GIAO DIỆN (INTERFACE REQUIREMENTS)**
 
 Chương này nêu yêu cầu ở mức hợp đồng; thiết kế chi tiết nằm trong tài liệu SDS kèm theo.

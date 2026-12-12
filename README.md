@@ -151,9 +151,10 @@ hr-timeoff-assistant/
 │   ├── design/                # SDS (kiến trúc + tích hợp AI), Decision Log
 │   ├── planning/              # MVP & Scope, Backlog & Plan, backlog.csv, phân công
 │   └── testing/               # Testing Strategy
-├── report/                    # tệp thuyết trình nộp mentor
+├── report/                    # thuyết trình: Hi5_Thuyet_trinh.pptx, MUST_HAVE_Hi5 (.md, .docx, _slides.pdf, _slides.pptx)
 ├── tools/poc/                 # script thử nghiệm (không thuộc module)
-└── hr_timeoff_assistant/      # module Odoo — dựng từ buổi 5
+└── hr_timeoff_assistant/      # module Odoo — khung module dựng từ buổi 5
+    └── services/leave_rules/  # luật ngày lễ VN và phép năm, Python thuần, có test (Đô)
 ```
 
 ## Kiểm thử
@@ -163,24 +164,27 @@ docker compose exec odoo odoo -d hta_test -i hr_timeoff_assistant \
   --test-enable --test-tags /hr_timeoff_assistant --stop-after-init
 ```
 
+Gói `services/leave_rules` là Python thuần, chạy test không cần Odoo: `python3 -m pytest hr_timeoff_assistant/services/leave_rules/tests`.
+
 Kiểm thử tự động dùng `FakeLlmClient`, không gọi API thật, không tốn token. Chiến lược đầy đủ ở `docs/testing/Testing_Strategy.md`.
 
 ## Tài liệu và chủ sở hữu
 
 | Tài liệu | Đường dẫn | Vùng chủ sở hữu | Thành viên |
 |---|---|---|---|
-| Project Brief | `docs/requirements/Project_Brief.md` | 02 — Business & Product | |
-| SRS | `docs/requirements/SRS_HR_TimeOff_Assistant.md` | 02 — Business & Product | |
-| Business Analysis & Workflow | `docs/business/Business_Analysis.md` | 02 — Business & Product | |
-| Odoo Technical Research | `docs/research/Odoo_Technical_Research.md` | 03 — Architecture | |
-| AI & Chatbot Research | `docs/research/AI_Chatbot_Research.md` | 03 — Architecture | |
-| Technical Feasibility & POC | `docs/research/Feasibility_POC.md` | 03 — Architecture | |
-| Solution Architecture + AI Integration Design | `docs/design/SDS_HR_TimeOff_Assistant.md` | 03 — Architecture | |
-| Decision Log | `docs/design/Decision_Log.md` | 03 — Architecture | |
-| MVP & Scope | `docs/planning/MVP_Scope.md` | 02 — Business & Product | |
+| Project Brief | `docs/requirements/Project_Brief.md` | 02 — Business & Product | Khiêm |
+| SRS | `docs/requirements/SRS_HR_TimeOff_Assistant.md` | 02 — Business & Product | Khiêm |
+| Business Analysis & Workflow | `docs/business/Business_Analysis.md` | 02 — Business & Product | Khiêm |
+| Rule ngày lễ và phép năm | `docs/business/rule-ngay-le-va-phep-nam.md` | 03 — Architecture | Đô |
+| Odoo Technical Research | `docs/research/Odoo_Technical_Research.md` | 03 — Architecture | Đô |
+| AI & Chatbot Research | `docs/research/AI_Chatbot_Research.md` | 03 — Architecture | Đô |
+| Technical Feasibility & POC | `docs/research/Feasibility_POC.md` | 03 — Architecture | Đô |
+| Solution Architecture + AI Integration Design | `docs/design/SDS_HR_TimeOff_Assistant.md` | 03 — Architecture | Đô |
+| Decision Log | `docs/design/Decision_Log.md` | 03 — Architecture | Đô |
+| MVP & Scope | `docs/planning/MVP_Scope.md` | 02 — Business & Product | Khiêm |
 | Backlog & Project Plan | `docs/planning/Backlog_Plan.md` | 01 — Team Leader & Delivery | Đức |
-| Testing Strategy | `docs/testing/Testing_Strategy.md` | 04 — Quality & Verification | |
-| AGENTS.md, README, môi trường | `AGENTS.md`, `README.md`, `Dockerfile`, `docker-compose.yml` | 05 — Odoo Module & Release | |
+| Testing Strategy | `docs/testing/Testing_Strategy.md` | 04 — Quality & Verification | Tín |
+| AGENTS.md, README, môi trường | `AGENTS.md`, `README.md`, `Dockerfile`, `docker-compose.yml` | 05 — Odoo Module & Release | Hiếu |
 
 Mỗi tài liệu có bản `.docx` cùng tên trong cùng thư mục để in và nộp. Chủ sở hữu là người chịu trách nhiệm chính và trả lời mentor về tài liệu đó; mọi thành viên vẫn viết mã và review chéo.
 

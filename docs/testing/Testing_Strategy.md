@@ -64,6 +64,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-RAG-01 | Có trích dẫn | `FakeLlmClient` + Chroma thật với 3 đoạn | Câu trả lời có nguồn; thiếu nguồn thì bị thay bằng câu "chưa có căn cứ" | REQ-RAG-03 |
 | T-RAG-02 | Ngưỡng từ chối | Truy vấn có khoảng cách > 0,38 | Không gọi mô hình sinh câu trả lời; trả câu từ chối | REQ-RAG-04 |
 | T-FUNC-01 | Số dư đúng | So kết quả công cụ với `get_allocation_data` và màn hình Time Off trên 30 ca | Khớp 100% | REQ-FUNC-02, NFR-05 |
+| T-FUNC-08 | Ngày lễ và phép năm khớp hai phía | Với cùng nhân viên và khoảng ngày, so `leave_rules.evaluate_leave_request` với số ngày Odoo tính (`hr.leave.new()`) và số dư `get_allocation_data` sau khi đã nạp ngày lễ và accrual plan; ví dụ 30/8–06/9/2027 | Hai phía bằng nhau (4 ngày trừ phép); lệch là lỗi cấu hình | BR-13, BR-14, DEC-12 |
 | T-FUNC-02 | Xung đột lịch | Đơn trùng của mình, ngày lễ, đồng nghiệp nghỉ trùng | Trả đủ ba loại; không chứa lý do nghỉ | REQ-FUNC-03, BR-08 |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | Gọi `prepare_leave_request` | Có bản nháp; số `hr.leave` không đổi | REQ-FUNC-04, BR-02 |
 | T-FUNC-04 | Xác nhận tạo đơn | Xác nhận bản nháp hợp lệ | 1 `hr.leave`, `state = confirm`, `assistant_origin = True` | REQ-FUNC-05 |

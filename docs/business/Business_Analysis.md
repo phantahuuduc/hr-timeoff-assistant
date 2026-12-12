@@ -5,7 +5,7 @@
 | Nhóm | Hi5 |
 | Chủ sở hữu | Khiêm — vùng 02, Business & Product |
 | Phiên bản | 1.0 — 10/12/2026 |
-| Liên quan | Project Brief, SRS 1.1 (BR-01…BR-12), Odoo Technical Research |
+| Liên quan | Project Brief, SRS 1.1 (BR-01…BR-15), Rule ngày lễ và phép năm, Odoo Technical Research |
 
 Tài liệu mô tả quy trình nghỉ phép **đang diễn ra** trước, rồi mới nói trợ lý thay đổi điều gì. Phần luật của Odoo đã được kiểm chứng trên Odoo 19 (mã POC trong ngoặc).
 
@@ -67,7 +67,7 @@ Tác nhân → Kích hoạt → Các bước → Luật → Kết quả.
 
 ### 5.2. Luật của dự án
 
-Mười hai luật BR-01 đến BR-12 trong SRS chương 8. Ba luật định hình quy trình mới: trợ lý không duyệt, từ chối, hủy đơn đã duyệt (BR-01); mọi thao tác ghi cần đúng một lần xác nhận (BR-02); quy chế phải có nguồn, không có thì từ chối (BR-04, BR-05).
+Mười lăm luật BR-01 đến BR-15 trong SRS chương 8; ba luật mới về phép năm và ngày lễ Việt Nam (BR-13 đến BR-15) do Đô viết chi tiết ở `docs/business/rule-ngay-le-va-phep-nam.md`. Ba luật định hình quy trình mới: trợ lý không duyệt, từ chối, hủy đơn đã duyệt (BR-01); mọi thao tác ghi cần đúng một lần xác nhận (BR-02); quy chế phải có nguồn, không có thì từ chối (BR-04, BR-05).
 
 ### 5.3. Dữ liệu được tạo hoặc cập nhật
 

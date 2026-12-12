@@ -4,10 +4,10 @@
 |---|---|
 | Dự án | HR & Time Off Assistant — module Odoo 19 Community tích hợp AI Chatbot |
 | Nhóm | Đức (trưởng nhóm), Khiêm, Đô, Tín, Hiếu |
-| Ngày | 10/12/2026 |
+| Ngày | 12/12/2026 |
 | Hạn nộp | Chủ nhật 13/12/2026 |
 | Kho mã | github.com/phantahuuduc/hr-timeoff-assistant |
-| Bản trình chiếu | Slide "Hi5 — MUST HAVE trước phát triển" (cùng nội dung) |
+| Bản trình chiếu | `report/MUST_HAVE_Hi5_slides.pdf` và `.pptx` (cùng nội dung) |
 
 Tài liệu này là bản đọc của bộ slide MUST HAVE: danh mục tài liệu bắt buộc theo hướng dẫn D3, trạng thái từng tài liệu, những gì nhóm đã kiểm chứng trên Odoo 19 thật, và việc còn phải làm trước hạn nộp. Mọi chi tiết đều trỏ về tài liệu gốc trong `docs/`.
 
@@ -142,11 +142,11 @@ Mỗi việc có kết quả mong đợi, ưu tiên, người phụ trách, ph�
 | Hạng mục | Tự chấm | Căn cứ |
 |---|---|---|
 | Product | Đủ tài liệu | Project Brief, đối chiếu từng yêu cầu chính thức |
-| Business | Đủ tài liệu | Quy trình hiện tại, luồng ba làn, 9 ngoại lệ |
+| Business | Đủ tài liệu | Quy trình hiện tại, luồng ba làn, 9 ngoại lệ; luật ngày lễ Việt Nam và phép năm (BR-13 → BR-15) |
 | Requirements | Đủ tài liệu | SRS 1.1 trên Odoo 19, tiêu chí chấp nhận |
 | Odoo | Đủ, có bằng chứng | Số dòng mã nguồn và 16 thử nghiệm |
 | AI | **Có điều kiện** | Chưa chốt nhà cung cấp; POC-14 cần khóa API |
-| Design | Đủ tài liệu | SDS 1.1, Decision Log 11 quyết định |
+| Design | Đủ tài liệu | SDS 1.1, Decision Log 12 quyết định |
 | Scope | Đủ tài liệu | MVP, ma trận giá trị/công sức, ngoài phạm vi |
 | Engineering | **Có điều kiện** | Repo, AGENTS.md, README có; Docker chưa dựng thử |
 | Planning & Test | Đủ tài liệu | 35 việc theo buổi, chiến lược kiểm thử |
@@ -157,12 +157,12 @@ Mỗi việc có kết quả mong đợi, ưu tiên, người phụ trách, ph�
 
 | Việc | Ai | Hạn | Đóng mục |
 |---|---|---|---|
-| Chốt nhà cung cấp AI (DEC-02) | Cả nhóm | 10/12 | AI |
-| Chạy POC-14 với khóa thật, ghi kết quả | Đô | 11/12 | AI |
-| Dựng Docker trên máy có Docker (POC-15) | Hiếu | 12/12 | Engineering |
-| Mỗi người đọc tài liệu của mình, tự chạy lại một script kiểm chứng | Cả nhóm | 12/12 | Mọi mục |
+| Chốt nhà cung cấp AI (DEC-02) | Cả nhóm | 13/12 | AI |
+| Chạy POC-14 với khóa thật, ghi kết quả | Đô | 13/12 | AI |
+| Dựng Docker trên máy có Docker (POC-15) | Hiếu | 13/12 | Engineering |
+| Mỗi người đọc tài liệu của mình, tự chạy lại một script kiểm chứng | Cả nhóm | 13/12 | Mọi mục |
 | Mỗi người tự commit phần mình nhận | Cả nhóm | 13/12 | Lịch sử Git |
-| Nhập `backlog.csv` vào Jira, gán người | Đức | 12/12 | Planning |
+| Nhập `backlog.csv` vào Jira, gán người | Đức | 13/12 | Planning |
 | Báo cáo trên Zalo: link repo, danh sách tài liệu, câu hỏi mở | Đức | 13/12 | Nộp bài |
 
 D3 slide 5: mentor có thể hỏi bất kỳ ai về bất kỳ phần nào, và "AI viết" không phải câu trả lời. Việc quan trọng nhất là mỗi người tự đọc, tự chạy lại một thử nghiệm và giải thích được bằng lời của mình.
