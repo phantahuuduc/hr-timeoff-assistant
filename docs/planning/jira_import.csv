@@ -1,0 +1,43 @@
+Summary,Issue Type,Priority,Description,Epic Name,Assignee,Labels
+"[Sprint 0] Chuẩn bị",Epic,High,"Buổi 1–4: nộp bộ tài liệu, mentor duyệt Readiness Gate","Sprint 0 — Chuẩn bị",,
+"[Sprint 1] Nền móng module",Epic,High,"Buổi 5–6: module cài được, bảng và ràng buộc tạo đúng, CI chạy","Sprint 1 — Nền móng",,
+"[Sprint 2] Khung hội thoại",Epic,High,"Buổi 7–8: gõ câu hỏi trong widget, nhận câu trả lời","Sprint 2 — Khung hội thoại",,
+"[Sprint 3] Kho tri thức",Epic,High,"Buổi 9–10: hỏi quy chế, nhận câu trả lời có trích dẫn từ DOCX","Sprint 3 — Kho tri thức",,
+"[Sprint 4] Công cụ nghiệp vụ",Epic,High,"Buổi 11–13: luồng MVP chạy đầu cuối","Sprint 4 — Công cụ nghiệp vụ",,
+"[Sprint 5] Hỗ trợ phê duyệt & Kiểm thử",Epic,Medium,"Buổi 14–17: quản lý thấy đơn chờ, bộ lọc, kiểm thử chéo","Sprint 5 — Hỗ trợ & Kiểm thử",,
+"[Release] Đóng gói & Bảo vệ",Epic,Medium,"Buổi 18–19: cài trên máy sạch, demo trực tiếp, báo cáo cuối","Release — Đóng gói",,
+"HTA-01: Dựng môi trường bằng Docker Compose",Story,Highest,"docker compose up trên máy sạch: Odoo 19.0, PostgreSQL 16, Chroma 1.5.9 chạy; lệnh ghi trong README. Phụ thuộc: —. Liên kết: REQ-OPS-02, POC-15","Sprint 1 — Nền móng",Hiếu,Must
+"HTA-02: Dockerfile kế thừa odoo:19.0",Story,Highest,"Ảnh cài chromadb-client, python-docx, SDK AI; import được trong odoo shell. Phụ thuộc: HTA-01. Liên kết: DEC-03","Sprint 1 — Nền móng",Hiếu,Must
+"HTA-03: Khung module hr_timeoff_assistant",Story,Highest,"Manifest 19.0.1.0.0; cài và gỡ trên DB trống không lỗi; gỡ không xóa bản ghi hr.leave. Phụ thuộc: HTA-01. Liên kết: REQ-CORE-01","Sprint 1 — Nền móng",Hiếu,Must
+"HTA-04: Model hội thoại, tin nhắn, bản nháp, nhật ký",Story,Highest,"Bảng tạo đúng; UNIQUE(leave_id) có trong pg_constraint. Phụ thuộc: HTA-03. Liên kết: REQ-SEC-03, DEC-05","Sprint 1 — Nền móng",Đô,Must
+"HTA-05: ACL và record rule cho model mới",Story,Highest,"Mỗi model có dòng ACL; người khác không đọc được hội thoại (T-SEC-02). Phụ thuộc: HTA-04. Liên kết: REQ-SEC-02, 03","Sprint 1 — Nền móng",Đô,Must
+"HTA-06: Trường assistant_origin trên hr.leave",Story,Highest,"Kế thừa thêm trường; không ghi đè create, write, action_approve. Phụ thuộc: HTA-03. Liên kết: REQ-LEAVE-01, DEC-11","Sprint 1 — Nền móng",Đô,Must
+"HTA-07: Trang cấu hình trong Settings",Story,Highest,"Nhập khóa API, mô hình, ngưỡng; lưu ir.config_parameter; khóa không hiển thị lại dạng rõ. Phụ thuộc: HTA-03. Liên kết: REQ-CORE-02","Sprint 1 — Nền móng",Hiếu,Must
+"HTA-08: Bộ test nền và CI",Story,Highest,"TransactionCase chạy bằng --test-enable; GitHub Actions chạy ruff và test. Phụ thuộc: HTA-03. Liên kết: REQ-OPS-01, 04","Sprint 1 — Nền móng",Tín,Must
+"HTA-09: LlmClient và FakeLlmClient",Story,Highest,"Giao diện generate, classify, embed; cài đặt theo DEC-02; bản giả cho test; timeout 20 giây. Phụ thuộc: HTA-07. Liên kết: DEC-02","Sprint 2 — Khung hội thoại",Đô,Must
+"HTA-10: Controller chat/send, chat/history",Story,Highest,"type='jsonrpc', auth='user'; trả JSON status + data/error. Phụ thuộc: HTA-04. Liên kết: REQ-CHAT-02, 03","Sprint 2 — Khung hội thoại",Đô,Must
+"HTA-11: Widget OWL ở systray",Story,Highest,"Mở từ mọi màn hình; gửi và nhận tin nhắn; hiển thị lỗi thân thiện. Phụ thuộc: HTA-10. Liên kết: REQ-CHAT-01","Sprint 2 — Khung hội thoại",Đô,Must
+"HTA-12: Phân loại ý định ba nhãn",Story,Highest,"Mô hình nhỏ trả JSON theo schema; 30 câu mẫu đúng ≥ 90%. Phụ thuộc: HTA-09. Liên kết: REQ-INT-01, 03","Sprint 2 — Khung hội thoại",Đô,Must
+"HTA-13: Câu trả lời dự phòng",Story,Highest,"Mỗi lỗi ở AI Research mục 7.2 có câu tiếng Việt riêng; test bằng FakeLlmClient. Phụ thuộc: HTA-09. Liên kết: REQ-CHAT-07","Sprint 2 — Khung hội thoại",Tín,Must
+"HTA-14: Tài liệu quy chế, nạp DOCX",Story,Highest,"Tải DOCX ≤ 20 MB; trạng thái draft/processing/indexed/failed; thay bản cũ. Phụ thuộc: HTA-04. Liên kết: REQ-DOC-01→03, DEC-04","Sprint 3 — Kho tri thức",Khiêm,Must
+"HTA-15: Tách đoạn và tạo embedding",Story,Highest,"Đoạn 400 token, chồng 60; tiêu đề mục ở đầu đoạn; nạp Chroma theo lô 20. Phụ thuộc: HTA-14, HTA-02. Liên kết: REQ-RAG-01, 02","Sprint 3 — Kho tri thức",Đô,Must
+"HTA-16: Hỏi đáp có trích dẫn và ngưỡng",Story,Highest,"k = 5; distance <= 0.38; dưới ngưỡng thì từ chối; nguồn bấm mở được. Phụ thuộc: HTA-15. Liên kết: REQ-RAG-03, 04","Sprint 3 — Kho tri thức",Đô,Must
+"HTA-17: Bộ 50 câu hỏi vàng và 20 câu từ chối",Story,Highest,"Câu hỏi và đáp án soạn từ tài liệu quy chế mẫu. Phụ thuộc: HTA-14. Liên kết: NFR-06, 07","Sprint 3 — Kho tri thức",Khiêm,Must
+"HTA-18: Sổ đăng ký công cụ, vòng gọi công cụ",Story,Highest,"Tối đa 3 lượt gọi mô hình; kiểm tra JSON Schema; tắt gọi song song; ghi nhật ký. Phụ thuộc: HTA-09. Liên kết: REQ-FUNC-01, REQ-OBS-01","Sprint 4 — Công cụ nghiệp vụ",Đô,Must
+"HTA-19: get_leave_balance",Story,Highest,"Gọi get_allocation_data bằng env người dùng; khớp 100% màn hình Time Off trên 30 ca. Phụ thuộc: HTA-18. Liên kết: REQ-FUNC-02, DEC-07","Sprint 4 — Công cụ nghiệp vụ",Đô,Must
+"HTA-20: check_leave_conflict",Story,Highest,"Ngày lễ từ resource.calendar.leaves; đồng nghiệp trùng từ hr.leave.report.calendar. Phụ thuộc: HTA-18. Liên kết: REQ-FUNC-03, DEC-08","Sprint 4 — Công cụ nghiệp vụ",Đô,Must
+"HTA-21: get_my_leave_requests",Story,Highest,"Tối đa 10 đơn; trạng thái tiếng Việt cho 5 trạng thái Odoo 19. Phụ thuộc: HTA-18. Liên kết: REQ-FUNC-06","Sprint 4 — Công cụ nghiệp vụ",Đô,Must
+"HTA-22: Chuẩn hóa ngày tương đối bằng Python",Story,Highest,"""thứ hai tuần sau"", ""mai"", ""21/12"" ra ngày cụ thể theo múi giờ người dùng; 20 mẫu test. Phụ thuộc: HTA-18. Liên kết: POC-14","Sprint 4 — Công cụ nghiệp vụ",Đô,Must
+"HTA-23: Bản nháp và thẻ xác nhận",Story,Highest,"prepare_leave_request tạo bản nháp hết hạn 15 phút; thẻ hiện loại phép, ngày, số dư sau đơn, cảnh báo. Phụ thuộc: HTA-19, HTA-20. Liên kết: REQ-FUNC-04, REQ-LEAVE-02","Sprint 4 — Công cụ nghiệp vụ",Đô,Must
+"HTA-24: Xác nhận và tạo đơn",Story,Highest,"Bản nháp còn hạn, chưa dùng; tạo hr.leave bằng quyền người dùng; dịch ValidationError. Phụ thuộc: HTA-23. Liên kết: REQ-FUNC-05, BR-09","Sprint 4 — Công cụ nghiệp vụ",Đô,Must
+"HTA-25: Rút đơn đang chờ duyệt",Story,High,"Xác nhận hai bước; unlink đơn confirm của mình; đơn đã duyệt thì hướng dẫn vào Odoo. Phụ thuộc: HTA-24. Liên kết: REQ-FUNC-07, DEC-09","Sprint 4 — Công cụ nghiệp vụ",Đô,Should
+"HTA-26: get_pending_approvals",Story,Highest,"Đơn confirm của cấp dưới qua record rule responsible; không có công cụ duyệt. Phụ thuộc: HTA-18. Liên kết: REQ-APPR-02, 03","Sprint 5 — Hỗ trợ & Kiểm thử",Đô,Must
+"HTA-27: Tóm tắt ngữ cảnh trên chatter",Story,Highest,"Bốn chỉ số tính bằng ORM; message_post khi đơn vào confirm. Phụ thuộc: HTA-26. Liên kết: REQ-APPR-01","Sprint 5 — Hỗ trợ & Kiểm thử",Khiêm,Must
+"HTA-28: Lọc dữ liệu gửi ra ngoài",Story,Highest,"sanitize() với tên trường Odoo 19; test khẳng định prompt không chứa khóa nào. Phụ thuộc: HTA-18. Liên kết: REQ-SEC-05, NFR-10","Sprint 5 — Hỗ trợ & Kiểm thử",Tín,Must
+"HTA-29: Nhật ký không chứa định danh",Story,Highest,"Lưu loại thao tác, thời gian, kết quả; không lưu nguyên văn câu hỏi. Phụ thuộc: HTA-18. Liên kết: REQ-SEC-04, BR-11","Sprint 5 — Hỗ trợ & Kiểm thử",Tín,Must
+"HTA-30: Kiểm thử chéo tài khoản",Story,Highest,"3 người dùng; mọi công cụ đọc dữ liệu người khác đều rỗng hoặc AccessError. Phụ thuộc: HTA-21, HTA-26. Liên kết: NFR-08","Sprint 5 — Hỗ trợ & Kiểm thử",Tín,Must
+"HTA-31: Đánh giá chất lượng trả lời",Story,Highest,"Chạy 50 câu vàng, 20 câu từ chối; lưu kết quả ở docs/testing/evidence/. Phụ thuộc: HTA-16, HTA-17. Liên kết: NFR-06, 07","Sprint 5 — Hỗ trợ & Kiểm thử",Tín,Must
+"HTA-32: Kiểm thử đường lỗi",Story,Highest,"Tắt Chroma, khóa sai, quá thời gian chờ; nhánh công cụ vẫn chạy. Phụ thuộc: HTA-13. Liên kết: NFR-12","Sprint 5 — Hỗ trợ & Kiểm thử",Tín,Must
+"HTA-33: Dữ liệu demo",Story,High,"Nhân viên, quản lý, loại phép, tài liệu quy chế mẫu nạp bằng data XML. Phụ thuộc: HTA-24. Liên kết: REQ-OPS-03","Release — Đóng gói",Hiếu,Should
+"HTA-34: Cài trên máy sạch",Story,Highest,"README cập nhật; một thành viên khác làm theo từ đầu thành công. Phụ thuộc: HTA-33. Liên kết: REQ-OPS-02","Release — Đóng gói",Hiếu,Must
+"HTA-35: Báo cáo cuối và kịch bản demo",Story,Highest,"Báo cáo thiết kế, công nghệ, kết quả; kịch bản 3 luồng; video dự phòng. Phụ thuộc: HTA-34. Liên kết: D3 slide 7","Release — Đóng gói",Đức,Must

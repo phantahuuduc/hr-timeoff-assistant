@@ -14,8 +14,8 @@
 
 | # | Việc | Ai làm | Mức độ |
 |---|---|---|---|
-| 1 | Chốt nhà cung cấp AI (DEC-02) | Cả nhóm, Đô dẫn | Bắt buộc |
-| 2 | Xác nhận đề xuất DEC-12 (vai trò gói leave_rules) | Cả nhóm, Đô dẫn | Bắt buộc |
+| 1 | ~~Chốt nhà cung cấp AI (DEC-02)~~ | Cả nhóm | **Đã chốt 12/12** — OpenAI |
+| 2 | ~~Xác nhận đề xuất DEC-12 (vai trò gói leave_rules)~~ | Cả nhóm | **Đã chốt 12/12** |
 | 3 | Chạy POC-14 bằng khóa API thật | Đô | Bắt buộc |
 | 4 | Dựng Docker thử (POC-15) | Hiếu | Bắt buộc |
 | 5 | Nhập backlog vào Jira | Đức | Bắt buộc |
