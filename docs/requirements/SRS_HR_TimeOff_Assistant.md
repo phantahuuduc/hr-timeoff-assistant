@@ -51,7 +51,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 
 ## **1.1. Mục đích tài liệu**
 
-Tài liệu này đặc tả đầy đủ yêu cầu phần mềm của module `hr_timeoff_assistant` — một custom module cài đặt được trên Odoo Community 17, bổ sung lớp trợ lý hội thoại có hỗ trợ trí tuệ nhân tạo cho nghiệp vụ quản lý nghỉ phép. Tài liệu đóng vai trò baseline để nhóm Hi5 triển khai mã nguồn theo quy trình SDLC kết hợp Agile/Scrum, đồng thời là căn cứ để Tester thiết kế bộ kiểm thử và để Hội đồng nghiệm thu đánh giá sản phẩm cuối kỳ.
+Tài liệu này đặc tả đầy đủ yêu cầu phần mềm của module `hr_timeoff_assistant` — một custom module cài đặt được trên Odoo Community 19, bổ sung lớp trợ lý hội thoại có hỗ trợ trí tuệ nhân tạo cho nghiệp vụ quản lý nghỉ phép. Tài liệu đóng vai trò baseline để nhóm Hi5 triển khai mã nguồn theo quy trình SDLC kết hợp Agile/Scrum, đồng thời là căn cứ để Tester thiết kế bộ kiểm thử và để Hội đồng nghiệm thu đánh giá sản phẩm cuối kỳ.
 
 Khác với một bản mô tả ý tưởng, tài liệu này cung cấp: (1) Product Backlog ánh xạ trực tiếp từng yêu cầu vào Sprint cụ thể; (2) yêu cầu phi chức năng định lượng được, đo bằng công cụ chứ không bằng cảm tính; (3) đặc tả hợp đồng dữ liệu giữa lớp giao diện OWL và lớp controller Odoo theo nguyên tắc contract-first; (4) Ma trận truy vết yêu cầu phục vụ kiểm thử và nghiệm thu; (5) ranh giới rõ ràng giữa phần Odoo Community đã cung cấp sẵn và phần nhóm Hi5 phải tự xây dựng — đây là nội dung mà Hội đồng sẽ chất vấn trước tiên.
 
@@ -305,7 +305,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | REQ-DOC-02 | Là Cán bộ nhân sự, tôi muốn thấy trạng thái xử lý của từng tài liệu để biết tài liệu đã sẵn sàng được trợ lý sử dụng hay chưa. | Trạng thái chuyển theo chuỗi `draft` → `processing` → `indexed`, hoặc `failed` khi lỗi. Trường chỉ-đọc hiển thị số chunk đã tạo, thời điểm lập chỉ mục gần nhất và thông điệp lỗi nếu có. Chỉ tài liệu ở trạng thái `indexed` mới tham gia truy hồi. | M | Sprint 3 |
 | REQ-DOC-03 | Là Cán bộ nhân sự, tôi muốn thay bản quy chế cũ bằng bản mới mà trợ lý không trích dẫn lẫn lộn hai bản. | Mỗi tài liệu có `version` và cờ `active`. Khi một bản mới cùng danh mục được lập chỉ mục, bản cũ chuyển `active = False` và toàn bộ chunk của bản cũ bị xóa khỏi vector store. Truy hồi không bao giờ trả về nội dung của bản đã vô hiệu hóa. | M | Sprint 3 |
 | REQ-DOC-04 | Là Cán bộ nhân sự, tôi muốn lập chỉ mục lại một tài liệu bằng một nút bấm khi sửa nội dung. | Nút **Lập chỉ mục lại** xóa toàn bộ chunk cũ của tài liệu rồi chạy lại quy trình tách và sinh embedding. Thao tác chạy nền qua hàng đợi, giao diện không bị treo, và trạng thái cập nhật khi hoàn tất. | S | Sprint 3 |
-| REQ-DOC-05 | Là Cán bộ nhân sự, tôi muốn xem thử các đoạn đã tách ra từ tài liệu để kiểm tra chất lượng trước khi mở cho nhân viên. | Tab **Đoạn văn bản** trong form tài liệu liệt kê các chunk kèm số thứ tự, số từ và trang nguồn. HR đọc được nội dung từng chunk để phát hiện trường hợp bảng biểu bị tách sai. | C | Sprint 3 |
+| REQ-DOC-05 | Là Cán bộ nhân sự, tôi muốn xem thử các đoạn đã tách ra từ tài liệu để kiểm tra chất lượng trước khi mở cho nhân viên. | Tab **Đoạn văn bản** trong form tài liệu liệt kê các chunk kèm số thứ tự, số từ và trang nguồn. HR đọc được nội dung từng chunk để phát hiện trường hợp bảng biểu bị tách sai. | S | Sprint 3 |
 | REQ-DOC-06 | Là hệ thống, tôi cần lập chỉ mục định kỳ cho các tài liệu còn chờ để không phụ thuộc hoàn toàn vào thao tác thủ công. | Tác vụ `ir.cron` chạy mỗi 30 phút, lấy tối đa 5 tài liệu ở trạng thái `draft` hoặc `failed` có số lần thử dưới 3, và xử lý tuần tự. Tài liệu thất bại 3 lần dừng thử lại và gửi thông báo cho HR qua chatter. | S | Sprint 5 |
 
 ## **5.6. EPIC-RAG — Truy hồi tri thức và sinh câu trả lời**
@@ -328,7 +328,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | REQ-FUNC-03 | Là Nhân viên, tôi muốn biết trong khoảng ngày định nghỉ có vướng gì không trước khi nộp đơn. | Công cụ `check_leave_conflict` nhận `date_from`, `date_to` và trả về: số ngày làm việc thực tế theo lịch làm việc của nhân viên, các ngày lễ rơi vào khoảng, các đơn nghỉ đã có của chính người dùng bị chồng lấn, và số đồng nghiệp cùng phòng ban đã nghỉ trong khoảng đó. | M | Sprint 4 |
 | REQ-FUNC-04 | Là Nhân viên, tôi muốn trợ lý lập sẵn đơn nghỉ rồi cho tôi xem lại trước khi gửi, để không gửi nhầm. | Công cụ `prepare_leave_request` chỉ tạo một bản ghi nháp nội bộ của module (chưa tạo `hr.leave`), chứa loại phép, ngày bắt đầu, ngày kết thúc, số ngày quy đổi, lý do. Giao diện hiển thị thẻ xác nhận với đầy đủ thông tin và hai nút **Xác nhận gửi** / **Hủy**. Bản nháp hết hạn sau 15 phút không thao tác. | M | Sprint 4 |
 | REQ-FUNC-05 | Là Nhân viên, tôi muốn đơn chỉ thực sự được tạo khi tôi bấm xác nhận để giữ quyền quyết định. | `POST /hr_timeoff_assistant/chat/confirm` nhận `draft_id`, kiểm tra bản nháp thuộc về người gọi và chưa hết hạn, rồi tạo bản ghi `hr.leave` ở trạng thái `confirm` đúng như quy trình Odoo. Trường `assistant_origin = True` đánh dấu nguồn gốc. Trả về `id` của đơn và liên kết mở đơn (đơn nghỉ trong Odoo không có số hiệu riêng). Gọi lại cùng `draft_id` lần hai trả lỗi đã xử lý, không tạo đơn trùng. | M | Sprint 4 |
-| REQ-FUNC-06 | Là Nhân viên, tôi muốn hỏi tình trạng các đơn của mình để biết đơn nào đã duyệt, đơn nào còn chờ. | Công cụ `get_my_leave_requests` nhận bộ lọc trạng thái và khoảng thời gian tùy chọn, trả tối đa 10 đơn gần nhất gồm số hiệu, loại phép, khoảng ngày, số ngày, trạng thái tiếng Việt và tên người đang chờ duyệt. | M | Sprint 4 |
+| REQ-FUNC-06 | Là Nhân viên, tôi muốn hỏi tình trạng các đơn của mình để biết đơn nào đã duyệt, đơn nào còn chờ. | Công cụ `get_my_leave_requests` nhận bộ lọc trạng thái và khoảng thời gian tùy chọn, trả tối đa 10 đơn gần nhất gồm mã đơn (`id`), loại phép, khoảng ngày, số ngày, trạng thái tiếng Việt và tên người đang chờ duyệt. | M | Sprint 4 |
 | REQ-FUNC-07 | Là Nhân viên, tôi muốn rút một đơn chưa được duyệt ngay trong hội thoại khi kế hoạch thay đổi. | Công cụ `cancel_leave_request` chỉ áp dụng cho đơn thuộc về người gọi và ở trạng thái `confirm` hoặc `validate1`; rút đơn là xóa đơn (`unlink`) bằng quyền người gọi, đúng như record rule của Odoo 19 cho phép (POC-11b). Thao tác yêu cầu xác nhận hai bước như REQ-FUNC-04. Đơn đã `validate` không hủy qua trợ lý; trợ lý gửi liên kết để người dùng tự hủy trên form đơn. | S | Sprint 4 |
 | REQ-FUNC-08 | Là Nhân viên, tôi muốn biết ngày nghỉ lễ sắp tới và ai trong nhóm đang nghỉ để sắp xếp công việc. | Công cụ `get_public_holidays` trả danh sách ngày lễ theo lịch công ty trong khoảng được hỏi. Công cụ `get_team_absences` đọc `hr.leave.report.calendar` (nhân viên không đọc được `hr.leave` của người khác — POC-06, POC-10), trả danh sách đồng nghiệp cùng phòng ban đang nghỉ hoặc sắp nghỉ, chỉ gồm họ tên và khoảng ngày — không trả loại phép, vì lý do nghỉ là thông tin riêng tư. | S | Sprint 4 |
 
@@ -427,7 +427,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 2. Bộ phân loại trả nhãn `data_action`.
 3. Lớp điều phối gửi câu hỏi kèm danh sách khai báo công cụ đang bật tới mô hình.
 4. Mô hình chọn `get_leave_balance` và sinh tham số; hệ thống kiểm tra tham số theo JSON Schema trước khi thực thi.
-5. Công cụ chạy dưới `env.user`, đọc `hr.leave.allocation` và `hr.leave` của chính nhân viên, tính số đã cấp, đã dùng, đang chờ duyệt và còn lại theo từng loại phép.
+5. Công cụ chạy dưới `env.user`, gọi `hr.leave.type.get_allocation_data()` cho chính nhân viên để lấy số đã cấp, đã dùng, đang chờ duyệt và còn lại theo từng loại phép.
 6. Kết quả được đưa lại cho mô hình ở dạng JSON tối giản để diễn đạt thành câu tiếng Việt tự nhiên.
 7. Giao diện hiển thị câu trả lời kèm bảng số liệu; nhật ký ghi lần gọi công cụ thành công.
 
@@ -453,13 +453,13 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 
 1. Người dùng nói "Tôi muốn nghỉ phép năm từ 20 đến 22 tháng 12".
 2. Bộ phân loại trả nhãn `data_action`; mô hình chọn `check_leave_conflict` trước, để thu thập bối cảnh.
-3. Công cụ trả về: 3 ngày theo lịch nhưng chỉ 3 ngày làm việc, không trùng ngày lễ, người dùng chưa có đơn nào chồng lấn, có 1 đồng nghiệp cùng phòng nghỉ ngày 22.
+3. Công cụ trả về: 3 ngày theo lịch nhưng chỉ 2 ngày làm việc, không trùng ngày lễ, người dùng chưa có đơn nào chồng lấn, có 1 đồng nghiệp cùng phòng nghỉ ngày 22.
 4. Mô hình chọn tiếp `prepare_leave_request` với loại phép, ngày bắt đầu, ngày kết thúc và lý do suy ra từ hội thoại.
 5. Hệ thống tạo bản nháp nội bộ, đối chiếu số dư phép và yêu cầu báo trước, rồi trả về thẻ xác nhận.
 6. Giao diện hiển thị thẻ gồm: loại phép, khoảng ngày, số ngày quy đổi, số dư trước và sau, cảnh báo nếu có, cùng hai nút **Xác nhận gửi** và **Hủy**.
 7. Người dùng bấm **Xác nhận gửi**; giao diện gọi `POST /hr_timeoff_assistant/chat/confirm` với `draft_id`.
 8. Hệ thống kiểm tra quyền sở hữu bản nháp và thời hạn, tạo `hr.leave` trạng thái `confirm`, gắn liên kết hội thoại, đăng bản tóm tắt ngữ cảnh vào chatter của đơn.
-9. Trợ lý xác nhận đã gửi đơn, kèm số hiệu và liên kết mở đơn trên Odoo.
+9. Trợ lý xác nhận đã gửi đơn, kèm mã đơn (`id`) và liên kết mở đơn trên Odoo.
 
 **Luồng thay thế:**
 
@@ -785,7 +785,7 @@ Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trác
 
 **Nhóm tiêu chí chặn — không đạt thì không nghiệm thu:**
 
-1. Module cài đặt được trên bản Odoo Community 17 sạch qua menu Apps, không cần sửa mã nguồn lõi.
+1. Module cài đặt được trên bản Odoo Community 19 sạch qua menu Apps, không cần sửa mã nguồn lõi.
 2. Gỡ module không làm mất hay hỏng bất kỳ bản ghi nghỉ phép nào.
 3. Không tồn tại đường dẫn nào cho phép người dùng đọc dữ liệu của người khác qua trợ lý.
 4. Không có hành động ghi dữ liệu nào được thực hiện mà thiếu bước xác nhận của người dùng.

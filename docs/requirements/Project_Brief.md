@@ -29,7 +29,7 @@ Nhóm quyền đã đối chiếu với mã nguồn Odoo 19 (Odoo Technical Rese
 
 | Vấn đề | Hệ quả | Mục tiêu đo được |
 |---|---|---|
-| Quy chế nằm rải rác trong file Word, email, quy định miệng | Nhân viên hỏi HR cùng một câu nhiều lần | Trợ lý trả lời đúng, có trích dẫn, ≥ 80% trên 50 câu hỏi mẫu do HR soạn (NFR-06) |
+| Quy chế nằm rải rác trong file Word, email, quy định miệng | Nhân viên hỏi HR cùng một câu nhiều lần | Trợ lý trả lời đúng, có trích dẫn, ≥ 85% trên 50 câu hỏi mẫu do HR soạn (NFR-06) |
 | Nhân viên không nhớ số dư, chọn sai loại phép | Đơn bị trả, phải làm lại | Số dư trợ lý báo khớp 100% với màn hình Time Off (NFR-05) |
 | Quản lý duyệt thiếu bối cảnh | Duyệt cảm tính hoặc chậm | Tóm tắt bốn chỉ số trên mỗi đơn chờ duyệt (REQ-APPR-01) |
 
@@ -43,7 +43,7 @@ Lý do vấn đề đáng giải: ba vấn đề trên không có tính năng t�
 
 ## 5. Phạm vi
 
-**Trong phạm vi MVP** (chi tiết ở `docs/planning/MVP_Scope.md`): widget hội thoại trong Odoo, phân loại ý định, kho tài liệu quy chế và hỏi đáp có trích dẫn, các công cụ tra số dư / lập đơn / xem đơn / rút đơn, xác nhận hai bước, danh sách đơn chờ duyệt cho quản lý, phân quyền, nhật ký, cấu hình khóa API, kiểm thử tự động, chạy bằng Docker Compose.
+**Trong phạm vi MVP** (chi tiết ở `docs/planning/MVP_Scope.md`): widget hội thoại trong Odoo, phân loại ý định, kho tài liệu quy chế và hỏi đáp có trích dẫn, các công cụ tra số dư / lập đơn / xem đơn (rút đơn chờ duyệt thuộc mức Should), xác nhận hai bước, danh sách đơn chờ duyệt cho quản lý, phân quyền, nhật ký, cấu hình khóa API, kiểm thử tự động, chạy bằng Docker Compose.
 
 **Ngoài phạm vi:** tự động duyệt hoặc từ chối đơn; hủy đơn đã duyệt qua trợ lý; chấm công, tính lương; ứng dụng di động riêng; tích hợp hệ thống nhân sự khác; giọng nói; huấn luyện mô hình riêng; tính năng của Odoo Enterprise.
 
