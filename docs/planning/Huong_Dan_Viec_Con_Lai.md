@@ -84,7 +84,7 @@ Số dư và số ngày trả cho người dùng vẫn lấy từ Odoo. Gói lea
 3. Chạy script:
    ```bash
    cd hr-timeoff-assistant
-   python tools/poc/poc14_tool_calling.py
+   python tools/poc/poc14_tool_calling.py --provider openai --model gpt-6.2-sol
    ```
 4. Chụp ảnh hoặc copy kết quả đầu ra.
 5. Cập nhật `docs/research/Feasibility_POC.md`: ghi kết quả POC-14 (PASS/FAIL), ngày chạy, mô hình dùng, kết quả cụ thể.
@@ -123,11 +123,11 @@ Số dư và số ngày trả cho người dùng vẫn lấy từ Odoo. Gói lea
 4. Kiểm tra:
    - Mở `http://localhost:8069` — phải thấy màn hình Odoo.
    - Nếu lỗi, ghi lại lỗi cụ thể.
-5. Nếu thành công, cài thử module:
+5. Nếu thành công, gọi thử Chroma từ `odoo shell` (module chưa có `__manifest__.py` nên chưa cài được, việc đó thuộc HTA-03):
    ```bash
-   docker compose exec odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init
+   docker compose run --rm odoo odoo shell -d hta
    ```
-   (Module chưa có code đầy đủ nên bước này có thể lỗi — không sao, quan trọng là Odoo + PostgreSQL + ChromaDB chạy được.)
+   Trong cửa sổ Python: `import chromadb`, `c = chromadb.HttpClient(host="chroma", port=8000)`, `c.heartbeat()`. Trả về một con số là đạt. Cơ sở dữ liệu `hta` tạo bằng `docker compose run --rm odoo odoo -d hta -i base --stop-after-init`. Các bước đầy đủ nằm trong file hướng dẫn riêng của Hiếu.
 6. Cập nhật `docs/research/Feasibility_POC.md`: ghi kết quả POC-15 (PASS/FAIL/có điều kiện), ngày chạy, hệ điều hành, phiên bản Docker, lỗi gặp phải (nếu có) và cách sửa.
 7. Nếu phát hiện lỗi trong `Dockerfile` hoặc `docker-compose.yml`, sửa và commit.
 
@@ -191,7 +191,6 @@ Dự án `HTA` tại `phantahuuduc.atlassian.net` hiện có **49 ticket**:
 | README | `README.md` |
 | Backlog & kế hoạch | `docs/planning/Backlog_Plan.md` |
 | Phân công vai trò | `docs/planning/PhanCong_VaiTro_Hi5.md` |
-| Phạm vi MVP | `docs/planning/MVP_Scope.md` |
 
 **Làm gì:** đọc kỹ, nếu thấy sai thì sửa, rồi commit bằng tài khoản GitHub của mình. Dù không sửa gì cũng nên commit một thay đổi nhỏ (thêm ngày xác nhận chẳng hạn) để có dấu trong lịch sử Git.
 
@@ -201,6 +200,7 @@ Dự án `HTA` tại `phantahuuduc.atlassian.net` hiện có **49 ticket**:
 |---|---|
 | Project Brief | `docs/requirements/Project_Brief.md` |
 | Business Analysis | `docs/business/Business_Analysis.md` |
+| Phạm vi MVP | `docs/planning/MVP_Scope.md` |
 | SRS | `docs/requirements/SRS_HR_TimeOff_Assistant.md` |
 
 **Làm gì:** đọc kỹ phần nghiệp vụ. Đặc biệt chú ý: swimlane đã đầy đủ nhánh ngoại lệ chưa? Ma trận MVP có phản ánh đúng những gì nhóm sẽ làm không? Sửa nếu cần, commit.
@@ -232,7 +232,7 @@ Dự án `HTA` tại `phantahuuduc.atlassian.net` hiện có **49 ticket**:
 
 **Làm gì:**
 - Đọc Testing Strategy, đối chiếu từng ca test với tiêu chí chấp nhận trong SRS. Nếu có tiêu chí nào chưa có ca test tương ứng, bổ sung.
-- Đặc biệt chú ý T-SEC-07 (kiểm thử bảo mật cross-account) và T-FUNC-08 (đối chiếu số liệu giữa leave_rules và Odoo).
+- Đặc biệt chú ý T-SEC-02 và T-SEC-03 (kiểm thử chéo tài khoản) và T-FUNC-08 (đối chiếu số liệu giữa leave_rules và Odoo).
 - Sửa nếu cần, commit.
 
 ### Hiếu (vùng 05 — Module & Triển khai)
@@ -322,9 +322,9 @@ Câu hỏi mở:
 Mỗi người tự đánh dấu khi xong:
 
 - [x] **Đức:** Nhập backlog vào Jira — xong 13/12, 49 ticket
-- [ ] **Đức:** Đọc và commit README, Backlog_Plan, PhanCong, MVP_Scope
+- [ ] **Đức:** Đọc và commit README, Backlog_Plan, PhanCong
 - [ ] **Đức:** Báo cáo Zalo cho mentor
-- [ ] **Khiêm:** Đọc và commit Project_Brief, Business_Analysis, SRS
+- [ ] **Khiêm:** Đọc và commit Project_Brief, Business_Analysis, MVP_Scope, SRS
 - [x] **Đô:** Chốt DEC-02 (nhà cung cấp AI) — OpenAI, chốt 12/12
 - [x] **Đô:** Xác nhận DEC-12 (vai trò leave_rules) — chốt 12/12
 - [ ] **Đô:** Chạy POC-14 bằng khóa API thật, ghi kết quả

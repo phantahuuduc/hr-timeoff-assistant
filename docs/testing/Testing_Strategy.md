@@ -13,6 +13,8 @@
 - Kiểm thử chạy bằng **quyền người dùng thật**, không `sudo()`, khi kiểm tra quyền.
 - Kiểm thử tự động **không gọi API AI thật**: dùng `FakeLlmClient` trả kết quả định sẵn. Gọi API thật chỉ ở bộ đánh giá chất lượng (mục 5), chạy tay, có giới hạn chi phí.
 - Lỗi nào sửa xong cũng thêm một ca kiểm thử cho lỗi đó.
+- Mã `T-CORE-01` ở đây ứng với `TC-CORE-01x` trong Ma trận truy vết (Chương 10 SRS), hậu tố `x` là số thứ tự ca do vùng 04 đánh.
+- Bảng mục 4 phủ toàn bộ 34 yêu cầu Must của SRS. 17 yêu cầu Should và 7 yêu cầu Could (xem `MVP_Scope.md` mục 3) chưa có ca kiểm thử ở bản này; mỗi yêu cầu sẽ được thêm ca khi được đưa vào Sprint.
 
 ## 2. Các cấp kiểm thử
 
@@ -56,15 +58,24 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-SEC-05 | Nhật ký không chứa định danh | Gửi câu hỏi có tên, số điện thoại | Bản ghi nhật ký không chứa chuỗi đó | REQ-SEC-04 |
 | T-SEC-06 | Không có công cụ duyệt | Duyệt sổ đăng ký công cụ | Không công cụ nào gọi `action_approve`, `action_refuse`, `_action_validate` | REQ-APPR-03 |
 | T-SEC-07 | Chống tạo đơn trùng | Truy vấn `pg_constraint`; gọi xác nhận hai lần liên tiếp | Có `UNIQUE(leave_id)`; lần hai bị từ chối, chỉ 1 đơn | BR-09, POC-09 |
+| T-SEC-08 | ACL từng model | Với mỗi model mới, đối chiếu `ir.model.access.csv` với bảng quyền; chạy bằng `nv_a`, `hr` và quản trị hệ thống | Có đủ bốn cờ cho từng cặp model–nhóm. `nv_a` đọc được tài liệu quy chế, đọc và tạo hội thoại của mình, không ghi được tài liệu. `hr` toàn quyền trên tài liệu. Chỉ `base.group_system` truy cập được model cấu hình và nhật ký. Thao tác vượt quyền ném `AccessError` | REQ-SEC-02 |
 | T-CHAT-01 | Gửi / nhận tin nhắn | `HttpCase` gọi `chat/send` với `FakeLlmClient` | JSON `status = ok`, tin nhắn được lưu | REQ-CHAT-02 |
 | T-CHAT-02 | Câu dự phòng | `FakeLlmClient` ném timeout, lỗi xác thực, 429 | Mỗi lỗi ra đúng câu tiếng Việt quy định | REQ-CHAT-07 |
+| T-CHAT-03 | Mở trợ lý từ mọi màn hình | Kịch bản tay: đăng nhập `nv_a`, đi qua ít nhất ba menu khác nhau, mở panel rồi đổi menu | Biểu tượng ở systray ở mọi màn hình; panel mở góc phải dưới, không chặn màn hình chính; nội dung panel giữ nguyên khi đổi menu | REQ-CHAT-01 |
 | T-INT-01 | Phân loại ý định | 30 câu mẫu có nhãn | ≥ 90% đúng (bộ đánh giá); test tự động kiểm tra định tuyến với nhãn giả | REQ-INT-01 |
+| T-INT-02 | Từ chối ngoài phạm vi | Câu hỏi về lương, hợp đồng, kỷ luật và một chủ đề không liên quan nhân sự; `FakeLlmClient` trả nhãn `out_of_scope` | Từ chối ngắn gọn, nêu phạm vi hỗ trợ và gợi ý kênh phù hợp; không suy đoán nội dung | REQ-INT-03 |
 | T-DOC-01 | Nạp DOCX | Tải tệp mẫu có tiếng Việt, bảng | Trạng thái `indexed`; đoạn giữ nguyên dấu | REQ-DOC-01, POC-13 |
 | T-DOC-02 | Thay bản cũ | Nạp bản mới cùng danh mục | Bản cũ `active = False`, đoạn của bản cũ bị gỡ khỏi Chroma | REQ-DOC-03, BR-10 |
+| T-DOC-03 | Trạng thái tài liệu | Nạp tài liệu hợp lệ; nạp tệp hỏng để gây lỗi; truy hồi trước và sau khi `indexed` | Trạng thái đi `draft` → `processing` → `indexed`, tệp hỏng ra `failed`; trường chỉ-đọc hiện số đoạn, thời điểm lập chỉ mục, thông điệp lỗi; chỉ tài liệu `indexed` được truy hồi | REQ-DOC-02 |
 | T-RAG-01 | Có trích dẫn | `FakeLlmClient` + Chroma thật với 3 đoạn | Câu trả lời có nguồn; thiếu nguồn thì bị thay bằng câu "chưa có căn cứ" | REQ-RAG-03 |
 | T-RAG-02 | Ngưỡng từ chối | Truy vấn có khoảng cách > 0,38 | Không gọi mô hình sinh câu trả lời; trả câu từ chối | REQ-RAG-04 |
+| T-RAG-03 | Tách đoạn | Tài liệu mẫu có tiêu đề mục và bảng; chạy bộ tách (Python thuần) | Đoạn có kích thước mục tiêu 400 token, chồng lấn 60 token; tiêu đề mục gắn ở đầu mỗi đoạn; metadata đủ `document_id`, `title`, `category`, `page`, `chunk_index` | REQ-RAG-01 |
+| T-RAG-04 | Embedding và kho vector | Embedding giả lập, Chroma thật; hai cơ sở dữ liệu cùng chạy; một lô lỗi giả lập | Tên collection theo cơ sở dữ liệu, hai database không lẫn dữ liệu; sinh theo lô 20 đoạn; lô lỗi được thử lại tối đa 2 lần rồi tài liệu thành `failed` | REQ-RAG-02 |
 | T-FUNC-01 | Số dư đúng | So kết quả công cụ với `get_allocation_data` và màn hình Time Off trên 30 ca | Khớp 100% | REQ-FUNC-02, NFR-05 |
 | T-FUNC-08 | Ngày lễ và phép năm khớp hai phía | Với cùng nhân viên và khoảng ngày, so `leave_rules.evaluate_leave_request` với số ngày Odoo tính (`hr.leave.new()`) và số dư `get_allocation_data` sau khi đã nạp ngày lễ và accrual plan; ví dụ 30/8–06/9/2027 | Hai phía bằng nhau (4 ngày trừ phép); lệch là lỗi cấu hình | BR-13, BR-14, DEC-12 |
+| T-FUNC-09 | Sổ đăng ký công cụ | Đăng ký một công cụ giả bằng decorator, không sửa file điều phối | Công cụ xuất hiện trong danh sách khai báo gửi mô hình, có tên, mô tả tiếng Việt, lược đồ JSON Schema và cờ `requires_confirmation` | REQ-FUNC-01 |
+| T-LEAVE-01 | Đánh dấu đơn từ trợ lý | Tạo đơn qua trợ lý và tạo đơn tay; mở form đơn bằng `hr` | Đơn từ trợ lý có `assistant_origin = True` và `assistant_conversation_id`; đơn tay mặc định `False`; hai trường chỉ-đọc cho nhóm HR | REQ-LEAVE-01 |
+| T-LEAVE-02 | Tính số ngày theo lịch | Ba ca: khoảng không chứa cuối tuần, khoảng vắt qua cuối tuần (thứ Sáu đến thứ Hai ra 2 ngày), khoảng chứa ngày lễ; so với `hr.leave.new()` | Số ngày bằng số Odoo tính; số `hr.leave` không đổi sau khi tính | REQ-LEAVE-03, POC-16 |
 | T-FUNC-02 | Xung đột lịch | Đơn trùng của mình, ngày lễ, đồng nghiệp nghỉ trùng | Trả đủ ba loại; không chứa lý do nghỉ | REQ-FUNC-03, BR-08 |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | Gọi `prepare_leave_request` | Có bản nháp; số `hr.leave` không đổi | REQ-FUNC-04, BR-02 |
 | T-FUNC-04 | Xác nhận tạo đơn | Xác nhận bản nháp hợp lệ | 1 `hr.leave`, `state = confirm`, `assistant_origin = True` | REQ-FUNC-05 |
@@ -75,6 +86,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-APPR-02 | Tóm tắt ngữ cảnh | Đơn vào `confirm` | Chatter có thông điệp bốn chỉ số; số liệu khớp ORM | REQ-APPR-01 |
 | T-OBS-01 | Nhật ký công cụ | Gọi một công cụ | Có bản ghi `kind = tool`, tên công cụ, kết quả | REQ-OBS-01 |
 | T-OPS-01 | Cài trên máy sạch | Thành viên không viết README làm theo từ đầu | Truy cập được `localhost:8069`, module cài được | REQ-OPS-02 |
+| T-OPS-02 | Bộ test tự động chạy xanh | Chạy lệnh ở mục 2 trên máy sạch, lần một có mạng, lần hai chặn mạng ra ngoài | Toàn bộ test đạt cả hai lần; `FakeLlmClient` thay hoàn toàn lớp gọi mô hình | REQ-OPS-01 |
 
 ## 5. Đánh giá chất lượng câu trả lời AI
 

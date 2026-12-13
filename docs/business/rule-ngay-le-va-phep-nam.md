@@ -57,6 +57,9 @@ Kết quả: nghỉ 8 ngày, **trừ 4 ngày phép**, còn lại 5 − 4 = **1 n
 
 ## 6. Nguồn tra cứu (ngày 10/12/2026)
 
+- [Thư viện Pháp luật: Luật 52/2026/QH16](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Luat-sua-doi-Bo-luat-Lao-dong-Luat-Luu-tru-Luat-Binh-dang-gioi-Luat-Hoat-dong-chu-thap-do-2026-so-52-2026-QH16-736662.aspx)
+- [LuatVietnam: Luật số 52/2026/QH16](https://luatvietnam.vn/lao-dong/luat-so-52-2026-qh16-sua-doi-bo-luat-lao-dong-luat-luu-tru-luat-binh-dang-gioi-luat-chu-thap-do-luat-viec-lam-459088-d1.html)
+- [Báo điện tử BHXH: Luật 52/2026/QH16](https://baohiemxahoidientu.vn/van-ban/chi-tiet/luat-52-2026-qh16-luat-sua-doi-bo-sung-mot-so-dieu-cua-bo-luat-lao-dong-luat-luu-tru-luat-binh-dang-gioi-luat-hoat-dong-chu-thap-do-luat-viec-lam)
 - [LuatVietnam: Chính thức bổ sung 2 ngày lễ hưởng nguyên lương vào Bộ luật Lao động](https://luatvietnam.vn/tin-van-ban-moi/chinh-thuc-bo-sung-2-ngay-le-huong-nguyen-luong-vao-bo-luat-lao-dong-186-116674-article.html)
 - [LuatVietnam: 9 điểm mới của Bộ luật Lao động 2019 sau sửa đổi năm 2026](https://luatvietnam.vn/lao-dong-tien-luong/diem-moi-cua-bo-luat-lao-dong-2019-sau-sua-doi-nam-2026-562-116719-article.html)
 - [Cổng TTĐT Hà Tĩnh: Ngày Văn hóa Việt Nam 24/11, người lao động được nghỉ hưởng nguyên lương](https://hatinh.gov.vn/vi/bai-viet/ngay-van-hoa-viet-nam---2411-nguoi-lao-dong-duoc-nghi-huong-nguyen-luong)
@@ -64,7 +67,7 @@ Kết quả: nghỉ 8 ngày, **trừ 4 ngày phép**, còn lại 5 − 4 = **1 n
 
 **Đối chiếu ngày 12/12/2026:**
 - Nghị quyết 28/2026/QH16 (24/11 là Ngày Văn hóa Việt Nam, người lao động nghỉ hưởng nguyên lương) thông qua 24/4/2026, hiệu lực 01/7/2026 — khớp với bảng trên (nguồn: thuvienphapluat.vn, luatvietnam.vn, cổng TTĐT Cần Thơ).
-- Luật sửa đổi, bổ sung một số điều của Bộ luật Lao động thông qua 21/11/2026, hiệu lực 01/3/2027; ngày 27/7 áp dụng từ năm 2027 — khớp (nguồn: moj.gov.vn, baolaocai.vn). **Số hiệu 52/2026/QH16 vẫn chưa tìm thấy trong nguồn chính thức.**
+- Luật sửa đổi, bổ sung một số điều của Bộ luật Lao động thông qua 21/11/2026, hiệu lực 01/3/2027; ngày 27/7 áp dụng từ năm 2027 — khớp (nguồn: moj.gov.vn, baolaocai.vn). Số hiệu **52/2026/QH16** đã đối chiếu ngày 13/12/2026: Luật số 52/2026/QH16 sửa đổi, bổ sung một số điều của Bộ luật Lao động, Luật Lưu trữ, Luật Bình đẳng giới, Luật Hoạt động chữ thập đỏ và Luật Việc làm, Quốc hội thông qua ngày 21/11/2026, hiệu lực 01/3/2027 (nguồn: cơ sở dữ liệu thuvienphapluat.vn, luatvietnam.vn và cổng baohiemxahoidientu.vn). Chưa đọc bản đăng trên Công báo hay cổng Quốc hội.
 - Thông báo 11483/TB-BNV ngày 09/10/2026: khu vực nhà nước nghỉ Tết 04/02–10/02/2027, Quốc khánh 02–03/9/2027 — khớp (nguồn: hatinh.gov.vn). Doanh nghiệp được chọn một trong ba phương án nghỉ Tết và ngày liền kề Quốc khánh là 1/9 hoặc 3/9.
 
 Cách ghép gói này vào Odoo đã ghi ở `docs/design/Decision_Log.md` (DEC-12) và ca kiểm thử T-FUNC-08 trong `docs/testing/Testing_Strategy.md`.
