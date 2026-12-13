@@ -3,17 +3,15 @@
 | | |
 |---|---|
 | Nhóm | Hi5 — HR & Time Off Assistant |
-| Hạn | **13/12/2026** |
 | Việc bắt buộc | 1. Chạy POC-14 với khóa API thật · 2. Đọc và kiểm lại tài liệu của mình · 3. Đưa lên GitHub |
-| Báo cho Đức khi xong | Một tin nhắn ngắn: kết quả POC-14 (số ca đạt), link Pull Request, chỗ nào còn vướng |
-
-Hai việc DEC-02 (chọn OpenAI) và DEC-12 (vai trò gói `leave_rules`) đã chốt ngày 12/12, không phải làm lại.
 
 ---
 
-## Việc 1 — Chạy POC-14 (làm trước, vì kết quả quyết định phần AI của Readiness Gate)
+## Việc 1 — Chạy POC-14
 
-POC-14 trả lời câu hỏi: mô hình có chọn đúng công cụ và điền đúng ngày khi người dùng nói tiếng Việt không. Script `tools/poc/poc14_tool_calling.py` có 3 công cụ và 20 câu hỏi có đáp án sẵn. Script chưa từng gọi API thật, mới chỉ thử với máy chủ giả lập.
+POC-14 kiểm tra mô hình có chọn đúng công cụ và điền đúng ngày khi người dùng nói tiếng Việt không. Script `tools/poc/poc14_tool_calling.py` có 3 công cụ và 20 câu hỏi có đáp án sẵn.
+
+**Kết quả mong muốn:** từ 17/20 ca đạt trở lên, p95 dưới 6 giây, file JSON kết quả nằm trong `docs/research/evidence/`, và `Feasibility_POC.md` ghi kết quả.
 
 **Bước 1. Lấy mã nguồn và cài thư viện**
 
@@ -74,7 +72,7 @@ Phần Quyết định viết theo kết quả. Đạt thì giữ DEC-02 là Ope
 | Decision Log | `docs/design/Decision_Log.md` |
 | Luật ngày lễ và phép năm | `docs/business/rule-ngay-le-va-phep-nam.md` |
 
-Mentor có thể hỏi bất kỳ dòng nào trong các file này, nên đọc để trả lời được, không chỉ để đánh dấu đã đọc. Ba việc kiểm cụ thể:
+Đọc từng file, rồi làm ba việc kiểm sau:
 
 **a. Chạy bộ test của gói `leave_rules` (không cần Odoo, không cần internet)**
 
@@ -91,7 +89,7 @@ Mở `docs/research/evidence/poc_tool_balance_result.json` và mục POC-17 tron
 
 **c. Số hiệu luật "52/2026/QH16"**
 
-Đã tìm thấy: Luật số 52/2026/QH16 (sửa đổi Bộ luật Lao động, Luật Lưu trữ, Luật Bình đẳng giới, Luật Hoạt động chữ thập đỏ và Luật Việc làm), thông qua ngày 21/11/2026, hiệu lực 01/3/2027; ba trang độc lập (thuvienphapluat.vn, luatvietnam.vn, baohiemxahoidientu.vn) cùng ghi số hiệu và ngày này. File `rule-ngay-le-va-phep-nam.md` đã được sửa theo (chưa commit), kèm ba đường dẫn nguồn. Việc của bạn: mở ít nhất một trong ba đường dẫn, tự xác nhận số hiệu, ngày thông qua và ngày hiệu lực khớp với những gì file ghi. Cả ba đều là cơ sở dữ liệu hoặc cổng tin, chưa phải bản Công báo; nếu muốn chắc hơn thì tìm thêm bản Công báo hoặc cổng Quốc hội và ghi vào file.
+Đã tìm thấy: Luật số 52/2026/QH16 (sửa đổi Bộ luật Lao động, Luật Lưu trữ, Luật Bình đẳng giới, Luật Hoạt động chữ thập đỏ và Luật Việc làm), thông qua ngày 21/11/2026, hiệu lực 01/3/2027; ba trang độc lập (thuvienphapluat.vn, luatvietnam.vn, baohiemxahoidientu.vn) cùng ghi số hiệu và ngày này. File `rule-ngay-le-va-phep-nam.md` đã được sửa theo, kèm ba đường dẫn nguồn. Việc của bạn: mở ít nhất một trong ba đường dẫn, tự xác nhận số hiệu, ngày thông qua và ngày hiệu lực khớp với những gì file ghi. Cả ba đều là cơ sở dữ liệu hoặc cổng tin, chưa phải bản Công báo; nếu muốn chắc hơn thì tìm thêm bản Công báo hoặc cổng Quốc hội và ghi vào file.
 
 ---
 
@@ -107,10 +105,5 @@ git commit -m "POC-14: kết quả gọi công cụ tiếng Việt với gpt-6.2
 git push -u origin review/do
 ```
 
-Sau đó vào trang repo trên GitHub, bấm **Compare & pull request**, nhánh đích là `main`, rồi nhắn Đức để duyệt. Nếu `git push` báo không có quyền, báo Đức thêm bạn vào danh sách cộng tác viên của repo. Mỗi lần sửa thêm file, `git add` đúng file đó, không dùng `git add .`.
+Sau đó vào trang repo trên GitHub, bấm **Compare & pull request**, nhánh đích là `main`. Nếu `git push` báo không có quyền, cần được thêm làm cộng tác viên của repo trước. Mỗi lần sửa thêm file, `git add` đúng file đó, không dùng `git add .`.
 
----
-
-## Việc kế tiếp (chưa cần hôm nay)
-
-Buổi 6 bắt đầu với HTA-04 (model hội thoại, tin nhắn, bản nháp, nhật ký), HTA-05 (ACL và record rule) và HTA-06 (trường `assistant_origin`). Đọc trước các quy ước Odoo 19 ở mục 6 của `AGENTS.md`, đặc biệt `models.Constraint` thay cho `_sql_constraints`.

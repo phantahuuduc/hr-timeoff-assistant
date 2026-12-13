@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | Nhóm | Hi5 — HR & Time Off Assistant |
-| Hạn | **13/12/2026** |
 | Việc bắt buộc | 1. Đọc và kiểm lại bốn tài liệu của vùng 02 · 2. Đưa lên GitHub |
-| Báo cho Đức khi xong | Những chỗ đã sửa (nếu có), link Pull Request |
 
-Bốn tài liệu của bạn là nền cho mọi tài liệu khác: Brief nói làm cái gì, Business Analysis nói nghiệp vụ chạy thế nào, SRS liệt kê yêu cầu, MVP Scope chọn cái nào làm trước. Mentor sẽ hỏi bạn "vì sao chọn bài toán này" và "bỏ cái gì ra khỏi MVP". Hôm nay đọc để trả lời được hai câu đó.
+Bốn tài liệu của vùng 02: Brief (làm cái gì), Business Analysis (nghiệp vụ chạy thế nào), SRS (liệt kê yêu cầu), MVP Scope (làm cái nào trước).
+
+**Kết quả mong muốn:** đã đọc và kiểm bốn file, sửa những chỗ chưa đúng, và có commit của bạn trong lịch sử Git.
 
 ---
 
@@ -22,7 +22,7 @@ Bốn tài liệu của bạn là nền cho mọi tài liệu khác: Brief nói 
 | 3 | `docs/planning/MVP_Scope.md` | Mục 1 (luồng nhỏ nhất), mục 2 (Must have) | Luồng nhỏ nhất có demo được trong vài phút không? Bỏ phần nào ra thì vi phạm đề bài? |
 | 4 | `docs/requirements/SRS_HR_TimeOff_Assistant.md` | Bảng yêu cầu ở Chương 5 (cột Độ ưu tiên) | Con số 58 yêu cầu gồm 34 Must, 17 Should, 7 Could có khớp với MVP Scope không? |
 
-**Chín ngoại lệ ở mục 7 của Business Analysis** nên được đọc từng dòng, vì đây là chỗ mentor hay hỏi "nếu... thì sao":
+**Chín ngoại lệ ở mục 7 của Business Analysis** nên được đọc từng dòng, vì đây là các tình huống ngoài luồng chính:
 
 1. Nhân viên chưa được cấp phép loại đó
 2. Hỏi số phép hoặc đơn của đồng nghiệp
@@ -61,22 +61,9 @@ git commit -m "Business Analysis: bổ sung ngoại lệ sau khi rà soát"
 git push -u origin review/khiem
 ```
 
-`git diff` cho thấy dòng nào đã đổi, nên xem trước khi commit. Chỉ `git add` những file bạn thật sự sửa. Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`, nhắn Đức duyệt. Nếu `git push` báo không có quyền, báo Đức thêm bạn vào danh sách cộng tác viên.
+`git diff` cho thấy dòng nào đã đổi, nên xem trước khi commit. Chỉ `git add` những file bạn thật sự sửa. Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`. Nếu `git push` báo không có quyền, cần được thêm làm cộng tác viên của repo trước.
 
 File `.docx` trong repo được dựng từ file `.md`, nên chỉ sửa file `.md`; bản `.docx` sẽ được dựng lại sau khi Pull Request được duyệt.
 
 Nếu đọc xong mà không thấy gì cần sửa, vẫn nên có dấu trong lịch sử Git để thể hiện bạn đã rà soát. Thêm vào cuối `MVP_Scope.md` một dòng "Rà soát bởi Khiêm, 13/12/2026" rồi commit.
 
----
-
-## Việc kế tiếp (chưa cần hôm nay, nhưng nên đọc trước)
-
-Ba việc của bạn trong backlog:
-
-| Ticket | Việc | Buổi | Phụ thuộc |
-|---|---|---|---|
-| HTA-14 | Tài liệu quy chế mẫu, nạp DOCX | 9 | HTA-04 |
-| HTA-17 | Bộ 50 câu hỏi vàng và 20 câu từ chối | 10 | HTA-14 |
-| HTA-27 | Tóm tắt ngữ cảnh trên chatter | 14 | HTA-26 |
-
-Khi đến HTA-14 và HTA-17, đọc mục 5 của `docs/testing/Testing_Strategy.md`: 50 câu vàng phải có đáp án và nguồn trích dẫn, hai người chấm độc lập, ngưỡng đạt từ 80%. 20 câu không có căn cứ phải là những câu mà tài liệu mẫu **không** trả lời được, ngưỡng đạt từ 95%. Tài liệu quy chế mẫu cần có tiếng Việt có dấu và ít nhất một bảng, vì ca kiểm thử T-DOC-01 kiểm đúng hai điều đó.

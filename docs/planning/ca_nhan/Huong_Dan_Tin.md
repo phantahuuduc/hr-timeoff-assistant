@@ -3,11 +3,7 @@
 | | |
 |---|---|
 | Nhóm | Hi5 — HR & Time Off Assistant |
-| Hạn | **13/12/2026** |
 | Việc bắt buộc | 1. Nhận và rà bản dự thảo 10 ca kiểm thử mới trong Testing Strategy · 2. Tự chạy kiểm tra phía Python (T-FUNC-08) · 3. Đưa lên GitHub |
-| Báo cho Đức khi xong | Số yêu cầu Must còn thiếu test trước và sau khi sửa, link Pull Request |
-
-Testing Strategy là tài liệu của bạn, nên mentor sẽ hỏi bạn câu "làm sao biết hệ thống đúng". Hôm nay cần chứng minh được rằng mỗi yêu cầu bắt buộc đều có cách kiểm.
 
 ---
 
@@ -30,7 +26,7 @@ Testing Strategy là tài liệu của bạn, nên mentor sẽ hỏi bạn câu 
 
 Mục 1 của Testing Strategy cũng có thêm hai dòng: quy ước `T-` ứng với `TC-…x` trong ma trận truy vết, và ghi rõ Should/Could chưa có ca ở bản này.
 
-**Việc của bạn là nhận bản dự thảo này, không phải chép lại.** Mentor sẽ hỏi từng ca, nên:
+**Việc của bạn là nhận bản dự thảo này, không phải chép lại.** Cách làm:
 
 1. Mở `docs/testing/Testing_Strategy.md` mục 4, đọc 10 dòng mới. Với từng dòng, mở yêu cầu tương ứng trong SRS (cột "Tiêu chí chấp nhận chính") và tự hỏi: ca này có chứng minh đúng điều SRS đòi không, bạn có thực sự kiểm được bằng cách ghi ở cột "Cách chứng minh" không?
 2. Sửa dòng nào bạn thấy chưa đúng ý. Dòng nào không kiểm được thì nói rõ với nhóm, đừng để lại.
@@ -108,12 +104,7 @@ git commit -m "Testing Strategy: rà và nhận 10 ca kiểm thử cho các yêu
 git push -u origin review/tin
 ```
 
-Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`, nhắn Đức duyệt. Nếu `git push` báo không có quyền, báo Đức thêm bạn vào danh sách cộng tác viên. Nếu bạn sửa cả SRS, thêm `docs/requirements/SRS_HR_TimeOff_Assistant.md` vào lệnh `git add`, và nhắc Khiêm vì đó là tài liệu của vùng 02.
+Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`. Nếu `git push` báo không có quyền, cần được thêm làm cộng tác viên của repo trước. Nếu bạn sửa cả SRS, thêm `docs/requirements/SRS_HR_TimeOff_Assistant.md` vào lệnh `git add`, và nhắc Khiêm vì đó là tài liệu của vùng 02.
 
 File `.docx` trong repo được dựng từ file `.md`, nên chỉ sửa file `.md`; bản `.docx` sẽ được dựng lại sau khi Pull Request được duyệt.
 
----
-
-## Việc kế tiếp (chưa cần hôm nay)
-
-HTA-08 (bộ test nền và CI, buổi 6) là việc đầu tiên của bạn khi bước vào giai đoạn code. Lệnh chạy test của Odoo đã có ở mục 2 của Testing Strategy; đọc trước các cờ `--test-enable` và `--test-tags` và thử với Docker khi Hiếu dựng xong.

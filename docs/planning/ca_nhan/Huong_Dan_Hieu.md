@@ -3,17 +3,17 @@
 | | |
 |---|---|
 | Nhóm | Hi5 — HR & Time Off Assistant |
-| Hạn | **13/12/2026** |
 | Việc bắt buộc | 1. Dựng Docker và chạy thử (POC-15) · 2. Đọc và kiểm lại `AGENTS.md` cùng các file Docker · 3. Đưa lên GitHub |
-| Báo cho Đức khi xong | Kết quả POC-15 (dựng được hay không, lỗi nếu có), link Pull Request |
 
-Mentor sẽ hỏi "cài trên máy sạch có chạy không". Đến giờ chưa ai dựng thử bằng Docker, nên toàn bộ phần này là lần chạy đầu tiên. Cứ ghi lại đúng những gì xảy ra, kể cả lỗi; một lần dựng có lỗi và đã sửa còn giá trị hơn một lần không ai chạy.
+Đây là lần dựng Docker đầu tiên của dự án. Ghi lại đúng những gì xảy ra, kể cả lỗi và cách sửa.
 
 ---
 
 ## Việc 1 — Dựng Docker (POC-15)
 
-Tiêu chí ghi trong Feasibility_POC.md: dựng được ảnh từ `odoo:19.0`, chạy cùng Chroma bằng Compose, và gọi được Chroma từ `odoo shell`. Phần "cài module" chưa kiểm được hôm nay vì module mới là các file Python thuần, chưa có `__manifest__.py`; việc đó thuộc ticket HTA-03 ở buổi 5.
+Tiêu chí ghi trong Feasibility_POC.md: dựng được ảnh từ `odoo:19.0`, chạy cùng Chroma bằng Compose, và gọi được Chroma từ `odoo shell`. Phần "cài module" chưa kiểm được ở bước này vì module mới là các file Python thuần, chưa có `__manifest__.py`; việc đó thuộc ticket HTA-03.
+
+**Kết quả mong muốn:** ba dịch vụ `db`, `chroma`, `odoo` chạy; `heartbeat()` của Chroma trả về một con số khi gọi từ `odoo shell`; `Feasibility_POC.md` ghi kết quả POC-15 kèm phiên bản Docker, hệ điều hành và lỗi đã gặp (nếu có).
 
 **Chuẩn bị:** Docker Desktop (Windows, macOS) hoặc Docker Engine kèm Compose v2 (Linux). Kiểm tra bằng:
 
@@ -120,10 +120,5 @@ git commit -m "POC-15: dựng Docker thử, ghi kết quả và sửa Dockerfile
 git push -u origin review/hieu
 ```
 
-Chỉ `git add` những file bạn thật sự sửa (bỏ `Dockerfile` hoặc `AGENTS.md` khỏi lệnh nếu không đổi). Không bao giờ `git add .env`. Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`, nhắn Đức duyệt. Nếu `git push` báo không có quyền, báo Đức thêm bạn vào danh sách cộng tác viên.
+Chỉ `git add` những file bạn thật sự sửa (bỏ `Dockerfile` hoặc `AGENTS.md` khỏi lệnh nếu không đổi). Không bao giờ `git add .env`. Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`. Nếu `git push` báo không có quyền, cần được thêm làm cộng tác viên của repo trước.
 
----
-
-## Việc kế tiếp (chưa cần hôm nay)
-
-Buổi 5 là HTA-01 (môi trường Docker Compose), HTA-02 (Dockerfile) và HTA-03 (khung module `hr_timeoff_assistant`, gồm `__manifest__.py` với `depends = ['base','hr','hr_holidays','mail','web']` theo REQ-CORE-01). Kết quả POC-15 hôm nay chính là nền cho HTA-01 và HTA-02.
