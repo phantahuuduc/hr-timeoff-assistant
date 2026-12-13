@@ -18,7 +18,7 @@
 | 2 | ~~Xác nhận đề xuất DEC-12 (vai trò gói leave_rules)~~ | Cả nhóm | **Đã chốt 12/12** |
 | 3 | Chạy POC-14 bằng khóa API thật | Đô | Bắt buộc |
 | 4 | Dựng Docker thử (POC-15) | Hiếu | Bắt buộc |
-| 5 | Nhập backlog vào Jira | Đức | Bắt buộc |
+| 5 | ~~Nhập backlog vào Jira~~ | Đức | **Đã xong 13/12** — 49 ticket |
 | 6 | Mỗi người tự đọc, sửa và commit tài liệu của mình | Cả nhóm | Bắt buộc |
 | 7 | Báo cáo mentor trên Zalo | Đức | Bắt buộc |
 
@@ -135,34 +135,42 @@ Số dư và số ngày trả cho người dùng vẫn lấy từ Odoo. Gói lea
 
 ---
 
-## Việc 5 — Nhập backlog vào Jira
+## Việc 5 — Nhập backlog vào Jira — ĐÃ XONG 13/12
 
 **Người chịu trách nhiệm:** Đức (vùng 01)
 
-**Tình trạng hiện tại:** File `docs/planning/backlog.csv` đã có 35 task (HTA-01 đến HTA-35), đầy đủ cột ID, tên, mô tả, ưu tiên, vùng, phụ thuộc, buổi.
+Dự án `HTA` tại `phantahuuduc.atlassian.net` hiện có **49 ticket**:
 
-**Vì sao phải làm:** slide MUST HAVE ghi "Jira có Epic, có Story", mentor sẽ kiểm tra.
+| Nhóm | Mã Jira | Nội dung |
+|---|---|---|
+| 7 Epic | HTA-36 → HTA-42 | Sprint 0 đến Sprint 5 và Release, mỗi epic có mô tả và khoảng buổi |
+| 35 Story | HTA-1 → HTA-35 | Đúng 35 việc trong `backlog.csv`, mã Jira trùng số thứ tự (HTA-1 = HTA-01) |
+| 7 ticket tài liệu | HTA-43 → HTA-49 | Các tài liệu đã nộp, nằm dưới Epic Sprint 0, trạng thái **Done** |
 
-**Cách làm:**
+**Phân bổ Story theo epic**
 
-1. Đăng nhập Jira tại `phantahuuduc.atlassian.net`, vào dự án `HTA`.
-2. Tạo các Epic theo giai đoạn:
-   - **Sprint 0 — Chuẩn bị** (buổi 1–4)
-   - **Sprint 1 — Nền móng** (buổi 5–6)
-   - **Sprint 2 — Khung hội thoại** (buổi 7–8)
-   - **Sprint 3 — Kho tri thức** (buổi 9–10)
-   - **Sprint 4 — Công cụ nghiệp vụ** (buổi 11–13)
-   - **Sprint 5 — Hỗ trợ phê duyệt & Kiểm thử** (buổi 14–17)
-   - **Release — Đóng gói & Bảo vệ** (buổi 18–19)
-3. Tạo Story cho từng dòng trong `backlog.csv`:
-   - Tiêu đề: `[HTA-xx] Tên việc`
-   - Mô tả: copy từ cột "Kết quả mong đợi"
-   - Ưu tiên: Must / Should / Could
-   - Gán người theo cột "Vùng" (01=Đức, 02=Khiêm, 03=Đô, 04=Tín, 05=Hiếu)
-   - Liên kết lên Epic tương ứng
-4. Hoặc dùng chức năng Import CSV của Jira nếu quen.
+| Epic | Story | Buổi |
+|---|---|---|
+| Sprint 1 — Nền móng module | HTA-1 → HTA-8 | 5–6 |
+| Sprint 2 — Khung hội thoại | HTA-9 → HTA-13 | 7–8 |
+| Sprint 3 — Kho tri thức | HTA-14 → HTA-17 | 9–10 |
+| Sprint 4 — Công cụ nghiệp vụ | HTA-18 → HTA-25 | 11–13 |
+| Sprint 5 — Hỗ trợ phê duyệt và kiểm thử | HTA-26 → HTA-32 | 14–17 |
+| Release — Đóng gói và bảo vệ | HTA-33 → HTA-35 | 18–19 |
 
-**Bằng chứng hoàn thành:** Jira có ít nhất 35 Story, có Epic, có người được gán. Chụp ảnh board gửi lên nhóm.
+**Người phụ trách đã gán theo đúng vùng trong `backlog.csv`**
+
+| Người | Tài khoản Jira | Số việc | Mã |
+|---|---|---|---|
+| Đô (vùng 03) | Nguyễn Anh Đô | 18 | HTA-4, 5, 6, 9→12, 15, 16, 18→26 |
+| Tín (vùng 04) | Chi Tin Nguyen | 7 | HTA-8, 13, 28→32 |
+| Hiếu (vùng 05) | hieu side | 6 | HTA-1, 2, 3, 7, 33, 34 |
+| Khiêm (vùng 02) | Khiêm Tấn | 3 | HTA-14, 17, 27 |
+| Đức (vùng 01) | phantahuuduc | 1 | HTA-35 |
+
+**Còn thiếu trong Jira:** phần mô tả chi tiết (DoD) của 35 Story chưa nhập — nội dung đầy đủ nằm ở cột "Kết quả mong đợi" trong `backlog.csv` và trong `Backlog_Plan.md`. Mỗi người có thể tự dán vào ticket của mình khi bắt đầu làm.
+
+**Việc tiếp theo của Đức:** tạo Sprint trên board và kéo HTA-1 → HTA-8 vào Sprint 1 khi bắt đầu buổi 5.
 
 ---
 
@@ -313,12 +321,12 @@ Câu hỏi mở:
 
 Mỗi người tự đánh dấu khi xong:
 
-- [ ] **Đức:** Nhập backlog vào Jira
+- [x] **Đức:** Nhập backlog vào Jira — xong 13/12, 49 ticket
 - [ ] **Đức:** Đọc và commit README, Backlog_Plan, PhanCong, MVP_Scope
 - [ ] **Đức:** Báo cáo Zalo cho mentor
 - [ ] **Khiêm:** Đọc và commit Project_Brief, Business_Analysis, SRS
-- [ ] **Đô:** Chốt DEC-02 (nhà cung cấp AI) với nhóm
-- [ ] **Đô:** Xác nhận DEC-12 (vai trò leave_rules)
+- [x] **Đô:** Chốt DEC-02 (nhà cung cấp AI) — OpenAI, chốt 12/12
+- [x] **Đô:** Xác nhận DEC-12 (vai trò leave_rules) — chốt 12/12
 - [ ] **Đô:** Chạy POC-14 bằng khóa API thật, ghi kết quả
 - [ ] **Đô:** Đọc và commit tài liệu kiến trúc + nghiên cứu
 - [ ] **Tín:** Đọc và commit Testing_Strategy, đối chiếu SRS
