@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Đô — vùng 03, Architecture; Hiếu (vùng 04) rà soát bằng chứng |
-| Phiên bản | 1.1 — 14/12/2026 (chạy lại POC-17 trên máy thứ hai; cập nhật tình trạng POC-14) |
+| Phiên bản | 1.1 — 14/12/2026 (chạy lại POC-00→11 và POC-17 trên máy thứ hai; cập nhật tình trạng POC-14) |
 | Môi trường | Odoo 19.0 commit `ccb6424`, Python 3.13.18, PostgreSQL 16.15, cơ sở dữ liệu `hi5_poc` có dữ liệu demo |
 | Bằng chứng | `docs/research/evidence/` |
 
@@ -60,6 +60,7 @@ python odoo-bin shell -d hi5_poc --no-http < docs/research/evidence/poc_hr_holid
 | POC-07 | Quản lý thấy 1 đơn chờ, `can_validate = True`; sau `action_approve` đơn thành `validate`, số dư còn 3,0 |
 | POC-08 | Dữ liệu demo có 1 ngày lễ chung "Public Time Off" |
 
+- **Chạy lại độc lập (14/12/2026, Đô).** Cùng môi trường với lần chạy lại POC-17 (Odoo `19.0-20261203`, cơ sở dữ liệu mới có demo). `poc_hr_holidays.py`: 15/15 dòng kết quả trùng `poc_hr_holidays_result.json` (chỉ khác id bản ghi). `poc_team_cancel.py` (POC-10, 10b, 10c, 11): 5/5 trùng. `poc_cancel.py` (POC-11b, 11c): 3/3 trùng. Sau khi chạy không còn người dùng `poc_*` hay phòng ban `POC*`, các script đã rollback sạch.
 - **Quyết định.** Module không viết lại kiểm tra số dư, trùng ngày, quyền duyệt. Công cụ gọi ORM bằng quyền người dùng; khi Odoo ném lỗi thì dịch lỗi sang tiếng Việt.
 
 ### POC-09: ràng buộc và route trên Odoo 19

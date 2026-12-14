@@ -209,6 +209,7 @@ Kiểm tra thêm ngoài các trích dẫn:
 - View của `hr_holidays` trên ảnh này: 5 tệp dùng `<list>`, 0 tệp dùng `<tree>` — khớp AGENTS.md mục 6.
 - Ảnh `odoo:19.0` **không có** `python-docx`, `chromadb`, `openai`, `anthropic` (import đều lỗi) — khớp mục 7 dòng 11.
 - **Điểm cần sửa:** ảnh có gói Debian `python3-pypdf2` 2.12.1, **không có** `pypdf`; `import pypdf` báo `ModuleNotFoundError`. Câu "`pypdf` có sẵn trong Odoo" trong SDS (đã sửa 14/12), AGENTS.md, README.md và SRS là chưa chính xác. Module đọc PDF qua `odoo.tools.pdf.PdfReader`, lớp bọc của Odoo tự chọn thư viện PDF có sẵn; đã thử đọc trang và `extract_text()` thành công.
+- Các khẳng định dựa trên chạy thử (#4, #6, #7, #8 ở bảng mục 7) đã chạy lại `poc_hr_holidays.py`, `poc_team_cancel.py`, `poc_cancel.py` trên cùng môi trường: 23/23 kết quả trùng bằng chứng cũ (chi tiết ở `Feasibility_POC.md`).
 - Số dòng có thể lệch khi Odoo cập nhật; khi trích dẫn nên ghi kèm phiên bản và tìm lại bằng `grep -n` theo nội dung.
 
 ## 8. Câu hỏi còn mở
