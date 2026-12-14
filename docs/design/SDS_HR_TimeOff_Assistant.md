@@ -242,7 +242,7 @@ HR tải tệp lên và bấm "Lập chỉ mục"
         ▼
 [2] Chunker.extract(attachment)
     ├─ DOCX ──► python-docx, trích theo paragraph và bảng (MVP)
-    └─ PDF  ──► pypdf có sẵn trong Odoo, theo trang (Should; bắt buộc xem trước, POC-13)
+    └─ PDF  ──► odoo.tools.pdf.PdfReader (lớp bọc của Odoo), theo trang (Should; bắt buộc xem trước, POC-13)
         │
         ▼
 [3] Chunker.normalize() — gộp khoảng trắng, bỏ header/footer lặp
@@ -841,7 +841,7 @@ Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ 
 
 | **Bước** | **Thành phần** | **Tham số** | **Lý do chọn tham số** |
 |---|---|---|---|
-| Trích văn bản | `Chunker.extract` | `pypdf` theo trang, `python-docx` theo paragraph và bảng | Giữ được số trang để trích dẫn chính xác. |
+| Trích văn bản | `Chunker.extract` | `odoo.tools.pdf.PdfReader` theo trang, `python-docx` theo paragraph và bảng | Giữ được số trang để trích dẫn chính xác. Ảnh `odoo:19.0` có PyPDF2 2.12.1, **không có** `pypdf` (`import pypdf` lỗi); `odoo.tools.pdf` tự chọn thư viện PDF có sẵn nên không cần cài thêm. Kiểm tra trên Odoo 19.0-20261203 ngày 14/12/2026. |
 | Chuẩn hóa | `Chunker.normalize` | Gộp khoảng trắng, bỏ header/footer lặp lại trên mọi trang | Header lặp làm nhiễu embedding và chiếm chỗ trong chunk. |
 | Cắt đoạn | `Chunker.split` | 400 token, chồng lấn 60 token, ưu tiên ranh giới đoạn văn | 400 token đủ chứa một điều khoản trọn vẹn mà không pha loãng ngữ nghĩa; chồng lấn 60 tránh cắt đứt câu ở ranh giới. |
 | Gắn ngữ cảnh | `Chunker.split` | Thêm `section_title` vào đầu mỗi chunk | Một đoạn viết "được nghỉ 03 ngày" không có nghĩa nếu tách khỏi tiêu đề "Nghỉ việc riêng hưởng nguyên lương". |
