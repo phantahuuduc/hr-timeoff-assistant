@@ -4,10 +4,11 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Đô — vùng 03, Architecture |
-| Phiên bản | 1.0 — 10/12/2026 |
+| Phiên bản | 1.1 — 14/12/2026 (kiểm chứng lại trích dẫn trên máy thứ hai, mục 7.1) |
 | Phiên bản Odoo đích | Odoo 19.0 Community |
 | Mã nguồn đối chiếu | `odoo/odoo` nhánh `19.0`, commit `ccb6424153ecfcc4618afac8b7eabdfe2b98d55e` (10/12/2026) |
 | Môi trường chạy thử | Python 3.13.18, PostgreSQL 16.15, cơ sở dữ liệu `hi5_poc` có dữ liệu demo |
+| Kiểm chứng lại | 14/12/2026, ảnh Docker `odoo:19.0` bản `19.0-20261203`, PostgreSQL 16 (mục 7.1) |
 
 Tài liệu này trả lời năm câu hỏi của hướng dẫn D3: dữ liệu nghỉ phép nằm ở model nào, trợ lý phải đọc và ghi bản ghi nào, Odoo đã tự kiểm tra những luật nào, người dùng nào có quyền gì, và module của nhóm gắn vào đâu. Mọi khẳng định đều có dòng mã nguồn hoặc kết quả chạy thử đi kèm. Ký hiệu `POC-xx` trỏ tới kết quả trong `docs/research/evidence/` và được giải thích ở `Feasibility_POC.md`.
 
@@ -187,7 +188,28 @@ Tiền tố `x_` dành cho trường tạo tay hoặc qua Studio: `ir.model` coi
 | 8 | `get_team_absences` đọc `hr.leave` dưới quyền người dùng | Nhân viên không đọc được `hr.leave` của người khác nên kết quả luôn rỗng | POC-06, POC-10c | Đọc `hr.leave.report.calendar` (POC-10) |
 | 9 | Danh sách khóa nhạy cảm có `bank_account_id` | Trường là `bank_account_ids`, `primary_bank_account_id` | `hr_employee.py` dòng 137, 149 | Cập nhật `FORBIDDEN_KEYS` |
 | 10 | Trường `x_assistant_origin` | Tiền tố `x_` dành cho trường thủ công | `ir_model.py` dòng 1380 | `assistant_origin` |
-| 11 | Ảnh Odoo có sẵn thư viện cần dùng | `requirements.txt` của Odoo 19 có `PyPDF`/`PyPDF2`, `requests`; **không có** `python-docx`, `chromadb`, SDK OpenAI/Anthropic | `requirements.txt` | Dockerfile riêng kế thừa `odoo:19.0`, cài thêm thư viện |
+| 11 | Ảnh Odoo có sẵn thư viện cần dùng | `requirements.txt` của Odoo 19 có `PyPDF`/`PyPDF2`, `requests`; **không có** `python-docx`, `chromadb`, SDK OpenAI/Anthropic | `requirements.txt`; ảnh `odoo:19.0` chỉ có gói `python3-pypdf2` 2.12.1, `import pypdf` lỗi (mục 7.1) | Dockerfile riêng kế thừa `odoo:19.0`, cài thêm thư viện; đọc PDF qua `odoo.tools.pdf.PdfReader` |
+
+### 7.1. Kiểm chứng lại trên máy thứ hai (14/12/2026)
+
+Đô đối chiếu lại toàn bộ trích dẫn số dòng trong tài liệu này với mã nguồn trong ảnh Docker `odoo:19.0` (`odoo --version` → `Odoo Server 19.0-20261203`, mã nguồn ở `/usr/lib/python3/dist-packages/odoo`), không dùng bản clone ở commit `ccb6424`. Cách làm: in đúng dòng được trích bằng `docker exec odoo19 sed -n '<dòng>p' <tệp>` và so với nội dung tài liệu ghi.
+
+| Nhóm trích dẫn | Số trích dẫn | Kết quả |
+|---|---|---|
+| `release.py` dòng 15, 39–40 (phiên bản, Python 3.10–3.14) | 3 | Khớp |
+| `hr_leave.py`: kế thừa (72), `state` (129–135), `models.Constraint` (235–246), thông báo trùng lịch (342), `_get_durations` (585), `_check_date` (791), `_check_date_state` (801), `_check_validity` (808, có gọi `get_allocation_data`), `action_cancel` (1177), `action_approve` (1193), `action_refuse` (1312), `_action_user_cancel` (1351), `_get_next_states_by_state` (1421) | 13 | Khớp |
+| `hr_employee.py` (module `hr`): `_inherits` (45), `bank_account_ids` (137), `primary_bank_account_id` (149); `hr_version.py`: `identification_id` (73), `ssnid` (78), `passport_id` (79), `wage` (178) | 7 | Khớp |
+| `hr_holidays/models/hr_employee.py` dòng 210–245: `write` gán `leave_manager_id` | 1 | Khớp |
+| `hr_leave_report_calendar.py`: `_auto = False` (12), `description` (33), `leave_id` (43) chỉ cho `group_hr_holidays_user` | 3 | Khớp |
+| `hr_holidays_security.xml` dòng 3 (`res.groups.privilege`); `ir.model.access.csv` dòng 4, 7, 10, 18 | 5 | Khớp |
+| `model_classes.py` 162, `http.py` 814, `ir_model.py` 1380, `res_groups.py` 36 (`privilege_id`) | 4 | Khớp |
+
+Kiểm tra thêm ngoài các trích dẫn:
+
+- View của `hr_holidays` trên ảnh này: 5 tệp dùng `<list>`, 0 tệp dùng `<tree>` — khớp AGENTS.md mục 6.
+- Ảnh `odoo:19.0` **không có** `python-docx`, `chromadb`, `openai`, `anthropic` (import đều lỗi) — khớp mục 7 dòng 11.
+- **Điểm cần sửa:** ảnh có gói Debian `python3-pypdf2` 2.12.1, **không có** `pypdf`; `import pypdf` báo `ModuleNotFoundError`. Câu "`pypdf` có sẵn trong Odoo" trong SDS (đã sửa 14/12), AGENTS.md, README.md và SRS là chưa chính xác. Module đọc PDF qua `odoo.tools.pdf.PdfReader`, lớp bọc của Odoo tự chọn thư viện PDF có sẵn; đã thử đọc trang và `extract_text()` thành công.
+- Số dòng có thể lệch khi Odoo cập nhật; khi trích dẫn nên ghi kèm phiên bản và tìm lại bằng `grep -n` theo nội dung.
 
 ## 8. Câu hỏi còn mở
 
