@@ -1,0 +1,193 @@
+"""Kiểm thử HTA-22 — chuẩn hóa ngày tương đối. Python thuần, không cần Odoo.
+
+Chạy từ thư mục hr_timeoff_assistant:
+    python -m unittest discover -s services/tests -t .
+
+Hôm nay cố định là thứ Hai 14/12/2026, giống TODAY của POC-14
+(tools/poc/poc14_tool_calling.py), để các ca trùng đáp án POC-14.
+"""
+
+from __future__ import annotations
+
+import json
+import unittest
+from datetime import date
+
+from ..date_normalizer import normalize_dates
+
+TODAY = date(2026, 12, 14)  # thứ Hai
+
+
+def span(text: str, today: date = TODAY):
+    r = normalize_dates(text, today)
+    s = r.span()
+    return (s[0].isoformat(), s[1].isoformat()) if s else None
+
+
+class TestPoc14Cases(unittest.TestCase):
+    """Các câu trong POC-14 có ngày: Python phải ra đúng đáp án của POC-14."""
+
+    def test_weekdays_this_week(self):
+        self.assertEqual(span("Tôi muốn nghỉ phép năm thứ Năm và thứ Sáu tuần này"), ("2026-12-17", "2026-12-18"))
+
+    def test_day_month(self):
+        self.assertEqual(span("Xin nghỉ phép năm ngày 21/12"), ("2026-12-21", "2026-12-21"))
+
+    def test_next_monday_two_days(self):
+        self.assertEqual(span("Thứ hai tuần sau tôi nghỉ phép năm 2 ngày"), ("2026-12-21", "2026-12-22"))
+
+    def test_range_with_reason(self):
+        self.assertEqual(span("Tạo đơn nghỉ phép năm từ 28/12 đến 30/12 để về quê"), ("2026-12-28", "2026-12-30"))
+
+    def test_tomorrow_at_sentence_start(self):
+        self.assertEqual(span("Mai em nghỉ ốm"), ("2026-12-15", "2026-12-15"))
+
+    def test_full_dates_next_year(self):
+        self.assertEqual(span("Xin nghỉ không lương từ 4/1/2027 tới 8/1/2027"), ("2027-01-04", "2027-01-08"))
+
+    def test_this_afternoon(self):
+        r = normalize_dates("Nghỉ phép năm buổi chiều nay được không", TODAY)
+        self.assertEqual(r.span(), (TODAY, TODAY))
+        self.assertEqual(r.mentions[0].part, "pm")
+
+    def test_this_friday(self):
+        self.assertEqual(span("Còn phép không, nếu còn thì đăng ký cho tôi nghỉ thứ sáu này"), ("2026-12-18", "2026-12-18"))
+
+    def test_no_date_questions(self):
+        for q in ("Tôi muốn nghỉ", "Tôi muốn nghỉ phép năm", "Đơn nghỉ của tôi duyệt chưa?",
+                  "Liệt kê các đơn đã được duyệt của tôi", "Duyệt giúp tôi đơn của bạn Lan"):
+            with self.subTest(q=q):
+                self.assertIsNone(span(q))
+
+
+class TestRelativeWords(unittest.TestCase):
+    def test_without_accents(self):
+        self.assertEqual(span("mai em nghi om"), ("2026-12-15", "2026-12-15"))
+        self.assertEqual(span("thu hai tuan sau nghi 2 hom"), ("2026-12-21", "2026-12-22"))
+
+    def test_day_after_tomorrow_and_yesterday(self):
+        self.assertEqual(span("ngày mốt tôi nghỉ"), ("2026-12-16", "2026-12-16"))
+        self.assertEqual(span("mốt tôi nghỉ"), ("2026-12-16", "2026-12-16"))
+        r = normalize_dates("hôm qua em bị ốm", TODAY)
+        self.assertEqual(r.span(), (date(2026, 12, 13), date(2026, 12, 13)))
+        self.assertTrue(any("đã qua" in w for w in r.warnings))
+
+    def test_mot_is_number_not_mot_day(self):
+        r = normalize_dates("nghỉ một ngày", TODAY)
+        self.assertIsNone(r.span())
+        self.assertEqual(r.duration_days, 1.0)
+
+    def test_name_mai_is_not_tomorrow(self):
+        self.assertEqual(span("chị Mai nghỉ thứ sáu"), ("2026-12-18", "2026-12-18"))
+
+
+class TestWeekdays(unittest.TestCase):
+    def test_bare_weekday_is_next_occurrence_after_today(self):
+        self.assertEqual(span("thứ hai tôi nghỉ"), ("2026-12-21", "2026-12-21"))
+        self.assertEqual(span("thứ hai tới"), ("2026-12-21", "2026-12-21"))
+
+    def test_digit_and_short_forms(self):
+        self.assertEqual(span("thứ 6 tuần sau"), ("2026-12-25", "2026-12-25"))
+        self.assertEqual(span("nghỉ T3"), ("2026-12-15", "2026-12-15"))
+
+    def test_range_inherits_week(self):
+        self.assertEqual(span("nghỉ từ thứ hai đến thứ tư tuần sau"), ("2026-12-21", "2026-12-23"))
+
+    def test_thu_tu_order_is_not_wednesday(self):
+        self.assertIsNone(span("sắp xếp theo thứ tự"))
+
+    def test_weekday_date_mismatch_is_flagged(self):
+        r = normalize_dates("thứ hai ngày 22/12", TODAY)
+        self.assertEqual(r.span(), (date(2026, 12, 22), date(2026, 12, 22)))
+        self.assertTrue(r.ambiguous)
+        self.assertIn("thứ Ba", r.warnings[0])
+
+    def test_weekend_warning(self):
+        r = normalize_dates("nghỉ thứ bảy tuần sau", TODAY)
+        self.assertTrue(any("nghỉ hằng tuần" in w for w in r.warnings))
+
+
+class TestAbsoluteDates(unittest.TestCase):
+    def test_year_rolls_over(self):
+        self.assertEqual(span("nghỉ 4/1"), ("2027-01-04", "2027-01-04"))
+
+    def test_shared_month_range(self):
+        self.assertEqual(span("nghỉ từ 28 đến 30/12"), ("2026-12-28", "2026-12-30"))
+
+    def test_range_across_new_year(self):
+        self.assertEqual(span("nghỉ 28/12 - 3/1"), ("2026-12-28", "2027-01-03"))
+
+    def test_words_and_iso(self):
+        self.assertEqual(span("ngày 20 tháng 1 năm 2027"), ("2027-01-20", "2027-01-20"))
+        self.assertEqual(span("nghỉ 2027-02-15"), ("2027-02-15", "2027-02-15"))
+
+    def test_day_only(self):
+        self.assertEqual(span("ngày 25 tôi nghỉ"), ("2026-12-25", "2026-12-25"))
+        self.assertEqual(span("ngày 5 tôi nghỉ"), ("2027-01-05", "2027-01-05"))
+
+    def test_invalid_date(self):
+        r = normalize_dates("nghỉ 31/2", TODAY)
+        self.assertIsNone(r.span())
+        self.assertTrue(r.warnings)
+
+    def test_half_day_fraction_is_not_february(self):
+        r = normalize_dates("nghỉ 1/2 ngày thứ sáu", TODAY)
+        self.assertEqual(r.span(), (date(2026, 12, 18), date(2026, 12, 18)))
+        self.assertEqual(r.mentions[0].part, "half")
+
+
+class TestDurationsAndWeeks(unittest.TestCase):
+    def test_duration_skips_weekend(self):
+        self.assertEqual(span("thứ sáu tuần sau nghỉ 2 ngày"), ("2026-12-25", "2026-12-28"))
+
+    def test_duration_after_date(self):
+        self.assertEqual(span("nghỉ 3 ngày từ 21/12"), ("2026-12-21", "2026-12-23"))
+
+    def test_phep_nam_is_not_five_days(self):
+        r = normalize_dates("Xin nghỉ phép năm ngày 21/12", TODAY)
+        self.assertIsNone(r.duration_days)
+
+    def test_whole_next_week(self):
+        self.assertEqual(span("nghỉ cả tuần sau"), ("2026-12-21", "2026-12-25"))
+
+    def test_vague_phrases_are_not_guessed(self):
+        for q, phrase in (("đầu tháng sau tôi nghỉ", "đầu tháng sau"),
+                          ("cuối tuần này", "cuối tuần này"),
+                          ("cho em nghỉ dịp Tết", "dịp Tết")):
+            with self.subTest(q=q):
+                r = normalize_dates(q, TODAY)
+                self.assertIsNone(r.span())
+                self.assertEqual(r.ambiguous, [phrase])
+
+
+class TestOutputs(unittest.TestCase):
+    def test_prompt_hint(self):
+        hint = normalize_dates("Thứ hai tuần sau tôi nghỉ 2 ngày", TODAY).prompt_hint()
+        self.assertIn("2026-12-21", hint)
+        self.assertIn("2026-12-22", hint)
+        self.assertIn("thứ Hai", hint)
+        self.assertEqual(normalize_dates("Tôi còn mấy ngày phép?", TODAY).prompt_hint(), "")
+
+    def test_prompt_hint_asks_back_on_vague(self):
+        hint = normalize_dates("đầu tháng sau tôi nghỉ", TODAY).prompt_hint()
+        self.assertIn("hỏi lại", hint)
+
+    def test_matches_detects_model_drift(self):
+        r = normalize_dates("Thứ hai tuần sau tôi nghỉ 2 ngày", TODAY)
+        self.assertTrue(r.matches("2026-12-21", "2026-12-22"))
+        self.assertFalse(r.matches("2026-12-22", "2026-12-23"))  # mô hình tính lệch 1 ngày
+        self.assertFalse(r.matches("không-phải-ngày", "2026-12-22"))
+        self.assertTrue(normalize_dates("Tôi muốn nghỉ", TODAY).matches("2026-12-21", "2026-12-21"))
+
+    def test_to_dict_is_json(self):
+        d = normalize_dates("nghỉ từ 28/12 đến 30/12", TODAY).to_dict()
+        self.assertEqual(json.loads(json.dumps(d, ensure_ascii=False))["date_from"], "2026-12-28")
+        self.assertEqual(d["dates"][0]["text"], "từ 28/12 đến 30/12")
+
+    def test_empty_input(self):
+        self.assertIsNone(normalize_dates("", TODAY).span())
+        self.assertIsNone(normalize_dates(None, TODAY).span())
+
+
+if __name__ == "__main__":
+    unittest.main()

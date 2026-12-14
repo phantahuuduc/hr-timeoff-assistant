@@ -361,6 +361,7 @@ hr_timeoff_assistant/
 │   ├── log_service.py              # ghi nhật ký, che PII
 │   ├── fallback.py                 # câu trả lời dự phòng theo tình huống
 │   ├── leave_calculator.py         # tính ngày theo lịch làm việc
+│   ├── date_normalizer.py          # chuẩn hóa ngày tương đối tiếng Việt (HTA-22)
 │   ├── approval_summary.py         # bốn chỉ số ngữ cảnh cho người duyệt
 │   └── tools/
 │       ├── __init__.py
@@ -1020,6 +1021,8 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
         │
 [9] Trả câu trả lời cuối
 ```
+
+Trước bước [2], Orchestrator gọi `normalize_dates(câu hỏi, today)` (`services/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán.
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 

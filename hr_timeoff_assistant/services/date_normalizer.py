@@ -1,0 +1,523 @@
+"""HTA-22: chuẩn hóa ngày tương đối tiếng Việt thành ngày cụ thể.
+
+Mô hình ngôn ngữ hay tính sai thứ trong tuần (AI Chatbot Research mục 1), nên
+Python quy đổi trước các cụm như "mai", "thứ hai tuần sau", "21/12",
+"từ 28 đến 30/12", "nghỉ 2 ngày", rồi đưa kết quả vào prompt bằng
+``NormalizedDates.prompt_hint()``. Sau khi mô hình gọi công cụ, dùng
+``NormalizedDates.matches()`` để phát hiện mô hình điền lệch ngày.
+
+Python thuần, không import Odoo. ``today`` do nơi gọi truyền vào theo múi giờ
+người dùng, ví dụ ``fields.Date.context_today(env.user)``.
+
+Quy ước:
+- Tuần bắt đầu từ thứ Hai.
+- "thứ X" không kèm gì: lần gần nhất SAU hôm nay ("thứ hai" nói vào thứ Hai
+  là thứ Hai tuần sau). "thứ X này" / "thứ X tuần này": trong tuần hiện tại.
+- "dd/mm" không có năm: chọn năm làm ngày gần hôm nay nhất (ưu tiên tương lai),
+  nên "4/1" nói vào tháng 12 là tháng 1 năm sau.
+- "nghỉ N ngày" tính N ngày làm việc từ ngày bắt đầu, bỏ ngày nghỉ hằng tuần.
+  Số ngày Odoo trừ phép vẫn do Odoo tính (POC-16); ở đây chỉ để điền date_to.
+- Cụm mơ hồ ("đầu tháng", "cuối tuần", "Tết"...) không đoán, đưa vào
+  ``ambiguous`` để trợ lý hỏi lại (AI Chatbot Research mục 8).
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
+
+WEEKDAY_NAMES = ("thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật")
+DEFAULT_REST_DAYS = frozenset({5, 6})  # thứ Bảy, Chủ nhật — như leave_rules.HolidayPolicy
+MAX_DURATION_DAYS = 90  # giống leave_rules.MAX_REQUEST_DAYS
+
+# Từ chỉ thứ sau khi bỏ dấu -> chỉ số weekday(); kèm các cách viết gốc được chấp nhận,
+# để "thứ tự" (order) không bị hiểu thành "thứ tư".
+_WEEKDAY_WORDS = {
+    "hai": (0, {"hai"}),
+    "ba": (1, {"ba"}),
+    "tu": (2, {"tư", "tu"}),
+    "nam": (3, {"năm", "nam"}),
+    "sau": (4, {"sáu", "sau"}),
+    "bay": (5, {"bảy", "bay", "bẩy"}),
+}
+_NUMBER_WORDS = {
+    "mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6,
+    "bay": 7, "tam": 8, "chin": 9, "muoi": 10,
+}
+
+_L = r"(?<![\w/\-])"
+_R = r"(?![\w/\-])"
+_WEEK_MOD = r"tuan\s+sau\s+nua|tuan\s+sau|tuan\s+toi|tuan\s+nay|tuan\s+truoc|sap\s+toi|nay|toi"
+
+_RE_ISO = re.compile(rf"{_L}(\d{{4}})-(\d{{1,2}})-(\d{{1,2}}){_R}")
+_RE_RANGE_SHARED = re.compile(
+    rf"{_L}(?:ngay\s+)?(\d{{1,2}})\s*(?:den|toi|-|–)\s*(?:ngay\s+)?"
+    rf"(\d{{1,2}})[/-](\d{{1,2}})(?:[/-](\d{{2,4}}))?{_R}"
+)
+_RE_DMY = re.compile(rf"{_L}(\d{{1,2}})[/-](\d{{1,2}})(?:[/-](\d{{2,4}}))?{_R}")
+_RE_DMY_WORDS = re.compile(
+    rf"{_L}ngay\s+(\d{{1,2}})\s+thang\s+(\d{{1,2}})(?:\s+(?:nam\s+)?(\d{{4}}))?{_R}"
+)
+_RE_WEEKDAY = re.compile(
+    rf"{_L}(?:thu\s*(hai|ba|tu|nam|sau|bay|[2-7])|(chu\s+nhat|cn)|t([2-7]))"
+    rf"(?:\s+({_WEEK_MOD}))?{_R}"
+)
+_RE_RELATIVE = re.compile(
+    rf"{_L}(?:(?:buoi\s+)?(sang|chieu)\s+)?"
+    rf"(hom\s+nay|ngay\s+mai|ngay\s+mot|ngay\s+kia|hom\s+qua|nay|mai|mot)"
+    rf"(?:\s+(sang|chieu))?{_R}"
+)
+_RE_AMBIGUOUS = re.compile(
+    rf"{_L}(dau\s+tuan(?:\s+sau|\s+toi)?|cuoi\s+tuan(?:\s+nay|\s+sau|\s+toi)?|"
+    rf"dau\s+thang(?:\s+sau|\s+toi)?|giua\s+thang(?:\s+sau|\s+toi)?|"
+    rf"cuoi\s+thang(?:\s+nay|\s+sau|\s+toi)?|thang\s+sau|thang\s+toi|"
+    rf"dip\s+tet|nghi\s+tet|tet){_R}"
+)
+_RE_WEEK = re.compile(rf"{_L}(?:ca\s+)?tuan\s+(sau\s+nua|sau|toi|nay|truoc){_R}")
+_RE_DAY_ONLY = re.compile(rf"{_L}ngay\s+(\d{{1,2}}){_R}")
+_RE_DURATION = re.compile(
+    rf"{_L}(\d{{1,2}}|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi|nua)\s+(?:ngay|hom){_R}(?!\s*\d)"
+)
+
+_GAP_SAME_DAY = re.compile(r"^[\s,(]*(?:ngay\s*)?$")
+_GAP_LIST = re.compile(r"^\s*(?:va|,|den|toi|-|–|hoac)\s*$")
+_GAP_RANGE = re.compile(r"^\s*(?:den|toi|-|–|~)\s*(?:het\s+)?(?:ngay\s+)?$")
+
+
+@dataclass(frozen=True)
+class DateMention:
+    """Một cụm chỉ ngày trong câu, đã quy đổi."""
+
+    text: str  # nguyên văn trong câu người dùng
+    start: date
+    end: date
+    kind: str  # absolute | relative | weekday | week | range
+    part: str | None = None  # am | pm | half (nửa ngày, chưa rõ buổi)
+    pos: int = 0
+    stop: int = 0
+    weekday_mod: str | None = field(default=None, compare=False)
+
+    def to_dict(self) -> dict:
+        return {
+            "text": self.text,
+            "date_from": self.start.isoformat(),
+            "date_to": self.end.isoformat(),
+            "kind": self.kind,
+            "part": self.part,
+        }
+
+
+@dataclass
+class NormalizedDates:
+    """Kết quả chuẩn hóa một câu."""
+
+    today: date
+    mentions: list[DateMention]
+    ambiguous: list[str]
+    warnings: list[str]
+    duration_days: float | None = None
+
+    def span(self) -> tuple[date, date] | None:
+        """Khoảng ngày bao trùm mọi cụm đã quy đổi; None nếu không có cụm nào."""
+        if not self.mentions:
+            return None
+        return min(m.start for m in self.mentions), max(m.end for m in self.mentions)
+
+    def matches(self, date_from: str | date, date_to: str | date) -> bool:
+        """Ngày mô hình điền vào công cụ có khớp đúng khoảng đã quy đổi không.
+
+        Trả True khi câu không có cụm ngày nào (không có gì để đối chiếu)."""
+        span = self.span()
+        if span is None:
+            return True
+        try:
+            got = (_as_date(date_from), _as_date(date_to))
+        except ValueError:
+            return False
+        return got == span
+
+    def prompt_hint(self) -> str:
+        """Đoạn văn chèn vào system prompt trước khi gọi mô hình. Rỗng nếu không có gì."""
+        if not self.mentions and not self.ambiguous:
+            return ""
+        lines = [
+            f"Quy đổi ngày do hệ thống tính sẵn (hôm nay {_fmt(self.today)}). "
+            "Dùng đúng các ngày này khi điền công cụ, không tự tính lại:"
+        ]
+        for m in self.mentions:
+            when = _fmt(m.start) if m.start == m.end else f"{_fmt(m.start)} đến {_fmt(m.end)}"
+            part = {"am": ", buổi sáng", "pm": ", buổi chiều", "half": ", nửa ngày"}.get(m.part or "", "")
+            lines.append(f'- "{m.text}" → {when}{part}')
+        if self.ambiguous:
+            joined = ", ".join(f'"{a}"' for a in self.ambiguous)
+            lines.append(f"Cụm ngày chưa rõ, phải hỏi lại người dùng, không tự đoán: {joined}")
+        for w in self.warnings:
+            lines.append(f"Lưu ý: {w}")
+        return "\n".join(lines)
+
+    def to_dict(self) -> dict:
+        span = self.span()
+        return {
+            "today": self.today.isoformat(),
+            "dates": [m.to_dict() for m in self.mentions],
+            "date_from": span[0].isoformat() if span else None,
+            "date_to": span[1].isoformat() if span else None,
+            "duration_days": self.duration_days,
+            "ambiguous": list(self.ambiguous),
+            "warnings": list(self.warnings),
+        }
+
+
+def normalize_dates(
+    text: str,
+    today: date,
+    *,
+    rest_days: frozenset[int] = DEFAULT_REST_DAYS,
+) -> NormalizedDates:
+    """Tìm và quy đổi mọi cụm chỉ ngày trong ``text`` theo ngày ``today``."""
+    original = unicodedata.normalize("NFC", text or "")
+    folded = _fold(original)
+    taken: list[tuple[int, int]] = []
+    mentions: list[DateMention] = []
+    ambiguous: list[str] = []
+    warnings: list[str] = []
+    durations: list[tuple[int, int, float]] = []
+
+    def free(m: re.Match) -> bool:
+        a, b = m.span()
+        if any(a < y and x < b for x, y in taken):
+            return False
+        taken.append((a, b))
+        return True
+
+    def add(m: re.Match, start: date, end: date, kind: str, part: str | None = None, mod: str | None = None):
+        a, b = m.span()
+        mentions.append(DateMention(original[a:b], start, end, kind, part, a, b, mod))
+
+    # 1. ISO yyyy-mm-dd
+    for m in _RE_ISO.finditer(folded):
+        d = _safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        if d and free(m):
+            add(m, d, d, "absolute")
+
+    # 2. "từ 28 đến 30/12": ngày đầu dùng chung tháng với ngày cuối
+    for m in _RE_RANGE_SHARED.finditer(folded):
+        d1, d2, mo, yr = int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4)
+        end = _resolve_dm(d2, mo, yr, today)
+        start = _safe_date(end.year, mo, d1) if end else None
+        if not (start and end) or start > end:
+            continue
+        if free(m):
+            add(m, start, end, "range")
+
+    # 3. dd/mm[/yyyy]; riêng "1/2 ngày" là nửa ngày, không phải mùng 1 tháng 2
+    for m in _RE_DMY.finditer(folded):
+        if not _is_free(m, taken):
+            continue
+        if m.group(0) == "1/2" and re.match(r"\s*(?:ngay|hom|buoi)", folded[m.end():]):
+            taken.append(m.span())
+            durations.append((m.start(), m.end(), 0.5))
+            continue
+        d = _resolve_dm(int(m.group(1)), int(m.group(2)), m.group(3), today)
+        if d is None:
+            warnings.append(f'"{original[m.start():m.end()]}" không phải ngày hợp lệ.')
+            taken.append(m.span())
+            continue
+        free(m)
+        add(m, d, d, "absolute")
+
+    # 4. "ngày 20 tháng 1 năm 2027"
+    for m in _RE_DMY_WORDS.finditer(folded):
+        if not _is_free(m, taken):
+            continue
+        d = _resolve_dm(int(m.group(1)), int(m.group(2)), m.group(3), today)
+        if d is None:
+            warnings.append(f'"{original[m.start():m.end()]}" không phải ngày hợp lệ.')
+            taken.append(m.span())
+            continue
+        free(m)
+        add(m, d, d, "absolute")
+
+    # 5. thứ trong tuần, có thể kèm "này / tuần sau / tới"
+    for m in _RE_WEEKDAY.finditer(folded):
+        wd = _weekday_from_match(m, original)
+        if wd is None or not _is_free(m, taken):
+            continue
+        mod = _norm_mod(m.group(4))
+        free(m)
+        d = _resolve_weekday(wd, mod, today)
+        add(m, d, d, "weekday", mod=mod)
+
+    # 6. hôm nay, mai, mốt, hôm qua, sáng/chiều nay...
+    for m in _RE_RELATIVE.finditer(folded):
+        if not _is_free(m, taken):
+            continue
+        word = re.sub(r"\s+", " ", m.group(2))
+        a2 = m.start(2)
+        orig_word = original[a2:a2 + len(m.group(2))]
+        part_word = m.group(1) or m.group(3)
+        if word == "nay" and not part_word:
+            continue  # "nay" đứng một mình dễ là "này"
+        if word in ("mot", "ngay mot") and "mốt" not in orig_word.lower():
+            continue  # "một" (số 1), không phải "mốt"
+        if word == "mai" and _looks_like_name(original, a2):
+            continue  # tên riêng "Mai"
+        offset = {"hom nay": 0, "nay": 0, "mai": 1, "ngay mai": 1, "mot": 2,
+                  "ngay mot": 2, "ngay kia": 2, "hom qua": -1}[word]
+        part = {"sang": "am", "chieu": "pm"}.get(part_word or "")
+        free(m)
+        d = today + timedelta(days=offset)
+        add(m, d, d, "relative", part)
+
+    # 7. cụm mơ hồ: không đoán, ghi lại để hỏi lại
+    for m in _RE_AMBIGUOUS.finditer(folded):
+        if free(m):
+            ambiguous.append(original[m.start():m.end()])
+
+    # 8. "tuần sau", "cả tuần này": các ngày làm việc của tuần đó
+    for m in _RE_WEEK.finditer(folded):
+        if not free(m):
+            continue
+        weeks = {"nay": 0, "sau": 1, "toi": 1, "sau nua": 2, "truoc": -1}[re.sub(r"\s+", " ", m.group(1))]
+        monday = today - timedelta(days=today.weekday()) + timedelta(weeks=weeks)
+        days = [monday + timedelta(days=i) for i in range(7) if (monday + timedelta(days=i)).weekday() not in rest_days]
+        if days:
+            add(m, days[0], days[-1], "week")
+
+    # 9. "ngày 25": tháng này nếu chưa qua, không thì tháng sau
+    for m in _RE_DAY_ONLY.finditer(folded):
+        if not _is_free(m, taken):
+            continue
+        d = _resolve_day_only(int(m.group(1)), today)
+        if d is None:
+            warnings.append(f'"{original[m.start():m.end()]}" không phải ngày hợp lệ.')
+            taken.append(m.span())
+            continue
+        free(m)
+        add(m, d, d, "absolute")
+
+    # 10. "2 ngày", "hai hôm", "nửa ngày"
+    for m in _RE_DURATION.finditer(folded):
+        if not _is_free(m, taken):
+            continue
+        word = m.group(1)
+        if folded[max(0, m.start() - 5):m.start()].endswith("phep "):
+            continue  # "phép năm ngày 21/12": "năm" là phép năm, không phải số 5
+        n = 0.5 if word == "nua" else float(word) if word.isdigit() else float(_NUMBER_WORDS[word])
+        if 0 < n <= MAX_DURATION_DAYS:
+            free(m)
+            durations.append((m.start(), m.end(), n))
+
+    mentions.sort(key=lambda x: x.pos)
+    mentions = _merge_weekday_with_absolute(mentions, folded, original, ambiguous, warnings)
+    mentions = _inherit_week_modifier(mentions, folded, today)
+    mentions = _pair_ranges(mentions, folded, original, warnings)
+
+    duration_days = None
+    if durations:
+        duration_days = durations[0][2]
+        mentions = _apply_duration(mentions, durations[0], rest_days, warnings)
+
+    for m in mentions:
+        if m.end < today:
+            warnings.append(f'"{m.text}" là ngày đã qua ({_fmt(m.end)}).')
+        elif m.start == m.end and m.start.weekday() in rest_days and m.kind != "relative":
+            warnings.append(f'"{m.text}" rơi vào {WEEKDAY_NAMES[m.start.weekday()]}, ngày nghỉ hằng tuần.')
+
+    return NormalizedDates(today, mentions, ambiguous, warnings, duration_days)
+
+
+# ---------------------------------------------------------------- hậu xử lý
+
+
+def _merge_weekday_with_absolute(mentions, folded, original, ambiguous, warnings):
+    """"thứ hai ngày 22/12" hoặc "22/12 (thứ hai)": giữ ngày cụ thể, báo nếu lệch thứ."""
+    out: list[DateMention] = []
+    skip = set()
+    for i, m in enumerate(mentions):
+        if i in skip:
+            continue
+        nxt = mentions[i + 1] if i + 1 < len(mentions) else None
+        if nxt and {m.kind, nxt.kind} == {"weekday", "absolute"} and _GAP_SAME_DAY.match(folded[m.stop:nxt.pos]):
+            wd_m, abs_m = (m, nxt) if m.kind == "weekday" else (nxt, m)
+            said = _weekday_of_text(wd_m.text)
+            if said is not None and said != abs_m.start.weekday():
+                ambiguous.append(original[m.pos:nxt.stop])
+                warnings.append(
+                    f"{abs_m.start.isoformat()} là {WEEKDAY_NAMES[abs_m.start.weekday()]}, "
+                    f"không phải {WEEKDAY_NAMES[said]} như người dùng nói."
+                )
+            out.append(replace(abs_m, text=original[m.pos:nxt.stop], pos=m.pos, stop=nxt.stop))
+            skip.add(i + 1)
+        else:
+            out.append(m)
+    return out
+
+
+def _inherit_week_modifier(mentions, folded, today):
+    """"thứ năm và thứ sáu tuần này": thứ đứng trước nhận "tuần này" của thứ đứng sau."""
+    out = list(mentions)
+    for i in range(len(out) - 2, -1, -1):
+        cur, nxt = out[i], out[i + 1]
+        if (cur.kind == "weekday" and nxt.kind == "weekday" and cur.weekday_mod is None
+                and nxt.weekday_mod is not None and _GAP_LIST.match(folded[cur.stop:nxt.pos])):
+            d = _resolve_weekday(cur.start.weekday(), nxt.weekday_mod, today)
+            out[i] = replace(cur, start=d, end=d, weekday_mod=nxt.weekday_mod)
+    return out
+
+
+def _pair_ranges(mentions, folded, original, warnings):
+    """Hai ngày nối bằng "đến / tới / -" thành một khoảng."""
+    out: list[DateMention] = []
+    i = 0
+    while i < len(mentions):
+        m = mentions[i]
+        nxt = mentions[i + 1] if i + 1 < len(mentions) else None
+        if (nxt and m.start == m.end and nxt.start == nxt.end
+                and m.kind != "week" and nxt.kind != "week"
+                and _GAP_RANGE.match(folded[m.stop:nxt.pos])):
+            start, end = m.start, nxt.end
+            if end < start and nxt.kind == "absolute" and not re.search(r"\d{4}", nxt.text):
+                end = _safe_date(end.year + 1, end.month, end.day) or end
+            pos = m.pos - 3 if folded[max(0, m.pos - 3):m.pos] == "tu " else m.pos
+            text = original[pos:nxt.stop]
+            if end < start:
+                warnings.append(f'"{text}": ngày kết thúc trước ngày bắt đầu.')
+            out.append(DateMention(text, start, end, "range", m.part or nxt.part, pos, nxt.stop))
+            i += 2
+            continue
+        out.append(m)
+        i += 1
+    return out
+
+
+def _apply_duration(mentions, duration, rest_days, warnings):
+    """"thứ hai tuần sau nghỉ 2 ngày": kéo dài ngày gần nhất thành N ngày làm việc."""
+    pos, _stop, n = duration
+    singles = [m for m in mentions if m.start == m.end and m.kind != "week"]
+    if len(singles) != 1 or any(m.start != m.end for m in mentions):
+        return mentions  # đã có khoảng, hoặc nhiều ngày: không đoán
+    target = singles[0]
+    if n == 0.5:
+        idx = mentions.index(target)
+        mentions[idx] = replace(target, part=target.part or "half")
+        return mentions
+    if n != int(n):
+        warnings.append("Số ngày lẻ chưa hỗ trợ; trợ lý cần hỏi lại.")
+        return mentions
+    if target.start.weekday() in rest_days:
+        warnings.append(f"Ngày bắt đầu {_fmt(target.start)} là ngày nghỉ hằng tuần.")
+    end, count, d = target.start, 0, target.start
+    while count < int(n):
+        if d.weekday() not in rest_days:
+            count += 1
+            end = d
+        d += timedelta(days=1)
+    idx = mentions.index(target)
+    mentions[idx] = replace(target, end=end, kind="range")
+    return mentions
+
+
+# ---------------------------------------------------------------- tiện ích
+
+
+def _fold(text: str) -> str:
+    """Bỏ dấu, chữ thường, giữ nguyên độ dài để vị trí khớp với câu gốc."""
+    out = []
+    for ch in text:
+        if ch in "đĐ":
+            out.append("d")
+            continue
+        base = unicodedata.normalize("NFD", ch)[0]
+        out.append(base.lower() if len(base.lower()) == 1 else base)
+    return "".join(out)
+
+
+def _is_free(m: re.Match, taken) -> bool:
+    a, b = m.span()
+    return not any(a < y and x < b for x, y in taken)
+
+
+def _safe_date(y: int, m: int, d: int) -> date | None:
+    try:
+        return date(y, m, d)
+    except ValueError:
+        return None
+
+
+def _as_date(v: str | date) -> date:
+    return v if isinstance(v, date) else date.fromisoformat(str(v))
+
+
+def _fmt(d: date) -> str:
+    return f"{WEEKDAY_NAMES[d.weekday()]} {d.isoformat()}"
+
+
+def _resolve_dm(day: int, month: int, year: str | None, today: date) -> date | None:
+    if year:
+        y = int(year)
+        y = 2000 + y if y < 100 else y
+        return _safe_date(y, month, day)
+    best = None
+    for y in (today.year - 1, today.year, today.year + 1):
+        d = _safe_date(y, month, day)
+        if d is None:
+            continue
+        key = (abs((d - today).days), d < today)
+        if best is None or key < best[0]:
+            best = (key, d)
+    return best[1] if best else None
+
+
+def _resolve_day_only(day: int, today: date) -> date | None:
+    if day >= today.day:
+        d = _safe_date(today.year, today.month, day)
+        if d:
+            return d
+    y, mo = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+    return _safe_date(y, mo, day)
+
+
+def _weekday_from_match(m: re.Match, original: str) -> int | None:
+    word, sunday, short = m.group(1), m.group(2), m.group(3)
+    if sunday:
+        return 6
+    digit = word if word and word.isdigit() else short
+    if digit:
+        return int(digit) - 2
+    wd, accepted = _WEEKDAY_WORDS[word]
+    a = m.start(1)
+    if original[a:a + len(word)].lower() not in accepted:
+        return None  # ví dụ "thứ tự"
+    return wd
+
+
+def _weekday_of_text(text: str) -> int | None:
+    m = _RE_WEEKDAY.search(_fold(text))
+    return _weekday_from_match(m, unicodedata.normalize("NFC", text)) if m else None
+
+
+def _norm_mod(mod: str | None) -> str | None:
+    if not mod:
+        return None
+    mod = re.sub(r"\s+", " ", mod)
+    return {"tuan toi": "tuan sau", "toi": "toi", "sap toi": "toi", "nay": "tuan nay"}.get(mod, mod)
+
+
+def _resolve_weekday(wd: int, mod: str | None, today: date) -> date:
+    monday = today - timedelta(days=today.weekday())
+    weeks = {"tuan nay": 0, "tuan sau": 1, "tuan sau nua": 2, "tuan truoc": -1}.get(mod or "")
+    if weeks is not None:
+        return monday + timedelta(weeks=weeks, days=wd)
+    ahead = (wd - today.weekday()) % 7 or 7  # lần gần nhất sau hôm nay
+    return today + timedelta(days=ahead)
+
+
+def _looks_like_name(original: str, pos: int) -> bool:
+    """"Mai" viết hoa giữa câu là tên người; đầu câu hoặc viết thường là "ngày mai"."""
+    if not original[pos:pos + 1].isupper():
+        return False
+    before = original[:pos].rstrip()
+    return bool(before) and before[-1] not in ".!?\n:"
