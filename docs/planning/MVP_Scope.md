@@ -7,6 +7,8 @@
 | Phiên bản | 1.0 — 10/12/2026 |
 | Nguồn yêu cầu | SRS 1.1: 58 yêu cầu, gồm 34 Must, 18 Should, 6 Could (đã nâng `REQ-DOC-05` lên Should theo POC-13) |
 
+Tài liệu này nêu giá trị cốt lõi và mức ưu tiên. Phạm vi chi tiết của từng tính năng (làm gì, giới hạn, ngoài phạm vi, điều kiện sẵn sàng demo) nằm ở SRS mục 1.2.1.
+
 ## 1. Luồng nhỏ nhất chứng minh sản phẩm chạy
 
 Một nhân viên mở trợ lý trong Odoo, hỏi "còn mấy ngày phép năm", nhờ lập đơn 2 ngày, bấm xác nhận; đơn xuất hiện trong Time Off ở trạng thái chờ duyệt; quản lý của người đó thấy đơn khi hỏi trợ lý. Cùng lúc, nhân viên hỏi một câu quy chế và nhận câu trả lời có trích dẫn, hoặc câu "chưa có căn cứ".

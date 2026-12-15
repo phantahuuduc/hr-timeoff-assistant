@@ -10,8 +10,8 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
-| Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.1 |
+| Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.2 |
+| Phiên bản hiện hành | 1.2 |
 | Ngày ban hành | 10/12/2026 |
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
@@ -28,12 +28,13 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | 0.1 | 25/11/2026 | Bản nháp đầu tiên: mô tả ý tưởng, 6 nhóm chức năng, 5 use case tóm tắt. | Nhóm Hi5 |
 | 1.0 | 09/12/2026 | Cấu trúc lại toàn bộ theo ISO/IEC/IEEE 29148: 58 yêu cầu chức năng thuộc 11 EPIC; 8 use case chi tiết; 20 yêu cầu phi chức năng định lượng; Product Backlog ánh xạ 7 Sprint; Ma trận truy vết phủ 58/58 yêu cầu; bổ sung chương phân chia công việc, tiêu chí nghiệm thu và quản trị rủi ro. | Nhóm Hi5 |
 | 1.1 | 10/12/2026 | Chuyển nền tảng sang Odoo 19.0 theo baseline môn học; sửa các điểm đã kiểm chứng sai trên Odoo 19 (vòng đời đơn không có `draft`, nhóm quyền của quản lý trực tiếp, nguồn số dư, rút đơn, lịch đồng nghiệp, `type='jsonrpc'`); nhà cung cấp AI theo DEC-02; MVP nhận DOCX; lộ trình theo buổi học 5–19; phân công theo 5 vùng trách nhiệm. Căn cứ: `docs/research/Odoo_Technical_Research.md` mục 7 và `Feasibility_POC.md`. | Nhóm Hi5 |
+| 1.2 | 15/12/2026 | Thêm mục 1.2.1 Phạm vi theo tính năng theo góp ý mentor: gom 58 yêu cầu thành 14 tính năng; với từng tính năng ghi phần trong phạm vi (có giới hạn bằng con số), ngoài phạm vi, căn cứ POC, điều kiện sẵn sàng demo và rủi ro khi demo; thêm danh sách kiểm tra trước buổi demo và các điểm cần nhóm chốt. Không đổi nội dung Chương 5. | Đô (vùng 03), chờ Khiêm (vùng 02) duyệt |
 
 ## **Mục lục**
 
 | **Chương** | **Nội dung** |
 |---|---|
-| Chương 1 | Giới thiệu tổng quan — mục đích, phạm vi, ranh giới với Odoo, thuật ngữ, tài liệu tham khảo |
+| Chương 1 | Giới thiệu tổng quan — mục đích, phạm vi sản phẩm, phạm vi theo 14 tính năng (1.2.1), ranh giới với Odoo, thuật ngữ, tài liệu tham khảo |
 | Chương 2 | Mô tả tổng quan hệ thống — bối cảnh, người dùng, ràng buộc công nghệ, giả định |
 | Chương 3 | Tác nhân hệ thống |
 | Chương 4 | Product Backlog và lộ trình Sprint, Definition of Ready / Done |
@@ -63,7 +64,433 @@ Bài toán cần giải: trong một doanh nghiệp vừa, quy chế nghỉ phé
 
 Hệ thống giải quyết bài toán bằng ba khối chức năng: (1) **truy hồi tri thức (RAG)** trên kho tài liệu chính sách do HR nạp lên, trả lời kèm trích dẫn nguồn để người dùng kiểm chứng; (2) **gọi hàm nghiệp vụ (Function Calling)** cho phép trợ lý đọc số dư phép, kiểm tra xung đột lịch, chuẩn bị đơn nghỉ và tra cứu trạng thái đơn thông qua ORM của Odoo, luôn trong phạm vi quyền của chính người đang đăng nhập; (3) **cơ chế con người quyết định (Human-in-the-Loop)** — trợ lý chỉ lập bản nháp và trình bày để người dùng bấm xác nhận, mọi hành vi ghi dữ liệu và mọi quyết định phê duyệt đều do con người thực hiện trên giao diện Odoo chuẩn.
 
-Phạm vi không bao gồm: chấm công và tính lương, tự động phê duyệt đơn, tích hợp hệ thống nhân sự bên thứ ba, ứng dụng di động riêng, và hỗ trợ ngôn ngữ ngoài tiếng Việt và tiếng Anh. Các nội dung này được liệt kê tại mục 1.7.
+Phạm vi không bao gồm: chấm công và tính lương, tự động phê duyệt đơn, tích hợp hệ thống nhân sự bên thứ ba, ứng dụng di động riêng, và hỗ trợ ngôn ngữ ngoài tiếng Việt và tiếng Anh. Các nội dung này được liệt kê tại mục 1.7. Phạm vi chi tiết của từng tính năng — làm gì, giới hạn đến đâu, cái gì nằm ngoài và khi nào được đưa vào demo — trình bày ở mục 1.2.1.
+
+### **1.2.1. Phạm vi theo tính năng**
+
+Mục 1.2 mô tả phạm vi ở mức sản phẩm; `docs/planning/MVP_Scope.md` nêu giá trị cốt lõi và mức ưu tiên. Mục này đi sâu một bậc: với **từng tính năng**, ghi rõ tính năng làm được gì, giới hạn cụ thể đến đâu, cái gì nằm ngoài, căn cứ khả thi đã kiểm chứng trên Odoo 19, và **điều kiện để tính năng được đưa vào buổi demo**. Chi tiết tiêu chí chấp nhận của từng mã yêu cầu vẫn nằm ở Chương 5; mục này không thay thế Chương 5 mà gom các yêu cầu thành tính năng người dùng nhìn thấy.
+
+**Nguyên tắc demo an toàn.** Một tính năng chỉ được trình diễn khi đạt đủ các ý trong phần "Sẵn sàng demo khi" của nó. Tính năng chưa đạt thì không đưa vào kịch bản, kể cả khi đã viết xong một phần. Ở mọi nhánh, khi dịch vụ ngoài hỏng, trợ lý phải trả câu dự phòng tiếng Việt (F-03) chứ không để lộ lỗi kỹ thuật, nên một sự cố mạng trong lúc demo vẫn là một kịch bản trình bày được chứ không phải một lần "chết" màn hình.
+
+#### **Bảng tổng hợp**
+
+58 yêu cầu của Chương 5 được gom thành 14 tính năng. Cột "Demo bảo vệ" đánh dấu tính năng thuộc bốn kịch bản bắt buộc ở mục 11.3.
+
+| **Mã** | **Tính năng** | **Người dùng** | **Yêu cầu** | **M / S / C** | **Use case** | **Căn cứ khả thi** | **Demo bảo vệ** |
+|---|---|---|---|---|---|---|---|
+| F-01 | Cài đặt và cấu hình trợ lý | Quản trị hệ thống | REQ-CORE-01→05 | 2 / 3 / 0 | UC-07 | Khung module dựng thử 15/12 trên Odoo 19: cài, gỡ, test xanh | Có (mở đầu) |
+| F-02 | Phân quyền và bảo vệ dữ liệu | Mọi vai trò | REQ-SEC-01→05 | 5 / 0 / 0 | UC-02 | POC-03, POC-06, POC-10 | Có (lồng trong F-07) |
+| F-03 | Cửa sổ hội thoại và câu dự phòng | Nhân viên | REQ-CHAT-01→07 | 3 / 2 / 2 | UC-01→04, UC-08 | `FakeLlmClient` mô phỏng lỗi (HTA-9) | Có (kịch bản lỗi) |
+| F-04 | Hiểu câu hỏi và điều phối | Hệ thống | REQ-INT-01→04, REQ-FUNC-01 | 3 / 1 / 1 | UC-08 | POC-14 **chưa thử** (chờ khóa API) | Có |
+| F-05 | Quản trị tài liệu quy chế | Cán bộ nhân sự | REQ-DOC-01→06 | 3 / 3 / 0 | UC-06 | POC-12, POC-13 (DOCX đạt, PDF không đạt) | Chuẩn bị trước |
+| F-06 | Hỏi đáp quy chế có trích dẫn | Nhân viên | REQ-RAG-01→06 | 4 / 1 / 1 | UC-01 | POC-12 | Có |
+| F-07 | Tra số dư phép | Nhân viên | REQ-FUNC-02 | 1 / 0 / 0 | UC-02 | POC-01, POC-17 | Có |
+| F-08 | Kiểm tra khoảng ngày định nghỉ | Nhân viên | REQ-FUNC-03, REQ-LEAVE-03 | 2 / 0 / 0 | UC-03 | POC-08, POC-16; bộ chuẩn hóa ngày (HTA-22) | Có (trong F-09) |
+| F-09 | Lập đơn nghỉ qua hội thoại có xác nhận | Nhân viên | REQ-FUNC-04, 05, REQ-LEAVE-01, 02, 04 | 4 / 1 / 0 | UC-03 | POC-02, POC-04, POC-05, POC-09, POC-16 | Có |
+| F-10 | Theo dõi và rút đơn | Nhân viên | REQ-FUNC-06, 07, REQ-APPR-04 | 1 / 2 / 0 | UC-04 | POC-11, POC-11b | Nếu kịp |
+| F-11 | Ngày lễ và lịch nghỉ của nhóm | Nhân viên, Quản lý | REQ-FUNC-08, REQ-LEAVE-05 | 0 / 2 / 0 | UC-03, UC-05 | POC-08, POC-10 | Nếu kịp |
+| F-12 | Hỗ trợ người duyệt | Quản lý trực tiếp | REQ-APPR-01→03 | 3 / 0 / 0 | UC-05 | POC-00, POC-07 | Có |
+| F-13 | Nhật ký, chi phí và thống kê | Quản trị, HR | REQ-OBS-01→04 | 1 / 1 / 2 | UC-07 | — | Chỉ nhật ký |
+| F-14 | Kiểm thử, đóng gói, triển khai | Nhóm phát triển | REQ-OPS-01→04 | 2 / 2 / 0 | — | POC-15 **chưa thử** | Nền cho mọi demo |
+| | **Tổng** | | **58** | **34 / 18 / 6** | | | |
+
+Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạm vi** (làm gì, đầu vào, đầu ra, giới hạn bằng con số), **Ngoài phạm vi của tính năng** (những gì người dùng có thể nghĩ là có nhưng không có), **Sẵn sàng demo khi**, và **Rủi ro khi demo, cách xử lý**.
+
+#### **F-01. Cài đặt và cấu hình trợ lý**
+
+*Người dùng:* Quản trị hệ thống · *Yêu cầu:* REQ-CORE-01, 02 (Must); REQ-CORE-03, 04, 05 (Should) · *Kiểm thử:* T-CORE-01, T-CORE-02 · *Quy tắc:* NFR-09, NFR-18
+
+**Trong phạm vi**
+
+- Module `hr_timeoff_assistant` phiên bản `19.0.1.0.0`, phụ thuộc `base`, `hr`, `hr_holidays`, `mail`, `web`; cài từ menu **Apps** sau khi bấm **Update Apps List**, trên cả cơ sở dữ liệu trống và cơ sở dữ liệu đã có dữ liệu nhân sự.
+- Gỡ module không để lại bảng mồ côi và không xóa bản ghi `hr.leave`, `hr.leave.type`, `hr.leave.allocation` nào.
+- Trang **Settings → Nhân sự → Trợ lý nghỉ phép**: nhập khóa API (ô mật khẩu, không hiển thị lại giá trị đã lưu), chọn mô hình từ danh sách, `temperature` trong khoảng 0,0–1,0, `max_output_tokens`. Mọi giá trị lưu ở `ir.config_parameter` với tiền tố `hr_timeoff_assistant.`.
+- Chưa có khóa API thì widget hội thoại báo "liên hệ quản trị viên" thay vì báo lỗi kỹ thuật.
+- *(Should)* Nút **Kiểm tra kết nối**: báo thành công kèm tên mô hình và thời gian phản hồi (mili giây), hoặc thất bại kèm nguyên nhân đã diễn giải (sai khóa, hết hạn mức, không ra được internet).
+- *(Should)* Bật/tắt từng công cụ nghiệp vụ; công cụ tắt không được gửi cho mô hình. Tắt công cụ ghi dữ liệu thì trợ lý vẫn tra cứu bình thường và nói rõ chức năng tạo đơn đang tắt.
+- *(Should)* Hạn mức 60 lượt hỏi mỗi người mỗi giờ (cửa sổ trượt, cấu hình được); vượt hạn mức thì báo thời điểm được hỏi lại, không gọi nhà cung cấp, ghi nhật ký loại `rate_limited`.
+
+**Ngoài phạm vi của tính năng**
+
+- Không ghi khóa API vào tệp cấu hình, mã nguồn hay repo; không đọc khóa từ tệp `.env` bên trong module.
+- Không cấu hình riêng theo từng công ty (đa công ty) và không chọn nhà cung cấp khác nhau cho từng người dùng.
+- Không sửa mã nguồn lõi của Odoo hay của `hr_holidays`.
+
+**Sẵn sàng demo khi**
+
+- Cài được trên một cơ sở dữ liệu mới tạo ngay trước buổi demo, không có cảnh báo lỗi trong log.
+- Khóa API của nhà cung cấp đã chốt (DEC-02) đã nhập và gọi thử thành công trên chính máy demo, chính mạng demo.
+
+**Rủi ro khi demo, cách xử lý**
+
+- *Nhà cung cấp AI chưa chốt* (đang chờ mentor tư vấn, DEC-02 sẽ chốt lại): mọi tính năng có gọi mô hình (F-04, F-06, phần hội thoại của F-07→F-12) phụ thuộc vào việc này. Chốt chậm nhất trước Sprint 2 (buổi 7).
+- *Hết hạn mức hoặc hết tiền nạp* đúng lúc demo: kiểm tra số dư tài khoản nhà cung cấp trước buổi demo; nếu vẫn lỗi, trợ lý trả câu dự phòng của F-03.
+
+#### **F-02. Phân quyền và bảo vệ dữ liệu**
+
+*Người dùng:* mọi vai trò · *Yêu cầu:* REQ-SEC-01→05 (Must) · *Kiểm thử:* T-SEC-01→05, T-SEC-08 · *Quy tắc:* BR-03, BR-08, BR-11 · *Căn cứ:* POC-03, POC-06, POC-10
+
+**Trong phạm vi**
+
+- Mọi công cụ nghiệp vụ chạy bằng `self.env` của người đang đăng nhập, không dùng `sudo()`. Record rule và ACL sẵn có của Odoo là chốt chặn cuối: nhân viên `search` đơn người khác ra 0 bản ghi, `read` theo id ném `AccessError` (POC-06).
+- Các công cụ tra cứu của nhân viên **không nhận tham số chỉ định người khác**; chúng luôn trả dữ liệu của chính người hỏi. Hỏi "số phép của anh Nam" thì trợ lý trả lời không có quyền, nhật ký ghi một lần từ chối.
+- ACL đủ bốn cờ cho từng cặp model–nhóm theo ma trận ở SDS mục 8.1: nhân viên đọc tài liệu quy chế, đọc và tạo hội thoại của mình; HR toàn quyền trên tài liệu; chỉ `base.group_system` truy cập model cấu hình và nhật ký.
+- Record rule `[('user_id','=',user.id)]` trên phiên và tin nhắn hội thoại; gọi controller với `conversation_id` của người khác thì trả lỗi quyền.
+- Prompt gửi ra nhà cung cấp chỉ gồm câu hỏi, đoạn quy chế đã truy hồi và kết quả công cụ ở dạng tối giản (số ngày, tên loại phép, trạng thái). Không gửi họ tên đầy đủ, mã nhân viên, email, số căn cước, tài khoản ngân hàng, lương. Danh sách trường cấm dùng đúng tên trường Odoo 19 (`identification_id`, `ssnid`, `passport_id`, `bank_account_ids`, `primary_bank_account_id`, `wage`, `private_name`…).
+- Nhật ký không lưu nguyên văn câu hỏi và không lưu thông tin định danh; khóa API không xuất hiện trong log ở bất kỳ mức nào.
+
+**Ngoài phạm vi của tính năng**
+
+- Trợ lý không tra số dư hay đơn của người khác, **kể cả khi người hỏi là HR**; HR dùng giao diện Time Off chuẩn cho việc đó.
+- Không tiết lộ lý do nghỉ (loại phép) của đồng nghiệp (BR-08).
+- Không mã hóa thêm dữ liệu trong cơ sở dữ liệu ngoài cơ chế sẵn có của Odoo và PostgreSQL.
+
+**Sẵn sàng demo khi**
+
+- Bộ kiểm thử chéo tài khoản (T-SEC-01→03, T-SEC-08) chạy xanh.
+- Có sẵn ít nhất hai tài khoản nhân viên thuộc hai người khác nhau trong dữ liệu demo để trình diễn câu hỏi "số phép của người khác".
+
+**Rủi ro khi demo, cách xử lý**
+
+- Demo bằng tài khoản `admin` sẽ thấy được mọi thứ và làm sai lệch thông điệp về phân quyền: **luôn demo bằng tài khoản nhân viên thường**, đăng nhập sẵn ở một cửa sổ riêng.
+
+#### **F-03. Cửa sổ hội thoại và câu dự phòng**
+
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-CHAT-01, 02, 07 (Must); REQ-CHAT-03, 04 (Should); REQ-CHAT-05, 06 (Could) · *Kiểm thử:* T-CHAT-01→03
+
+**Trong phạm vi**
+
+- Biểu tượng trợ lý ở thanh systray của Odoo web, hiện với mọi người dùng nội bộ; bấm vào mở khung hội thoại neo góc phải dưới, không chặn màn hình chính, giữ trạng thái khi chuyển menu.
+- Gửi tin qua `POST /hr_timeoff_assistant/chat/send` (`type='jsonrpc'`, `auth='user'`), nhận `{message_id, answer, citations, pending_action}`. Tin của người dùng hiện ngay, kèm chỉ báo đang xử lý; ô nhập bị khóa trong lúc chờ; tin rỗng hoặc chỉ có khoảng trắng bị chặn ngay ở giao diện.
+- Câu dự phòng tiếng Việt cho từng loại sự cố: nhà cung cấp lỗi, quá thời gian chờ **20 giây**, vượt hạn mức, chưa cấu hình. Mỗi câu nêu tình trạng và hướng dẫn thao tác thủ công tương ứng (đường dẫn menu Time Off hoặc liên hệ HR). Mã lỗi kỹ thuật chỉ ghi log phía server.
+- *(Should)* Lịch sử: tối đa 50 tin gần nhất; mở lại trong cùng ngày thì khôi phục phiên gần nhất, sang ngày mới thì mở phiên mới.
+- *(Should)* Hiểu câu nối tiếp ("thế còn tháng sau?"): gửi kèm tối đa 6 lượt gần nhất; vượt thì tóm tắt lượt cũ.
+- *(Could)* Lời chào kèm bốn câu gợi ý bấm được (điền sẵn vào ô nhập, không gửi ngay); hai nút đánh giá câu trả lời kèm ô ghi chú.
+
+**Ngoài phạm vi của tính năng**
+
+- Không có ứng dụng di động riêng, không nhập bằng giọng nói, không gửi tệp đính kèm trong khung hội thoại.
+- Không hiển thị câu trả lời theo kiểu chảy chữ từng phần (streaming); câu trả lời hiện khi đã xong.
+- Ngôn ngữ giao diện và câu trả lời là tiếng Việt; câu hỏi tiếng Anh vẫn được nhận nhưng không có bộ kiểm thử riêng.
+
+**Sẵn sàng demo khi**
+
+- Khung hội thoại mở được từ ít nhất ba màn hình khác nhau (Discuss, Time Off, Nhân viên) mà không lỗi giao diện.
+- Ba câu dự phòng (quá thời gian, sai khóa, 429) đã kiểm bằng `FakeLlmClient` (T-CHAT-02) và kiểm tay một lần bằng cách nhập sai khóa API trên máy demo.
+
+**Rủi ro khi demo, cách xử lý**
+
+- Mạng hội trường chập chờn: đây chính là kịch bản lỗi bắt buộc ở mục 11.3, nên chuẩn bị sẵn cách gây lỗi có kiểm soát (đổi khóa API sai trong Settings) để trình diễn câu dự phòng thay vì chờ lỗi ngẫu nhiên.
+
+#### **F-04. Hiểu câu hỏi và điều phối**
+
+*Người dùng:* hệ thống · *Yêu cầu:* REQ-INT-01, 03, REQ-FUNC-01 (Must); REQ-INT-02 (Should); REQ-INT-04 (Could) · *Kiểm thử:* T-INT-01, T-INT-02, T-FUNC-09 · *Căn cứ:* POC-14 chưa thử
+
+**Trong phạm vi**
+
+- Mỗi câu hỏi được xếp đúng một trong ba nhãn: `policy_query` (hỏi quy định → F-06), `data_action` (tra cứu hoặc thao tác dữ liệu cá nhân → các công cụ F-07→F-12), `out_of_scope`. Kết quả ở dạng JSON có `intent` và `confidence`; phản hồi sai định dạng hoặc nhãn lạ đều coi là `out_of_scope` (đã cài trong `LlmClient`, HTA-9).
+- Nhãn `out_of_scope` (lương, hợp đồng, kỷ luật, chủ đề không liên quan nhân sự): từ chối ngắn gọn, nêu trợ lý làm được gì, gợi ý kênh phù hợp; không suy đoán.
+- Sổ đăng ký công cụ: mỗi công cụ khai báo tên, mô tả tiếng Việt, lược đồ tham số JSON Schema và cờ `requires_confirmation`; thêm công cụ không phải sửa lớp điều phối. Tham số mô hình trả về luôn được kiểm tra theo lược đồ trước khi chạy, vì đầu ra của mô hình là dữ liệu không tin cậy.
+- Danh mục 11 công cụ ở Phụ lục A là toàn bộ những gì trợ lý được phép làm với dữ liệu.
+- *(Should)* Câu hỏi hỗn hợp ("tôi còn bao nhiêu phép và nghỉ 5 ngày liền có phải báo trước không"): chạy nhánh dữ liệu rồi nhánh quy chế, ghép thành một câu trả lời tách rõ phần số liệu hệ thống và phần trích quy chế.
+- *(Could)* Thống kê phân bố ba nhãn theo tuần và 20 câu gần nhất bị xếp ngoài phạm vi.
+
+**Ngoài phạm vi của tính năng**
+
+- Không có công cụ nào ngoài danh mục Phụ lục A; mô hình không được tự sinh lệnh ORM, SQL hay mã Python.
+- Không có công cụ phê duyệt, từ chối, cấp phép (allocation) hay sửa dữ liệu nhân viên.
+
+**Sẵn sàng demo khi**
+
+- POC-14 đã chạy với nhà cung cấp đã chốt và đạt: chọn đúng công cụ cho bộ câu Phụ lục B.
+- Bộ 20 câu từ chối (NFR-07) đạt tối thiểu 18/20.
+
+**Rủi ro khi demo, cách xử lý**
+
+- *Mô hình chọn sai công cụ hoặc điền sai ngày* — rủi ro lớn nhất vì POC-14 chưa chạy. Giảm rủi ro bằng hai lớp đã có: ngày được chuẩn hóa bằng Python trước khi gửi mô hình và được đối chiếu lại sau khi mô hình trả tham số (F-08); mọi thao tác ghi phải qua thẻ xác nhận (F-09) nên chọn sai công cụ không tạo ra dữ liệu sai.
+- Kịch bản demo dùng đúng các câu đã có trong bộ kiểm thử, không ứng biến câu mới trước hội đồng.
+
+#### **F-05. Quản trị tài liệu quy chế**
+
+*Người dùng:* Cán bộ nhân sự · *Yêu cầu:* REQ-DOC-01, 02, 03 (Must); REQ-DOC-04, 05, 06 (Should) · *Kiểm thử:* T-DOC-01→03 · *Quy tắc:* BR-10 · *Căn cứ:* POC-12, POC-13, DEC-04
+
+**Trong phạm vi**
+
+- Tải tệp **DOCX** tối đa **20 MB**; nhập tiêu đề, danh mục (quy chế chung, nghỉ phép, nghỉ chế độ, nội quy) và ngày hiệu lực. Tệp lưu bằng `ir.attachment` gắn với bản ghi tài liệu. Định dạng khác bị từ chối kèm thông báo định dạng được nhận.
+- Trạng thái `draft` → `processing` → `indexed`, hoặc `failed`; trường chỉ-đọc cho biết số đoạn đã tạo, thời điểm lập chỉ mục gần nhất, thông điệp lỗi. Chỉ tài liệu `indexed` mới được dùng để trả lời.
+- Thay bản mới: bản cũ cùng danh mục chuyển `active = False`, toàn bộ đoạn của bản cũ bị xóa khỏi kho vector; trợ lý không bao giờ trích bản đã vô hiệu hóa.
+- *(Should)* Nút **Lập chỉ mục lại** chạy nền; tab **Đoạn văn bản** cho HR đọc từng đoạn đã tách; tác vụ định kỳ 30 phút xử lý tối đa 5 tài liệu `draft`/`failed`, dừng sau 3 lần thất bại và báo HR qua chatter.
+- *(Should)* Nhận **PDF** chỉ khi có bước xem trước đoạn, vì PDF tiếng Việt mẫu bị vỡ dấu với cả ba thư viện đã thử (POC-13).
+
+**Ngoài phạm vi của tính năng**
+
+- Không nhận ảnh chụp hay PDF scan (không có OCR), không nhận tệp `.doc` đời cũ, Excel, trang web.
+- Không sửa nội dung tài liệu ngay trong Odoo; muốn đổi nội dung thì tải bản mới.
+- Không tự đồng bộ từ Google Drive, SharePoint hay thư mục mạng.
+
+**Sẵn sàng demo khi**
+
+- Ba tài liệu quy chế mẫu (DOCX) đã ở trạng thái `indexed` **từ trước buổi demo**; lập chỉ mục không làm trực tiếp trước hội đồng vì phụ thuộc mạng và thời gian (NFR-03: tối đa 5 phút cho 50 trang).
+
+**Rủi ro khi demo, cách xử lý**
+
+- Không dùng PDF trong demo. Nếu cần trình diễn việc nạp tài liệu, dùng một tệp DOCX ngắn (1–2 trang) đã thử trên máy demo.
+
+#### **F-06. Hỏi đáp quy chế có trích dẫn**
+
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-RAG-01→04 (Must); REQ-RAG-05 (Should); REQ-RAG-06 (Could) · *Kiểm thử:* T-RAG-01→04 · *Quy tắc:* BR-04, BR-05 · *Căn cứ:* POC-12
+
+**Trong phạm vi**
+
+- Tách đoạn theo ranh giới đoạn văn, khoảng **400 token**, chồng lấn **60 token**; tiêu đề mục gắn vào đầu mỗi đoạn; metadata gồm `document_id`, `title`, `category`, `page`, `chunk_index`.
+- Sinh embedding theo lô 20 đoạn, thử lại lô lỗi tối đa 2 lần; lưu ChromaDB 1.5.9, collection đặt theo tên cơ sở dữ liệu Odoo để các database không lẫn nhau.
+- Truy hồi **5** đoạn gần nhất; câu trả lời luôn kèm danh sách nguồn (tên tài liệu, số trang), bấm được để mở tài liệu gốc. Trả lời không có nguồn bị coi là lỗi.
+- Độ tương đồng cao nhất dưới **0,62** (khoảng cách cosine trên 0,38, POC-12) hoặc không truy hồi được đoạn nào: trợ lý nói chưa tìm thấy quy định liên quan và gợi ý liên hệ HR, **không** đưa ra con số hay điều khoản nào và **không** gọi mô hình sinh câu trả lời. Ngưỡng cấu hình được.
+- *(Should)* Câu trả lời tối đa 150 từ, gạch đầu dòng khi liệt kê điều kiện, không mở đầu bằng câu xã giao.
+- *(Could)* Xếp hạng 10 tài liệu và 10 đoạn được trích nhiều nhất.
+
+**Ngoài phạm vi của tính năng**
+
+- Trợ lý không trả lời quy định từ kiến thức chung của mô hình hay từ Bộ luật Lao động khi tài liệu công ty không có; chỉ trả lời từ tài liệu đã nạp.
+- Không tư vấn pháp lý, không diễn giải tranh chấp lao động.
+- Không trả lời quy định về lương, thưởng, bảo hiểm (thuộc `out_of_scope`, F-04).
+
+**Sẵn sàng demo khi**
+
+- Bộ 50 câu hỏi vàng đạt tối thiểu 75% (mức đạt; mục tiêu 85%) và 0 câu bịa (NFR-06).
+- Hai câu demo cố định đã thử trên máy demo: một câu có căn cứ (ví dụ "Nghỉ cưới được mấy ngày?" → có số ngày và trích dẫn) và một câu không có căn cứ (ví dụ "Công ty có chính sách làm việc trên sao Hỏa không?" → từ chối).
+
+**Rủi ro khi demo, cách xử lý**
+
+- *Nhà cung cấp mới không có dịch vụ embedding*: nếu DEC-02 đổi sang nhà cung cấp không cung cấp embedding thì phải chọn riêng nguồn embedding trước Sprint 3, nếu không F-06 không chạy được. Đây là điểm phải hỏi cùng lúc với việc chốt nhà cung cấp.
+- Container `chroma` dừng: Odoo vẫn chạy bình thường (NFR-12), trợ lý trả câu dự phòng; kiểm tra `chroma` đang chạy trong danh sách kiểm tra trước demo.
+
+#### **F-07. Tra số dư phép**
+
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-02 (Must) · *Kiểm thử:* T-FUNC-01, T-SEC-03, T-FUNC-08 · *Quy tắc:* BR-06, BR-13, BR-15 · *Căn cứ:* POC-01, POC-17 (mã mẫu trong SDS đã chạy thật, chạy lại 14/12 trên máy thứ hai)
+
+**Trong phạm vi**
+
+- Công cụ `get_leave_balance` nhận `leave_type_name` tùy chọn; không truyền thì trả mọi loại phép người hỏi có phân bổ. Công cụ `get_leave_types` liệt kê loại phép người hỏi được hưởng.
+- Mỗi loại phép trả: tên loại phép, số đã cấp, số đã dùng, số **đang chờ duyệt**, số còn lại, đơn vị tính.
+- Số liệu lấy từ `hr.leave.type.get_allocation_data()` của Odoo, **không tự cộng trừ**, nên tự động đúng với phép cộng dồn theo tháng (BR-13, `hr.leave.accrual.plan`) và phép hết hạn.
+- Số liệu khớp tuyệt đối với dashboard Time Off của Odoo (NFR-05: 100% trên 30 ca đối chiếu).
+
+**Ngoài phạm vi của tính năng**
+
+- Không tra số dư của người khác (F-02).
+- Không dự báo số dư tương lai ("đến tháng 6 tôi có bao nhiêu phép") và không giải thích cách cộng dồn ngoài những gì quy chế đã nạp nói.
+- Không cấp thêm hay điều chỉnh phân bổ phép.
+
+**Sẵn sàng demo khi**
+
+- Tài khoản demo có ít nhất hai loại phép có phân bổ, trong đó một loại đã có một đơn chờ duyệt, để con số "đang chờ duyệt" khác 0.
+- Mở song song dashboard Time Off của cùng tài khoản để hội đồng đối chiếu ngay trên màn hình.
+
+**Rủi ro khi demo, cách xử lý**
+
+- Số liệu lệch dashboard thường do cấu hình (thiếu ngày lễ, thiếu accrual plan), không do công cụ; T-FUNC-08 phát hiện việc này trước buổi demo.
+
+#### **F-08. Kiểm tra khoảng ngày định nghỉ**
+
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-03, REQ-LEAVE-03 (Must) · *Kiểm thử:* T-FUNC-02, T-LEAVE-02, T-FUNC-08 · *Quy tắc:* BR-07, BR-14, BR-15 · *Căn cứ:* POC-08, POC-16; bộ chuẩn hóa ngày `services/date_normalizer.py` (HTA-22, 36 test)
+
+**Trong phạm vi**
+
+- Hiểu ngày tiếng Việt bằng Python trước khi hỏi mô hình: ngày tuyệt đối (`20/12`, `20/12/2026`, `2026-12-20`, "ngày 20 tháng 12"), ngày tương đối ("hôm nay", "mai", "mốt", "thứ Hai tuần sau", "thứ Sáu này"), khoảng ngày ("từ 20 đến 22/12"), độ dài ("nghỉ 3 ngày"). Cụm mơ hồ ("đầu tuần", "cuối tháng", "dịp Tết") được đánh dấu để trợ lý **hỏi lại** thay vì đoán.
+- Sau khi mô hình trả tham số, khoảng ngày được đối chiếu lại với kết quả chuẩn hóa; lệch thì hỏi lại người dùng, không chạy công cụ.
+- Công cụ `check_leave_conflict` nhận `date_from`, `date_to` và trả: số ngày làm việc thực tế theo lịch làm việc của nhân viên; các ngày lễ rơi vào khoảng; các đơn của chính người hỏi bị chồng lấn; số đồng nghiệp cùng phòng nghỉ trong khoảng (chỉ con số).
+- Số ngày lấy từ chính cách tính của Odoo bằng bản ghi ảo `hr.leave.new({...})`, không lưu (POC-16: thứ Sáu đến thứ Hai ra 2 ngày, không tạo bản ghi nào). Trợ lý không tự đếm ngày (BR-15).
+- Ngày lễ Việt Nam từng năm (kể cả nghỉ bù khi trùng ngày nghỉ hằng tuần, BR-14) được nạp vào `resource.calendar.leaves` từ gói `services/leave_rules` (DEC-12), để Odoo tự trừ khi tính.
+- Cảnh báo khi khoảng ngày nằm trong quá khứ hoặc rơi vào ngày nghỉ hằng tuần.
+
+**Ngoài phạm vi của tính năng**
+
+- Không tính theo giờ và không tách buổi sáng/chiều trong MVP (xem mục "Điểm cần nhóm chốt" bên dưới).
+- Không tự sinh lịch trực thay thế, không gợi ý ngày nghỉ "tốt nhất".
+- Không cho biết đồng nghiệp nào nghỉ với lý do gì; con số đồng nghiệp ở đây là số đếm.
+
+**Sẵn sàng demo khi**
+
+- Ngày lễ của năm demo đã nạp vào lịch công ty và T-FUNC-08 xanh (số ngày của `leave_rules` bằng số ngày Odoo tính).
+- Ba câu demo về ngày đã thử trên máy demo: khoảng không có cuối tuần, khoảng vắt qua cuối tuần, khoảng chứa ngày lễ.
+
+**Rủi ro khi demo, cách xử lý**
+
+- Câu chứa ngày tương đối phụ thuộc "hôm nay": chọn câu demo theo ngày của buổi bảo vệ (ví dụ "thứ Năm và thứ Sáu tuần sau") và chạy thử đúng ngày đó, tránh ngày rơi vào kỳ nghỉ lễ.
+
+#### **F-09. Lập đơn nghỉ qua hội thoại có xác nhận**
+
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-04, 05, REQ-LEAVE-01, 02 (Must); REQ-LEAVE-04 (Should) · *Kiểm thử:* T-FUNC-03→06, T-LEAVE-01, T-SEC-07 · *Quy tắc:* BR-02, BR-06, BR-09 · *Căn cứ:* POC-02, POC-04, POC-05, POC-09, POC-16
+
+**Trong phạm vi**
+
+- Bước 1 — lập bản nháp: công cụ `prepare_leave_request` chỉ tạo **bản nháp nội bộ của module**, chưa tạo `hr.leave`. Bản nháp gồm loại phép, ngày bắt đầu, ngày kết thúc, số ngày quy đổi (Odoo tính, F-08), lý do. Bản nháp hết hạn sau **15 phút** không thao tác.
+- Thẻ xác nhận hiển thị đủ các thông tin trên cùng hai nút **Xác nhận gửi** và **Hủy**, kèm cảnh báo nếu có: vượt số dư (nêu số dư và số ngày thiếu), trùng đơn đã có, *(Should)* chưa đủ số ngày báo trước theo `min_notice_days` của loại phép kèm trích dẫn quy chế nếu truy hồi được.
+- Bước 2 — xác nhận: `POST /hr_timeoff_assistant/chat/confirm` nhận `draft_id`, kiểm tra bản nháp thuộc người gọi và chưa hết hạn, rồi tạo `hr.leave` bằng quyền người gọi ở trạng thái `confirm` (chờ duyệt) đúng quy trình Odoo, với `assistant_origin = True` và `assistant_conversation_id`. Trả về `id` của đơn và liên kết mở đơn.
+- Gọi xác nhận lần hai với cùng `draft_id` bị từ chối, không tạo đơn trùng: kiểm tra ở tầng Python và ràng buộc `UNIQUE(leave_id)` khai báo bằng `models.Constraint` (POC-09, BR-09).
+- Odoo là chốt chặn cuối: nếu Odoo từ chối tạo đơn (vượt số dư với loại phép không cho âm — POC-04; trùng ngày với đơn đã có — POC-05), trợ lý trả lời tiếng Việt nêu lý do, **giữ lại bản nháp** để người dùng sửa, không hiển thị traceback (T-FUNC-06).
+- Hai trường `assistant_origin`, `assistant_conversation_id` hiển thị chỉ-đọc trên form đơn cho nhóm HR; đơn nhập tay mặc định `False`. Module không ghi đè `create`, `write`, `action_approve` của `hr.leave`.
+
+**Ngoài phạm vi của tính năng**
+
+- Trợ lý không tự gửi đơn khi chưa có cú bấm xác nhận, kể cả khi người dùng viết "cứ gửi luôn đi" (BR-02).
+- Không lập đơn hộ người khác; không sửa đơn đã gửi (muốn đổi thì rút đơn chờ duyệt ở F-10 rồi lập lại).
+- Không đính kèm giấy tờ (giấy khám bệnh, giấy đăng ký kết hôn) qua hội thoại; đính kèm trên form đơn của Odoo.
+- Không tạo đơn ở trạng thái nháp trong Odoo, vì Odoo 19 không có trạng thái `draft` cho `hr.leave`; bản nháp chỉ tồn tại trong model của module.
+
+**Sẵn sàng demo khi**
+
+- Luồng đầy đủ chạy được trên máy demo: câu lệnh → thẻ xác nhận đúng số ngày → bấm xác nhận → đơn hiện trong Time Off ở trạng thái chờ duyệt, có `assistant_origin`.
+- Đã thử bấm xác nhận hai lần liên tiếp và chỉ có một đơn được tạo.
+- Đã thử một ca Odoo từ chối (vượt số dư) và thấy câu trả lời tiếng Việt.
+- Tài khoản demo có `leave_manager_id` (người duyệt) và đủ số dư cho đơn demo.
+
+**Rủi ro khi demo, cách xử lý**
+
+- Đơn demo của lần tập trước còn nằm trong hệ thống và làm Odoo báo trùng ngày: **dọn đơn tập thử hoặc tạo lại cơ sở dữ liệu demo** ngay trước buổi bảo vệ.
+
+#### **F-10. Theo dõi và rút đơn**
+
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-06 (Must); REQ-FUNC-07, REQ-APPR-04 (Should) · *Kiểm thử:* T-FUNC-07 · *Quy tắc:* BR-01, BR-02 · *Căn cứ:* POC-11, POC-11b, DEC-09
+
+**Trong phạm vi**
+
+- Công cụ `get_my_leave_requests`: lọc theo trạng thái và khoảng thời gian (tùy chọn), trả tối đa **10** đơn gần nhất gồm mã đơn (`id`), loại phép, khoảng ngày, số ngày, trạng thái bằng tiếng Việt và tên người đang chờ duyệt.
+- *(Should)* Công cụ `cancel_leave_request` rút đơn của chính người gọi khi đơn ở trạng thái `confirm` hoặc `validate1`. Rút đơn là xóa đơn (`unlink`) bằng quyền người gọi, đúng như Odoo 19 cho phép (POC-11b); bắt buộc qua thẻ xác nhận hai bước như F-09.
+- *(Should)* Khi đơn do trợ lý tạo được duyệt hoặc bị từ chối, người nộp nhận thông báo qua `mail.thread`; lần mở trợ lý kế tiếp hiện một dòng nhắc thay đổi chưa xem.
+
+**Ngoài phạm vi của tính năng**
+
+- **Không hủy đơn đã duyệt** (`validate`) qua trợ lý dù Odoo cho phép (POC-11c), vì ảnh hưởng số dư và lịch đã chốt (BR-01, DEC-09); trợ lý gửi liên kết để người dùng tự hủy trên form đơn.
+- Không rút đơn của người khác, không xem đơn của người khác.
+
+**Sẵn sàng demo khi**
+
+- Tài khoản demo có sẵn đơn ở ít nhất ba trạng thái (chờ duyệt, đã duyệt, bị từ chối) để danh sách trông thật.
+
+**Rủi ro khi demo, cách xử lý**
+
+- Rút đơn là thao tác xóa thật: chỉ demo trên đơn vừa tạo trong buổi demo, không trên đơn của dữ liệu mẫu.
+
+#### **F-11. Ngày lễ và lịch nghỉ của nhóm**
+
+*Người dùng:* Nhân viên, Quản lý · *Yêu cầu:* REQ-FUNC-08, REQ-LEAVE-05 (Should) · *Quy tắc:* BR-08, BR-14 · *Căn cứ:* POC-08, POC-10, DEC-08
+
+**Trong phạm vi**
+
+- Công cụ `get_public_holidays` trả ngày lễ theo lịch công ty (`resource.calendar.leaves` không gắn nhân viên cụ thể) trong khoảng được hỏi.
+- Công cụ `get_team_absences` đọc `hr.leave.report.calendar` (nhân viên không đọc được `hr.leave` của người khác), trả đồng nghiệp cùng phòng đang nghỉ hoặc sắp nghỉ, **chỉ gồm họ tên và khoảng ngày**. Chỉ lấy đơn chờ duyệt và đã duyệt (`confirm`, `validate1`, `validate`); loại bỏ đơn `refuse`, vì báo cáo này của Odoo 19 có cả đơn bị từ chối (`hr_holidays/report/hr_leave_report_calendar.py` dòng 84).
+- Khi số người cùng phòng nghỉ trong một ngày vượt ngưỡng (mặc định 30% quân số), đơn mới được gắn nhãn cảnh báo và quản lý nhận thông báo trên chatter; nhãn không chặn việc tạo đơn.
+
+**Ngoài phạm vi của tính năng**
+
+- Không trả loại phép hay lý do nghỉ của đồng nghiệp (BR-08); không xem lịch của phòng ban khác.
+- Không tự thêm, sửa ngày lễ từ hội thoại; ngày lễ do quản trị nạp vào lịch công ty.
+
+**Sẵn sàng demo khi**
+
+- Dữ liệu demo có ít nhất một đồng nghiệp cùng phòng có đơn đã duyệt trong tuần demo.
+
+**Rủi ro khi demo, cách xử lý**
+
+- Nếu quên lọc trạng thái `refuse`, trợ lý sẽ báo một đồng nghiệp "đang nghỉ" dù đơn đã bị từ chối: dữ liệu demo cần có một đơn bị từ chối để kiểm đúng ca này.
+
+#### **F-12. Hỗ trợ người duyệt**
+
+*Người dùng:* Quản lý trực tiếp · *Yêu cầu:* REQ-APPR-01, 02, 03 (Must) · *Kiểm thử:* T-APPR-01, T-APPR-02, T-SEC-06 · *Quy tắc:* BR-01 · *Căn cứ:* POC-00, POC-00b, POC-07, DEC-10
+
+**Trong phạm vi**
+
+- Quản lý trực tiếp là người được đặt làm `leave_manager_id` của nhân viên; Odoo tự thêm họ vào nhóm `group_hr_holidays_responsible` (POC-00b). Quản lý **không** được gán `group_hr_holidays_user`, vì nhóm đó thấy đơn của cả công ty (DEC-10).
+- Công cụ `get_pending_approvals` chỉ dùng được với người thuộc nhóm quản lý nghỉ phép, trả các đơn mà người gọi là người duyệt: tên nhân viên, loại phép, khoảng ngày, số ngày, số ngày đơn đã chờ.
+- Khi đơn chuyển sang chờ duyệt, hệ thống đăng lên chatter của đơn bốn chỉ số: số dư còn lại **sau** đơn này, số lần nghỉ trong 90 ngày gần nhất, số đồng nghiệp cùng phòng nghỉ trùng ngày, cảnh báo báo trước nếu có. Thông điệp sinh **bằng truy vấn ORM, không qua mô hình ngôn ngữ**, nên con số chính xác tuyệt đối và vẫn chạy khi mất kết nối AI. Công cụ `summarize_leave_request` trả cùng bốn chỉ số khi quản lý hỏi trong hội thoại.
+- Phê duyệt và từ chối chỉ làm trên form đơn chuẩn của Odoo; hỏi trợ lý "duyệt giúp tôi" thì trợ lý gửi liên kết mở đơn.
+
+**Ngoài phạm vi của tính năng**
+
+- **Trợ lý không có công cụ phê duyệt, từ chối hay hủy đơn đã duyệt** (BR-01). Kiểm thử T-SEC-06 xác nhận không có đường mã nào từ lớp công cụ gọi `action_approve`, `action_refuse`, `_action_validate`.
+- Không đề xuất "nên duyệt hay không"; trợ lý chỉ cung cấp số liệu.
+
+**Sẵn sàng demo khi**
+
+- Tài khoản quản lý trong dữ liệu demo là `leave_manager_id` của tài khoản nhân viên demo, và thấy đúng đơn vừa tạo ở F-09.
+- Chatter của đơn vừa tạo có thông điệp bốn chỉ số.
+
+**Rủi ro khi demo, cách xử lý**
+
+- Quản lý không thấy đơn nếu chưa đặt `leave_manager_id`: đây là cấu hình dữ liệu demo, kiểm trong danh sách kiểm tra trước buổi demo.
+
+#### **F-13. Nhật ký, chi phí và thống kê**
+
+*Người dùng:* Quản trị hệ thống, Cán bộ nhân sự · *Yêu cầu:* REQ-OBS-01 (Must); REQ-OBS-02 (Should); REQ-OBS-03, 04 (Could) · *Kiểm thử:* T-OBS-01, T-SEC-05 · *Quy tắc:* BR-11, BR-12
+
+**Trong phạm vi**
+
+- Mỗi lần gọi công cụ ghi một bản ghi: người dùng, tên công cụ, tham số đã lọc, thành công hay thất bại, mã lỗi, thời lượng (mili giây), phiên hội thoại. Lọc được theo người dùng, công cụ, khoảng thời gian, trạng thái. Không ai có quyền xóa tay bản ghi nhật ký.
+- *(Should)* Ghi số token vào/ra của từng lượt gọi mô hình; thống kê tổng token và chi phí quy đổi theo đơn giá cấu hình, theo ngày và theo loại tác vụ.
+- *(Could)* Ngân sách token tháng: báo quản trị ở 80%; đạt 100% thì chỉ còn tra cứu bằng công cụ, tạm dừng nhánh sinh văn bản và báo rõ cho người dùng. Báo cáo sử dụng theo tuần, xuất bảng tính.
+
+**Ngoài phạm vi của tính năng**
+
+- Không lưu nguyên văn câu hỏi, không lưu thông tin định danh (F-02).
+- Không tích hợp công cụ giám sát bên ngoài (Grafana, Sentry…).
+
+**Sẵn sàng demo khi**
+
+- Sau các kịch bản F-07 và F-09, mở danh sách nhật ký thấy đúng các lần gọi công cụ vừa thực hiện, không có tên đầy đủ hay khóa API trong tham số.
+
+#### **F-14. Kiểm thử, đóng gói và triển khai**
+
+*Người dùng:* nhóm phát triển · *Yêu cầu:* REQ-OPS-01, 02 (Must); REQ-OPS-03, 04 (Should) · *Kiểm thử:* T-OPS-01, T-OPS-02 · *Căn cứ:* POC-15 chưa thử
+
+**Trong phạm vi**
+
+- Bộ test `TransactionCase` cho model và công cụ, `HttpCase` cho controller; lớp gọi mô hình được thay bằng `FakeLlmClient` nên test chạy không cần internet. `odoo -i hr_timeoff_assistant --test-enable --stop-after-init` xanh toàn bộ.
+- `docker-compose.yml` với ba dịch vụ `odoo` (ảnh dựng từ `odoo:19.0`), `db` (PostgreSQL 16), `chroma` (ChromaDB 1.5.9), có volume lưu bền; `docker compose up` đưa hệ thống lên tại `localhost:8069`. `.env.example` liệt kê đủ biến môi trường, không chứa giá trị thật.
+- *(Should)* Dữ liệu demo: 8 nhân viên thuộc 2 phòng ban, phân bổ phép năm hiện hành, 3 tài liệu quy chế mẫu, vài đơn ở các trạng thái khác nhau; chỉ nạp khi cài ở chế độ demo.
+- *(Should)* GitHub Actions chạy `ruff` và bộ test trên container; Pull Request không được merge khi workflow đỏ; nhánh `main` cần ít nhất một lượt review.
+
+**Ngoài phạm vi của tính năng**
+
+- Không triển khai lên máy chủ công khai hay dịch vụ đám mây; không cấu hình HTTPS, tên miền, sao lưu tự động.
+- Không hỗ trợ Odoo Enterprise, Odoo 17/18 hay Odoo 20.
+
+**Sẵn sàng demo khi**
+
+- POC-15 đã chạy: `docker compose up` trên một máy sạch (máy của thành viên không viết README) lên được Odoo 19.0, PostgreSQL 16, Chroma 1.5.9 và cài được module (T-OPS-01).
+- Bộ test tự động xanh trên đúng mã nguồn sẽ demo (T-OPS-02).
+
+**Rủi ro khi demo, cách xử lý**
+
+- Máy demo khác máy phát triển: chạy lại toàn bộ danh sách kiểm tra dưới đây trên chính máy demo, không giả định "máy em chạy được".
+
+#### **Danh sách kiểm tra trước buổi demo**
+
+Chạy trên chính máy demo, chậm nhất một ngày trước buổi bảo vệ, và chạy lại nhanh 30 phút trước khi vào phòng.
+
+1. `docker compose up -d`: ba container `odoo`, `db`, `chroma` đều chạy; `localhost:8069` mở được.
+2. Cơ sở dữ liệu demo tạo mới từ dữ liệu demo, không còn đơn của các lần tập trước.
+3. Settings: khóa API đã nhập; gọi thử một câu thành công (hoặc nút **Kiểm tra kết nối** nếu đã làm); tài khoản nhà cung cấp còn tiền.
+4. Ba tài liệu quy chế mẫu ở trạng thái `indexed`.
+5. Ngày lễ năm hiện hành và năm sau đã nạp vào lịch công ty; T-FUNC-08 xanh.
+6. Tài khoản demo: một nhân viên (có phân bổ phép, có `leave_manager_id`, có một đơn chờ duyệt), một quản lý (là `leave_manager_id` của nhân viên đó), một HR. Đăng nhập sẵn ở các cửa sổ riêng.
+7. Bộ test tự động xanh trên đúng commit sẽ demo.
+8. Kịch bản câu hỏi in sẵn, dùng đúng câu đã thử; ngày trong câu tính theo ngày bảo vệ.
+9. Có video ghi lại toàn bộ kịch bản chạy thành công trên máy demo để dự phòng khi mạng hội trường hỏng hẳn.
+
+Bốn kịch bản bắt buộc ở mục 11.3 ứng với: hỏi chính sách có trích dẫn — F-06; tra số dư — F-07 (kèm câu hỏi số dư của người khác để thể hiện F-02); tạo đơn có xác nhận — F-08, F-09, rồi chuyển sang tài khoản quản lý để thấy F-12; tình huống lỗi — câu dự phòng của F-03.
+
+#### **Điểm cần nhóm chốt**
+
+Các điểm dưới đây chưa được Chương 5 nói rõ. Mục này đề xuất ranh giới để tính năng không bị hỏi vặn hay lỗi khi demo; cần trưởng nhóm và vùng 02 xác nhận, sau đó ghi vào `docs/design/Decision_Log.md`.
+
+| **Điểm** | **Đề xuất** | **Lý do** |
+|---|---|---|
+| Đơn nửa ngày, đơn theo giờ | Ngoài MVP. Bộ chuẩn hóa ngày đã nhận ra "nửa ngày", "sáng/chiều mai"; khi gặp, trợ lý nói rõ chưa hỗ trợ và gửi liên kết tạo đơn trên form Time Off | Loại phép theo giờ và nửa ngày làm thay đổi cách Odoo tính `number_of_days`; chưa có POC |
+| Loại phép không cần phân bổ (`requires_allocation = False`, ví dụ nghỉ không lương) | Trong phạm vi lập đơn (F-09); không xuất hiện trong bảng số dư (F-07) | Odoo không có số dư cho loại này |
+| Nhà cung cấp AI và nguồn embedding | Chốt cả hai cùng lúc khi mentor tư vấn, trước Sprint 2 (buổi 7); cập nhật DEC-02 | F-04 và F-06 phụ thuộc trực tiếp |
+| Tài liệu tiếng Anh, câu hỏi tiếng Anh | Nhận nhưng không cam kết chất lượng; bộ câu hỏi vàng chỉ có tiếng Việt | Tránh hứa một tính năng không có bộ kiểm thử |
 
 ## **1.3. Ranh giới với chức năng sẵn có của Odoo**
 
@@ -870,3 +1297,4 @@ Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trác
 | 0.1 | 25/11/2026 | Nhóm Hi5 | — | Bản nháp nội bộ |
 | 1.0 | 09/12/2026 | Nhóm Hi5 | — | Bản trình bày buổi 3 |
 | 1.1 | 10/12/2026 | Nhóm Hi5 | Chờ mentor duyệt | Cập nhật theo Odoo 19 và kết quả POC |
+| 1.2 | 15/12/2026 | Đô (vùng 03) | Khiêm (vùng 02) | Thêm mục 1.2.1 Phạm vi theo tính năng |
