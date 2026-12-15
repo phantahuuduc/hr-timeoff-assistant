@@ -28,7 +28,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | 0.1 | 25/11/2026 | Bản nháp đầu tiên: mô tả ý tưởng, 6 nhóm chức năng, 5 use case tóm tắt. | Nhóm Hi5 |
 | 1.0 | 09/12/2026 | Cấu trúc lại toàn bộ theo ISO/IEC/IEEE 29148: 58 yêu cầu chức năng thuộc 11 EPIC; 8 use case chi tiết; 20 yêu cầu phi chức năng định lượng; Product Backlog ánh xạ 7 Sprint; Ma trận truy vết phủ 58/58 yêu cầu; bổ sung chương phân chia công việc, tiêu chí nghiệm thu và quản trị rủi ro. | Nhóm Hi5 |
 | 1.1 | 10/12/2026 | Chuyển nền tảng sang Odoo 19.0 theo baseline môn học; sửa các điểm đã kiểm chứng sai trên Odoo 19 (vòng đời đơn không có `draft`, nhóm quyền của quản lý trực tiếp, nguồn số dư, rút đơn, lịch đồng nghiệp, `type='jsonrpc'`); nhà cung cấp AI theo DEC-02; MVP nhận DOCX; lộ trình theo buổi học 5–19; phân công theo 5 vùng trách nhiệm. Căn cứ: `docs/research/Odoo_Technical_Research.md` mục 7 và `Feasibility_POC.md`. | Nhóm Hi5 |
-| 1.2 | 15/12/2026 | Thêm mục 1.2.1 Phạm vi theo tính năng theo góp ý mentor: gom 58 yêu cầu thành 14 tính năng; với từng tính năng ghi phần trong phạm vi (có giới hạn bằng con số), ngoài phạm vi, căn cứ POC, điều kiện sẵn sàng demo và rủi ro khi demo; thêm danh sách kiểm tra trước buổi demo và các điểm cần nhóm chốt. Không đổi nội dung Chương 5. | Đô (vùng 03), chờ Khiêm (vùng 02) duyệt |
+| 1.2 | 15/12/2026 | Thêm mục 1.2.1 Phạm vi theo tính năng theo góp ý mentor: Danh sách phạm vi (Scope List) theo nhóm chức năng với In/Out Scope, ưu tiên High/Medium/Low, MVP; gom 58 yêu cầu thành 14 tính năng; với từng tính năng ghi phần trong phạm vi (có giới hạn bằng con số), ngoài phạm vi, căn cứ POC, điều kiện sẵn sàng demo và rủi ro khi demo; thêm danh sách kiểm tra trước buổi demo và các điểm cần nhóm chốt. Không đổi nội dung Chương 5. | Đô (vùng 03), chờ Khiêm (vùng 02) duyệt |
 
 ## **Mục lục**
 
@@ -68,9 +68,106 @@ Phạm vi không bao gồm: chấm công và tính lương, tự động phê du
 
 ### **1.2.1. Phạm vi theo tính năng**
 
-Mục 1.2 mô tả phạm vi ở mức sản phẩm; `docs/planning/MVP_Scope.md` nêu giá trị cốt lõi và mức ưu tiên. Mục này đi sâu một bậc: với **từng tính năng**, ghi rõ tính năng làm được gì, giới hạn cụ thể đến đâu, cái gì nằm ngoài, căn cứ khả thi đã kiểm chứng trên Odoo 19, và **điều kiện để tính năng được đưa vào buổi demo**. Chi tiết tiêu chí chấp nhận của từng mã yêu cầu vẫn nằm ở Chương 5; mục này không thay thế Chương 5 mà gom các yêu cầu thành tính năng người dùng nhìn thấy.
+Mục 1.2 mô tả phạm vi ở mức sản phẩm; `docs/planning/MVP_Scope.md` nêu giá trị cốt lõi và mức ưu tiên. Mục này đi sâu một bậc. Đầu tiên là **Danh sách phạm vi (Scope List)**: mỗi chức năng một dòng, có nhóm chức năng, mô tả, In/Out Scope, mức ưu tiên High/Medium/Low và MVP. Sau đó, với **từng tính năng**, ghi rõ tính năng làm được gì, giới hạn cụ thể đến đâu, cái gì nằm ngoài, căn cứ khả thi đã kiểm chứng trên Odoo 19, và **điều kiện để tính năng được đưa vào buổi demo**. Chi tiết tiêu chí chấp nhận của từng mã yêu cầu vẫn nằm ở Chương 5; mục này không thay thế Chương 5 mà gom các yêu cầu thành tính năng người dùng nhìn thấy.
 
 **Nguyên tắc demo an toàn.** Một tính năng chỉ được trình diễn khi đạt đủ các ý trong phần "Sẵn sàng demo khi" của nó. Tính năng chưa đạt thì không đưa vào kịch bản, kể cả khi đã viết xong một phần. Ở mọi nhánh, khi dịch vụ ngoài hỏng, trợ lý phải trả câu dự phòng tiếng Việt (F-03) chứ không để lộ lỗi kỹ thuật, nên một sự cố mạng trong lúc demo vẫn là một kịch bản trình bày được chứ không phải một lần "chết" màn hình.
+
+#### **Danh sách phạm vi (Scope List)**
+
+Bảng dưới đây là danh sách phạm vi theo yêu cầu chuẩn bị buổi D6: mỗi dòng là một chức năng cụ thể, gắn với nhóm chức năng, có mô tả và kết quả mong đợi, phạm vi thực hiện, mức ưu tiên và việc có thuộc MVP hay không.
+
+- **Phạm vi:** *In* = nhóm sẽ thực hiện và bàn giao; *Out* = ngoài phạm vi thực hiện.
+- **Ưu tiên:** *High* = Must have, *Medium* = Should have, *Low* = Could have (thang MoSCoW ở Chương 5). Mọi chức năng *High* đều thuộc MVP; *Medium* làm sau khi luồng MVP chạy đầu cuối; *Low* chỉ làm nếu còn thời gian sau buổi 15 (`MVP_Scope.md` mục 3).
+- **Mã YC:** truy vết sang Chương 5 và Ma trận truy vết Chương 10. 58 dòng *In* ứng đúng 58 yêu cầu; các dòng *Out* lấy từ mục 1.7, `MVP_Scope.md` mục 4 và phần "Ngoài phạm vi" của từng tính năng bên dưới.
+
+| **Nhóm chức năng** | **Chức năng** | **Mô tả và kết quả mong đợi** | **Phạm vi** | **Ưu tiên** | **MVP** | **Mã YC** |
+|---|---|---|---|---|---|---|
+| F-01 Cài đặt và cấu hình | Cài, gỡ module từ Apps | Module `19.0.1.0.0` cài được trên DB trống và DB có dữ liệu nhân sự; gỡ không để bảng mồ côi, không xóa bản ghi `hr.leave` | In | High | Có | REQ-CORE-01 |
+| F-01 Cài đặt và cấu hình | Cấu hình khóa API và mô hình | Trang Settings → Nhân sự → Trợ lý nghỉ phép: nhập khóa (không hiện lại), chọn mô hình, `temperature`, `max_output_tokens`; chưa có khóa thì widget mời liên hệ quản trị | In | High | Có | REQ-CORE-02 |
+| F-01 Cài đặt và cấu hình | Kiểm tra kết nối mô hình | Nút bấm báo thành công kèm tên mô hình và thời gian phản hồi, hoặc nguyên nhân lỗi đã diễn giải | In | Medium | Không | REQ-CORE-03 |
+| F-01 Cài đặt và cấu hình | Bật, tắt từng công cụ | Công cụ bị tắt không được gửi cho mô hình; tắt công cụ ghi dữ liệu thì trợ lý vẫn tra cứu và báo rõ chức năng đang tắt | In | Medium | Không | REQ-CORE-04 |
+| F-01 Cài đặt và cấu hình | Hạn mức lượt hỏi | Mặc định 60 lượt/người/giờ; vượt thì báo thời điểm được hỏi lại, không gọi nhà cung cấp, ghi nhật ký `rate_limited` | In | Medium | Không | REQ-CORE-05 |
+| F-01 Cài đặt và cấu hình | Cấu hình riêng theo công ty hoặc theo người dùng | Một cấu hình chung cho cả cơ sở dữ liệu | Out | — | — | — |
+| F-02 Phân quyền và bảo vệ dữ liệu | Công cụ chạy bằng quyền người hỏi | Không dùng `sudo()`; hỏi dữ liệu người khác thì bị từ chối và nhật ký ghi một lần từ chối | In | High | Có | REQ-SEC-01 |
+| F-02 Phân quyền và bảo vệ dữ liệu | ACL cho model mới | Đủ bốn cờ đọc/ghi/tạo/xóa cho từng cặp model–nhóm theo ma trận SDS mục 8.1 | In | High | Có | REQ-SEC-02 |
+| F-02 Phân quyền và bảo vệ dữ liệu | Hội thoại riêng tư | Record rule theo `user_id`; gọi controller với hội thoại của người khác thì trả lỗi quyền | In | High | Có | REQ-SEC-03 |
+| F-02 Phân quyền và bảo vệ dữ liệu | Nhật ký không chứa định danh | Che trường nhạy cảm, không lưu nguyên văn câu hỏi; khóa API không xuất hiện trong log | In | High | Có | REQ-SEC-04 |
+| F-02 Phân quyền và bảo vệ dữ liệu | Lọc dữ liệu gửi ra ngoài | Prompt không chứa họ tên đầy đủ, mã nhân viên, email, số căn cước, lương; có kiểm thử đơn vị | In | High | Có | REQ-SEC-05 |
+| F-02 Phân quyền và bảo vệ dữ liệu | Tra số dư, đơn của người khác qua trợ lý | Kể cả HR cũng dùng giao diện Time Off chuẩn, không qua trợ lý | Out | — | — | — |
+| F-02 Phân quyền và bảo vệ dữ liệu | Tiết lộ lý do nghỉ của đồng nghiệp | Lịch nghỉ nhóm chỉ có họ tên và khoảng ngày (BR-08) | Out | — | — | — |
+| F-03 Cửa sổ hội thoại | Mở trợ lý từ mọi màn hình | Biểu tượng ở systray; khung neo góc phải dưới, giữ trạng thái khi chuyển menu | In | High | Có | REQ-CHAT-01 |
+| F-03 Cửa sổ hội thoại | Gửi câu hỏi, nhận câu trả lời | `chat/send` trả câu trả lời, trích dẫn, hành động chờ xác nhận; ô nhập khóa khi chờ; chặn tin rỗng | In | High | Có | REQ-CHAT-02 |
+| F-03 Cửa sổ hội thoại | Lịch sử hội thoại | Tối đa 50 tin gần nhất; mở lại trong ngày thì khôi phục phiên gần nhất | In | Medium | Không | REQ-CHAT-03 |
+| F-03 Cửa sổ hội thoại | Hiểu câu hỏi nối tiếp | Gửi kèm tối đa 6 lượt gần nhất; vượt thì tóm tắt lượt cũ | In | Medium | Không | REQ-CHAT-04 |
+| F-03 Cửa sổ hội thoại | Câu hỏi gợi ý | Phiên mới có lời chào và bốn gợi ý, bấm vào thì điền sẵn ô nhập | In | Low | Không | REQ-CHAT-05 |
+| F-03 Cửa sổ hội thoại | Đánh giá câu trả lời | Hai nút đánh giá, ô ghi chú khi chọn "chưa đúng"; HR xem tổng hợp theo tuần | In | Low | Không | REQ-CHAT-06 |
+| F-03 Cửa sổ hội thoại | Câu trả lời dự phòng khi có sự cố | Lỗi nhà cung cấp, quá 20 giây, vượt hạn mức → câu tiếng Việt kèm hướng dẫn thao tác thủ công; mã lỗi chỉ ghi log | In | High | Có | REQ-CHAT-07 |
+| F-03 Cửa sổ hội thoại | Ứng dụng di động riêng, nhập bằng giọng nói | Chạy trên giao diện web đáp ứng của Odoo | Out | — | — | — |
+| F-03 Cửa sổ hội thoại | Gửi tệp trong khung hội thoại, hiển thị chảy chữ | Câu trả lời hiện khi đã xong; tệp tải ở form tài liệu (F-05) | Out | — | — | — |
+| F-04 Hiểu câu hỏi và điều phối | Phân loại ba ý định | `policy_query`, `data_action`, `out_of_scope` ở dạng JSON; sai định dạng coi là `out_of_scope` | In | High | Có | REQ-INT-01 |
+| F-04 Hiểu câu hỏi và điều phối | Câu hỏi hỗn hợp | Chạy nhánh dữ liệu rồi nhánh quy chế, ghép một câu trả lời tách rõ hai phần | In | Medium | Không | REQ-INT-02 |
+| F-04 Hiểu câu hỏi và điều phối | Từ chối câu hỏi ngoài phạm vi | Từ chối ngắn gọn, nêu trợ lý làm được gì, gợi ý kênh phù hợp; không trả lời về lương, hợp đồng, kỷ luật | In | High | Có | REQ-INT-03 |
+| F-04 Hiểu câu hỏi và điều phối | Thống kê ý định | Phân bố ba nhãn theo tuần; 20 câu gần nhất bị xếp ngoài phạm vi | In | Low | Không | REQ-INT-04 |
+| F-04 Hiểu câu hỏi và điều phối | Sổ đăng ký công cụ | Công cụ khai báo tên, mô tả, JSON Schema, cờ cần xác nhận; tham số mô hình trả về được kiểm tra trước khi chạy | In | High | Có | REQ-FUNC-01 |
+| F-04 Hiểu câu hỏi và điều phối | Mô hình tự sinh lệnh ORM, SQL hay mã | Trợ lý chỉ dùng 11 công cụ ở Phụ lục A | Out | — | — | — |
+| F-05 Quản trị tài liệu quy chế | Tải tài liệu quy chế | DOCX tối đa 20 MB, kèm tiêu đề, danh mục, ngày hiệu lực; định dạng khác bị từ chối | In | High | Có (chỉ DOCX) | REQ-DOC-01 |
+| F-05 Quản trị tài liệu quy chế | Trạng thái xử lý tài liệu | `draft` → `processing` → `indexed` / `failed`; hiện số đoạn, thời điểm, lỗi; chỉ `indexed` mới được dùng | In | High | Có | REQ-DOC-02 |
+| F-05 Quản trị tài liệu quy chế | Thay bản quy chế cũ | Bản mới cùng danh mục được lập chỉ mục thì bản cũ bị vô hiệu hóa và gỡ khỏi kho vector | In | High | Có | REQ-DOC-03 |
+| F-05 Quản trị tài liệu quy chế | Lập chỉ mục lại | Nút bấm xóa đoạn cũ rồi tách và sinh embedding lại, chạy nền | In | Medium | Không | REQ-DOC-04 |
+| F-05 Quản trị tài liệu quy chế | Xem trước đoạn đã tách, nhận PDF | Tab liệt kê từng đoạn kèm số từ, trang nguồn; PDF chỉ nhận khi qua bước xem trước (POC-13) | In | Medium | Không | REQ-DOC-05 |
+| F-05 Quản trị tài liệu quy chế | Lập chỉ mục định kỳ | Tác vụ 30 phút xử lý tối đa 5 tài liệu chờ; thất bại 3 lần thì báo HR | In | Medium | Không | REQ-DOC-06 |
+| F-05 Quản trị tài liệu quy chế | PDF scan, ảnh chụp (OCR) | Chỉ nhận tài liệu có lớp văn bản | Out | — | — | — |
+| F-05 Quản trị tài liệu quy chế | Đồng bộ từ Google Drive, SharePoint | HR tải tệp lên thủ công | Out | — | — | — |
+| F-06 Hỏi đáp quy chế có trích dẫn | Tách đoạn tài liệu | Khoảng 400 token, chồng lấn 60; tiêu đề mục ở đầu đoạn; metadata đủ để trích dẫn | In | High | Có | REQ-RAG-01 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Sinh embedding và lưu kho vector | Theo lô 20 đoạn, thử lại tối đa 2 lần; ChromaDB, collection theo tên cơ sở dữ liệu | In | High | Có | REQ-RAG-02 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Trả lời kèm trích dẫn | Lấy 5 đoạn gần nhất; câu trả lời có tên tài liệu và số trang, bấm mở được tài liệu gốc | In | High | Có | REQ-RAG-03 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Từ chối khi không có căn cứ | Độ tương đồng dưới 0,62 thì nói chưa tìm thấy quy định, không đưa con số hay điều khoản | In | High | Có | REQ-RAG-04 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Câu trả lời ngắn gọn | Tối đa 150 từ, gạch đầu dòng khi liệt kê, chỉ dùng thông tin trong ngữ cảnh | In | Medium | Không | REQ-RAG-05 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Thống kê đoạn được trích dẫn | Xếp hạng 10 tài liệu và 10 đoạn được trích nhiều nhất | In | Low | Không | REQ-RAG-06 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Trả lời từ kiến thức chung hoặc luật khi tài liệu công ty không có; tư vấn pháp lý | Chỉ trả lời từ tài liệu đã nạp (BR-04) | Out | — | — | — |
+| F-06 Hỏi đáp quy chế có trích dẫn | Huấn luyện mô hình riêng (fine-tuning) | Dùng mô hình thương mại qua API và RAG | Out | — | — | — |
+| F-07 Tra số dư phép | Tra số dư phép | Theo từng loại phép: đã cấp, đã dùng, đang chờ duyệt, còn lại, đơn vị; lấy từ `get_allocation_data()`, khớp 100% dashboard Time Off | In | High | Có | REQ-FUNC-02 |
+| F-07 Tra số dư phép | Dự báo số dư tương lai | Chỉ trả số dư hiện hành theo Odoo | Out | — | — | — |
+| F-07 Tra số dư phép | Cấp hoặc điều chỉnh phân bổ phép qua trợ lý | HR làm định kỳ trên Odoo | Out | — | — | — |
+| F-08 Kiểm tra khoảng ngày định nghỉ | Kiểm tra xung đột lịch | Hiểu ngày tiếng Việt ("thứ Hai tuần sau", "mai", "20/12"); trả số ngày làm việc, ngày lễ trong khoảng, đơn trùng của mình, số đồng nghiệp cùng phòng nghỉ | In | High | Có | REQ-FUNC-03 |
+| F-08 Kiểm tra khoảng ngày định nghỉ | Tính số ngày theo lịch làm việc | Số ngày do Odoo tính bằng `hr.leave.new()`, không tạo bản ghi; không đếm cuối tuần và ngày lễ | In | High | Có | REQ-LEAVE-03 |
+| F-08 Kiểm tra khoảng ngày định nghỉ | Đơn nửa ngày, đơn theo giờ | Đề xuất ngoài MVP, chờ nhóm chốt (xem "Điểm cần nhóm chốt") | Out | — | — | — |
+| F-08 Kiểm tra khoảng ngày định nghỉ | Tự sinh lịch trực thay thế | Đề xuất mở rộng (mục 1.7) | Out | — | — | — |
+| F-09 Lập đơn nghỉ có xác nhận | Lập bản nháp và thẻ xác nhận | Bản nháp nội bộ, chưa tạo `hr.leave`; thẻ hiện loại phép, ngày, số ngày, lý do, nút Xác nhận/Hủy; hết hạn sau 15 phút | In | High | Có | REQ-FUNC-04 |
+| F-09 Lập đơn nghỉ có xác nhận | Xác nhận và tạo đơn | Tạo `hr.leave` ở trạng thái chờ duyệt bằng quyền người gọi; xác nhận lần hai không tạo đơn trùng; Odoo từ chối thì báo lý do tiếng Việt | In | High | Có | REQ-FUNC-05 |
+| F-09 Lập đơn nghỉ có xác nhận | Đánh dấu đơn tạo từ trợ lý | Trường `assistant_origin`, `assistant_conversation_id` chỉ-đọc trên form đơn cho HR | In | High | Có | REQ-LEAVE-01 |
+| F-09 Lập đơn nghỉ có xác nhận | Cảnh báo vượt số dư | Thẻ xác nhận nêu số dư và số ngày thiếu trước khi gửi | In | High | Có | REQ-LEAVE-02 |
+| F-09 Lập đơn nghỉ có xác nhận | Nhắc số ngày báo trước | Loại phép có `min_notice_days`; nộp muộn thì cảnh báo kèm trích dẫn quy chế | In | Medium | Không | REQ-LEAVE-04 |
+| F-09 Lập đơn nghỉ có xác nhận | Gửi đơn không qua bước xác nhận | Mọi thao tác ghi đều cần người dùng bấm xác nhận (BR-02) | Out | — | — | — |
+| F-09 Lập đơn nghỉ có xác nhận | Lập đơn hộ người khác, sửa đơn đã gửi | Muốn đổi thì rút đơn chờ duyệt rồi lập lại | Out | — | — | — |
+| F-09 Lập đơn nghỉ có xác nhận | Đính kèm giấy tờ qua hội thoại | Đính kèm trên form đơn của Odoo | Out | — | — | — |
+| F-10 Theo dõi và rút đơn | Xem đơn của mình | Tối đa 10 đơn gần nhất: mã đơn, loại phép, khoảng ngày, số ngày, trạng thái tiếng Việt, người đang chờ duyệt | In | High | Có | REQ-FUNC-06 |
+| F-10 Theo dõi và rút đơn | Rút đơn đang chờ duyệt | Đơn `confirm`/`validate1` của chính mình, xóa bằng quyền người gọi, có xác nhận hai bước | In | Medium | Không | REQ-FUNC-07 |
+| F-10 Theo dõi và rút đơn | Thông báo kết quả duyệt | Đơn từ trợ lý được duyệt hoặc từ chối thì người nộp nhận thông báo; trợ lý nhắc ở lần mở kế tiếp | In | Medium | Không | REQ-APPR-04 |
+| F-10 Theo dõi và rút đơn | Hủy đơn đã duyệt qua trợ lý | Người dùng tự hủy trên form đơn (BR-01, DEC-09) | Out | — | — | — |
+| F-11 Ngày lễ và lịch nghỉ nhóm | Ngày lễ và đồng nghiệp đang nghỉ | Ngày lễ theo lịch công ty; đồng nghiệp cùng phòng đang hoặc sắp nghỉ, chỉ họ tên và khoảng ngày, không tính đơn bị từ chối | In | Medium | Không | REQ-FUNC-08 |
+| F-11 Ngày lễ và lịch nghỉ nhóm | Cảnh báo nhiều người nghỉ cùng lúc | Vượt 30% quân số phòng ban thì gắn nhãn cảnh báo và báo quản lý; không chặn tạo đơn | In | Medium | Không | REQ-LEAVE-05 |
+| F-11 Ngày lễ và lịch nghỉ nhóm | Thêm, sửa ngày lễ qua hội thoại | Ngày lễ do quản trị nạp vào lịch công ty | Out | — | — | — |
+| F-12 Hỗ trợ người duyệt | Tóm tắt ngữ cảnh cho người duyệt | Chatter của đơn có bốn chỉ số: số dư sau đơn, số lần nghỉ 90 ngày, đồng nghiệp nghỉ trùng, cảnh báo báo trước; sinh bằng ORM, không qua mô hình | In | High | Có | REQ-APPR-01 |
+| F-12 Hỗ trợ người duyệt | Danh sách đơn chờ tôi duyệt | Chỉ cho quản lý nghỉ phép: tên nhân viên, loại phép, khoảng ngày, số ngày, số ngày đã chờ | In | High | Có | REQ-APPR-02 |
+| F-12 Hỗ trợ người duyệt | Phê duyệt trên giao diện Odoo chuẩn | Hỏi trợ lý duyệt thì nhận liên kết mở đơn; không có đường mã nào gọi hàm duyệt từ lớp công cụ | In | High | Có | REQ-APPR-03 |
+| F-12 Hỗ trợ người duyệt | Duyệt, từ chối hoặc tự động phê duyệt qua trợ lý | Quyết định phê duyệt thuộc về con người (BR-01) | Out | — | — | — |
+| F-13 Nhật ký, chi phí, thống kê | Nhật ký gọi công cụ | Người dùng, công cụ, tham số đã lọc, kết quả, mã lỗi, thời lượng, phiên; lọc được; không ai xóa tay | In | High | Có | REQ-OBS-01 |
+| F-13 Nhật ký, chi phí, thống kê | Theo dõi token và chi phí | Token vào/ra từng lượt; tổng và chi phí quy đổi theo ngày, theo loại tác vụ | In | Medium | Không | REQ-OBS-02 |
+| F-13 Nhật ký, chi phí, thống kê | Ngân sách token theo tháng | Báo ở 80%; đạt 100% thì chỉ còn tra cứu bằng công cụ | In | Low | Không | REQ-OBS-03 |
+| F-13 Nhật ký, chi phí, thống kê | Báo cáo sử dụng | Theo tuần: lượt hỏi, người dùng, ý định, tỷ lệ có nguồn, số đơn qua trợ lý, đánh giá; xuất bảng tính | In | Low | Không | REQ-OBS-04 |
+| F-13 Nhật ký, chi phí, thống kê | Tích hợp công cụ giám sát ngoài | Dùng nhật ký và logger chuẩn của Odoo | Out | — | — | — |
+| F-14 Kiểm thử, đóng gói, triển khai | Bộ kiểm thử tự động | `TransactionCase`, `HttpCase`; thay mô hình bằng `FakeLlmClient`; chạy xanh không cần internet | In | High | Có | REQ-OPS-01 |
+| F-14 Kiểm thử, đóng gói, triển khai | Dựng môi trường một lệnh | `docker compose up`: Odoo 19.0, PostgreSQL 16, ChromaDB 1.5.9; `.env.example` không chứa giá trị thật | In | High | Có | REQ-OPS-02 |
+| F-14 Kiểm thử, đóng gói, triển khai | Dữ liệu demo | 8 nhân viên, 2 phòng ban, phân bổ phép, 3 tài liệu quy chế, đơn ở nhiều trạng thái; chỉ nạp ở chế độ demo | In | Medium | Không | REQ-OPS-03 |
+| F-14 Kiểm thử, đóng gói, triển khai | Kiểm tra tự động trên GitHub | GitHub Actions chạy `ruff` và bộ test; PR đỏ không được merge; `main` cần một lượt review | In | Medium | Không | REQ-OPS-04 |
+| F-14 Kiểm thử, đóng gói, triển khai | Triển khai lên máy chủ công khai, đám mây | Bàn giao chạy cục bộ bằng Docker Compose | Out | — | — | — |
+| F-14 Kiểm thử, đóng gói, triển khai | Odoo Enterprise, Odoo khác 19.0 | Baseline là Odoo 19.0 Community (DEC-01) | Out | — | — | — |
+| Ngoài sản phẩm | Chấm công và tính lương | `hr_attendance`, `hr_payroll` không thuộc quy trình nghỉ phép | Out | — | — | — |
+| Ngoài sản phẩm | Tích hợp hệ thống nhân sự bên thứ ba | SAP SuccessFactors, Workday, Base.vn | Out | — | — | — |
+| Ngoài sản phẩm | Ngôn ngữ ngoài tiếng Việt và tiếng Anh | Giao diện và câu trả lời tiếng Việt | Out | — | — | — |
+
+Tổng hợp: 58 chức năng *In* (34 High thuộc MVP, 18 Medium, 6 Low) và các chức năng *Out* liệt kê ở trên.
 
 #### **Bảng tổng hợp**
 
@@ -1297,4 +1394,4 @@ Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trác
 | 0.1 | 25/11/2026 | Nhóm Hi5 | — | Bản nháp nội bộ |
 | 1.0 | 09/12/2026 | Nhóm Hi5 | — | Bản trình bày buổi 3 |
 | 1.1 | 10/12/2026 | Nhóm Hi5 | Chờ mentor duyệt | Cập nhật theo Odoo 19 và kết quả POC |
-| 1.2 | 15/12/2026 | Đô (vùng 03) | Khiêm (vùng 02) | Thêm mục 1.2.1 Phạm vi theo tính năng |
+| 1.2 | 15/12/2026 | Đô (vùng 03) | Khiêm (vùng 02) | Thêm mục 1.2.1 Phạm vi theo tính năng và Danh sách phạm vi (Scope List) |
