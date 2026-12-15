@@ -1,110 +1,124 @@
-# Hướng dẫn cho Tín — vùng 04, Quality & Verification
+# Hướng dẫn cho Tín — vùng 05, Odoo Module, Deployment & Release
 
 | | |
 |---|---|
 | Nhóm | Hi5 — HR & Time Off Assistant |
-| Việc bắt buộc | 1. Nhận và rà bản dự thảo 10 ca kiểm thử mới trong Testing Strategy · 2. Tự chạy kiểm tra phía Python (T-FUNC-08) · 3. Đưa lên GitHub |
+| Việc bắt buộc | 1. Dựng Docker và chạy thử (POC-15) · 2. Đọc và kiểm lại `AGENTS.md` cùng các file Docker · 3. Đưa lên GitHub |
+
+Đây là lần dựng Docker đầu tiên của dự án. Ghi lại đúng những gì xảy ra, kể cả lỗi và cách sửa.
 
 ---
 
-## Việc 1 — Đối chiếu Testing Strategy với SRS
+## Việc 1 — Dựng Docker (POC-15)
 
-**Tình hình hiện tại.** SRS có 58 yêu cầu `REQ-*`: 34 Must, 17 Should, 7 Could (khớp `MVP_Scope.md`). Trước khi rà, bảng mục 4 của Testing Strategy chỉ nhắc đến 24 yêu cầu; còn 10 yêu cầu Must chưa có ca kiểm thử. **Bản dự thảo 10 ca còn thiếu đã được thêm vào `Testing_Strategy.md`** (chưa commit), viết theo đúng tiêu chí chấp nhận trong SRS:
+Tiêu chí ghi trong Feasibility_POC.md: dựng được ảnh từ `odoo:19.0`, chạy cùng Chroma bằng Compose, và gọi được Chroma từ `odoo shell`. Phần "cài module" chưa kiểm được ở bước này vì module mới là các file Python thuần, chưa có `__manifest__.py`; việc đó thuộc ticket HTA-03.
 
-| Yêu cầu Must trước đây thiếu | Ca mới | Kiểm gì |
-|---|---|---|
-| REQ-SEC-02 | T-SEC-08 | ACL từng model theo nhóm quyền |
-| REQ-CHAT-01 | T-CHAT-03 | Biểu tượng systray ở mọi màn hình, panel giữ trạng thái |
-| REQ-INT-03 | T-INT-02 | Từ chối lịch sự câu ngoài phạm vi |
-| REQ-DOC-02 | T-DOC-03 | Chuỗi trạng thái tài liệu, chỉ `indexed` được truy hồi |
-| REQ-RAG-01 | T-RAG-03 | Tách đoạn 400 token, chồng lấn 60, metadata đủ khóa |
-| REQ-RAG-02 | T-RAG-04 | Embedding theo lô 20, thử lại 2 lần, collection theo database |
-| REQ-FUNC-01 | T-FUNC-09 | Sổ đăng ký công cụ bằng decorator |
-| REQ-LEAVE-01 | T-LEAVE-01 | Trường `assistant_origin` và `assistant_conversation_id` |
-| REQ-LEAVE-03 | T-LEAVE-02 | Tính số ngày bằng `hr.leave.new()`, ba trường hợp |
-| REQ-OPS-01 | T-OPS-02 | Bộ test chạy xanh, không cần internet |
+**Kết quả mong muốn:** ba dịch vụ `db`, `chroma`, `odoo` chạy; `heartbeat()` của Chroma trả về một con số khi gọi từ `odoo shell`; `Feasibility_POC.md` ghi kết quả POC-15 kèm phiên bản Docker, hệ điều hành và lỗi đã gặp (nếu có).
 
-Mục 1 của Testing Strategy cũng có thêm hai dòng: quy ước `T-` ứng với `TC-…x` trong ma trận truy vết, và ghi rõ Should/Could chưa có ca ở bản này.
-
-**Việc của bạn là nhận bản dự thảo này, không phải chép lại.** Cách làm:
-
-1. Mở `docs/testing/Testing_Strategy.md` mục 4, đọc 10 dòng mới. Với từng dòng, mở yêu cầu tương ứng trong SRS (cột "Tiêu chí chấp nhận chính") và tự hỏi: ca này có chứng minh đúng điều SRS đòi không, bạn có thực sự kiểm được bằng cách ghi ở cột "Cách chứng minh" không?
-2. Sửa dòng nào bạn thấy chưa đúng ý. Dòng nào không kiểm được thì nói rõ với nhóm, đừng để lại.
-3. Chạy lại phép đếm ở dưới; không in dòng nào là đủ.
+**Chuẩn bị:** Docker Desktop (Windows, macOS) hoặc Docker Engine kèm Compose v2 (Linux). Kiểm tra bằng:
 
 ```bash
-python3 - <<'PY'
-import re
-srs = open('docs/requirements/SRS_HR_TimeOff_Assistant.md', encoding='utf-8').read()
-ts = open('docs/testing/Testing_Strategy.md', encoding='utf-8').read()
-da_co = set(re.findall(r'REQ-[A-Z]+-\d+', ts))
-for dong in srs.splitlines():
-    m = re.match(r'\|\s*(REQ-[A-Z]+-\d+)\s*\|', dong)
-    if m:
-        o = [c.strip() for c in dong.strip('|').split('|')]
-        if len(o) >= 5 and o[3] == 'M' and m.group(1) not in da_co:
-            print('Must chưa có test:', m.group(1))
-PY
+docker --version
+docker compose version
 ```
 
-**Hai chỗ cần để ý khi sửa**
+Ghi lại hai dòng này để đưa vào báo cáo.
 
-- Ma trận truy vết ở Chương 10 của SRS dùng mã `TC-CORE-01x`, còn Testing Strategy dùng `T-CORE-01`. Bản dự thảo đã thêm câu giải thích ở mục 1 (hậu tố `x` là số thứ tự do người kiểm thử đánh). Bạn là người kiểm thử, nên đọc câu đó và đổi cách nói nếu muốn.
-- Kiểm chéo tài khoản (nhân viên này không đọc được dữ liệu của nhân viên kia) nằm ở T-SEC-02 và T-SEC-03. T-SEC-07 là ca chống tạo đơn trùng. Ticket HTA-30 "Kiểm thử chéo tài khoản" thực hiện các ca đầu.
+**Bước 1. Lấy mã nguồn và tạo file `.env`**
+
+```bash
+git clone https://github.com/phantahuuduc/hr-timeoff-assistant.git
+cd hr-timeoff-assistant
+cp .env.example .env          # Windows PowerShell: copy .env.example .env
+```
+
+Mở `.env`, đổi `DB_PASSWORD` thành một mật khẩu tự đặt (không dùng mật khẩu thật của bạn ở nơi khác). Hai dòng `OPENAI_API_KEY` và `ANTHROPIC_API_KEY` để trống được, vì POC-15 không gọi AI. File `.env` đã nằm trong `.gitignore`, nhưng vẫn kiểm tra `git status` trước khi commit để chắc nó không xuất hiện.
+
+**Bước 2. Dựng ảnh và chạy**
+
+```bash
+docker compose build
+docker compose up -d
+docker compose ps
+```
+
+Lần đầu lâu vì phải tải `odoo:19.0`, `postgres:16`, `chromadb/chroma:1.5.9` và cài bốn gói Python (`chromadb-client==1.5.9`, `python-docx==1.2.0`, `openai==3.66.0`, `anthropic==2.19.0`; cả bốn bản này đều có trên PyPI). Kết quả mong đợi: ba dịch vụ `db`, `chroma`, `odoo` ở trạng thái chạy, `db` ở trạng thái healthy.
+
+Nếu bước `build` báo lỗi ở dòng `pip3 install --break-system-packages`, chép nguyên văn lỗi. Dockerfile này được viết khi chưa dựng thử, nên cách sửa phải dựa trên lỗi thật (ví dụ ảnh dùng phiên bản pip không nhận cờ đó thì bỏ cờ, hoặc cần cách cài khác). Sửa Dockerfile rồi build lại, ghi cả lỗi lẫn cách sửa.
+
+**Bước 3. Xem Odoo đã lên chưa**
+
+```bash
+docker compose logs --tail 50 odoo
+```
+
+Không có dòng `ERROR` hoặc `CRITICAL`. Mở trình duyệt vào `http://localhost:8069`; vì chưa có cơ sở dữ liệu nên Odoo sẽ hiện màn hình tạo cơ sở dữ liệu. Thấy màn hình đó là Odoo đã chạy.
+
+**Bước 4. Tạo cơ sở dữ liệu thử**
+
+```bash
+docker compose run --rm odoo odoo -d hta -i base --stop-after-init
+```
+
+Dùng `run --rm` thay vì `exec`: ảnh Odoo chính thức nhận thông tin kết nối PostgreSQL (`HOST`, `USER`, `PASSWORD` trong `docker-compose.yml`) qua một script khởi động, mà `docker compose exec` không chạy script đó. Các lệnh trong `AGENTS.md` mục 5 đang viết dạng `exec` và chưa ai chạy thử, nên chưa chắc có lỗi, nhưng nếu `exec` báo không kết nối được cơ sở dữ liệu thì đây là nguyên nhân có khả năng nhất. Khi đó sửa luôn mục 5 của `AGENTS.md` sang dạng đã chạy được. Nếu cả hai dạng đều chạy, giữ nguyên.
+
+**Bước 5. Gọi Chroma từ `odoo shell`** (tiêu chí chính của POC-15)
+
+```bash
+docker compose run --rm odoo odoo shell -d hta
+```
+
+Trong cửa sổ Python hiện ra, gõ:
+
+```python
+import chromadb
+c = chromadb.HttpClient(host="chroma", port=8000)
+c.heartbeat()
+```
+
+Kết quả mong đợi: `heartbeat()` trả về một con số và không báo lỗi. Thoát bằng `exit()`. (Đã kiểm tra `chromadb.HttpClient` và `heartbeat` có trong `chromadb-client` 1.5.9; chưa kiểm tra được kết nối thật.)
+
+**Bước 6. Dọn dẹp (tùy chọn)**
+
+```bash
+docker compose down        # giữ dữ liệu
+docker compose down -v     # xóa luôn dữ liệu (volume)
+```
+
+**Bước 7. Ghi kết quả vào `docs/research/Feasibility_POC.md`, ba chỗ**
+
+1. Bảng "Tổng hợp", dòng POC-15: thay "Chưa thử" bằng kết quả, ví dụ "Đạt: dựng được ảnh, Odoo và Chroma nối được; phần cài module chuyển sang HTA-03". Sửa cột "Ảnh hưởng tới thiết kế" cho khớp.
+2. Mục "POC-15": đổi tiêu đề bỏ chữ "Chưa thử"; sửa câu "Vì sao chưa thử"; thêm **Bằng chứng** (hệ điều hành, hai dòng phiên bản Docker, ngày chạy, thời gian build lần đầu, lỗi gặp và cách sửa) và **Quyết định**.
+3. Nếu có sửa Dockerfile, dòng 3 của Dockerfile ("Chưa dựng thử bằng Docker") không còn đúng; sửa thành đã dựng thử ngày nào.
+
+Nếu có phần không đạt, ghi "có điều kiện" kèm lý do cụ thể. Đừng ghi đạt cho phần chưa chạy.
 
 ---
 
-## Việc 2 — Tự chạy kiểm tra phía Python của T-FUNC-08
+## Việc 2 — Đọc và kiểm lại tài liệu của mình
 
-T-FUNC-08 yêu cầu hai phía bằng nhau: gói `leave_rules` (Python) và Odoo. Phía Odoo chưa chạy được vì chưa có module. Phía Python chạy được ngay, không cần Odoo hay internet.
+| File | Kiểm gì |
+|---|---|
+| `AGENTS.md` | Mục 5 (lệnh): từng lệnh có chạy được không, đối chiếu với Bước 4–5 ở trên. Mục 2 (phiên bản): khớp với Dockerfile và `docker-compose.yml` |
+| `Dockerfile` | Bốn gói và phiên bản có khớp mục 2 của `AGENTS.md` không |
+| `docker-compose.yml` | Hai dịch vụ `db` và `chroma` có dùng đúng phiên bản `postgres:16` và `chromadb/chroma:1.5.9` không; thư mục `./hr_timeoff_assistant` có được gắn vào `/mnt/extra-addons/` không |
+| `.env.example` | Mọi biến trong `docker-compose.yml` đều có mặt ở đây |
 
-**a. Bộ test của gói**
-
-```bash
-cd hr_timeoff_assistant/services
-python -m unittest discover -s leave_rules/tests -t .
-```
-
-Kết quả mong đợi: `Ran 26 tests ... OK`.
-
-**b. Ví dụ trong T-FUNC-08 (đơn nghỉ 30/8–06/9/2027)**
-
-Vẫn trong thư mục `hr_timeoff_assistant/services`:
-
-```bash
-python3 - <<'PY'
-from datetime import date
-from leave_rules.leave_policy import evaluate_leave_request, EmployeeLeaveContext
-r = evaluate_leave_request(date(2027, 8, 30), date(2027, 9, 6),
-        EmployeeLeaveContext(hire_date=date(2024, 1, 2)), as_of=date(2027, 8, 1))
-print(r.calendar_days, r.deducted_days, r.non_deducted_days)
-for d in r.days:
-    print(d.day, d.label, d.deducted)
-PY
-```
-
-Kết quả đã chạy thử: 8 ngày lịch, **4 ngày bị trừ phép**, 4 ngày không trừ (2/9 và 3/9 là Quốc khánh, 4/9 và 5/9 là cuối tuần). Con số 4 này khớp với cột "Kết quả mong đợi" của T-FUNC-08. Tham số `hire_date` và `as_of` ở đây là giá trị do hướng dẫn này đặt cho ví dụ, không ảnh hưởng số ngày bị trừ; chúng chỉ ảnh hưởng số dư.
-
-Nếu bạn thấy kết quả khác (ví dụ khác số ngày bị trừ), ghi lại lệnh và kết quả rồi báo Đô, vì `leave_rules` là phần của Đô.
+Mục 6 của `AGENTS.md` (bảng "Làm / Không làm" cho Odoo 19) là phần mọi người sẽ dựa vào khi viết code. Đọc kỹ; mỗi dòng có ghi mã POC làm căn cứ, mở mục tương ứng trong Feasibility_POC.md nếu muốn xem bằng chứng.
 
 ---
 
 ## Việc 3 — Đưa lên GitHub
 
 ```bash
-git clone https://github.com/phantahuuduc/hr-timeoff-assistant.git
-cd hr-timeoff-assistant
 git config user.name "Tên của bạn"
 git config user.email "email đã đăng ký GitHub"
-git checkout -b review/tin
-# sửa docs/testing/Testing_Strategy.md (và SRS nếu đổi tên mã test)
+git checkout -b review/hieu
 git status
-git add docs/testing/Testing_Strategy.md
-git commit -m "Testing Strategy: rà và nhận 10 ca kiểm thử cho các yêu cầu Must còn thiếu"
-git push -u origin review/tin
+git add docs/research/Feasibility_POC.md Dockerfile AGENTS.md
+git commit -m "POC-15: dựng Docker thử, ghi kết quả và sửa Dockerfile/AGENTS.md theo lỗi thật"
+git push -u origin review/hieu
 ```
 
-Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`. Nếu `git push` báo không có quyền, cần được thêm làm cộng tác viên của repo trước. Nếu bạn sửa cả SRS, thêm `docs/requirements/SRS_HR_TimeOff_Assistant.md` vào lệnh `git add`, và nhắc Khiêm vì đó là tài liệu của vùng 02.
-
-File `.docx` trong repo được dựng từ file `.md`, nên chỉ sửa file `.md`; bản `.docx` sẽ được dựng lại sau khi Pull Request được duyệt.
+Chỉ `git add` những file bạn thật sự sửa (bỏ `Dockerfile` hoặc `AGENTS.md` khỏi lệnh nếu không đổi). Không bao giờ `git add .env`. Sau đó vào GitHub bấm **Compare & pull request**, nhánh đích `main`. Nếu `git push` báo không có quyền, cần được thêm làm cộng tác viên của repo trước.
 

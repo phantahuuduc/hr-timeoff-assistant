@@ -17,7 +17,7 @@
 | 1 | ~~Chốt nhà cung cấp AI (DEC-02)~~ | Cả nhóm | **Đã chốt 12/12** — OpenAI |
 | 2 | ~~Xác nhận đề xuất DEC-12 (vai trò gói leave_rules)~~ | Cả nhóm | **Đã chốt 12/12** |
 | 3 | Chạy POC-14 bằng khóa API thật | Đô | Bắt buộc |
-| 4 | Dựng Docker thử (POC-15) | Hiếu | Bắt buộc |
+| 4 | Dựng Docker thử (POC-15) | Tín | Bắt buộc |
 | 5 | ~~Nhập backlog vào Jira~~ | Đức | **Đã xong 13/12** — 49 ticket |
 | 6 | Mỗi người tự đọc, sửa và commit tài liệu của mình | Cả nhóm | Bắt buộc |
 | 7 | Báo cáo mentor trên Zalo | Đức | Bắt buộc |
@@ -98,7 +98,7 @@ Số dư và số ngày trả cho người dùng vẫn lấy từ Odoo. Gói lea
 
 ## Việc 4 — Dựng Docker thử (POC-15)
 
-**Người chịu trách nhiệm:** Hiếu (vùng 05)
+**Người chịu trách nhiệm:** Tín (vùng 05)
 
 **Tình trạng hiện tại:** File `Dockerfile` và `docker-compose.yml` đã có trên repo. Chưa ai chạy thử trên máy thật.
 
@@ -127,11 +127,11 @@ Số dư và số ngày trả cho người dùng vẫn lấy từ Odoo. Gói lea
    ```bash
    docker compose run --rm odoo odoo shell -d hta
    ```
-   Trong cửa sổ Python: `import chromadb`, `c = chromadb.HttpClient(host="chroma", port=8000)`, `c.heartbeat()`. Trả về một con số là đạt. Cơ sở dữ liệu `hta` tạo bằng `docker compose run --rm odoo odoo -d hta -i base --stop-after-init`. Các bước đầy đủ nằm trong file hướng dẫn riêng của Hiếu.
+   Trong cửa sổ Python: `import chromadb`, `c = chromadb.HttpClient(host="chroma", port=8000)`, `c.heartbeat()`. Trả về một con số là đạt. Cơ sở dữ liệu `hta` tạo bằng `docker compose run --rm odoo odoo -d hta -i base --stop-after-init`. Các bước đầy đủ nằm trong file hướng dẫn riêng của Tín.
 6. Cập nhật `docs/research/Feasibility_POC.md`: ghi kết quả POC-15 (PASS/FAIL/có điều kiện), ngày chạy, hệ điều hành, phiên bản Docker, lỗi gặp phải (nếu có) và cách sửa.
 7. Nếu phát hiện lỗi trong `Dockerfile` hoặc `docker-compose.yml`, sửa và commit.
 
-**Bằng chứng hoàn thành:** POC-15 trong Feasibility_POC.md có kết quả, commit của Hiếu.
+**Bằng chứng hoàn thành:** POC-15 trong Feasibility_POC.md có kết quả, commit của Tín.
 
 ---
 
@@ -163,8 +163,8 @@ Dự án `HTA` tại `phantahuuduc.atlassian.net` hiện có **49 ticket**:
 | Người | Tài khoản Jira | Số việc | Mã |
 |---|---|---|---|
 | Đô (vùng 03) | Nguyễn Anh Đô | 18 | HTA-4, 5, 6, 9→12, 15, 16, 18→26 |
-| Tín (vùng 04) | Chi Tin Nguyen | 7 | HTA-8, 13, 28→32 |
-| Hiếu (vùng 05) | hieu side | 6 | HTA-1, 2, 3, 7, 33, 34 |
+| Hiếu (vùng 04) | hieu side | 7 | HTA-8, 13, 28→32 |
+| Tín (vùng 05) | Chi Tin Nguyen | 6 | HTA-1, 2, 3, 7, 33, 34 |
 | Khiêm (vùng 02) | Khiêm Tấn | 3 | HTA-14, 17, 27 |
 | Đức (vùng 01) | phantahuuduc | 1 | HTA-35 |
 
@@ -223,7 +223,7 @@ Dự án `HTA` tại `phantahuuduc.atlassian.net` hiện có **49 ticket**:
 - Kiểm tra lại file `rule-ngay-le-va-phep-nam.md`: số hiệu "52/2026/QH16" chưa tìm thấy nguồn chính thức — nếu tìm được thì cập nhật, nếu không thì xóa hoặc ghi rõ là chưa kiểm chứng.
 - Commit tất cả.
 
-### Tín (vùng 04 — Chất lượng)
+### Hiếu (vùng 04 — Chất lượng)
 
 | File | Đường dẫn |
 |---|---|
@@ -235,7 +235,7 @@ Dự án `HTA` tại `phantahuuduc.atlassian.net` hiện có **49 ticket**:
 - Đặc biệt chú ý T-SEC-02 và T-SEC-03 (kiểm thử chéo tài khoản) và T-FUNC-08 (đối chiếu số liệu giữa leave_rules và Odoo).
 - Sửa nếu cần, commit.
 
-### Hiếu (vùng 05 — Module & Triển khai)
+### Tín (vùng 05 — Module & Triển khai)
 
 | File | Đường dẫn |
 |---|---|
@@ -329,9 +329,9 @@ Mỗi người tự đánh dấu khi xong:
 - [x] **Đô:** Xác nhận DEC-12 (vai trò leave_rules) — chốt 12/12
 - [ ] **Đô:** Chạy POC-14 bằng khóa API thật, ghi kết quả
 - [ ] **Đô:** Đọc và commit tài liệu kiến trúc + nghiên cứu
-- [ ] **Tín:** Đọc và commit Testing_Strategy, đối chiếu SRS
-- [ ] **Hiếu:** Chạy Docker (POC-15), ghi kết quả
-- [ ] **Hiếu:** Đọc và commit AGENTS.md, Dockerfile, docker-compose.yml
+- [ ] **Hiếu:** Đọc và commit Testing_Strategy, đối chiếu SRS
+- [ ] **Tín:** Chạy Docker (POC-15), ghi kết quả
+- [ ] **Tín:** Đọc và commit AGENTS.md, Dockerfile, docker-compose.yml
 
 ---
 

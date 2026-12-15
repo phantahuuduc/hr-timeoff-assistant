@@ -18,7 +18,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | Nền tảng | Odoo Community 19.0 |
 | Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
-| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Tín (04) · Hiếu (05) |
+| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Hiếu (04) · Tín (05) |
 | Đối tượng sử dụng | Thành viên nhóm phát triển, Tester, Mentor hướng dẫn, Hội đồng nghiệm thu |
 
 ## **Lịch sử cập nhật tài liệu (Change Log)**
@@ -754,7 +754,7 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 
 ## **11.1. Ma trận giao việc theo module**
 
-Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trách nhiệm (`docs/planning/PhanCong_VaiTro_Hi5.md`): vùng 01 Đức, vùng 02 Khiêm, vùng 03 Đô, vùng 04 Tín, vùng 05 Hiếu. Cột "Phụ trách" ghi vùng chịu trách nhiệm chính; viết mã là việc chung, mọi Pull Request cần một người review.
+Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trách nhiệm (`docs/planning/PhanCong_VaiTro_Hi5.md`): vùng 01 Đức, vùng 02 Khiêm, vùng 03 Đô, vùng 04 Hiếu, vùng 05 Tín. Cột "Phụ trách" ghi vùng chịu trách nhiệm chính; viết mã là việc chung, mọi Pull Request cần một người review.
 
 | **Module** | **Nhiệm vụ phát triển** | **Nhiệm vụ kiểm thử** | **Phụ trách** | **Sprint** |
 |---|---|---|---|---|

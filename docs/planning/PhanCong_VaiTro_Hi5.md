@@ -69,8 +69,8 @@ Năm vùng trách nhiệm theo slide 3–4 của D2, nhóm có năm người nê
 | 01 | Điều phối & tiến độ | Đức | Kế hoạch theo buổi học, backlog Jira, bảng chủ sở hữu trong README |
 | 02 | Nghiệp vụ & sản phẩm | Khiêm | Project Brief, Business Analysis kèm swimlane, ma trận MVP |
 | 03 | Kiến trúc | Đô | Odoo Technical Research, Solution Architecture, AI Integration Design |
-| 04 | Chất lượng & kiểm thử | Tín | Testing Strategy, rà soát tiêu chí chấp nhận trong SRS |
-| 05 | Module & triển khai | Hiếu | AGENTS.md, docker-compose, phần cài đặt trong README |
+| 04 | Chất lượng & kiểm thử | Hiếu | Testing Strategy, rà soát tiêu chí chấp nhận trong SRS |
+| 05 | Module & triển khai | Tín | AGENTS.md, docker-compose, phần cài đặt trong README |
 
 **Ba điều cần hiểu đúng về cách chia này:**
 
@@ -145,7 +145,7 @@ Năm vùng trách nhiệm theo slide 3–4 của D2, nhóm có năm người nê
 
 **Lưu ý riêng:** slide 12 của D3 ghi *"Do not submit only model names copied from AI"*, và slide 28 xếp "Invented Odoo facts" vào lỗi chất lượng. Tài liệu nhóm hiện liệt kê nhiều model nhưng **chưa ai kiểm chứng trên hệ thống thật**. Đây là rủi ro lớn nhất khi chấm.
 
-## **Vùng 04 — Chất lượng & kiểm thử (Tín)**
+## **Vùng 04 — Chất lượng & kiểm thử (Hiếu)**
 
 **Việc của bạn:** hỏi "làm sao biết cái này chạy đúng" **trước khi** cả nhóm bắt tay vào làm. Slide 23 của D3 nói rõ kế hoạch kiểm thử phải có trước, không phải sau.
 
@@ -166,7 +166,7 @@ Năm vùng trách nhiệm theo slide 3–4 của D2, nhóm có năm người nê
 
 **Mentor sẽ hỏi:** chức năng này chứng minh chạy đúng bằng cách nào? Luật phân quyền kiểm thử ra sao?
 
-## **Vùng 05 — Module & triển khai (Hiếu)**
+## **Vùng 05 — Module & triển khai (Tín)**
 
 **Việc của bạn:** bảo đảm sản phẩm chạy được trên máy người khác, không chỉ máy người viết. Slide 6 của D2 chốt rõ: sản phẩm cuối là **một module cài đặt được**.
 
@@ -204,8 +204,8 @@ Bản nháp của mọi tài liệu bắt buộc đã có trong `docs/`. Việc 
 | 11/12 | Đọc và nhận `Project_Brief`, `Business_Analysis`, `MVP_Scope`, SRS 1.1 | Khiêm (vùng 02) |
 | 11/12 | Đọc `Odoo_Technical_Research`, chạy lại một script POC trong `docs/research/evidence/` | Đô (vùng 03) |
 | 11/12 | Có khóa API: chạy `tools/poc/poc14_tool_calling.py`, ghi kết quả vào `Feasibility_POC.md` | Đô (vùng 03) |
-| 12/12 | Đọc và nhận `Testing_Strategy`; đối chiếu mã test với tiêu chí chấp nhận trong SRS | Tín (vùng 04) |
-| 12/12 | Đọc và nhận `AGENTS.md`, `Dockerfile`, `docker-compose.yml`; nếu có Docker thì dựng thử (POC-15) | Hiếu (vùng 05) |
+| 12/12 | Đọc và nhận `Testing_Strategy`; đối chiếu mã test với tiêu chí chấp nhận trong SRS | Hiếu (vùng 04) |
+| 12/12 | Đọc và nhận `AGENTS.md`, `Dockerfile`, `docker-compose.yml`; nếu có Docker thì dựng thử (POC-15) | Tín (vùng 05) |
 | 12/12 | Nhập `backlog.csv` vào Jira, gán người | Đức (vùng 01) |
 | 13/12 | Mỗi người tự commit phần của mình | Cả nhóm |
 | 13/12 | Rà soát lần cuối, báo cáo mentor trên Zalo: link repo, danh sách tài liệu, câu hỏi mở | Đức (vùng 01) |

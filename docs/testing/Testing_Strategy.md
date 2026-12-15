@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Nhóm | Hi5 |
-| Chủ sở hữu | Tín — vùng 04, Quality & Verification |
+| Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
 | Phiên bản | 1.0 — 10/12/2026 |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 

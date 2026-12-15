@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Nhóm | Hi5 |
-| Chủ sở hữu | Đô — vùng 03, Architecture; Tín (vùng 04) rà soát bằng chứng |
+| Chủ sở hữu | Đô — vùng 03, Architecture; Hiếu (vùng 04) rà soát bằng chứng |
 | Phiên bản | 1.0 — 10/12/2026 |
 | Môi trường | Odoo 19.0 commit `ccb6424`, Python 3.13.18, PostgreSQL 16.15, cơ sở dữ liệu `hi5_poc` có dữ liệu demo |
 | Bằng chứng | `docs/research/evidence/` |

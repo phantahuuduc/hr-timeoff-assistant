@@ -1,6 +1,6 @@
 # AGENTS.md — hướng dẫn cho tác tử lập trình AI
 
-Tệp này dành cho công cụ lập trình AI (Claude Code, Codex, Cursor…) và cho người mới vào nhóm. Đọc hết trước khi sửa mã. Chủ sở hữu: Hiếu — vùng 05, Odoo Module, Deployment & Release.
+Tệp này dành cho công cụ lập trình AI (Claude Code, Codex, Cursor…) và cho người mới vào nhóm. Đọc hết trước khi sửa mã. Chủ sở hữu: Tín — vùng 05, Odoo Module, Deployment & Release.
 
 ## 1. Dự án
 

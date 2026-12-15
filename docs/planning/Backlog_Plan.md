@@ -8,7 +8,7 @@
 | Công cụ theo dõi | Jira, dự án `HTA` (phantahuuduc.atlassian.net). Tệp `backlog.csv` cùng thư mục dùng để nhập vào Jira |
 | Khung thời gian | Phát triển từ buổi 5 đến buổi 19 (15 buổi), theo lịch chính thức của môn |
 
-Mốc gắn theo **số buổi học**, không theo ngày, vì ngày cụ thể theo lịch của môn. Cột "Vùng" là vùng chịu trách nhiệm chính: 01 Đức, 02 Khiêm, 03 Đô, 04 Tín, 05 Hiếu (xem `PhanCong_VaiTro_Hi5.md`); người làm có thể là bất kỳ thành viên nào được giao.
+Mốc gắn theo **số buổi học**, không theo ngày, vì ngày cụ thể theo lịch của môn. Cột "Vùng" là vùng chịu trách nhiệm chính: 01 Đức, 02 Khiêm, 03 Đô, 04 Hiếu, 05 Tín (xem `PhanCong_VaiTro_Hi5.md`); người làm có thể là bất kỳ thành viên nào được giao.
 
 ## 1. Giai đoạn và mốc
 

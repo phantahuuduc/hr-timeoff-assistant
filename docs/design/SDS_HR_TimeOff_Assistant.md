@@ -17,7 +17,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Nền tảng | Odoo Community 19.0, Python 3.12 (ảnh Docker; Odoo 19 hỗ trợ 3.10–3.14), PostgreSQL 16 |
 | Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
-| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Tín (04) · Hiếu (05) |
+| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Hiếu (04) · Tín (05) |
 
 ## **Mục lục**
 

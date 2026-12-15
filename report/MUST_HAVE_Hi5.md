@@ -26,9 +26,9 @@ Tài liệu này là bản đọc của bộ slide MUST HAVE: danh mục tài li
 | AI Integration Design | `docs/design/SDS_HR_TimeOff_Assistant` (chương 5, 7, 9) | Đô | Bản 1.1 |
 | MVP & Scope | `docs/planning/MVP_Scope` | Khiêm | Bản 1.0 |
 | Backlog & Project Plan | `docs/planning/Backlog_Plan` + `backlog.csv` | Đức | 35 việc, buổi 5–19 |
-| AGENTS.md | `AGENTS.md` | Hiếu | Bản 1.0 |
-| README & Development Setup | `README.md`, `Dockerfile`, `docker-compose.yml` | Hiếu | Docker chưa dựng thử |
-| Testing Strategy | `docs/testing/Testing_Strategy` | Tín | Bản 1.0 |
+| AGENTS.md | `AGENTS.md` | Tín | Bản 1.0 |
+| README & Development Setup | `README.md`, `Dockerfile`, `docker-compose.yml` | Tín | Docker chưa dựng thử |
+| Testing Strategy | `docs/testing/Testing_Strategy` | Hiếu | Bản 1.0 |
 
 Theo D3 slide 3, một tài liệu được phép gộp nhiều chủ đề, nên SDS gánh cả Solution Architecture và AI Integration Design. Quyết định thiết kế ghi riêng ở `docs/design/Decision_Log.md`.
 
@@ -159,7 +159,7 @@ Mỗi việc có kết quả mong đợi, ưu tiên, người phụ trách, ph�
 |---|---|---|---|
 | Chốt nhà cung cấp AI (DEC-02) | Cả nhóm | 13/12 | AI |
 | Chạy POC-14 với khóa thật, ghi kết quả | Đô | 13/12 | AI |
-| Dựng Docker trên máy có Docker (POC-15) | Hiếu | 13/12 | Engineering |
+| Dựng Docker trên máy có Docker (POC-15) | Tín | 13/12 | Engineering |
 | Mỗi người đọc tài liệu của mình, tự chạy lại một script kiểm chứng | Cả nhóm | 13/12 | Mọi mục |
 | Mỗi người tự commit phần mình nhận | Cả nhóm | 13/12 | Lịch sử Git |
 | Nhập `backlog.csv` vào Jira, gán người | Đức | 13/12 | Planning |
