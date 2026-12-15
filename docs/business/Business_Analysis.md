@@ -128,6 +128,11 @@ Ba làn: Người dùng, Trợ lý, Odoo. Mỗi ô là một bước; chuyển l
 | Dịch vụ AI lỗi | Hết hạn mức, sai khóa, quá 20 giây | Câu dự phòng tiếng Việt, hướng dẫn dùng menu Time Off |
 | Odoo từ chối tạo đơn | Vượt số dư, trùng ngày, sai ràng buộc | Dịch `ValidationError` sang tiếng Việt, giữ bản nháp để sửa |
 | Yêu cầu duyệt / hủy đơn đã duyệt | Người dùng nhờ trợ lý | Không làm; gửi liên kết mở đơn trên Odoo |
+| Chưa có hồ sơ nhân viên | Tài khoản đăng nhập chưa gắn bản ghi `hr.employee` | Thông báo hồ sơ nhân sự chưa được thiết lập, đề nghị liên hệ HR |
+| Thiếu thông tin tạo đơn | Nhân viên yêu cầu nghỉ nhưng không nêu rõ loại phép hoặc ngày nghỉ | Hỏi lại đúng thông tin còn thiếu; không tự chọn loại phép thay người dùng |
+| Kho quy chế trống | Chưa có tài liệu nào ở trạng thái `indexed` | Thông báo kho quy chế chưa có tài liệu, đề nghị liên hệ HR, không gọi mô hình |
+| Câu hỏi ngoài phạm vi | Hỏi về lương, thưởng, hợp đồng hoặc chủ đề ngoài nghỉ phép | Từ chối lịch sự, nêu phạm vi hỗ trợ và gợi ý liên hệ HR |
+| Vượt hạn mức hỏi | Người dùng gửi quá 60 lượt/giờ | Báo đã đạt giới hạn tạm thời kèm thời điểm hỏi lại, không gọi API AI |
 
 ## 8. Thay đổi sau khi có giải pháp
 

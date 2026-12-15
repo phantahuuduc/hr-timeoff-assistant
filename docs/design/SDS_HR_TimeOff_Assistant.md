@@ -1130,11 +1130,11 @@ Quy tắc bất biến của giao diện: khi `pendingAction` khác `null`, ô n
 │  │  Loại phép   : Phép năm          │  │
 │  │  Từ ngày     : 20/12/2026        │  │
 │  │  Đến ngày    : 22/12/2026        │  │
-│  │  Số ngày     : 3 ngày làm việc   │  │
+│  │  Số ngày     : 2 ngày làm việc   │  │
 │  │  Lý do       : Việc gia đình     │  │
 │  │ ──────────────────────────────   │  │
 │  │  Số dư hiện tại : 5 ngày         │  │
-│  │  Còn lại sau đơn: 2 ngày         │  │
+│  │  Còn lại sau đơn: 3 ngày         │  │
 │  │ ──────────────────────────────   │  │
 │  │  ⚠ Có 1 đồng nghiệp cùng phòng   │  │  ← vùng cảnh báo
 │  │    nghỉ ngày 22/12.              │  │
@@ -1220,9 +1220,9 @@ Lưu ý về `sudo()` ở dòng đọc tham số cấu hình: đây là trườn
         "leave_type": "Phép năm",
         "date_from": "2026-12-20",
         "date_to": "2026-12-22",
-        "number_of_days": 3,
+        "number_of_days": 2,
         "balance_before": 5,
-        "balance_after": 2
+        "balance_after": 3
       },
       "warnings": [
         {"code": "TEAM_OVERLAP",

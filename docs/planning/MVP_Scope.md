@@ -5,7 +5,7 @@
 | Nhóm | Hi5 |
 | Chủ sở hữu | Khiêm — vùng 02, Business & Product |
 | Phiên bản | 1.0 — 10/12/2026 |
-| Nguồn yêu cầu | SRS 1.1: 58 yêu cầu, gồm 34 Must, 17 Should, 7 Could |
+| Nguồn yêu cầu | SRS 1.1: 58 yêu cầu, gồm 34 Must, 18 Should, 6 Could (đã nâng `REQ-DOC-05` lên Should theo POC-13) |
 
 ## 1. Luồng nhỏ nhất chứng minh sản phẩm chạy
 
@@ -63,3 +63,5 @@ Tối thiểu về an ninh và lỗi trong MVP: công cụ chạy bằng quyền
 ## 6. Ai chốt, khi nào
 
 Bản này được nhóm rà soát trước 13/12/2026 và nộp kèm bộ tài liệu. Mọi thay đổi phạm vi sau đó ghi vào `docs/design/Decision_Log.md` và cập nhật SRS.
+
+Rà soát bởi Khiêm, 13/12/2026.
