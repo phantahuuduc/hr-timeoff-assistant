@@ -807,6 +807,8 @@ class FakeLlmClient(LlmClient):
     """Trả kịch bản dựng sẵn; dùng trong toàn bộ bộ kiểm thử."""
 ```
 
+Mã nguồn (HTA-9, `services/llm_client.py`): lớp cha lo kiểm tra `messages`, thử lại và chuẩn hóa đầu ra (`arguments` luôn là dict); lớp con chỉ cài `_classify`, `_generate`, `_embed`. Nhà cung cấp được chọn qua `create_llm_client(AI_PROVIDER, api_key=...)`; mỗi lớp cài đặt tự `register_provider()`. Lớp cài đặt cho nhà cung cấp thật viết sau khi nhóm chốt lại DEC-02 theo tư vấn của mentor.
+
 Việc đặt `MAX_RETRY = 1` là có cân nhắc: thử lại nhiều lần làm người dùng chờ lâu hơn mà xác suất thành công tăng không đáng kể, trong khi một câu trả lời dự phòng nhanh thì hữu ích hơn một câu đúng đến sau 60 giây.
 
 ## **5.2. Bộ định tuyến ý định**
@@ -1527,6 +1529,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `ALREADY_RATED` | Controller | Đã đánh giá tin nhắn này | Thông báo nhẹ, không coi là lỗi |
 | `PROVIDER_ERROR` | `LlmClient` | Lỗi mạng hoặc lỗi từ nhà cung cấp | Trả câu dự phòng theo nhánh đang chạy |
 | `PROVIDER_TIMEOUT` | `LlmClient` | Quá 20 giây | Như trên |
+| `PROVIDER_RATE_LIMITED` | `LlmClient` | Nhà cung cấp trả 429 | Không thử lại ngay; tạm dừng gọi 10 phút nếu lặp lại (mục 9.1) |
+| `PROVIDER_NOT_CONFIGURED` | `LlmClient` | Chưa chọn nhà cung cấp hoặc chưa có khóa API | Không gọi mạng; trả câu "Trợ lý chưa được cấu hình" (mục 9.1) |
 | `VECTOR_STORE_ERROR` | `VectorStore` | ChromaDB không khả dụng | Nhánh tri thức trả dự phòng, nhánh công cụ vẫn chạy |
 | `BUDGET_EXCEEDED` | `BudgetGuard` | Vượt ngân sách token tháng | Chuyển chế độ rút gọn |
 
