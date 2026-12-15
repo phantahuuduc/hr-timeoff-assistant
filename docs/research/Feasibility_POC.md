@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Đô — vùng 03, Architecture; Hiếu (vùng 04) rà soát bằng chứng |
-| Phiên bản | 1.0 — 10/12/2026 |
+| Phiên bản | 1.1 — 14/12/2026 (chạy lại POC-00→11 và POC-17 trên máy thứ hai; cập nhật tình trạng POC-14) |
 | Môi trường | Odoo 19.0 commit `ccb6424`, Python 3.13.18, PostgreSQL 16.15, cơ sở dữ liệu `hi5_poc` có dữ liệu demo |
 | Bằng chứng | `docs/research/evidence/` |
 
@@ -28,8 +28,8 @@ Mỗi thử nghiệm đi theo năm bước của D3: câu hỏi → giả thuy�
 | POC-12 | ChromaDB lưu bền, lọc theo metadata, khoảng cách cosine? | Đạt | Ngưỡng 0,62 tương đồng = khoảng cách ≤ 0,38 |
 | POC-13 | Trích văn bản tiếng Việt từ DOCX và PDF có giữ dấu không? | DOCX đạt; PDF mẫu **không đạt** | DOCX là định dạng chính; PDF phải qua xem trước |
 | POC-16 | Tính số ngày nghỉ cho bản nháp mà không tạo đơn được không? | Đạt, dùng `hr.leave.new()` | Thẻ xác nhận hiển thị đúng số ngày Odoo sẽ tính |
-| POC-17 | Hàm `get_leave_balance` viết trong SDS 1.1 có chạy đúng không? | Đạt | Mã mẫu trong SDS đã được chạy thật, không chỉ là mã minh họa |
-| POC-14 | Mô hình chọn đúng công cụ và điền đúng ngày từ câu tiếng Việt không? | **Chưa thử** | Quyết định DEC-02 chờ kết quả |
+| POC-17 | Hàm `get_leave_balance` viết trong SDS 1.1 có chạy đúng không? | Đạt (chạy lại 14/12 trên máy thứ hai, khớp) | Mã mẫu trong SDS đã được chạy thật, không chỉ là mã minh họa |
+| POC-14 | Mô hình chọn đúng công cụ và điền đúng ngày từ câu tiếng Việt không? | **Chưa thử** — chưa có khóa API | Nhà cung cấp AI chờ mentor tư vấn; DEC-02 chốt lại sau khi có kết quả |
 | POC-15 | Ảnh `odoo:19.0` cài thêm thư viện và chạy cùng Chroma bằng Compose được không? | **Chưa thử** | Rủi ro triển khai, vùng 05 làm buổi 5 |
 
 ## Chi tiết
@@ -60,6 +60,7 @@ python odoo-bin shell -d hi5_poc --no-http < docs/research/evidence/poc_hr_holid
 | POC-07 | Quản lý thấy 1 đơn chờ, `can_validate = True`; sau `action_approve` đơn thành `validate`, số dư còn 3,0 |
 | POC-08 | Dữ liệu demo có 1 ngày lễ chung "Public Time Off" |
 
+- **Chạy lại độc lập (14/12/2026, Đô).** Cùng môi trường với lần chạy lại POC-17 (Odoo `19.0-20261203`, cơ sở dữ liệu mới có demo). `poc_hr_holidays.py`: 15/15 dòng kết quả trùng `poc_hr_holidays_result.json` (chỉ khác id bản ghi). `poc_team_cancel.py` (POC-10, 10b, 10c, 11): 5/5 trùng. `poc_cancel.py` (POC-11b, 11c): 3/3 trùng. Sau khi chạy không còn người dùng `poc_*` hay phòng ban `POC*`, các script đã rollback sạch.
 - **Quyết định.** Module không viết lại kiểm tra số dư, trùng ngày, quyền duyệt. Công cụ gọi ORM bằng quyền người dùng; khi Odoo ném lỗi thì dịch lỗi sang tiếng Việt.
 
 ### POC-09: ràng buộc và route trên Odoo 19
@@ -108,13 +109,15 @@ python odoo-bin shell -d hi5_poc --no-http < docs/research/evidence/poc_hr_holid
 
 - **Cách thử.** `poc_tool_balance.py` chép nguyên hàm `get_leave_balance` ở SDS 1.1 mục 5.4.1, chạy bằng `env` của một nhân viên được cấp 5 ngày và có một đơn 2 ngày đang chờ duyệt.
 - **Bằng chứng.** Trả `allocated 5.0, pending 2.0, remaining 3.0`; lọc theo tên "compensatory" ra cùng kết quả; tên không tồn tại trả danh sách rỗng (`poc_tool_balance_result.json`).
+- **Chạy lại độc lập (14/12/2026, Đô).** Máy thứ hai: Odoo `19.0-20261203` (ảnh `odoo:19.0`), PostgreSQL 16, cơ sở dữ liệu mới có dữ liệu demo và `hr_holidays`. Chạy `odoo shell -d <db> --no-http < docs/research/evidence/poc_tool_balance.py`: kết quả trùng từng số với `poc_tool_balance_result.json` (5,0 / 2,0 / 3,0; lọc "compensatory" cùng kết quả; tên sai rỗng). Sau khi chạy, `res.users` có `login = 'poc_e'` đếm ra 0, xác nhận script đã rollback.
 - **Quyết định.** Giữ nguyên mã mẫu làm điểm bắt đầu cho HTA-19.
 
-### POC-14: gọi công cụ bằng tiếng Việt — Chưa thử
+### POC-14: gọi công cụ bằng tiếng Việt — Chưa thử (chờ khóa API)
 
 - **Câu hỏi.** Mô hình có chọn đúng công cụ, điền đúng ngày khi người dùng nói "thứ hai tuần sau nghỉ 2 hôm", và hỏi lại khi thiếu thông tin không?
 - **Giả thuyết.** Đạt ít nhất 17/20 ca, p95 dưới 6 giây.
 - **Cách thử.** Script `tools/poc/poc14_tool_calling.py`: 3 công cụ, 20 câu hỏi có đáp án, chạy cho cả `gpt-6.2-sol` và `claude-sonnet-5-5`. Script đã được kiểm tra với máy chủ giả lập: gửi đúng định dạng yêu cầu của từng SDK và đọc đúng phản hồi; chưa gọi API thật.
+- **Tình trạng (14/12/2026).** Chưa chạy: nhóm chưa mua khóa API. Nhà cung cấp đang chờ mentor tư vấn (OpenAI theo DEC-02 hoặc phương án khác). Script hiện hỗ trợ `--provider openai` (Responses API) và `claude`; nếu đổi nhà cung cấp thì thêm provider vào script, chạy lại đủ 20 ca và cập nhật DEC-02. Môi trường chạy đã sẵn sàng: `openai==3.66.0` đúng bản ghim trong Dockerfile.
 - **Ai, khi nào.** Vùng 03, ngay khi nhóm có khóa API, trước buổi 5.
 - **Quyết định sẽ đưa ra.** Chốt DEC-02. Nếu dưới 17/20: thêm bước Python chuẩn hóa ngày trước khi gọi mô hình, và đưa các câu sai vào bộ kiểm thử.
 
