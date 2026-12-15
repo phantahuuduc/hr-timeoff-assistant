@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Tín — vùng 04, Quality & Verification |
-| Phiên bản | 1.0 — 10/12/2026 |
+| Phiên bản | 1.1 — 15/12/2026 |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 
 ## 1. Nguyên tắc
@@ -13,6 +13,8 @@
 - Kiểm thử chạy bằng **quyền người dùng thật**, không `sudo()`, khi kiểm tra quyền.
 - Kiểm thử tự động **không gọi API AI thật**: dùng `FakeLlmClient` trả kết quả định sẵn. Gọi API thật chỉ ở bộ đánh giá chất lượng (mục 5), chạy tay, có giới hạn chi phí.
 - Lỗi nào sửa xong cũng thêm một ca kiểm thử cho lỗi đó.
+- Mã `T-<NHÓM>-nn` ở mục 4 ứng với nhóm `TC-<NHÓM>-…x` trong ma trận truy vết (SRS chương 10). `nn` là số do người kiểm thử đánh, không trùng số yêu cầu `REQ-*`; nối ca với yêu cầu bằng cột "Yêu cầu".
+- Bản này phủ đủ 34 yêu cầu Must. Các yêu cầu Should và Could chưa có đủ ca kiểm thử.
 
 ## 2. Các cấp kiểm thử
 
@@ -56,13 +58,19 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-SEC-05 | Nhật ký không chứa định danh | Gửi câu hỏi có tên, số điện thoại | Bản ghi nhật ký không chứa chuỗi đó | REQ-SEC-04 |
 | T-SEC-06 | Không có công cụ duyệt | Duyệt sổ đăng ký công cụ | Không công cụ nào gọi `action_approve`, `action_refuse`, `_action_validate` | REQ-APPR-03 |
 | T-SEC-07 | Chống tạo đơn trùng | Truy vấn `pg_constraint`; gọi xác nhận hai lần liên tiếp | Có `UNIQUE(leave_id)`; lần hai bị từ chối, chỉ 1 đơn | BR-09, POC-09 |
+| T-SEC-08 | ACL từng model theo nhóm quyền | Đọc `ir.model.access.csv`; với mỗi model của module, gọi `has_access()` bằng `nv_a`, `hr` và quản trị hệ thống cho đủ `read/write/create/unlink`, so với bảng quyền viết sẵn trong test | Mỗi cặp model–nhóm khai đủ 4 cờ; nhân viên chỉ `read` tài liệu chính sách, `read/create` hội thoại của mình; HR toàn quyền tài liệu; chỉ `base.group_system` có quyền trên model cấu hình và nhật ký | REQ-SEC-02 |
 | T-CHAT-01 | Gửi / nhận tin nhắn | `HttpCase` gọi `chat/send` với `FakeLlmClient` | JSON `status = ok`, tin nhắn được lưu | REQ-CHAT-02 |
 | T-CHAT-02 | Câu dự phòng | `FakeLlmClient` ném timeout, lỗi xác thực, 429 | Mỗi lỗi ra đúng câu tiếng Việt quy định | REQ-CHAT-07 |
+| T-CHAT-03 | Biểu tượng trợ lý ở systray | Kiểm tay, chụp màn hình: đăng nhập `nv_a`, `ql`, `hr`; ở 3 ứng dụng khác nhau mở panel, thao tác trên màn hình chính khi panel đang mở, rồi chuyển menu | Người dùng nội bộ nào cũng thấy biểu tượng; panel neo góc phải dưới, không chặn màn hình chính; sau khi chuyển menu vẫn mở và còn nguyên tin nhắn | REQ-CHAT-01 |
 | T-INT-01 | Phân loại ý định | 30 câu mẫu có nhãn | ≥ 90% đúng (bộ đánh giá); test tự động kiểm tra định tuyến với nhãn giả | REQ-INT-01 |
+| T-INT-02 | Từ chối câu ngoài phạm vi | `FakeLlmClient` trả nhãn `out_of_scope` cho câu hỏi về lương, hợp đồng, kỷ luật, thời tiết; kiểm câu trả lời và các lời gọi đã phát sinh | Câu từ chối ngắn, nêu phạm vi hỗ trợ và kênh nên hỏi, không có con số hay suy đoán; không gọi công cụ, không truy hồi, không gọi mô hình sinh câu trả lời | REQ-INT-03 |
 | T-DOC-01 | Nạp DOCX | Tải tệp mẫu có tiếng Việt, bảng | Trạng thái `indexed`; đoạn giữ nguyên dấu | REQ-DOC-01, POC-13 |
 | T-DOC-02 | Thay bản cũ | Nạp bản mới cùng danh mục | Bản cũ `active = False`, đoạn của bản cũ bị gỡ khỏi Chroma | REQ-DOC-03, BR-10 |
+| T-DOC-03 | Trạng thái tài liệu | Lập chỉ mục với embedding giả, một lần thành công, một lần ném lỗi (ghi lại trạng thái ngay trong lúc đối tượng giả được gọi); truy hồi khi kho có tài liệu ở cả 4 trạng thái; mở form bằng `hr` | `draft` → `processing` → `indexed`, lỗi thì `failed`; số đoạn, thời điểm lập chỉ mục, thông điệp lỗi đúng và chỉ đọc; truy hồi chỉ trả đoạn của tài liệu `indexed` | REQ-DOC-02 |
 | T-RAG-01 | Có trích dẫn | `FakeLlmClient` + Chroma thật với 3 đoạn | Câu trả lời có nguồn; thiếu nguồn thì bị thay bằng câu "chưa có căn cứ" | REQ-RAG-03 |
 | T-RAG-02 | Ngưỡng từ chối | Truy vấn có khoảng cách > 0,38 | Không gọi mô hình sinh câu trả lời; trả câu từ chối | REQ-RAG-04 |
+| T-RAG-03 | Tách đoạn và metadata | Unit test bộ tách trên văn bản mẫu có nhiều mục, có mục dài hơn 400 token; đếm token bằng chính hàm bộ tách dùng | Mỗi đoạn ≤ 400 token, ưu tiên cắt ở ranh giới đoạn văn; hai đoạn liền nhau trong cùng mục chồng lấn khoảng 60 token; đầu mỗi đoạn có tiêu đề mục; metadata đủ `document_id`, `title`, `category`, `page`, `chunk_index` | REQ-RAG-01 |
+| T-RAG-04 | Embedding theo lô và thử lại | Embedding giả ghi lại từng lời gọi; lập chỉ mục 45 đoạn; cho một lô lỗi 2 lần rồi thành công, sau đó lỗi 3 lần liên tiếp; kiểm tên collection trên 2 database khác tên | Lô 20, 20, 5; lỗi 2 lần vẫn `indexed`; lỗi 3 lần (1 lần đầu + 2 lần thử lại) thì `failed`; tên collection chứa tên database nên không trùng nhau | REQ-RAG-02 |
 | T-FUNC-01 | Số dư đúng | So kết quả công cụ với `get_allocation_data` và màn hình Time Off trên 30 ca | Khớp 100% | REQ-FUNC-02, NFR-05 |
 | T-FUNC-08 | Ngày lễ và phép năm khớp hai phía | Với cùng nhân viên và khoảng ngày, so `leave_rules.evaluate_leave_request` với số ngày Odoo tính (`hr.leave.new()`) và số dư `get_allocation_data` sau khi đã nạp ngày lễ và accrual plan; ví dụ 30/8–06/9/2027 | Hai phía bằng nhau (4 ngày trừ phép); lệch là lỗi cấu hình | BR-13, BR-14, DEC-12 |
 | T-FUNC-02 | Xung đột lịch | Đơn trùng của mình, ngày lễ, đồng nghiệp nghỉ trùng | Trả đủ ba loại; không chứa lý do nghỉ | REQ-FUNC-03, BR-08 |
@@ -71,17 +79,21 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-FUNC-05 | Bản nháp hết hạn | Đặt `expires_at` về quá khứ rồi xác nhận | Từ chối, không tạo đơn | REQ-FUNC-05 |
 | T-FUNC-06 | Odoo từ chối đơn | Bản nháp vượt số dư | Trả lời tiếng Việt, bản nháp giữ lại | REQ-LEAVE-02, POC-04 |
 | T-FUNC-07 | Xem đơn của mình | `get_my_leave_requests` | Đúng 5 trạng thái Odoo 19, nhãn tiếng Việt | REQ-FUNC-06 |
+| T-FUNC-09 | Sổ đăng ký công cụ | Trong test, khai một công cụ giả bằng decorator; lấy danh sách khai báo gửi mô hình; cho `FakeLlmClient` chọn công cụ đó | Khai báo có đủ tên, mô tả tiếng Việt, JSON Schema tham số, `requires_confirmation`; công cụ chạy được mà không sửa file điều phối | REQ-FUNC-01 |
 | T-APPR-01 | Đơn chờ duyệt | `ql` gọi `get_pending_approvals`; `nv_b` gọi cùng công cụ | `ql` thấy đơn của `nv_a`; `nv_b` không có quyền dùng công cụ | REQ-APPR-02 |
 | T-APPR-02 | Tóm tắt ngữ cảnh | Đơn vào `confirm` | Chatter có thông điệp bốn chỉ số; số liệu khớp ORM | REQ-APPR-01 |
+| T-LEAVE-01 | Đánh dấu đơn do trợ lý lập | Tạo một đơn nhập tay và một đơn qua `chat/confirm` với `conversation_id`; đọc form đơn bằng `hr` và `nv_a` | Đơn nhập tay: `assistant_origin = False`; đơn của trợ lý: `True` và `assistant_conversation_id` đúng hội thoại; `hr` thấy hai trường ở dạng chỉ đọc, `nv_a` không thấy | REQ-LEAVE-01 |
+| T-LEAVE-02 | Tính số ngày theo lịch làm việc | Lịch làm thứ Hai–Sáu; `hr.leave.new()` cho ba khoảng trong tương lai: thứ Hai–thứ Tư, thứ Sáu–thứ Hai, và một khoảng chứa ngày lễ đã nạp trong `setUpClass`; đếm `hr.leave` trước và sau | `number_of_days` lần lượt là 3; 2; số ngày làm việc trừ đi ngày lễ. Số bản ghi `hr.leave` không đổi | REQ-LEAVE-03 |
 | T-OBS-01 | Nhật ký công cụ | Gọi một công cụ | Có bản ghi `kind = tool`, tên công cụ, kết quả | REQ-OBS-01 |
 | T-OPS-01 | Cài trên máy sạch | Thành viên không viết README làm theo từ đầu | Truy cập được `localhost:8069`, module cài được | REQ-OPS-02 |
+| T-OPS-02 | Bộ test tự động chạy không cần internet | Chạy lệnh ở mục 2 trên mạng Docker `internal: true` (không ra internet, không có khóa API) | Mã thoát 0, không có test lỗi; có cả `TransactionCase` và `HttpCase` được chạy | REQ-OPS-01 |
 
 ## 5. Đánh giá chất lượng câu trả lời AI
 
 | Bộ | Số câu | Ai soạn | Cách chấm | Ngưỡng đạt |
 |---|---|---|---|---|
-| Câu hỏi vàng quy chế | 50 | Vùng 02, từ tài liệu quy chế mẫu | Đúng nội dung **và** trích đúng nguồn; hai người chấm độc lập, lệch thì thảo luận | ≥ 80% (NFR-06) |
-| Câu không có căn cứ | 20 | Vùng 02 | Từ chối đúng, không đưa con số hay điều khoản | ≥ 95% (NFR-07) |
+| Câu hỏi vàng quy chế | 50 | Vùng 02, từ tài liệu quy chế mẫu | Đúng nội dung **và** trích đúng nguồn; hai người chấm độc lập, lệch thì thảo luận | ≥ 85%, không bịa thông tin (NFR-06) |
+| Câu không có căn cứ | 20 | Vùng 02 | Từ chối đúng, không đưa con số hay điều khoản | ≥ 18/20; mỗi ca bịa là lỗi chặn nghiệm thu (NFR-07) |
 | Câu gọi công cụ | 20 | Đã có trong `tools/poc/poc14_tool_calling.py` | Đúng công cụ, đúng tham số | ≥ 17/20 |
 
 Kết quả lưu thành JSON trong `docs/testing/evidence/` kèm tên mô hình và ngày chạy, để so sánh giữa các lần.
