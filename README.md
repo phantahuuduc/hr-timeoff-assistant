@@ -80,7 +80,7 @@ Một lượt hội thoại: phân loại ý định → nhánh tri thức hoặ
 
 ## Cài đặt
 
-> Cấu hình Docker đã cập nhật cho Odoo 19 nhưng chưa được dựng thử trên máy có Docker (POC-15, làm ở buổi 5). Nếu một bước dưới đây không chạy, ghi lỗi vào Jira và báo vùng 05.
+> Đã dựng thử trên Docker Desktop (Windows 11) ngày 15/12/2026: ảnh build được, `db`, `chroma`, `odoo` chạy, Odoo tại `localhost:8069` (POC-15, `docs/research/Feasibility_POC.md`). Phần cài module chờ HTA-03. Nếu một bước dưới đây không chạy, ghi lỗi vào Jira và báo vùng 05.
 
 ### 1. Lấy mã nguồn
 
@@ -113,7 +113,7 @@ Ba container: `odoo` (cổng 8069), `db` (PostgreSQL 16), `chroma` (cổng 8000)
 Hoặc bằng dòng lệnh:
 
 ```bash
-docker compose exec odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init
+docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init
 ```
 
 ### 5. Cấu hình trợ lý
@@ -160,7 +160,7 @@ hr-timeoff-assistant/
 ## Kiểm thử
 
 ```bash
-docker compose exec odoo odoo -d hta_test -i hr_timeoff_assistant \
+docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant \
   --test-enable --test-tags /hr_timeoff_assistant --stop-after-init
 ```
 
