@@ -51,14 +51,14 @@ CHATBOT      [7] "Đã gửi đơn nghỉ 20–22/12, đang chờ quản lý duy
 
 ## **Hai điều nhóm phải chốt**
 
-Slide 7 của D3 nêu baseline khác với tài liệu nhóm đã nộp:
+Slide 7 của D3 nêu baseline khác với bản nháp đầu tiên (V1.0, trước 10/12/2026) của nhóm. Cả hai điều đã được chốt và áp dụng cho toàn bộ tài liệu, mã nguồn:
 
-| | Tài liệu cũ | D3 yêu cầu |
-|---|---|---|
-| Phiên bản Odoo | Odoo 17 | **Odoo 19 Community** |
-| Nhà cung cấp AI | Google Gemini | **OpenAI hoặc Claude API** |
+| | Bản nháp V1.0 (đã bỏ) | D3 yêu cầu | Nhóm đã chốt |
+|---|---|---|---|
+| Phiên bản Odoo | Odoo 17 — **không còn dùng** | **Odoo 19 Community** | **Odoo 19.0 Community**, ảnh `odoo:19.0` (DEC-01, 10/12/2026) |
+| Nhà cung cấp AI | Google Gemini — **không còn dùng** | **OpenAI hoặc Claude API** | OpenAI qua lớp `LlmClient` (DEC-02, 12/12/2026) |
 
-Mọi nội dung kỹ thuật phía sau phụ thuộc vào hai điều này, nên phải chốt trước khi ai viết tiếp.
+Mọi nội dung kỹ thuật phía sau phụ thuộc vào hai điều này. Từ bản 1.1, mọi tài liệu, Dockerfile, `docker-compose.yml` và mã nguồn đều viết theo Odoo 19; chữ "Odoo 17" chỉ còn trong các bảng ghi lại chỗ bản nháp V1.0 đã sửa.
 
 # **2. Cách chia việc**
 

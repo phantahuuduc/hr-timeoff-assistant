@@ -63,6 +63,8 @@ Hệ quả thiết kế: trợ lý không viết lại các kiểm tra số dư,
 
 ## 4. Những chỗ bản cũ viết sai so với Odoo 19
 
+Bản nháp V1.0 (trước 10/12/2026) viết theo Odoo 17. Dự án đã chuyển toàn bộ sang **Odoo 19.0** (DEC-01); bảng dưới chỉ ghi lại những gì đã sửa.
+
 | SRS / SDS bản 1.0 viết | Odoo 19 thực tế | Bản 1.1 sửa thành |
 |---|---|---|
 | Ràng buộc chống tạo đơn trùng bằng `_sql_constraints` | Bị bỏ qua, bảng không có ràng buộc (POC-09) | `models.Constraint` |
@@ -75,7 +77,7 @@ Hệ quả thiết kế: trợ lý không viết lại các kiểm tra số dư,
 | `requires_allocation = "yes"` | Odoo 19 là `Boolean` | `True` |
 | Trường `x_assistant_origin` | Tiền tố `x_` dành cho trường tạo thủ công | `assistant_origin` |
 | Khóa nhạy cảm `bank_account_id` | Trường là `bank_account_ids`, `primary_bank_account_id` | Cập nhật bộ lọc |
-| Route `type='json'`; ảnh `odoo:17`, `chromadb/chroma:latest` | `json` đã lỗi thời; `odoo:latest` đang là Odoo 20; Chroma 1.x lưu ở `/data` | `type='jsonrpc'`; `odoo:19.0`; `chromadb/chroma:1.5.9` |
+| Route `type='json'`; ảnh `odoo:17` (đã bỏ), `chromadb/chroma:latest` | `json` đã lỗi thời; `odoo:latest` đang là Odoo 20; Chroma 1.x lưu ở `/data` | `type='jsonrpc'`; `odoo:19.0`; `chromadb/chroma:1.5.9` |
 
 Chi tiết từng điểm kèm số dòng mã nguồn: `docs/research/Odoo_Technical_Research.md`, mục 7.
 
