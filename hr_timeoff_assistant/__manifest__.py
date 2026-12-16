@@ -16,6 +16,7 @@
         # Thứ tự quan trọng: quyền nạp trước view (SDS 3.1)
         "security/ir.model.access.csv",
         "security/security_rules.xml",
+        "views/hr_leave_views.xml",
     ],
     "installable": True,
     "application": True,
