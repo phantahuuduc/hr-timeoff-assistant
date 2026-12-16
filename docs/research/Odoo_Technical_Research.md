@@ -174,11 +174,11 @@ Tiền tố `x_` dành cho trường tạo tay hoặc qua Studio: `ir.model` coi
 
 ## 7. Hệ quả cho thiết kế (những chỗ SRS/SDS V1.0 phải sửa)
 
-Đây là phần quan trọng nhất của tài liệu: các khẳng định cũ được viết theo Odoo 17 và chưa ai kiểm chứng. Bảng dưới đây ghi rõ chỗ sai, bằng chứng và cách sửa. Phiên bản 1.1 của SRS và SDS đã áp dụng toàn bộ.
+Đây là phần quan trọng nhất của tài liệu. Bản nháp V1.0 của SRS/SDS (trước 10/12/2026) viết theo Odoo 17 và chưa ai kiểm chứng; dự án **đã chuyển toàn bộ sang Odoo 19.0** (DEC-01), không còn phần nào dùng Odoo 17. Bảng dưới đây ghi rõ chỗ sai, bằng chứng và cách sửa. Phiên bản 1.1 của SRS và SDS đã áp dụng toàn bộ.
 
 | # | V1.0 viết | Thực tế Odoo 19 | Bằng chứng | Sửa thành |
 |---|---|---|---|---|
-| 1 | Odoo Community 17.0, ảnh `odoo:17` | Baseline môn học là Odoo 19 | D3 slide 7 | Odoo 19.0, ảnh `odoo:19.0` |
+| 1 | Odoo Community 17.0, ảnh `odoo:17` (đã bỏ) | Baseline môn học là Odoo 19 | D3 slide 7 | Odoo 19.0, ảnh `odoo:19.0` |
 | 2 | Ràng buộc `UNIQUE(leave_id)` khai báo bằng `_sql_constraints` | Odoo 19 **bỏ qua** `_sql_constraints`, chỉ in cảnh báo; bảng không có ràng buộc | `odoo/orm/model_classes.py` dòng 162; POC-09 | `models.Constraint('UNIQUE(leave_id)', ...)` |
 | 3 | Route `type='json'` | Đã thành bí danh lỗi thời của `type='jsonrpc'` | `odoo/http.py` dòng 814; POC-09 | `type='jsonrpc'` |
 | 4 | `get_leave_balance` tự cộng trừ `number_of_days` và đếm số đơn | Đếm số **đơn** chứ không phải số **ngày**; bỏ qua phép cộng dồn, phép hết hạn | Đọc mã SDS mục 5.4.1 | Gọi `hr.leave.type.get_allocation_data()` (POC-01, POC-07c) |
