@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_conversation_user,conversation.user,model_hr_timeoff_assistant_conversation,base.group_user,1,1,1,0
+access_conversation_system,conversation.system,model_hr_timeoff_assistant_conversation,base.group_system,1,0,0,0
+access_message_user,message.user,model_hr_timeoff_assistant_message,base.group_user,1,0,1,0
+access_message_system,message.system,model_hr_timeoff_assistant_message,base.group_system,1,0,0,0
+access_draft_user,draft.user,model_hr_timeoff_assistant_draft,base.group_user,1,1,1,0
+access_draft_system,draft.system,model_hr_timeoff_assistant_draft,base.group_system,1,0,0,0
+access_log_hr_officer,log.hr_officer,model_hr_timeoff_assistant_log,hr_holidays.group_hr_holidays_user,1,0,0,0
+access_log_system,log.system,model_hr_timeoff_assistant_log,base.group_system,1,0,0,0
