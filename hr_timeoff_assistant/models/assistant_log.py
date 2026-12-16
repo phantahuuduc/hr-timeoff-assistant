@@ -1,0 +1,34 @@
+"""Nhật ký gọi công cụ và gọi mô hình (HTA-04, SDS 3.3.5, 4.7).
+
+Chỉ lưu loại thao tác, tên, tham số ĐÃ LỌC, kết quả và số đo; không lưu nguyên văn câu hỏi
+(BR-11). Việc lọc tham số là của log_service (HTA-29).
+"""
+from odoo import fields, models
+
+KINDS = [
+    ("tool", "Gọi công cụ"),
+    ("llm", "Gọi mô hình"),
+    ("embed", "Sinh embedding"),
+    ("rate_limited", "Vượt hạn mức"),
+    ("provider_error", "Lỗi nhà cung cấp"),
+]
+
+
+class AssistantLog(models.Model):
+    _name = "hr.timeoff.assistant.log"
+    _description = "Nhật ký gọi công cụ và gọi mô hình"
+    _order = "create_date desc, id desc"
+    _rec_name = "operation"
+
+    user_id = fields.Many2one("res.users", string="Người dùng", required=True, index=True)
+    conversation_id = fields.Many2one(
+        "hr.timeoff.assistant.conversation", string="Phiên hội thoại",
+        ondelete="set null", index=True)
+    kind = fields.Selection(KINDS, string="Loại", required=True, index=True)
+    operation = fields.Char(string="Tên thao tác", required=True, index=True)
+    arguments = fields.Json(string="Tham số đã lọc")
+    success = fields.Boolean(string="Thành công", default=True, index=True)
+    error_code = fields.Char(string="Mã lỗi")
+    duration_ms = fields.Integer(string="Thời lượng (ms)", default=0)
+    token_in = fields.Integer(string="Token đầu vào", default=0)
+    token_out = fields.Integer(string="Token đầu ra", default=0)
