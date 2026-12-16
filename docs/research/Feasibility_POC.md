@@ -30,7 +30,7 @@ Mỗi thử nghiệm đi theo năm bước của D3: câu hỏi → giả thuy�
 | POC-16 | Tính số ngày nghỉ cho bản nháp mà không tạo đơn được không? | Đạt, dùng `hr.leave.new()` | Thẻ xác nhận hiển thị đúng số ngày Odoo sẽ tính |
 | POC-17 | Hàm `get_leave_balance` viết trong SDS 1.1 có chạy đúng không? | Đạt (chạy lại 14/12 trên máy thứ hai, khớp) | Mã mẫu trong SDS đã được chạy thật, không chỉ là mã minh họa |
 | POC-14 | Mô hình chọn đúng công cụ và điền đúng ngày từ câu tiếng Việt không? | **Chưa thử** — chưa có khóa API | Nhà cung cấp AI chờ mentor tư vấn; DEC-02 chốt lại sau khi có kết quả |
-| POC-15 | Ảnh `odoo:19.0` cài thêm thư viện và chạy cùng Chroma bằng Compose được không? | **Chưa thử** | Rủi ro triển khai, vùng 05 làm buổi 5 |
+| POC-15 | Ảnh `odoo:19.0` cài thêm thư viện và chạy cùng Chroma bằng Compose được không? | **Đạt có điều kiện** (15/12/2026): dựng được ảnh sau khi sửa Dockerfile, `db`/`chroma`/`odoo` chạy, `heartbeat()` của Chroma từ `odoo shell` trả về số; phần cài module chuyển sang HTA-03 | Dùng `docker compose run --rm`, không dùng `exec`, cho lệnh Odoo; Dockerfile cần `--ignore-installed typing_extensions` |
 
 ## Chi tiết
 
@@ -121,8 +121,16 @@ python odoo-bin shell -d hi5_poc --no-http < docs/research/evidence/poc_hr_holid
 - **Ai, khi nào.** Vùng 03, ngay khi nhóm có khóa API, trước buổi 5.
 - **Quyết định sẽ đưa ra.** Chốt DEC-02. Nếu dưới 17/20: thêm bước Python chuẩn hóa ngày trước khi gọi mô hình, và đưa các câu sai vào bộ kiểm thử.
 
-### POC-15: đóng gói bằng Docker — Chưa thử
+### POC-15: đóng gói bằng Docker — Đạt có điều kiện
 
 - **Câu hỏi.** `FROM odoo:19.0` + `pip install chromadb-client python-docx openai` có dựng được ảnh không; Odoo nối được Chroma trong Compose không?
-- **Vì sao chưa thử.** Máy làm POC không có Docker daemon.
-- **Ai, khi nào.** Vùng 05, buổi 5. Tiêu chí: `docker compose up` trên máy sạch, cài module, gọi được Chroma từ `odoo shell`.
+- **Vì sao trước đây chưa thử.** Máy làm POC không có Docker daemon. Đã chạy lại ngày 15/12/2026 trên máy của Tín.
+- **Ai, khi nào.** Vùng 05 (Tín), 15/12/2026. Tiêu chí: `docker compose up` trên máy sạch, cài module, gọi được Chroma từ `odoo shell`.
+- **Bằng chứng.** Windows 11 Home (10.0.26300), Docker Desktop; `Docker version 29.8.2, build 7fc2dff`; `Docker Compose version v5.5.1`; ảnh `odoo:19.0` (Odoo Server 19.0-20261203).
+  - **Lỗi build lần 1** (mất khoảng 9,5 phút, phần lớn là tải ảnh): `ERROR: Cannot uninstall typing_extensions 4.10.0, RECORD file not found. Hint: The package was installed by debian.` Pip không gỡ được gói do Debian cài. **Cách sửa:** thêm `--ignore-installed typing_extensions` vào lệnh `pip3 install` trong Dockerfile. Cờ `--break-system-packages` không gây lỗi. Build lần 2 thành công, khoảng 3 phút.
+  - `docker compose up -d`: `db` healthy, `chroma` và `odoo` chạy; `http://localhost:8069` trả HTTP 200. Log Odoo không có `ERROR`/`CRITICAL`, chỉ có cảnh báo `invalid addons directory '/mnt/extra-addons', skipped` vì module chưa có `__manifest__.py` (HTA-03 xử lý).
+  - `docker compose run --rm odoo odoo -d hta -i base --stop-after-init`: thành công (14 module, khoảng 15 giây).
+  - `docker compose exec odoo odoo -d hta_exec -i base --stop-after-init`: **lỗi** `psycopg2.OperationalError: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed`, vì `exec` bỏ qua entrypoint nên không có `HOST`/`USER`/`PASSWORD`. Đã sửa `AGENTS.md` mục 5 và README sang `run --rm`.
+  - `odoo shell -d hta`: `chromadb.HttpClient(host="chroma", port=8000).heartbeat()` trả `1797331057449640789`. `pip list` trong ảnh: `chromadb-client 1.5.9`, `python-docx 1.2.0`, `openai 3.66.0`, `anthropic 2.19.0`.
+- **Chưa kiểm được.** Cài module trên ảnh (module chưa có `__manifest__.py`), chuyển cho HTA-03.
+- **Quyết định.** Giữ Dockerfile đã sửa; mọi lệnh Odoo trong tài liệu dùng `docker compose run --rm`.

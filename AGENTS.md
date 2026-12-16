@@ -49,12 +49,14 @@ tools/poc/              (script thử nghiệm, không thuộc module)
 ```bash
 cp .env.example .env                      # điền mật khẩu DB và khóa API, không commit .env
 docker compose up -d                      # Odoo tại http://localhost:8069
-docker compose exec odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init        # cài module
-docker compose exec odoo odoo -d hta -u hr_timeoff_assistant --stop-after-init        # cập nhật module
-docker compose exec odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable \
+docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init    # cài module
+docker compose run --rm odoo odoo -d hta -u hr_timeoff_assistant --stop-after-init    # cập nhật module
+docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable \
     --test-tags /hr_timeoff_assistant --stop-after-init                               # chạy test
 ruff check hr_timeoff_assistant                                                       # kiểm tra mã
 ```
+
+Dùng `run --rm`, không dùng `exec`: `exec` bỏ qua entrypoint của ảnh Odoo nên không có thông tin kết nối PostgreSQL và báo `connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed` (đã gặp khi dựng thử, POC-15). `run --rm` cũng không chiếm cổng 8069 của container `odoo` đang chạy.
 
 ## 6. Quy ước Odoo 19 (đã kiểm chứng — làm sai sẽ hỏng âm thầm)
 
