@@ -1,0 +1,607 @@
+2026-12-16 11:59:54,254 323 WARNING ? odoo.tools.config: option addons_path, invalid addons directory '/mnt/extra-addons', skipped 
+2026-12-16 11:59:54,254 323 WARNING ? odoo.tools.config: option addons_path, invalid addons directory '/mnt/extra-addons', skipped 
+2026-12-16 11:59:54,254 323 WARNING ? odoo.tools.config: missing --http-interface/http_interface, using 0.0.0.0 by default, will change to 127.0.0.1 in 20.0 
+2026-12-16 11:59:54,254 323 INFO ? odoo: Odoo version 19.0-20261203 
+2026-12-16 11:59:54,254 323 INFO ? odoo: Using configuration file at /etc/odoo/odoo.conf 
+2026-12-16 11:59:54,254 323 INFO ? odoo: addons paths: _NamespacePath(['/usr/lib/python3/dist-packages/odoo/addons', '/var/lib/odoo/addons/19.0', '/tmp/hta_addons', '/usr/lib/python3/dist-packages/addons']) 
+2026-12-16 11:59:54,254 323 INFO ? odoo: database: odoo@odoo19-db:default 
+2026-12-16 11:59:54,493 323 INFO ? odoo.service.server: HTTP service (werkzeug) running on bb6534aebe39:8075 
+2026-12-16 11:59:54,506 323 INFO hta_final_hta4 odoo.tests.common: Importing test framework 
+2026-12-16 11:59:54,547 323 INFO hta_final_hta4 odoo.modules.loading: Initializing database hta_final_hta4 
+2026-12-16 11:59:55,467 323 INFO hta_final_hta4 odoo.modules.loading: loading 1 modules... 
+2026-12-16 11:59:55,467 323 INFO hta_final_hta4 odoo.modules.loading: Loading module base (1/1) 
+2026-12-16 11:59:55,486 323 INFO hta_final_hta4 odoo.registry: module base: creating or updating database tables 
+2026-12-16 11:59:56,066 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.module.module.menus_by_module 
+2026-12-16 11:59:56,066 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.module.module.reports_by_module 
+2026-12-16 11:59:56,066 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.module.module.views_by_module 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.user_id 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.commercial_partner_id 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.complete_name 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.lang 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.company_registry 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.commercial_company_name 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.properties 
+2026-12-16 11:59:56,302 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.partner_share 
+2026-12-16 11:59:56,362 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.currency.decimal_places 
+2026-12-16 11:59:56,402 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.company.uses_default_logo 
+2026-12-16 11:59:56,402 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.company.logo_web 
+2026-12-16 11:59:56,408 323 INFO hta_final_hta4 odoo.models: Computing parent_path for table res_company... 
+2026-12-16 11:59:56,456 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.users.signature 
+2026-12-16 11:59:56,456 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.users.share 
+2026-12-16 11:59:57,858 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res_bank.xml 
+2026-12-16 11:59:57,861 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res.lang.csv 
+2026-12-16 11:59:57,884 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res_lang_data.xml 
+2026-12-16 11:59:57,909 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res_partner_data.xml 
+2026-12-16 11:59:57,943 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res_currency_data.xml 
+2026-12-16 11:59:58,259 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res_company_data.xml 
+2026-12-16 11:59:58,265 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res_users_data.xml 
+2026-12-16 11:59:58,882 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/report_paperformat_data.xml 
+2026-12-16 11:59:58,888 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res_country_data.xml 
+2026-12-16 11:59:59,266 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/ir_demo_data.xml 
+2026-12-16 11:59:59,275 323 INFO hta_final_hta4 odoo.modules.loading: loading base/security/base_groups.xml 
+2026-12-16 11:59:59,425 323 INFO hta_final_hta4 odoo.modules.loading: loading base/security/base_security.xml 
+2026-12-16 11:59:59,548 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/wizard_ir_model_menu_create_views.xml 
+2026-12-16 11:59:59,557 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/base_menus.xml 
+2026-12-16 11:59:59,598 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/decimal_precision_views.xml 
+2026-12-16 11:59:59,609 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_config_views.xml 
+2026-12-16 11:59:59,613 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/res.country.state.csv 
+2026-12-16 11:59:59,808 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_actions_views.xml 
+2026-12-16 11:59:59,907 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_asset_views.xml 
+2026-12-16 11:59:59,919 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_config_parameter_views.xml 
+2026-12-16 11:59:59,931 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_cron_views.xml 
+2026-12-16 11:59:59,949 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_cron_trigger_views.xml 
+2026-12-16 11:59:59,961 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_filters_views.xml 
+2026-12-16 11:59:59,978 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_mail_server_views.xml 
+2026-12-16 11:59:59,993 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_model_views.xml 
+2026-12-16 12:00:00,100 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_attachment_views.xml 
+2026-12-16 12:00:00,115 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_rule_views.xml 
+2026-12-16 12:00:00,130 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_sequence_views.xml 
+2026-12-16 12:00:00,147 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_ui_menu_views.xml 
+2026-12-16 12:00:00,162 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_ui_view_views.xml 
+2026-12-16 12:00:00,195 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_default_views.xml 
+2026-12-16 12:00:00,207 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/ir_config_parameter_data.xml 
+2026-12-16 12:00:00,210 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/ir_cron_data.xml 
+2026-12-16 12:00:00,219 323 INFO hta_final_hta4 odoo.modules.loading: loading base/report/ir_model_report.xml 
+2026-12-16 12:00:00,222 323 INFO hta_final_hta4 odoo.modules.loading: loading base/report/ir_model_templates.xml 
+2026-12-16 12:00:00,228 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_logging_views.xml 
+2026-12-16 12:00:00,242 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_qweb_widget_templates.xml 
+2026-12-16 12:00:00,252 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_module_views.xml 
+2026-12-16 12:00:00,295 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/ir_module_category_data.xml 
+2026-12-16 12:00:00,326 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/ir_module_module.xml 
+2026-12-16 12:00:00,381 323 INFO hta_final_hta4 odoo.modules.loading: loading base/report/ir_module_reports.xml 
+2026-12-16 12:00:00,384 323 INFO hta_final_hta4 odoo.modules.loading: loading base/report/ir_module_report_templates.xml 
+2026-12-16 12:00:00,389 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/base_module_update_views.xml 
+2026-12-16 12:00:00,399 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/base_language_install_views.xml 
+2026-12-16 12:00:00,411 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/base_import_language_views.xml 
+2026-12-16 12:00:00,420 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/base_module_upgrade_views.xml 
+2026-12-16 12:00:00,433 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/base_module_uninstall_views.xml 
+2026-12-16 12:00:00,440 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/base_export_language_views.xml 
+2026-12-16 12:00:00,449 323 INFO hta_final_hta4 odoo.modules.loading: loading base/wizard/base_partner_merge_views.xml 
+2026-12-16 12:00:00,460 323 INFO hta_final_hta4 odoo.modules.loading: loading base/data/ir_demo_failure_data.xml 
+2026-12-16 12:00:00,472 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/ir_profile_views.xml 
+2026-12-16 12:00:00,491 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_company_views.xml 
+2026-12-16 12:00:00,506 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_lang_views.xml 
+2026-12-16 12:00:00,519 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_partner_views.xml 
+2026-12-16 12:00:00,573 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_bank_views.xml 
+2026-12-16 12:00:00,594 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_country_views.xml 
+2026-12-16 12:00:00,624 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_currency_views.xml 
+2026-12-16 12:00:00,649 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_groups_views.xml 
+2026-12-16 12:00:00,681 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_users_views.xml 
+2026-12-16 12:00:00,743 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_users_apikeys_views.xml 
+2026-12-16 12:00:00,747 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_device_views.xml 
+2026-12-16 12:00:00,762 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_users_identitycheck_views.xml 
+2026-12-16 12:00:00,767 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/res_config_settings_views.xml 
+2026-12-16 12:00:00,773 323 INFO hta_final_hta4 odoo.modules.loading: loading base/views/report_paperformat_views.xml 
+2026-12-16 12:00:00,790 323 INFO hta_final_hta4 odoo.modules.loading: loading base/security/ir.model.access.csv 
+2026-12-16 12:00:00,986 323 INFO hta_final_hta4 odoo.modules.loading: Module base loaded in 5.52s, 8458 queries (+8458 other) 
+2026-12-16 12:00:00,986 323 INFO hta_final_hta4 odoo.modules.loading: 1 modules loaded in 5.52s, 8458 queries (+8458 extra) 
+2026-12-16 12:00:00,989 323 INFO hta_final_hta4 odoo.modules.loading: updating modules list 
+2026-12-16 12:00:00,990 323 INFO hta_final_hta4 odoo.addons.base.models.ir_module: ALLOW access to module.update_list on [] to user __system__ #1 via n/a 
+2026-12-16 12:00:01,594 323 INFO hta_final_hta4 odoo.addons.base.models.ir_module: ALLOW access to module.button_install on ['HR & Time Off Assistant'] to user __system__ #1 via n/a 
+2026-12-16 12:00:01,656 323 INFO hta_final_hta4 odoo.modules.loading: loading 47 modules... 
+2026-12-16 12:00:01,657 323 INFO hta_final_hta4 odoo.modules.loading: Loading module rpc (2/47) 
+2026-12-16 12:00:01,669 323 INFO hta_final_hta4 odoo.modules.loading: Module rpc loaded in 0.01s, 9 queries (+9 other) 
+2026-12-16 12:00:01,669 323 INFO hta_final_hta4 odoo.modules.loading: Loading module web (3/47) 
+2026-12-16 12:00:01,688 323 INFO hta_final_hta4 odoo.registry: module web: creating or updating database tables 
+2026-12-16 12:00:01,981 323 INFO hta_final_hta4 odoo.modules.loading: loading web/security/ir.model.access.csv 
+2026-12-16 12:00:01,987 323 INFO hta_final_hta4 odoo.modules.loading: loading web/security/web_security.xml 
+2026-12-16 12:00:01,996 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/webclient_templates.xml 
+2026-12-16 12:00:02,034 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/report_templates.xml 
+2026-12-16 12:00:02,098 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/base_document_layout_views.xml 
+2026-12-16 12:00:02,110 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/partner_view.xml 
+2026-12-16 12:00:02,117 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/speedscope_template.xml 
+2026-12-16 12:00:02,121 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/memory_template.xml 
+2026-12-16 12:00:02,126 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/speedscope_config_wizard.xml 
+2026-12-16 12:00:02,132 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/neutralize_views.xml 
+2026-12-16 12:00:02,140 323 INFO hta_final_hta4 odoo.modules.loading: loading web/views/ir_ui_view_views.xml 
+2026-12-16 12:00:02,149 323 INFO hta_final_hta4 odoo.modules.loading: loading web/data/ir_attachment.xml 
+2026-12-16 12:00:02,153 323 INFO hta_final_hta4 odoo.modules.loading: loading web/data/report_layout.xml 
+2026-12-16 12:00:02,195 323 INFO hta_final_hta4 odoo.modules.loading: Module web loaded in 0.53s, 1232 queries (+1232 other) 
+2026-12-16 12:00:02,195 323 INFO hta_final_hta4 odoo.modules.loading: Loading module api_doc (4/47) 
+2026-12-16 12:00:02,199 323 INFO hta_final_hta4 odoo.registry: module api_doc: creating or updating database tables 
+2026-12-16 12:00:02,210 323 INFO hta_final_hta4 odoo.modules.loading: loading api_doc/security/res_groups.xml 
+2026-12-16 12:00:02,229 323 INFO hta_final_hta4 odoo.modules.loading: loading api_doc/views/docclient.xml 
+2026-12-16 12:00:02,245 323 INFO hta_final_hta4 odoo.modules.loading: Module api_doc loaded in 0.05s, 64 queries (+64 other) 
+2026-12-16 12:00:02,245 323 INFO hta_final_hta4 odoo.modules.loading: Loading module auth_totp (5/47) 
+2026-12-16 12:00:02,254 323 INFO hta_final_hta4 odoo.registry: module auth_totp: creating or updating database tables 
+2026-12-16 12:00:02,333 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp/security/security.xml 
+2026-12-16 12:00:02,349 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp/security/ir.model.access.csv 
+2026-12-16 12:00:02,354 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp/data/ir_action_data.xml 
+2026-12-16 12:00:02,359 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp/views/res_users_views.xml 
+2026-12-16 12:00:02,378 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp/views/templates.xml 
+2026-12-16 12:00:02,382 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp/wizard/auth_totp_wizard_views.xml 
+2026-12-16 12:00:02,399 323 INFO hta_final_hta4 odoo.modules.loading: Module auth_totp loaded in 0.15s, 218 queries (+218 other) 
+2026-12-16 12:00:02,399 323 INFO hta_final_hta4 odoo.modules.loading: Loading module base_import (6/47) 
+2026-12-16 12:00:02,420 323 INFO hta_final_hta4 odoo.registry: module base_import: creating or updating database tables 
+2026-12-16 12:00:02,700 323 INFO hta_final_hta4 odoo.modules.loading: loading base_import/security/base_import_security.xml 
+2026-12-16 12:00:02,704 323 INFO hta_final_hta4 odoo.modules.loading: loading base_import/security/ir.model.access.csv 
+2026-12-16 12:00:02,716 323 INFO hta_final_hta4 odoo.modules.loading: Module base_import loaded in 0.32s, 964 queries (+964 other) 
+2026-12-16 12:00:02,716 323 INFO hta_final_hta4 odoo.modules.loading: Loading module base_import_module (7/47) 
+2026-12-16 12:00:02,721 323 INFO hta_final_hta4 odoo.registry: module base_import_module: creating or updating database tables 
+2026-12-16 12:00:02,765 323 INFO hta_final_hta4 odoo.modules.loading: loading base_import_module/security/ir.model.access.csv 
+2026-12-16 12:00:02,769 323 INFO hta_final_hta4 odoo.modules.loading: loading base_import_module/views/base_import_module_view.xml 
+2026-12-16 12:00:02,781 323 INFO hta_final_hta4 odoo.modules.loading: loading base_import_module/views/ir_module_views.xml 
+2026-12-16 12:00:02,812 323 INFO hta_final_hta4 odoo.modules.loading: Module base_import_module loaded in 0.10s, 172 queries (+172 other) 
+2026-12-16 12:00:02,812 323 INFO hta_final_hta4 odoo.modules.loading: Loading module base_setup (8/47) 
+2026-12-16 12:00:02,817 323 INFO hta_final_hta4 odoo.registry: module base_setup: creating or updating database tables 
+2026-12-16 12:00:02,845 323 INFO hta_final_hta4 odoo.modules.loading: loading base_setup/data/base_setup_data.xml 
+2026-12-16 12:00:02,849 323 INFO hta_final_hta4 odoo.modules.loading: loading base_setup/views/res_config_settings_views.xml 
+2026-12-16 12:00:02,871 323 INFO hta_final_hta4 odoo.modules.loading: loading base_setup/views/res_partner_views.xml 
+2026-12-16 12:00:02,887 323 INFO hta_final_hta4 odoo.modules.loading: Module base_setup loaded in 0.08s, 152 queries (+152 other) 
+2026-12-16 12:00:02,887 323 INFO hta_final_hta4 odoo.modules.loading: Loading module bus (9/47) 
+2026-12-16 12:00:02,898 323 INFO hta_final_hta4 odoo.registry: module bus: creating or updating database tables 
+2026-12-16 12:00:02,966 323 INFO hta_final_hta4 odoo.modules.loading: loading bus/security/ir.model.access.csv 
+2026-12-16 12:00:02,979 323 INFO hta_final_hta4 odoo.modules.loading: Module bus loaded in 0.09s, 159 queries (+159 other) 
+2026-12-16 12:00:02,979 323 INFO hta_final_hta4 odoo.modules.loading: Loading module http_routing (10/47) 
+2026-12-16 12:00:02,981 323 INFO hta_final_hta4 odoo.registry: module http_routing: creating or updating database tables 
+2026-12-16 12:00:02,994 323 INFO hta_final_hta4 odoo.modules.loading: loading http_routing/views/http_routing_template.xml 
+2026-12-16 12:00:03,021 323 INFO hta_final_hta4 odoo.modules.loading: loading http_routing/views/res_lang_views.xml 
+2026-12-16 12:00:03,039 323 INFO hta_final_hta4 odoo.modules.loading: Module http_routing loaded in 0.06s, 114 queries (+114 other) 
+2026-12-16 12:00:03,039 323 INFO hta_final_hta4 odoo.modules.loading: Loading module resource (11/47) 
+2026-12-16 12:00:03,047 323 INFO hta_final_hta4 odoo.registry: module resource: creating or updating database tables 
+2026-12-16 12:00:03,192 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/data/resource_data.xml 
+2026-12-16 12:00:03,205 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/security/ir.model.access.csv 
+2026-12-16 12:00:03,213 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/security/resource_security.xml 
+2026-12-16 12:00:03,230 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/views/resource_resource_views.xml 
+2026-12-16 12:00:03,247 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/views/res_company_views.xml 
+2026-12-16 12:00:03,255 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/views/resource_calendar_leaves_views.xml 
+2026-12-16 12:00:03,274 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/views/resource_calendar_attendance_views.xml 
+2026-12-16 12:00:03,282 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/views/resource_calendar_views.xml 
+2026-12-16 12:00:03,298 323 INFO hta_final_hta4 odoo.modules.loading: loading resource/views/menuitems.xml 
+2026-12-16 12:00:03,319 323 INFO hta_final_hta4 odoo.modules.loading: Module resource loaded in 0.28s, 425 queries (+425 other) 
+2026-12-16 12:00:03,319 323 INFO hta_final_hta4 odoo.modules.loading: Loading module web_hierarchy (12/47) 
+2026-12-16 12:00:03,343 323 INFO hta_final_hta4 odoo.registry: module web_hierarchy: creating or updating database tables 
+2026-12-16 12:00:03,609 323 INFO hta_final_hta4 odoo.modules.loading: Module web_hierarchy loaded in 0.29s, 969 queries (+969 other) 
+2026-12-16 12:00:03,609 323 INFO hta_final_hta4 odoo.modules.loading: Loading module web_tour (13/47) 
+2026-12-16 12:00:03,615 323 INFO hta_final_hta4 odoo.registry: module web_tour: creating or updating database tables 
+2026-12-16 12:00:03,618 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.users.tour_enabled 
+2026-12-16 12:00:03,705 323 INFO hta_final_hta4 odoo.modules.loading: loading web_tour/security/ir.model.access.csv 
+2026-12-16 12:00:03,711 323 INFO hta_final_hta4 odoo.modules.loading: loading web_tour/views/tour_views.xml 
+2026-12-16 12:00:03,745 323 INFO hta_final_hta4 odoo.modules.loading: Module web_tour loaded in 0.14s, 180 queries (+180 other) 
+2026-12-16 12:00:03,745 323 INFO hta_final_hta4 odoo.modules.loading: Loading module auth_passkey (14/47) 
+2026-12-16 12:00:03,766 323 INFO hta_final_hta4 odoo.registry: module auth_passkey: creating or updating database tables 
+2026-12-16 12:00:03,831 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_passkey/views/auth_passkey_key_views.xml 
+2026-12-16 12:00:03,850 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_passkey/views/auth_passkey_login_templates.xml 
+2026-12-16 12:00:03,859 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_passkey/views/res_users_identitycheck_views.xml 
+2026-12-16 12:00:03,867 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_passkey/views/res_users_views.xml 
+2026-12-16 12:00:03,882 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_passkey/security/ir.model.access.csv 
+2026-12-16 12:00:03,888 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_passkey/security/security.xml 
+2026-12-16 12:00:03,909 323 INFO hta_final_hta4 odoo.modules.loading: Module auth_passkey loaded in 0.16s, 218 queries (+218 other) 
+2026-12-16 12:00:03,909 323 INFO hta_final_hta4 odoo.modules.loading: Loading module html_editor (15/47) 
+2026-12-16 12:00:04,003 323 INFO hta_final_hta4 odoo.registry: module html_editor: creating or updating database tables 
+2026-12-16 12:00:04,331 323 INFO hta_final_hta4 odoo.modules.loading: loading html_editor/security/ir.model.access.csv 
+2026-12-16 12:00:04,344 323 INFO hta_final_hta4 odoo.modules.loading: Module html_editor loaded in 0.44s, 1057 queries (+1057 other) 
+2026-12-16 12:00:04,344 323 INFO hta_final_hta4 odoo.modules.loading: Loading module iap (16/47) 
+2026-12-16 12:00:04,348 323 INFO hta_final_hta4 odoo.registry: module iap: creating or updating database tables 
+2026-12-16 12:00:04,428 323 INFO hta_final_hta4 odoo.modules.loading: loading iap/data/services.xml 
+2026-12-16 12:00:04,431 323 INFO hta_final_hta4 odoo.modules.loading: loading iap/security/ir.model.access.csv 
+2026-12-16 12:00:04,437 323 INFO hta_final_hta4 odoo.modules.loading: loading iap/security/ir_rule.xml 
+2026-12-16 12:00:04,443 323 INFO hta_final_hta4 odoo.modules.loading: loading iap/views/iap_views.xml 
+2026-12-16 12:00:04,461 323 INFO hta_final_hta4 odoo.modules.loading: loading iap/views/res_config_settings.xml 
+2026-12-16 12:00:04,478 323 INFO hta_final_hta4 odoo.modules.loading: Module iap loaded in 0.13s, 185 queries (+185 other) 
+2026-12-16 12:00:04,478 323 INFO hta_final_hta4 odoo.modules.loading: Loading module mail (17/47) 
+2026-12-16 12:00:04,520 323 INFO hta_final_hta4 odoo.registry: module mail: creating or updating database tables 
+2026-12-16 12:00:05,087 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.partner_ids 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_user_id 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_type_id 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.template_id 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_date_deadline_range 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_summary 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.followers_type 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.followers_partner_field_name 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.mail_post_method 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_date_deadline_range_type 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_user_type 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_user_field_name 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.activity_note 
+2026-12-16 12:00:05,088 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.mail_post_autofollow 
+2026-12-16 12:00:05,153 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.users.notification_type 
+2026-12-16 12:00:05,287 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.email_normalized 
+2026-12-16 12:00:06,618 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_groups.xml 
+2026-12-16 12:00:06,635 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/wizard/mail_activity_schedule_views.xml 
+2026-12-16 12:00:06,645 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/wizard/mail_blacklist_remove_views.xml 
+2026-12-16 12:00:06,650 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/wizard/mail_compose_message_views.xml 
+2026-12-16 12:00:06,664 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/wizard/mail_template_preview_views.xml 
+2026-12-16 12:00:06,672 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/wizard/mail_followers_edit_views.xml 
+2026-12-16 12:00:06,681 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/wizard/mail_template_reset_views.xml 
+2026-12-16 12:00:06,689 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/fetchmail_views.xml 
+2026-12-16 12:00:06,702 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/ir_cron_views.xml 
+2026-12-16 12:00:06,712 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/ir_filters_views.xml 
+2026-12-16 12:00:06,726 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/ir_mail_server_views.xml 
+2026-12-16 12:00:06,733 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_message_subtype_views.xml 
+2026-12-16 12:00:06,745 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_tracking_value_views.xml 
+2026-12-16 12:00:06,754 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_notification_views.xml 
+2026-12-16 12:00:06,764 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_message_views.xml 
+2026-12-16 12:00:06,786 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_message_schedule_views.xml 
+2026-12-16 12:00:06,799 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_mail_views.xml 
+2026-12-16 12:00:06,817 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_followers_views.xml 
+2026-12-16 12:00:06,827 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_ice_server_views.xml 
+2026-12-16 12:00:06,844 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/discuss_channel_member_views.xml 
+2026-12-16 12:00:06,853 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/discuss_channel_rtc_session_views.xml 
+2026-12-16 12:00:06,866 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_link_preview_views.xml 
+2026-12-16 12:00:06,880 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/discuss/discuss_gif_favorite_views.xml 
+2026-12-16 12:00:06,889 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/discuss_channel_views.xml 
+2026-12-16 12:00:06,911 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_canned_response_views.xml 
+2026-12-16 12:00:06,927 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/res_role_views.xml 
+2026-12-16 12:00:06,938 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_activity_views.xml 
+2026-12-16 12:00:06,999 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_activity_plan_views.xml 
+2026-12-16 12:00:07,025 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_activity_plan_template_views.xml 
+2026-12-16 12:00:07,032 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/res_config_settings_views.xml 
+2026-12-16 12:00:07,048 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/ir_config_parameter_data.xml 
+2026-12-16 12:00:07,054 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/res_partner_data.xml 
+2026-12-16 12:00:07,103 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_message_subtype_data.xml 
+2026-12-16 12:00:07,109 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_templates_chatter.xml 
+2026-12-16 12:00:07,124 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_templates_email_layouts.xml 
+2026-12-16 12:00:07,137 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_templates_mailgateway.xml 
+2026-12-16 12:00:07,150 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/discuss_channel_data.xml 
+2026-12-16 12:00:07,179 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_activity_type_data.xml 
+2026-12-16 12:00:07,188 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/security_notifications_templates.xml 
+2026-12-16 12:00:07,193 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/ir_cron_data.xml 
+2026-12-16 12:00:07,275 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/ir_actions_client.xml 
+2026-12-16 12:00:07,280 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/security/mail_security.xml 
+2026-12-16 12:00:07,403 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/security/ir.model.access.csv 
+2026-12-16 12:00:07,433 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/discuss_public_templates.xml 
+2026-12-16 12:00:07,437 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_alias_domain_views.xml 
+2026-12-16 12:00:07,450 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_alias_views.xml 
+2026-12-16 12:00:07,480 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_gateway_allowed_views.xml 
+2026-12-16 12:00:07,498 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_guest_views.xml 
+2026-12-16 12:00:07,515 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_message_reaction_views.xml 
+2026-12-16 12:00:07,527 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_templates_public.xml 
+2026-12-16 12:00:07,540 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/res_users_views.xml 
+2026-12-16 12:00:07,563 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/res_users_settings_views.xml 
+2026-12-16 12:00:07,575 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_template_views.xml 
+2026-12-16 12:00:07,591 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/ir_actions_server_views.xml 
+2026-12-16 12:00:07,603 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/ir_model_views.xml 
+2026-12-16 12:00:07,625 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/res_partner_views.xml 
+2026-12-16 12:00:07,657 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_blacklist_views.xml 
+2026-12-16 12:00:07,670 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_menus.xml 
+2026-12-16 12:00:07,754 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/discuss/discuss_menus.xml 
+2026-12-16 12:00:07,757 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/discuss/discuss_call_history_views.xml 
+2026-12-16 12:00:07,768 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/res_company_views.xml 
+2026-12-16 12:00:07,776 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/views/mail_scheduled_message_views.xml 
+2026-12-16 12:00:07,781 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_canned_response_data.xml 
+2026-12-16 12:00:07,788 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/mail_templates_invite.xml 
+2026-12-16 12:00:07,797 323 INFO hta_final_hta4 odoo.modules.loading: loading mail/data/web_tour_tour.xml 
+2026-12-16 12:00:07,846 323 INFO hta_final_hta4 odoo.modules.loading: Module mail loaded in 3.37s, 5018 queries (+5019 other) 
+2026-12-16 12:00:07,846 323 INFO hta_final_hta4 odoo.modules.loading: Loading module web_unsplash (18/47) 
+2026-12-16 12:00:07,854 323 INFO hta_final_hta4 odoo.registry: module web_unsplash: creating or updating database tables 
+2026-12-16 12:00:07,882 323 INFO hta_final_hta4 odoo.modules.loading: loading web_unsplash/views/res_config_settings_view.xml 
+2026-12-16 12:00:07,908 323 INFO hta_final_hta4 odoo.modules.loading: Module web_unsplash loaded in 0.06s, 101 queries (+101 other) 
+2026-12-16 12:00:07,908 323 INFO hta_final_hta4 odoo.modules.loading: Loading module auth_signup (19/47) 
+2026-12-16 12:00:07,916 323 INFO hta_final_hta4 odoo.registry: module auth_signup: creating or updating database tables 
+2026-12-16 12:00:07,952 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/data/ir_config_parameter_data.xml 
+2026-12-16 12:00:07,955 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/data/ir_cron_data.xml 
+2026-12-16 12:00:07,971 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/data/mail_template_data.xml 
+2026-12-16 12:00:08,021 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/views/res_config_settings_views.xml 
+2026-12-16 12:00:08,032 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/views/res_users_views.xml 
+2026-12-16 12:00:08,049 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/views/auth_signup_login_templates.xml 
+2026-12-16 12:00:08,066 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/views/auth_signup_templates_email.xml 
+2026-12-16 12:00:08,071 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_signup/views/webclient_templates.xml 
+2026-12-16 12:00:08,092 323 INFO hta_final_hta4 odoo.modules.loading: Module auth_signup loaded in 0.18s, 253 queries (+253 other) 
+2026-12-16 12:00:08,092 323 INFO hta_final_hta4 odoo.modules.loading: Loading module auth_totp_mail (20/47) 
+2026-12-16 12:00:08,099 323 INFO hta_final_hta4 odoo.registry: module auth_totp_mail: creating or updating database tables 
+2026-12-16 12:00:08,125 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_mail/data/ir_action_data.xml 
+2026-12-16 12:00:08,143 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_mail/data/mail_template_data.xml 
+2026-12-16 12:00:08,193 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_mail/data/security_notifications_template.xml 
+2026-12-16 12:00:08,200 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_mail/views/res_config_settings_views.xml 
+2026-12-16 12:00:08,214 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_mail/views/res_users_views.xml 
+2026-12-16 12:00:08,229 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_mail/views/templates.xml 
+2026-12-16 12:00:08,250 323 INFO hta_final_hta4 odoo.modules.loading: Module auth_totp_mail loaded in 0.16s, 189 queries (+189 other) 
+2026-12-16 12:00:08,250 323 INFO hta_final_hta4 odoo.modules.loading: Loading module base_install_request (21/47) 
+2026-12-16 12:00:08,254 323 INFO hta_final_hta4 odoo.registry: module base_install_request: creating or updating database tables 
+2026-12-16 12:00:08,307 323 INFO hta_final_hta4 odoo.modules.loading: loading base_install_request/security/ir.model.access.csv 
+2026-12-16 12:00:08,314 323 INFO hta_final_hta4 odoo.modules.loading: loading base_install_request/wizard/base_module_install_request_views.xml 
+2026-12-16 12:00:08,328 323 INFO hta_final_hta4 odoo.modules.loading: loading base_install_request/data/mail_template_data.xml 
+2026-12-16 12:00:08,335 323 INFO hta_final_hta4 odoo.modules.loading: loading base_install_request/data/mail_templates_module_install.xml 
+2026-12-16 12:00:08,339 323 INFO hta_final_hta4 odoo.modules.loading: loading base_install_request/views/ir_module_module_views.xml 
+2026-12-16 12:00:08,358 323 INFO hta_final_hta4 odoo.modules.loading: Module base_install_request loaded in 0.11s, 154 queries (+154 other) 
+2026-12-16 12:00:08,359 323 INFO hta_final_hta4 odoo.modules.loading: Loading module calendar (22/47) 
+2026-12-16 12:00:08,379 323 INFO hta_final_hta4 odoo.registry: module calendar: creating or updating database tables 
+2026-12-16 12:00:08,724 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/security/ir.model.access.csv 
+2026-12-16 12:00:08,734 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/security/calendar_security.xml 
+2026-12-16 12:00:08,749 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/data/calendar_cron.xml 
+2026-12-16 12:00:08,765 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/data/mail_template_data.xml 
+2026-12-16 12:00:08,784 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/data/calendar_data.xml 
+2026-12-16 12:00:08,794 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/data/mail_activity_type_data.xml 
+2026-12-16 12:00:08,797 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/data/mail_message_subtype_data.xml 
+2026-12-16 12:00:08,799 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/views/mail_activity_views.xml 
+2026-12-16 12:00:08,812 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/views/calendar_templates.xml 
+2026-12-16 12:00:08,816 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/views/calendar_views.xml 
+2026-12-16 12:00:08,894 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/views/res_config_settings_views.xml 
+2026-12-16 12:00:08,905 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/views/res_partner_views.xml 
+2026-12-16 12:00:08,913 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/views/res_users_views.xml 
+2026-12-16 12:00:08,927 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/wizard/calendar_provider_config.xml 
+2026-12-16 12:00:08,932 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/wizard/calendar_popover_delete_wizard.xml 
+2026-12-16 12:00:08,940 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar/wizard/mail_activity_schedule_views.xml 
+2026-12-16 12:00:08,972 323 INFO hta_final_hta4 odoo.modules.loading: Module calendar loaded in 0.61s, 883 queries (+883 other) 
+2026-12-16 12:00:08,973 323 INFO hta_final_hta4 odoo.modules.loading: Loading module google_gmail (23/47) 
+2026-12-16 12:00:08,982 323 INFO hta_final_hta4 odoo.registry: module google_gmail: creating or updating database tables 
+2026-12-16 12:00:09,020 323 INFO hta_final_hta4 odoo.modules.loading: loading google_gmail/views/fetchmail_server_views.xml 
+2026-12-16 12:00:09,031 323 INFO hta_final_hta4 odoo.modules.loading: loading google_gmail/views/ir_mail_server_views.xml 
+2026-12-16 12:00:09,039 323 INFO hta_final_hta4 odoo.modules.loading: loading google_gmail/views/res_config_settings_views.xml 
+2026-12-16 12:00:09,053 323 INFO hta_final_hta4 odoo.modules.loading: loading google_gmail/views/templates.xml 
+2026-12-16 12:00:09,065 323 INFO hta_final_hta4 odoo.modules.loading: Module google_gmail loaded in 0.09s, 153 queries (+153 other) 
+2026-12-16 12:00:09,065 323 INFO hta_final_hta4 odoo.modules.loading: Loading module iap_mail (24/47) 
+2026-12-16 12:00:09,069 323 INFO hta_final_hta4 odoo.registry: module iap_mail: creating or updating database tables 
+2026-12-16 12:00:09,088 323 INFO hta_final_hta4 odoo.modules.loading: loading iap_mail/data/mail_templates.xml 
+2026-12-16 12:00:09,098 323 INFO hta_final_hta4 odoo.modules.loading: loading iap_mail/views/iap_views.xml 
+2026-12-16 12:00:09,113 323 INFO hta_final_hta4 odoo.modules.loading: Module iap_mail loaded in 0.05s, 70 queries (+70 other) 
+2026-12-16 12:00:09,113 323 INFO hta_final_hta4 odoo.modules.loading: Loading module mail_bot (25/47) 
+2026-12-16 12:00:09,120 323 INFO hta_final_hta4 odoo.registry: module mail_bot: creating or updating database tables 
+2026-12-16 12:00:09,149 323 INFO hta_final_hta4 odoo.modules.loading: loading mail_bot/views/res_users_views.xml 
+2026-12-16 12:00:09,161 323 INFO hta_final_hta4 odoo.modules.loading: loading mail_bot/data/mailbot_data.xml 
+2026-12-16 12:00:09,171 323 INFO hta_final_hta4 odoo.modules.loading: Module mail_bot loaded in 0.06s, 109 queries (+109 other) 
+2026-12-16 12:00:09,171 323 INFO hta_final_hta4 odoo.modules.loading: Loading module microsoft_outlook (26/47) 
+2026-12-16 12:00:09,180 323 INFO hta_final_hta4 odoo.registry: module microsoft_outlook: creating or updating database tables 
+2026-12-16 12:00:09,224 323 INFO hta_final_hta4 odoo.modules.loading: loading microsoft_outlook/views/fetchmail_server_views.xml 
+2026-12-16 12:00:09,236 323 INFO hta_final_hta4 odoo.modules.loading: loading microsoft_outlook/views/ir_mail_server_views.xml 
+2026-12-16 12:00:09,244 323 INFO hta_final_hta4 odoo.modules.loading: loading microsoft_outlook/views/res_config_settings_views.xml 
+2026-12-16 12:00:09,259 323 INFO hta_final_hta4 odoo.modules.loading: loading microsoft_outlook/views/templates.xml 
+2026-12-16 12:00:09,271 323 INFO hta_final_hta4 odoo.modules.loading: Module microsoft_outlook loaded in 0.10s, 156 queries (+156 other) 
+2026-12-16 12:00:09,271 323 INFO hta_final_hta4 odoo.modules.loading: Loading module phone_validation (27/47) 
+2026-12-16 12:00:09,331 323 INFO hta_final_hta4 odoo.registry: module phone_validation: creating or updating database tables 
+2026-12-16 12:00:09,354 323 INFO hta_final_hta4 odoo.models: Prepare computation of res.partner.phone_sanitized 
+2026-12-16 12:00:09,819 323 INFO hta_final_hta4 odoo.modules.loading: loading phone_validation/security/ir.model.access.csv 
+2026-12-16 12:00:09,824 323 INFO hta_final_hta4 odoo.modules.loading: loading phone_validation/views/phone_blacklist_views.xml 
+2026-12-16 12:00:09,842 323 INFO hta_final_hta4 odoo.modules.loading: loading phone_validation/views/res_partner_views.xml 
+2026-12-16 12:00:09,850 323 INFO hta_final_hta4 odoo.modules.loading: loading phone_validation/wizard/phone_blacklist_remove_view.xml 
+2026-12-16 12:00:09,863 323 INFO hta_final_hta4 odoo.modules.loading: Module phone_validation loaded in 0.59s, 1724 queries (+1724 other) 
+2026-12-16 12:00:09,863 323 INFO hta_final_hta4 odoo.modules.loading: Loading module privacy_lookup (28/47) 
+2026-12-16 12:00:09,872 323 INFO hta_final_hta4 odoo.registry: module privacy_lookup: creating or updating database tables 
+2026-12-16 12:00:09,964 323 INFO hta_final_hta4 odoo.modules.loading: loading privacy_lookup/wizard/privacy_lookup_wizard_views.xml 
+2026-12-16 12:00:09,999 323 INFO hta_final_hta4 odoo.modules.loading: loading privacy_lookup/views/privacy_log_views.xml 
+2026-12-16 12:00:10,012 323 INFO hta_final_hta4 odoo.modules.loading: loading privacy_lookup/security/ir.model.access.csv 
+2026-12-16 12:00:10,024 323 INFO hta_final_hta4 odoo.modules.loading: loading privacy_lookup/data/ir_actions_server_data.xml 
+2026-12-16 12:00:10,057 323 INFO hta_final_hta4 odoo.modules.loading: Module privacy_lookup loaded in 0.19s, 298 queries (+298 other) 
+2026-12-16 12:00:10,057 323 INFO hta_final_hta4 odoo.modules.loading: Loading module resource_mail (29/47) 
+2026-12-16 12:00:10,062 323 INFO hta_final_hta4 odoo.registry: module resource_mail: creating or updating database tables 
+2026-12-16 12:00:10,090 323 INFO hta_final_hta4 odoo.modules.loading: Module resource_mail loaded in 0.03s, 36 queries (+36 other) 
+2026-12-16 12:00:10,090 323 INFO hta_final_hta4 odoo.modules.loading: Loading module partner_autocomplete (30/47) 
+2026-12-16 12:00:10,104 323 INFO hta_final_hta4 odoo.registry: module partner_autocomplete: creating or updating database tables 
+2026-12-16 12:00:10,153 323 INFO hta_final_hta4 odoo.modules.loading: loading partner_autocomplete/views/res_company_views.xml 
+2026-12-16 12:00:10,165 323 INFO hta_final_hta4 odoo.modules.loading: loading partner_autocomplete/views/res_config_settings_views.xml 
+2026-12-16 12:00:10,177 323 INFO hta_final_hta4 odoo.modules.loading: loading partner_autocomplete/data/iap_service_data.xml 
+2026-12-16 12:00:10,188 323 INFO hta_final_hta4 odoo.modules.loading: Module partner_autocomplete loaded in 0.10s, 146 queries (+146 other) 
+2026-12-16 12:00:10,188 323 INFO hta_final_hta4 odoo.modules.loading: Loading module portal (31/47) 
+2026-12-16 12:00:10,208 323 INFO hta_final_hta4 odoo.registry: module portal: creating or updating database tables 
+2026-12-16 12:00:10,373 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/security/ir.model.access.csv 
+2026-12-16 12:00:10,378 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/data/mail_templates.xml 
+2026-12-16 12:00:10,383 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/views/address_templates.xml 
+2026-12-16 12:00:10,404 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/views/mail_templates_public.xml 
+2026-12-16 12:00:10,410 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/views/portal_templates.xml 
+2026-12-16 12:00:10,489 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/views/res_config_settings_views.xml 
+2026-12-16 12:00:10,505 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/wizard/portal_share_views.xml 
+2026-12-16 12:00:10,514 323 INFO hta_final_hta4 odoo.modules.loading: loading portal/wizard/portal_wizard_views.xml 
+2026-12-16 12:00:10,558 323 INFO hta_final_hta4 odoo.modules.loading: Module portal loaded in 0.37s, 563 queries (+563 other) 
+2026-12-16 12:00:10,558 323 INFO hta_final_hta4 odoo.modules.loading: Loading module sms (32/47) 
+2026-12-16 12:00:10,614 323 INFO hta_final_hta4 odoo.registry: module sms: creating or updating database tables 
+2026-12-16 12:00:10,621 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.sms_template_id 
+2026-12-16 12:00:10,621 323 INFO hta_final_hta4 odoo.models: Prepare computation of ir.actions.server.sms_method 
+2026-12-16 12:00:11,284 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/data/iap_service_data.xml 
+2026-12-16 12:00:11,287 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/data/ir_cron_data.xml 
+2026-12-16 12:00:11,304 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/wizard/sms_account_code_views.xml 
+2026-12-16 12:00:11,312 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/wizard/sms_account_phone_views.xml 
+2026-12-16 12:00:11,317 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/wizard/sms_account_sender_views.xml 
+2026-12-16 12:00:11,322 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/wizard/sms_composer_views.xml 
+2026-12-16 12:00:11,330 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/wizard/sms_template_preview_views.xml 
+2026-12-16 12:00:11,336 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/wizard/sms_template_reset_views.xml 
+2026-12-16 12:00:11,343 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/views/ir_actions_server_views.xml 
+2026-12-16 12:00:11,354 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/views/mail_notification_views.xml 
+2026-12-16 12:00:11,365 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/views/res_config_settings_views.xml 
+2026-12-16 12:00:11,375 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/views/res_partner_views.xml 
+2026-12-16 12:00:11,388 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/views/iap_account_views.xml 
+2026-12-16 12:00:11,395 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/views/sms_sms_views.xml 
+2026-12-16 12:00:11,415 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/views/sms_template_views.xml 
+2026-12-16 12:00:11,431 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/security/ir.model.access.csv 
+2026-12-16 12:00:11,447 323 INFO hta_final_hta4 odoo.modules.loading: loading sms/security/sms_security.xml 
+2026-12-16 12:00:11,465 323 INFO hta_final_hta4 odoo.modules.loading: Module sms loaded in 0.91s, 2154 queries (+2154 other) 
+2026-12-16 12:00:11,465 323 INFO hta_final_hta4 odoo.modules.loading: Loading module snailmail (33/47) 
+2026-12-16 12:00:11,526 323 INFO hta_final_hta4 odoo.registry: module snailmail: creating or updating database tables 
+2026-12-16 12:00:11,681 323 INFO hta_final_hta4 odoo.modules.loading: loading snailmail/data/iap_service_data.xml 
+2026-12-16 12:00:11,684 323 INFO hta_final_hta4 odoo.modules.loading: loading snailmail/data/snailmail_data.xml 
+2026-12-16 12:00:11,700 323 INFO hta_final_hta4 odoo.modules.loading: loading snailmail/views/report_assets.xml 
+2026-12-16 12:00:11,709 323 INFO hta_final_hta4 odoo.modules.loading: loading snailmail/views/snailmail_views.xml 
+2026-12-16 12:00:11,725 323 INFO hta_final_hta4 odoo.modules.loading: loading snailmail/security/ir.model.access.csv 
+2026-12-16 12:00:11,743 323 INFO hta_final_hta4 odoo.modules.loading: Module snailmail loaded in 0.28s, 433 queries (+433 other) 
+2026-12-16 12:00:11,743 323 INFO hta_final_hta4 odoo.modules.loading: Loading module auth_passkey_portal (34/47) 
+2026-12-16 12:00:11,750 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_passkey_portal/views/templates.xml 
+2026-12-16 12:00:11,769 323 INFO hta_final_hta4 odoo.modules.loading: Module auth_passkey_portal loaded in 0.03s, 22 queries (+22 other) 
+2026-12-16 12:00:11,769 323 INFO hta_final_hta4 odoo.modules.loading: Loading module auth_totp_portal (35/47) 
+2026-12-16 12:00:11,777 323 INFO hta_final_hta4 odoo.registry: module auth_totp_portal: creating or updating database tables 
+2026-12-16 12:00:11,793 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_portal/security/security.xml 
+2026-12-16 12:00:11,803 323 INFO hta_final_hta4 odoo.modules.loading: loading auth_totp_portal/views/templates.xml 
+2026-12-16 12:00:11,818 323 INFO hta_final_hta4 odoo.modules.loading: Module auth_totp_portal loaded in 0.05s, 70 queries (+70 other) 
+2026-12-16 12:00:11,818 323 INFO hta_final_hta4 odoo.modules.loading: Loading module calendar_sms (36/47) 
+2026-12-16 12:00:11,823 323 INFO hta_final_hta4 odoo.registry: module calendar_sms: creating or updating database tables 
+2026-12-16 12:00:11,825 323 INFO hta_final_hta4 odoo.models: Prepare computation of calendar.alarm.sms_template_id 
+2026-12-16 12:00:11,849 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar_sms/data/sms_data.xml 
+2026-12-16 12:00:11,853 323 INFO hta_final_hta4 odoo.modules.loading: loading calendar_sms/views/calendar_views.xml 
+2026-12-16 12:00:11,881 323 INFO hta_final_hta4 odoo.modules.loading: Module calendar_sms loaded in 0.06s, 106 queries (+106 other) 
+2026-12-16 12:00:11,881 323 INFO hta_final_hta4 odoo.modules.loading: Loading module digest (37/47) 
+2026-12-16 12:00:11,890 323 INFO hta_final_hta4 odoo.registry: module digest: creating or updating database tables 
+2026-12-16 12:00:11,983 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/security/ir.model.access.csv 
+2026-12-16 12:00:11,989 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/data/digest_data.xml 
+2026-12-16 12:00:12,008 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/data/digest_tips_data.xml 
+2026-12-16 12:00:12,019 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/data/ir_cron_data.xml 
+2026-12-16 12:00:12,036 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/data/res_config_settings_data.xml 
+2026-12-16 12:00:12,040 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/views/digest_views.xml 
+2026-12-16 12:00:12,075 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/views/digest_templates.xml 
+2026-12-16 12:00:12,079 323 INFO hta_final_hta4 odoo.modules.loading: loading digest/views/res_config_settings_views.xml 
+2026-12-16 12:00:12,109 323 INFO hta_final_hta4 odoo.modules.loading: Module digest loaded in 0.23s, 326 queries (+326 other) 
+2026-12-16 12:00:12,109 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr (38/47) 
+2026-12-16 12:00:12,174 323 INFO hta_final_hta4 odoo.registry: module hr: creating or updating database tables 
+2026-12-16 12:00:13,145 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/security/hr_security.xml 
+2026-12-16 12:00:13,206 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/security/ir.model.access.csv 
+2026-12-16 12:00:13,218 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/data/digest_data.xml 
+2026-12-16 12:00:13,222 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/data/report_paperformat.xml 
+2026-12-16 12:00:13,224 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/wizard/hr_departure_wizard_views.xml 
+2026-12-16 12:00:13,231 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/wizard/hr_contract_template_wizard.views.xml 
+2026-12-16 12:00:13,238 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/wizard/mail_activity_schedule_views.xml 
+2026-12-16 12:00:13,248 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/wizard/hr_bank_account_allocation_wizard.xml 
+2026-12-16 12:00:13,255 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/wizard/hr_bank_account_allocation_wizard_line.xml 
+2026-12-16 12:00:13,260 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/mail_activity_plan_views.xml 
+2026-12-16 12:00:13,289 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_version_views.xml 
+2026-12-16 12:00:13,312 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_contract_template_views.xml 
+2026-12-16 12:00:13,323 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_departure_reason_views.xml 
+2026-12-16 12:00:13,333 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_contract_type_views.xml 
+2026-12-16 12:00:13,345 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_job_views.xml 
+2026-12-16 12:00:13,367 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_employee_category_views.xml 
+2026-12-16 12:00:13,378 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_employee_public_views.xml 
+2026-12-16 12:00:13,399 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/report/hr_employee_badge.xml 
+2026-12-16 12:00:13,406 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_employee_views.xml 
+2026-12-16 12:00:13,491 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_department_views.xml 
+2026-12-16 12:00:13,519 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_work_location_views.xml 
+2026-12-16 12:00:13,530 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_views.xml 
+2026-12-16 12:00:13,574 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/res_config_settings_views.xml 
+2026-12-16 12:00:13,592 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/res_partner_views.xml 
+2026-12-16 12:00:13,615 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/res_partner_bank_views.xml 
+2026-12-16 12:00:13,631 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/discuss_channel_views.xml 
+2026-12-16 12:00:13,648 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/res_users.xml 
+2026-12-16 12:00:13,717 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/views/hr_templates.xml 
+2026-12-16 12:00:13,721 323 INFO hta_final_hta4 odoo.modules.loading: loading hr/data/hr_data.xml 
+2026-12-16 12:00:13,858 323 INFO hta_final_hta4 odoo.modules.loading: Module hr loaded in 1.75s, 3472 queries (+3472 other) 
+2026-12-16 12:00:13,859 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_calendar (39/47) 
+2026-12-16 12:00:13,871 323 INFO hta_final_hta4 odoo.registry: module hr_calendar: creating or updating database tables 
+2026-12-16 12:00:13,904 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_calendar/views/calendar_views_calendarApp.xml 
+2026-12-16 12:00:13,939 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_calendar/views/res_partner_views.xml 
+2026-12-16 12:00:13,957 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_calendar loaded in 0.10s, 117 queries (+117 other) 
+2026-12-16 12:00:13,957 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_holidays (40/47) 
+2026-12-16 12:00:13,990 323 INFO hta_final_hta4 odoo.registry: module hr_holidays: creating or updating database tables 
+2026-12-16 12:00:13,998 323 INFO hta_final_hta4 odoo.models: Prepare computation of hr.employee.leave_manager_id 
+2026-12-16 12:00:14,584 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/data/report_paperformat.xml 
+2026-12-16 12:00:14,588 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/data/mail_activity_type_data.xml 
+2026-12-16 12:00:14,596 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/data/mail_message_subtype_data.xml 
+2026-12-16 12:00:14,607 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/data/ir_attachment_data.xml 
+2026-12-16 12:00:14,619 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/data/hr_leave_type_data.xml 
+2026-12-16 12:00:14,805 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/data/ir_cron_data.xml 
+2026-12-16 12:00:14,832 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/data/hr_holidays_tour.xml 
+2026-12-16 12:00:14,835 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/security/hr_holidays_security.xml 
+2026-12-16 12:00:14,966 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/security/ir.model.access.csv 
+2026-12-16 12:00:14,978 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/wizard/hr_holidays_cancel_leave_views.xml 
+2026-12-16 12:00:14,984 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/wizard/hr_holidays_summary_employees_views.xml 
+2026-12-16 12:00:14,991 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/wizard/hr_leave_generate_multi_wizard_views.xml 
+2026-12-16 12:00:15,000 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/wizard/hr_leave_allocation_generate_multi_wizard_views.xml 
+2026-12-16 12:00:15,009 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/resource_views.xml 
+2026-12-16 12:00:15,041 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/hr_leave_views.xml 
+2026-12-16 12:00:15,190 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/hr_leave_type_views.xml 
+2026-12-16 12:00:15,209 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/hr_leave_allocation_views.xml 
+2026-12-16 12:00:15,272 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/hr_leave_accrual_views.xml 
+2026-12-16 12:00:15,294 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/hr_leave_mandatory_day_views.xml 
+2026-12-16 12:00:15,305 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/mail_activity_views.xml 
+2026-12-16 12:00:15,308 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/calendar_views.xml 
+2026-12-16 12:00:15,318 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/report/hr_holidays_templates.xml 
+2026-12-16 12:00:15,323 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/report/hr_holidays_reports.xml 
+2026-12-16 12:00:15,325 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/report/hr_leave_reports.xml 
+2026-12-16 12:00:15,342 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/report/hr_leave_report_calendar.xml 
+2026-12-16 12:00:15,362 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/report/hr_leave_employee_type_report.xml 
+2026-12-16 12:00:15,379 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/hr_views.xml 
+2026-12-16 12:00:15,425 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_holidays/views/hr_holidays_views.xml 
+2026-12-16 12:00:15,500 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_holidays loaded in 1.54s, 2457 queries (+2457 other) 
+2026-12-16 12:00:15,500 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_homeworking (41/47) 
+2026-12-16 12:00:15,517 323 INFO hta_final_hta4 odoo.registry: module hr_homeworking: creating or updating database tables 
+2026-12-16 12:00:15,608 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_homeworking/security/security.xml 
+2026-12-16 12:00:15,616 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_homeworking/security/ir.model.access.csv 
+2026-12-16 12:00:15,621 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_homeworking/views/hr_employee_views.xml 
+2026-12-16 12:00:15,649 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_homeworking/views/res_users.xml 
+2026-12-16 12:00:15,675 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_homeworking loaded in 0.18s, 281 queries (+281 other) 
+2026-12-16 12:00:15,675 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_org_chart (42/47) 
+2026-12-16 12:00:15,687 323 INFO hta_final_hta4 odoo.registry: module hr_org_chart: creating or updating database tables 
+2026-12-16 12:00:15,716 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_org_chart/views/hr_department_views.xml 
+2026-12-16 12:00:15,729 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_org_chart/views/hr_employee_public_views.xml 
+2026-12-16 12:00:15,745 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_org_chart/views/hr_views.xml 
+2026-12-16 12:00:15,782 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_org_chart loaded in 0.11s, 155 queries (+155 other) 
+2026-12-16 12:00:15,782 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_skills (43/47) 
+2026-12-16 12:00:15,799 323 INFO hta_final_hta4 odoo.registry: module hr_skills: creating or updating database tables 
+2026-12-16 12:00:15,819 323 INFO hta_final_hta4 odoo.models: Prepare computation of hr.employee.skill_ids 
+2026-12-16 12:00:16,123 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/security/ir.model.access.csv 
+2026-12-16 12:00:16,133 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/security/hr_skills_security.xml 
+2026-12-16 12:00:16,173 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/views/hr_views.xml 
+2026-12-16 12:00:16,362 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/views/hr_job_views.xml 
+2026-12-16 12:00:16,373 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/views/hr_job_skill_views.xml 
+2026-12-16 12:00:16,377 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/data/hr_resume_data.xml 
+2026-12-16 12:00:16,382 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/data/hr_skill_data.xml 
+2026-12-16 12:00:16,440 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/data/ir_actions_server_data.xml 
+2026-12-16 12:00:16,459 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/data/ir_cron_data.xml 
+2026-12-16 12:00:16,471 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/data/mail_activity_type_data.xml 
+2026-12-16 12:00:16,474 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/data/report_paperformat.xml 
+2026-12-16 12:00:16,477 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/report/hr_employee_certification_report_views.xml 
+2026-12-16 12:00:16,493 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/report/hr_employee_skill_history_report_views.xml 
+2026-12-16 12:00:16,501 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/report/hr_employee_skill_report_views.xml 
+2026-12-16 12:00:16,521 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/report/hr_employee_cv_report.xml 
+2026-12-16 12:00:16,524 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/views/hr_department_views.xml 
+2026-12-16 12:00:16,532 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/views/hr_employee_cv_templates.xml 
+2026-12-16 12:00:16,546 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_skills/wizard/hr_employee_cv_wizard_views.xml 
+2026-12-16 12:00:16,578 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_skills loaded in 0.80s, 1064 queries (+1064 other) 
+2026-12-16 12:00:16,578 323 INFO hta_final_hta4 odoo.modules.loading: Loading module mail_bot_hr (44/47) 
+2026-12-16 12:00:16,587 323 INFO hta_final_hta4 odoo.modules.loading: loading mail_bot_hr/views/res_users_views.xml 
+2026-12-16 12:00:16,625 323 INFO hta_final_hta4 odoo.modules.loading: Module mail_bot_hr loaded in 0.05s, 43 queries (+43 other) 
+2026-12-16 12:00:16,625 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_holidays_homeworking (45/47) 
+2026-12-16 12:00:16,635 323 INFO hta_final_hta4 odoo.registry: module hr_holidays_homeworking: creating or updating database tables 
+2026-12-16 12:00:16,689 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_holidays_homeworking loaded in 0.06s, 52 queries (+52 other) 
+2026-12-16 12:00:16,689 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_homeworking_calendar (46/47) 
+2026-12-16 12:00:16,705 323 INFO hta_final_hta4 odoo.registry: module hr_homeworking_calendar: creating or updating database tables 
+2026-12-16 12:00:16,773 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_homeworking_calendar/security/security.xml 
+2026-12-16 12:00:16,783 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_homeworking_calendar/security/ir.model.access.csv 
+2026-12-16 12:00:16,787 323 INFO hta_final_hta4 odoo.modules.loading: loading hr_homeworking_calendar/wizard/homework_location_wizard.xml 
+2026-12-16 12:00:16,805 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_homeworking_calendar loaded in 0.12s, 177 queries (+177 other) 
+2026-12-16 12:00:16,805 323 INFO hta_final_hta4 odoo.modules.loading: Loading module hr_timeoff_assistant (47/47) 
+2026-12-16 12:00:16,814 323 INFO hta_final_hta4 odoo.registry: module hr_timeoff_assistant: creating or updating database tables 
+2026-12-16 12:00:17,057 323 WARNING hta_final_hta4 odoo.modules.loading: The models ['hr.timeoff.assistant.conversation', 'hr.timeoff.assistant.draft', 'hr.timeoff.assistant.message', 'hr.timeoff.assistant.log'] have no access rules in module hr_timeoff_assistant, consider adding some, like:
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+hr_timeoff_assistant.access_hr_timeoff_assistant_conversation,access_hr_timeoff_assistant_conversation,hr_timeoff_assistant.model_hr_timeoff_assistant_conversation,base.group_user,1,0,0,0
+hr_timeoff_assistant.access_hr_timeoff_assistant_draft,access_hr_timeoff_assistant_draft,hr_timeoff_assistant.model_hr_timeoff_assistant_draft,base.group_user,1,0,0,0
+hr_timeoff_assistant.access_hr_timeoff_assistant_message,access_hr_timeoff_assistant_message,hr_timeoff_assistant.model_hr_timeoff_assistant_message,base.group_user,1,0,0,0
+hr_timeoff_assistant.access_hr_timeoff_assistant_log,access_hr_timeoff_assistant_log,hr_timeoff_assistant.model_hr_timeoff_assistant_log,base.group_user,1,0,0,0 
+2026-12-16 12:00:17,065 323 INFO hta_final_hta4 odoo.modules.loading: Module hr_timeoff_assistant loaded in 0.26s, 183 queries (+183 other) 
+2026-12-16 12:00:17,065 323 INFO hta_final_hta4 odoo.modules.loading: 47 modules loaded in 15.41s, 27083 queries (+27084 extra) 
+2026-12-16 12:00:17,426 323 INFO hta_final_hta4 odoo.modules.loading: Modules loaded. 
+2026-12-16 12:00:17,432 323 INFO hta_final_hta4 odoo.registry: Registry changed, signaling through the database 
+2026-12-16 12:00:17,434 323 INFO hta_final_hta4 odoo.registry: Registry loaded in 22.941s 
+2026-12-16 12:00:17,434 323 INFO hta_final_hta4 odoo.service.server: Starting post tests 
+2026-12-16 12:00:17,459 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_install: Starting TestInstall.test_module_installed ... 
+2026-12-16 12:00:17,463 323 INFO hta_final_hta4 odoo.addons.base.models.ir_attachment: filestore gc 18 checked, 0 removed 
+2026-12-16 12:00:17,573 323 INFO hta_final_hta4 odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-16 12:00:17,655 323 INFO hta_final_hta4 odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-16 12:00:17,740 323 INFO hta_final_hta4 odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-16 12:00:17,815 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_conversation_defaults_and_computed_fields ... 
+2026-12-16 12:00:17,825 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_conversation_title_is_first_user_message_truncated ... 
+2026-12-16 12:00:17,828 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_conversation_without_message_has_default_title ... 
+2026-12-16 12:00:17,830 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_delete_conversation_cascades_but_keeps_log ... 
+2026-12-16 12:00:17,837 323 INFO hta_final_hta4 odoo.models.unlink: User #1 deleted hr.timeoff.assistant.conversation records with IDs: [4] 
+2026-12-16 12:00:17,839 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_draft_defaults ... 
+2026-12-16 12:00:17,841 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_log_accepts_all_kinds ... 
+2026-12-16 12:00:17,845 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_message_intent_labels_match_srs ... 
+2026-12-16 12:00:17,845 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_message_keeps_when_draft_deleted ... 
+2026-12-16 12:00:17,853 323 INFO hta_final_hta4 odoo.models.unlink: User #1 deleted hr.timeoff.assistant.draft records with IDs: [3] 
+2026-12-16 12:00:17,855 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_new_message_refreshes_last_activity ... 
+2026-12-16 12:00:17,858 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_tables_created ... 
+2026-12-16 12:00:17,860 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_unique_leave_blocks_second_draft ... 
+2026-12-16 12:00:17,896 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_unique_leave_constraint_in_pg_constraint ... 
+2026-12-16 12:00:17,897 323 INFO hta_final_hta4 odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_uses_models_constraint_not_sql_constraints ... 
+2026-12-16 12:00:17,899 323 INFO hta_final_hta4 odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-16 12:00:17,899 323 INFO hta_final_hta4 odoo.service.server: 14 post-tests in 0.46s, 721 queries 
+2026-12-16 12:00:17,899 323 INFO hta_final_hta4 odoo.tests.stats: hr_timeoff_assistant: 18 tests 0.44s 721 queries 
+2026-12-16 12:00:17,899 323 INFO hta_final_hta4 odoo.tests.result: 0 failed, 0 error(s) of 14 tests when loading database 'hta_final_hta4' 
+2026-12-16 12:00:17,899 323 INFO hta_final_hta4 odoo.service.server: Initiating shutdown 
+2026-12-16 12:00:17,899 323 INFO hta_final_hta4 odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-16 12:00:18,033 323 INFO hta_final_hta4 odoo.sql_db: ConnectionPool(read/write;used=0/count=0/max=64): Closed 1 connections  
