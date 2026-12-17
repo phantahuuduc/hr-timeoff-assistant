@@ -6,6 +6,22 @@
 | Chủ sở hữu | Khiêm — vùng 02, Business & Product |
 | Phiên bản | 1.0 — 10/12/2026 |
 | Nguồn yêu cầu | SRS 1.1: 58 yêu cầu, gồm 34 Must, 18 Should, 6 Could (đã nâng `REQ-DOC-05` lên Should theo POC-13) |
+| Tác giả | Khiêm (vùng 02) |
+| Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
+| Reviewer nội bộ | Đức (vùng 01) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 13/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | Mỗi nhóm yêu cầu gắn mã REQ của SRS. Phân loại MoSCoW rõ ràng. Ma trận giá trị/công sức |
+| **Understandable** | ✔ | Luồng MVP mô tả bằng kịch bản cụ thể, bảng trong/ngoài phạm vi rõ ràng |
+| **Actionable** | ✔ | Nêu rõ làm gì trước, làm gì sau, ranh giới ngoài phạm vi với lý do |
+| **Verifiable** | ✔ | Luồng MVP là tiêu chí kiểm tra: chạy được đầu cuối thì đạt |
+| **Maintainable** | ✔ | Thay đổi phạm vi ghi vào Decision Log và cập nhật SRS. Chủ sở hữu rõ |
 
 Tài liệu này nêu giá trị cốt lõi và mức ưu tiên. Phạm vi chi tiết của từng tính năng (làm gì, giới hạn, ngoài phạm vi, điều kiện sẵn sàng demo) nằm ở SRS mục 1.2.1.
 

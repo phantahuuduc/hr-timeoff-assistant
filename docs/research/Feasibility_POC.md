@@ -7,6 +7,22 @@
 | Phiên bản | 1.1 — 14/12/2026 (chạy lại POC-00→11 và POC-17 trên máy thứ hai; cập nhật tình trạng POC-14) |
 | Môi trường | Odoo 19.0 commit `ccb6424`, Python 3.13.18, PostgreSQL 16.15, cơ sở dữ liệu `hi5_poc` có dữ liệu demo |
 | Bằng chứng | `docs/research/evidence/` |
+| Tác giả | Đô (vùng 03) |
+| Người đóng góp | Hiếu (vùng 04), Đức (vùng 01) |
+| Reviewer nội bộ | Hiếu (vùng 04), Đức (vùng 01) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 14/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | 17 POC có mã duy nhất, mỗi POC gắn quyết định trong Decision Log. Bằng chứng ở `docs/research/evidence/` |
+| **Understandable** | ✔ | Mỗi POC theo 5 bước của D3: câu hỏi → giả thuyết → cách thử → bằng chứng → quyết định |
+| **Actionable** | ✔ | Mỗi POC có quyết định rõ: dùng hay bỏ, ảnh hưởng tới thiết kế thế nào |
+| **Verifiable** | ✔ | POC-00→11 và POC-17 chạy lại trên máy thứ hai, 23/23 kết quả khớp. POC-14, POC-15 ghi rõ "Chưa thử" |
+| **Maintainable** | ✔ | Phiên bản 1.1, ghi rõ ngày chạy lại, môi trường cụ thể, chủ sở hữu rõ |
 
 Mỗi thử nghiệm đi theo năm bước của D3: câu hỏi → giả thuyết → cách thử → bằng chứng → quyết định. Chỉ thử những giả định mà nếu sai thì thiết kế phải đổi. Thử nghiệm chưa chạy được ghi rõ **Chưa thử**, không đánh dấu là đã xác nhận.
 

@@ -7,6 +7,22 @@
 | Phiên bản | 1.0 — 10/12/2026 |
 | Module | `hr_timeoff_assistant` cho Odoo 19.0 Community |
 | Kho mã | github.com/phantahuuduc/hr-timeoff-assistant |
+| Tác giả | Khiêm (vùng 02) |
+| Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
+| Reviewer nội bộ | Đức (vùng 01) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 13/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | Liên kết tới SRS (REQ/NFR/BR), MVP Scope, Decision Log, SDS. Mỗi tính năng gắn mã yêu cầu |
+| **Understandable** | ✔ | Tiếng Việt, ngắn gọn, bảng tóm tắt người dùng và phạm vi rõ ràng |
+| **Actionable** | ✔ | Nêu rõ luồng MVP, ranh giới trong/ngoài phạm vi, ràng buộc cứng |
+| **Verifiable** | ✔ | NFR có ngưỡng đo lường, mỗi yêu cầu có mã để kiểm tra trong Testing Strategy |
+| **Maintainable** | ✔ | Có chủ sở hữu, phiên bản, cấu trúc mục rõ ràng, nằm trong repo có kiểm soát phiên bản |
 
 ## 1. Tổng quan
 

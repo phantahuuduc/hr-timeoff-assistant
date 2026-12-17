@@ -6,6 +6,22 @@
 | Chủ sở hữu | Khiêm — vùng 02, Business & Product |
 | Phiên bản | 1.0 — 10/12/2026 |
 | Liên quan | Project Brief, SRS 1.1 (BR-01…BR-15), Rule ngày lễ và phép năm, Odoo Technical Research |
+| Tác giả | Khiêm (vùng 02) |
+| Người đóng góp | Đô (vùng 03), Đức (vùng 01) |
+| Reviewer nội bộ | Đức (vùng 01) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 13/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | Gắn mã BR-01→15 của SRS, mã POC khi nói về hành vi Odoo. Liên kết tới Rule ngày lễ |
+| **Understandable** | ✔ | Mô tả quy trình hiện tại trước, rồi mới nói trợ lý thay đổi gì. Có bảng tác nhân và trách nhiệm |
+| **Actionable** | ✔ | Luồng nghiệp vụ từng bước, bảng ngoại lệ có phản ứng cụ thể |
+| **Verifiable** | ✔ | Mỗi quy tắc có mã POC kiểm chứng trên Odoo 19, ngoại lệ có cách xử lý rõ |
+| **Maintainable** | ✔ | Chủ sở hữu rõ, phiên bản, cấu trúc mục, nằm trong repo |
 
 Tài liệu mô tả quy trình nghỉ phép **đang diễn ra** trước, rồi mới nói trợ lý thay đổi điều gì. Phần luật của Odoo đã được kiểm chứng trên Odoo 19 (mã POC trong ngoặc).
 

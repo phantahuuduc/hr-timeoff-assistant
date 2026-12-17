@@ -1,6 +1,26 @@
 # Rule nghiệp vụ: Ngày lễ Việt Nam và phép năm
 
+| | |
+|---|---|
+| Chủ sở hữu | Đô (vùng 03) |
+| Tác giả | Đô (vùng 03) |
+| Người đóng góp | Đức (vùng 01) |
+| Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 14/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
 Mã code: `hr_timeoff_assistant/services/leave_rules/` · Test: `leave_rules/tests/test_leave_rules.py`
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | Mỗi rule gắn mã BR của SRS. Căn cứ pháp luật: BLLĐ 2019, Luật 52/2026/QH16, Nghị định 145/2020 |
+| **Understandable** | ✔ | Bảng ngày lễ rõ ràng, có ví dụ tính toán cụ thể |
+| **Actionable** | ✔ | Rule BR-15: chatbot không tự đếm, chỉ gọi công cụ. Nêu rõ nguồn dữ liệu từ đâu |
+| **Verifiable** | ✔ | 26 ca kiểm thử tự động đã xanh. Đối chiếu số hiệu luật với bcy.gov.vn, baohiemxahoidientu.vn |
+| **Maintainable** | ✔ | Khi luật thay đổi, cập nhật bảng ngày lễ và chạy lại test. Chủ sở hữu rõ |
 
 ## 1. Rule
 

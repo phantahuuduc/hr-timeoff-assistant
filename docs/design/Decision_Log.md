@@ -1,6 +1,26 @@
 # Decision Log — HR & Time Off Assistant
 
-Chủ sở hữu: Đô — vùng 03, Architecture. Mỗi quyết định ghi bối cảnh, lựa chọn, lý do, bằng chứng. Trạng thái: **Đã chốt**, **Đề xuất** (chờ nhóm xác nhận), **Thay thế** (bị quyết định sau thay).
+| | |
+|---|---|
+| Chủ sở hữu | Đô — vùng 03, Architecture |
+| Tác giả | Đô (vùng 03) |
+| Người đóng góp | Đức (vùng 01), Khiêm (vùng 02) |
+| Reviewer nội bộ | Đức (vùng 01) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 12/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | 12 DEC có mã duy nhất, mỗi DEC gắn bằng chứng (POC, mã nguồn, D3 slide) |
+| **Understandable** | ✔ | Mỗi quyết định có bối cảnh, lựa chọn, lý do, bằng chứng trong cùng dòng |
+| **Actionable** | ✔ | Trạng thái rõ: Đã chốt / Đề xuất / Thay thế. Mỗi DEC chỉ ra cách áp dụng |
+| **Verifiable** | ✔ | Bằng chứng trỏ tới POC cụ thể hoặc dòng mã nguồn Odoo 19 |
+| **Maintainable** | ✔ | Thay đổi phạm vi ghi DEC mới, quyết định cũ chuyển sang Thay thế |
+
+Mỗi quyết định ghi bối cảnh, lựa chọn, lý do, bằng chứng. Trạng thái: **Đã chốt**, **Đề xuất** (chờ nhóm xác nhận), **Thay thế** (bị quyết định sau thay).
 
 | Mã | Ngày | Quyết định | Trạng thái | Lý do | Bằng chứng |
 |---|---|---|---|---|---|

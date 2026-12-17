@@ -6,6 +6,22 @@
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
 | Phiên bản | 1.0 — 10/12/2026 |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
+| Tác giả | Hiếu (vùng 04) |
+| Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
+| Reviewer nội bộ | Đức (vùng 01) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 15/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | 38 mã T- phủ 34 yêu cầu Must, mỗi T- gắn REQ/NFR. Liên kết tới Ma trận truy vết SRS Chương 10 |
+| **Understandable** | ✔ | Bảng cấp kiểm thử rõ ràng, nguyên tắc ngắn gọn, lệnh chạy cụ thể |
+| **Actionable** | ✔ | Mỗi T- có cách thực hiện, công cụ, khi nào chạy. Kịch bản đầu cuối ở mục 6 |
+| **Verifiable** | ✔ | Mỗi ca kiểm thử có đầu vào, kết quả mong đợi. Bộ đánh giá chất lượng AI có ngưỡng |
+| **Maintainable** | ✔ | Should/Could thêm ca khi vào Sprint, lỗi sửa xong thêm ca hồi quy. Chủ sở hữu rõ |
 
 ## 1. Nguyên tắc
 

@@ -7,6 +7,22 @@
 | Phiên bản | 1.0 — 10/12/2026 |
 | Baseline môn học | OpenAI hoặc Claude API (D3 slide 7) |
 | Ngày tra cứu tài liệu nhà cung cấp | 10/12/2026 |
+| Tác giả | Đô (vùng 03) |
+| Người đóng góp | Khiêm (vùng 02) |
+| Reviewer nội bộ | Đức (vùng 01) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 10/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | Gắn DEC-02, DEC-06, trỏ tới D3 slide 7, tài liệu chính thức nhà cung cấp ở mục 9 |
+| **Understandable** | ✔ | Bảng "LLM làm gì / Odoo làm gì" rõ ràng, so sánh nhà cung cấp bằng bảng |
+| **Actionable** | ✔ | Chốt mô hình cụ thể, cách gọi, bảng lỗi và phản ứng, giới hạn token |
+| **Verifiable** | ✔ | Giá có ngày tra, mô hình có tên phiên bản, bảng lỗi có mã cụ thể |
+| **Maintainable** | ✔ | Ghi rõ "giá có thể đổi, trước khi nạp tiền phải xem lại", chủ sở hữu rõ |
 
 Tài liệu trả lời câu hỏi của D3: việc nào thật sự cần mô hình ngôn ngữ, việc nào phải để Python và Odoo làm, chọn nhà cung cấp nào, gọi công cụ ra sao, và khi mô hình sai hoặc dịch vụ hỏng thì hệ thống phản ứng thế nào. Số liệu về nhà cung cấp lấy từ trang tài liệu chính thức ở mục 9, ghi rõ ngày tra. Giá có thể đổi; trước khi nạp tiền phải xem lại.
 

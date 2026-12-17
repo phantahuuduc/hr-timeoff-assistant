@@ -18,6 +18,21 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
 | Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Hiếu (04) · Tín (05) |
+| Tác giả | Đô (vùng 03) |
+| Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
+| Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
+| Ngày cập nhật cuối | 15/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | Mỗi thành phần thiết kế gắn mã REQ của SRS. Chương 10 có ma trận REQ → module/class. Tài liệu nguồn ghi rõ |
+| **Understandable** | ✔ | Sơ đồ kiến trúc 5 lớp, bảng mô tả từng lớp, wireframe JSON cho giao diện, luồng xử lý từng bước |
+| **Actionable** | ✔ | Đặc tả chi tiết: tên model, tên trường, kiểu dữ liệu, endpoint, JSON schema, ngưỡng cấu hình, bảng mã lỗi |
+| **Verifiable** | ✔ | Mỗi thành phần có POC đã chạy; ngưỡng cấu hình có giá trị mặc định; bảng lỗi có mã và thông điệp cụ thể |
+| **Maintainable** | ✔ | Phiên bản 1.1, có Change Log, cấu trúc theo chương, tách biệt rõ kiến trúc / AI / bảo mật / vận hành |
 
 ## **Mục lục**
 
@@ -992,6 +1007,19 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: tham số 
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
 
 Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull Request: bất kỳ công cụ nào có `writes_data = True` mà `requires_confirmation = False` đều là lỗi thiết kế, trừ `submit_leave_request` vốn chỉ chạy sau khi người dùng đã bấm xác nhận.
+
+**Tóm tắt: chatbot được phép và không được phép gọi thao tác nào**
+
+| Chatbot **được phép** | Chatbot **không được phép** |
+|---|---|
+| Đọc số dư phép của người đang đăng nhập | Đọc dữ liệu của người khác (kể cả HR qua trợ lý) |
+| Đọc danh sách loại phép, ngày lễ, lịch nghỉ nhóm | Tạo `hr.leave` trực tiếp — phải qua `chat/confirm` |
+| Kiểm tra xung đột ngày và số ngày làm việc | Phê duyệt hoặc từ chối đơn (`action_approve`, `action_refuse`) |
+| Lập bản nháp đơn nghỉ (chưa tạo `hr.leave`) | Hủy đơn đã duyệt (`validate`) qua trợ lý |
+| Gửi đơn sau khi người dùng bấm xác nhận (qua `chat/confirm`) | Gọi `sudo()` để đọc dữ liệu nhân sự |
+| Xóa (`unlink`) đơn chờ duyệt (`confirm`/`validate1`) sau xác nhận hai bước | Sửa đơn đã gửi — muốn đổi thì rút rồi lập lại |
+| Liệt kê đơn chờ người gọi duyệt (chỉ quản lý) | Phân bổ phép (`hr.leave.allocation`) |
+| Tóm tắt ngữ cảnh đơn cho quản lý | Sửa dữ liệu nhân viên, loại phép hay cấu hình |
 
 ### **5.4.3. Vòng xử lý Function Calling**
 

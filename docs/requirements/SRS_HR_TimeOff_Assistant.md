@@ -20,6 +20,21 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
 | Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Hiếu (04) · Tín (05) |
 | Đối tượng sử dụng | Thành viên nhóm phát triển, Tester, Mentor hướng dẫn, Hội đồng nghiệm thu |
+| Tác giả | Khiêm (vùng 02), Đô (vùng 03) |
+| Người đóng góp | Đức (vùng 01), Hiếu (vùng 04), Tín (vùng 05) |
+| Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
+| Ngày cập nhật cuối | 13/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | 58 REQ có mã duy nhất, Ma trận truy vết (Chương 10) phủ 58/58 yêu cầu tới ca kiểm thử. Mỗi REQ gắn Epic, Sprint, Use Case |
+| **Understandable** | ✔ | Chuẩn IEEE 830/29148, có bảng thuật ngữ, bảng tóm tắt mỗi chương, tiếng Việt rõ ràng |
+| **Actionable** | ✔ | Product Backlog có Sprint, DoR/DoD, 8 Use Case chi tiết bước, luồng thay thế và ngoại lệ |
+| **Verifiable** | ✔ | 20 NFR định lượng (thời gian phản hồi, độ chính xác, tải), mỗi REQ có cách kiểm thử trong Testing Strategy |
+| **Maintainable** | ✔ | Change Log có phiên bản, ngày, nội dung thay đổi, người soạn. Cấu trúc mục theo chuẩn IEEE |
 
 ## **Lịch sử cập nhật tài liệu (Change Log)**
 
@@ -188,7 +203,7 @@ Tổng hợp: 58 chức năng *In* (34 High thuộc MVP, 18 Medium, 6 Low) và c
 | F-11 | Ngày lễ và lịch nghỉ của nhóm | Nhân viên, Quản lý | REQ-FUNC-08, REQ-LEAVE-05 | 0 / 2 / 0 | UC-03, UC-05 | POC-08, POC-10 | Nếu kịp |
 | F-12 | Hỗ trợ người duyệt | Quản lý trực tiếp | REQ-APPR-01→03 | 3 / 0 / 0 | UC-05 | POC-00, POC-07 | Có |
 | F-13 | Nhật ký, chi phí và thống kê | Quản trị, HR | REQ-OBS-01→04 | 1 / 1 / 2 | UC-07 | — | Chỉ nhật ký |
-| F-14 | Kiểm thử, đóng gói, triển khai | Nhóm phát triển | REQ-OPS-01→04 | 2 / 2 / 0 | — | POC-15 **chưa thử** | Nền cho mọi demo |
+| F-14 | Kiểm thử, đóng gói, triển khai | Nhóm phát triển | REQ-OPS-01→04 | 2 / 2 / 0 | — | POC-15 đạt có điều kiện | Nền cho mọi demo |
 | | **Tổng** | | **58** | **34 / 18 / 6** | | | |
 
 Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạm vi** (làm gì, đầu vào, đầu ra, giới hạn bằng con số), **Ngoài phạm vi của tính năng** (những gì người dùng có thể nghĩ là có nhưng không có), **Sẵn sàng demo khi**, và **Rủi ro khi demo, cách xử lý**.
@@ -231,8 +246,8 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 - Mọi công cụ nghiệp vụ chạy bằng `self.env` của người đang đăng nhập, không dùng `sudo()`. Record rule và ACL sẵn có của Odoo là chốt chặn cuối: nhân viên `search` đơn người khác ra 0 bản ghi, `read` theo id ném `AccessError` (POC-06).
 - Các công cụ tra cứu của nhân viên **không nhận tham số chỉ định người khác**; chúng luôn trả dữ liệu của chính người hỏi. Hỏi "số phép của anh Nam" thì trợ lý trả lời không có quyền, nhật ký ghi một lần từ chối.
-- ACL đủ bốn cờ cho từng cặp model–nhóm theo ma trận ở SDS mục 8.1: nhân viên đọc tài liệu quy chế, đọc và tạo hội thoại của mình; HR toàn quyền trên tài liệu; chỉ `base.group_system` truy cập model cấu hình và nhật ký.
-- Record rule `[('user_id','=',user.id)]` trên phiên và tin nhắn hội thoại; gọi controller với `conversation_id` của người khác thì trả lỗi quyền.
+- ACL đủ bốn cờ cho từng cặp model–nhóm theo ma trận ở SDS mục 8.1: nhân viên đọc tài liệu quy chế, đọc/tạo/sửa hội thoại và bản nháp của mình, đọc/tạo tin nhắn của mình; cán bộ nhân sự toàn quyền trên tài liệu và đọc được nhật ký; chỉ `base.group_system` truy cập model cấu hình.
+- Record rule `[('user_id','=',user.id)]` trên phiên hội thoại, tin nhắn và bản nháp; gọi controller với `conversation_id` của người khác thì trả lỗi quyền.
 - Prompt gửi ra nhà cung cấp chỉ gồm câu hỏi, đoạn quy chế đã truy hồi và kết quả công cụ ở dạng tối giản (số ngày, tên loại phép, trạng thái). Không gửi họ tên đầy đủ, mã nhân viên, email, số căn cước, tài khoản ngân hàng, lương. Danh sách trường cấm dùng đúng tên trường Odoo 19 (`identification_id`, `ssnid`, `passport_id`, `bank_account_ids`, `primary_bank_account_id`, `wage`, `private_name`…).
 - Nhật ký không lưu nguyên văn câu hỏi và không lưu thông tin định danh; khóa API không xuất hiện trong log ở bất kỳ mức nào.
 
@@ -539,7 +554,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 #### **F-14. Kiểm thử, đóng gói và triển khai**
 
-*Người dùng:* nhóm phát triển · *Yêu cầu:* REQ-OPS-01, 02 (Must); REQ-OPS-03, 04 (Should) · *Kiểm thử:* T-OPS-01, T-OPS-02 · *Căn cứ:* POC-15 chưa thử
+*Người dùng:* nhóm phát triển · *Yêu cầu:* REQ-OPS-01, 02 (Must); REQ-OPS-03, 04 (Should) · *Kiểm thử:* T-OPS-01, T-OPS-02 · *Căn cứ:* POC-15 đạt có điều kiện (15/12/2026)
 
 **Trong phạm vi**
 
@@ -690,7 +705,7 @@ Ba phụ thuộc ngoài cần lưu ý khi thiết kế: API mô hình ngôn ng�
 |---|---|---|
 | Nhân viên (Employee) | `base.group_user` | Người dùng cuối phổ thông, nhiều người chỉ mở Odoo vài lần mỗi tháng và không nhớ đường dẫn menu. Thao tác: hỏi chính sách, tra số phép còn lại, nhờ trợ lý lập đơn nghỉ và xác nhận gửi, hỏi trạng thái đơn, xem ai trong nhóm đang nghỉ. |
 | Quản lý trực tiếp (Manager) | Được đặt làm `leave_manager_id` của nhân viên; Odoo tự thêm vào `hr_holidays.group_hr_holidays_responsible` | Trưởng nhóm, trưởng phòng. Thao tác: xem danh sách đơn chờ duyệt kèm bản tóm tắt ngữ cảnh của trợ lý (số dư, lịch sử nghỉ, xung đột lịch nhóm), rồi tự phê duyệt hoặc từ chối trên giao diện Odoo chuẩn. |
-| Cán bộ nhân sự (HR Officer) | `hr_holidays.group_hr_holidays_user` (cấu hình loại phép cần thêm `group_hr_holidays_manager`) | Thao tác: nạp và cập nhật tài liệu chính sách, kích hoạt lập chỉ mục lại, xem thống kê câu hỏi để phát hiện khoảng trống chính sách, xử lý các câu hỏi trợ lý không trả lời được. |
+| Cán bộ nhân sự (HR Officer) | `hr_holidays.group_hr_holidays_user` (cấu hình loại phép cần thêm `group_hr_holidays_manager`) | Thao tác: nạp và cập nhật tài liệu chính sách, kích hoạt lập chỉ mục lại, xem thống kê câu hỏi để phát hiện khoảng trống chính sách, xử lý các câu hỏi trợ lý không trả lời được, xem nhật ký gọi công cụ. |
 | Quản trị hệ thống (Admin) | `base.group_system` | Thao tác: cấu hình API key, chọn mô hình và tham số, bật/tắt từng công cụ nghiệp vụ, đặt hạn mức tần suất và ngân sách token, xem nhật ký gọi công cụ. |
 
 ## **2.3. Ràng buộc thiết kế và công nghệ (Design & Implementation Constraints)**
@@ -729,7 +744,7 @@ Ba phụ thuộc ngoài cần lưu ý khi thiết kế: API mô hình ngôn ng�
 
 | **Mã** | **Tác nhân** | **Loại** | **Mô tả trách nhiệm trong hệ thống** |
 |---|---|---|---|
-| ACT-01 | Nhân viên (Employee) | Chính | Đặt câu hỏi chính sách, tra cứu số dư phép của bản thân, yêu cầu trợ lý lập đơn nghỉ và xác nhận gửi, theo dõi trạng thái đơn, hủy đơn chưa duyệt, xem lịch nghỉ của nhóm. Chỉ truy cập được dữ liệu của chính mình. |
+| ACT-01 | Nhân viên (Employee) | Chính | Đặt câu hỏi chính sách, tra cứu số dư phép của bản thân, yêu cầu trợ lý lập đơn nghỉ và xác nhận gửi, theo dõi trạng thái đơn, rút đơn chờ duyệt, xem lịch nghỉ của nhóm. Chỉ truy cập được dữ liệu của chính mình. |
 | ACT-02 | Quản lý trực tiếp (Manager) | Chính | Kế thừa toàn bộ quyền của Nhân viên; ngoài ra xem được danh sách đơn chờ duyệt của cấp dưới kèm bản tóm tắt ngữ cảnh, và thực hiện phê duyệt hoặc từ chối trên giao diện Odoo. |
 | ACT-03 | Cán bộ nhân sự (HR Officer) | Chính | Quản lý vòng đời tài liệu chính sách: tải lên, phân loại, kích hoạt lập chỉ mục, vô hiệu hóa bản cũ. Theo dõi thống kê câu hỏi và tỷ lệ trả lời được. |
 | ACT-04 | Quản trị hệ thống (Admin) | Chính | Cấu hình kết nối mô hình ngôn ngữ, tham số sinh văn bản, bật/tắt công cụ nghiệp vụ, đặt hạn mức tần suất và ngân sách token, giám sát nhật ký và chi phí. |
@@ -795,7 +810,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | **Mã YC** | **User Story** | **Tiêu chí chấp nhận chính** | **Ưu tiên** | **Sprint** |
 |---|---|---|---|---|
 | REQ-SEC-01 | Là Nhân viên, tôi muốn chắc chắn trợ lý chỉ đọc được dữ liệu của riêng tôi để thông tin cá nhân không bị lộ qua hội thoại. | Mọi công cụ nghiệp vụ truy vấn bằng `self.env` của người dùng đang đăng nhập, không dùng `sudo()`. Kiểm thử: tài khoản A hỏi "số phép còn lại của B" thì trợ lý trả lời không có quyền truy cập, và nhật ký ghi nhận một lần từ chối chứ không phải một truy vấn thành công. | M | Sprint 1 |
-| REQ-SEC-02 | Là Quản trị hệ thống, tôi muốn mỗi model mới có ACL rõ ràng theo nhóm để không nhóm nào có quyền rộng hơn mức cần thiết. | `ir.model.access.csv` khai báo đủ bốn cờ `perm_read/write/create/unlink` cho từng cặp model–nhóm. Nhân viên chỉ `read` trên model tài liệu chính sách và `read/create` trên model hội thoại của mình; HR có toàn quyền trên tài liệu; chỉ `base.group_system` có quyền trên model cấu hình và nhật ký. | M | Sprint 1 |
+| REQ-SEC-02 | Là Quản trị hệ thống, tôi muốn mỗi model mới có ACL rõ ràng theo nhóm để không nhóm nào có quyền rộng hơn mức cần thiết. | `ir.model.access.csv` khai báo đủ bốn cờ `perm_read/write/create/unlink` cho từng cặp model–nhóm. Nhân viên chỉ `read` trên model tài liệu chính sách, `read/write/create` trên hội thoại và bản nháp, `read/create` trên tin nhắn của mình; cán bộ nhân sự toàn quyền trên tài liệu và đọc được nhật ký; chỉ `base.group_system` có quyền trên model cấu hình. | M | Sprint 1 |
 | REQ-SEC-03 | Là Nhân viên, tôi muốn phiên hội thoại của mình không ai khác đọc được, kể cả đồng nghiệp cùng phòng. | Record rule trên model phiên và tin nhắn giới hạn `[('user_id','=',user.id)]` cho nhóm người dùng nội bộ. Nhóm quản trị hệ thống được đọc phục vụ hỗ trợ, và mỗi lần đọc như vậy ghi một bản ghi vào nhật ký. Kiểm thử bằng cách đăng nhập tài khoản khác và gọi trực tiếp controller với `conversation_id` không thuộc mình, hệ thống phải trả lỗi quyền. | M | Sprint 2 |
 | REQ-SEC-04 | Là Cán bộ nhân sự, tôi muốn nhật ký hệ thống không chứa thông tin định danh cá nhân để tuân thủ nguyên tắc bảo vệ dữ liệu. | Nhật ký gọi công cụ lưu tên công cụ, tham số đã lọc, mã kết quả và thời lượng, nhưng không lưu nội dung câu hỏi đầy đủ, không lưu số căn cước, số điện thoại, địa chỉ. Các trường nhạy cảm được thay bằng ký hiệu che. API key không bao giờ xuất hiện trong log ở bất kỳ mức nào. | M | Sprint 4 |
 | REQ-SEC-05 | Là Quản trị hệ thống, tôi muốn giới hạn những gì được gửi ra dịch vụ bên ngoài để dữ liệu nhân sự không rời khỏi hệ thống nhiều hơn mức cần thiết. | Prompt gửi tới nhà cung cấp chỉ chứa: câu hỏi của người dùng, các đoạn tài liệu chính sách đã truy hồi, và kết quả công cụ ở dạng tối giản (số ngày, tên loại phép, trạng thái). Không gửi họ tên đầy đủ, mã nhân viên, email, thông tin lương. Có kiểm thử đơn vị xác nhận prompt dựng ra không chứa các trường bị cấm. | M | Sprint 4 |
@@ -901,7 +916,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | UC-01 | Tra cứu chính sách nghỉ phép | Nhân viên | REQ-CHAT-02, REQ-INT-01, REQ-RAG-01→06 |
 | UC-02 | Tra cứu số ngày phép còn lại | Nhân viên | REQ-FUNC-02, REQ-SEC-01 |
 | UC-03 | Tạo đơn nghỉ phép qua hội thoại | Nhân viên | REQ-FUNC-03→05, REQ-LEAVE-01→04 |
-| UC-04 | Theo dõi và hủy đơn nghỉ phép | Nhân viên | REQ-FUNC-06, REQ-FUNC-07, REQ-APPR-04 |
+| UC-04 | Theo dõi và rút đơn nghỉ phép | Nhân viên | REQ-FUNC-06, REQ-FUNC-07, REQ-APPR-04 |
 | UC-05 | Quản lý xem đơn chờ duyệt kèm tóm tắt ngữ cảnh | Quản lý trực tiếp | REQ-APPR-01→03, REQ-LEAVE-05 |
 | UC-06 | Nạp và lập chỉ mục tài liệu chính sách | Cán bộ nhân sự | REQ-DOC-01→06, REQ-RAG-01, REQ-RAG-02 |
 | UC-07 | Cấu hình và giám sát trợ lý | Quản trị hệ thống | REQ-CORE-02→05, REQ-OBS-01→04 |
@@ -1000,11 +1015,11 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 - **(d)** Odoo từ chối tạo đơn do ràng buộc nghiệp vụ (trùng đơn đã duyệt, loại phép hết hiệu lực): trợ lý diễn giải nguyên nhân bằng tiếng Việt và giữ nguyên bản nháp để người dùng sửa.
 - **(e)** Người dùng không nêu rõ loại phép: trợ lý hỏi lại một câu để làm rõ thay vì tự chọn.
 
-## **6.5. UC-04: Theo dõi và hủy đơn nghỉ phép**
+## **6.5. UC-04: Theo dõi và rút đơn nghỉ phép**
 
 **Tác nhân chính:** Nhân viên.
 **Tiền điều kiện:** Người dùng có ít nhất một đơn nghỉ phép trong hệ thống.
-**Hậu điều kiện:** Người dùng nắm được trạng thái các đơn; nếu hủy, đơn chuyển trạng thái hủy theo đúng quy trình Odoo.
+**Hậu điều kiện:** Người dùng nắm được trạng thái các đơn; nếu rút đơn chờ duyệt, đơn bị xóa (`unlink`) khỏi hệ thống đúng như Odoo 19 cho phép (POC-11b).
 
 **Luồng xử lý chính:**
 
@@ -1014,11 +1029,11 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 4. Trợ lý trình bày danh sách; mỗi dòng có liên kết mở đơn.
 5. Người dùng nói "Hủy đơn ngày 20 giúp tôi".
 6. Mô hình chọn `cancel_leave_request`; hệ thống kiểm tra đơn thuộc về người gọi và đang ở trạng thái `confirm` hoặc `validate1`, rồi trả thẻ xác nhận rút đơn.
-7. Người dùng xác nhận; hệ thống thực hiện hủy qua ORM và báo kết quả.
+7. Người dùng xác nhận; hệ thống xóa đơn bằng `unlink()` dưới quyền người gọi và báo kết quả.
 
 **Luồng ngoại lệ:**
 
-- **(a)** Đơn đã được duyệt: trợ lý từ chối hủy, giải thích đơn đã duyệt phải do quản lý xử lý, kèm liên kết mở đơn.
+- **(a)** Đơn đã được duyệt (`validate`): trợ lý không rút qua hội thoại (BR-01, DEC-09), giải thích đơn đã duyệt ảnh hưởng số dư và lịch đã chốt, kèm liên kết mở form đơn trên Odoo để người dùng tự hủy.
 - **(b)** Đơn không thuộc về người gọi: trả lỗi quyền, ghi nhật ký.
 - **(c)** Người dùng mô tả đơn không rõ ràng khi có nhiều đơn trùng ngày: trợ lý liệt kê các đơn khớp và hỏi lại chọn đơn nào.
 

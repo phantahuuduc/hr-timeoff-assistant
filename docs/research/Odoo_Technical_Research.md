@@ -9,6 +9,22 @@
 | Mã nguồn đối chiếu | `odoo/odoo` nhánh `19.0`, commit `ccb6424153ecfcc4618afac8b7eabdfe2b98d55e` (10/12/2026) |
 | Môi trường chạy thử | Python 3.13.18, PostgreSQL 16.15, cơ sở dữ liệu `hi5_poc` có dữ liệu demo |
 | Kiểm chứng lại | 14/12/2026, ảnh Docker `odoo:19.0` bản `19.0-20261203`, PostgreSQL 16 (mục 7.1) |
+| Tác giả | Đô (vùng 03) |
+| Người đóng góp | Đức (vùng 01) |
+| Reviewer nội bộ | Đức (vùng 01), Hiếu (vùng 04) |
+| Ngày tạo | 10/12/2026 |
+| Ngày cập nhật | 14/12/2026 |
+| Trạng thái | **Ready for mentor review** |
+
+### Đánh giá chất lượng tài liệu
+
+| Tiêu chí | Đạt | Ghi chú |
+|---|---|---|
+| **Traceable** | ✔ | Mọi khẳng định có dòng mã nguồn Odoo 19 hoặc kết quả chạy thử (mã POC). Liên kết commit cố định |
+| **Understandable** | ✔ | Trả lời 5 câu hỏi cụ thể của D3, có bảng tóm tắt model/trường/quyền |
+| **Actionable** | ✔ | Nêu rõ model nào đọc, model nào ghi, quyền nào cần, cách gắn module |
+| **Verifiable** | ✔ | Kiểm chứng trên 2 máy khác nhau (mục 7.1), commit mã nguồn cố định |
+| **Maintainable** | ✔ | Phiên bản 1.1, ghi rõ ngày kiểm chứng lại, chủ sở hữu rõ |
 
 Tài liệu này trả lời năm câu hỏi của hướng dẫn D3: dữ liệu nghỉ phép nằm ở model nào, trợ lý phải đọc và ghi bản ghi nào, Odoo đã tự kiểm tra những luật nào, người dùng nào có quyền gì, và module của nhóm gắn vào đâu. Mọi khẳng định đều có dòng mã nguồn hoặc kết quả chạy thử đi kèm. Ký hiệu `POC-xx` trỏ tới kết quả trong `docs/research/evidence/` và được giải thích ở `Feasibility_POC.md`.
 
