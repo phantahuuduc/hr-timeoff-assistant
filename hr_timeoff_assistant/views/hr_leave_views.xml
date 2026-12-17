@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTA-06: hiển thị nguồn gốc đơn nghỉ và số ngày báo trước tối thiểu (chỉ thêm, không sửa view gốc). -->
+<odoo>
+    <record id="hr_leave_view_form_assistant" model="ir.ui.view">
+        <field name="name">hr.leave.view.form.assistant</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='col_left']/field[@name='holiday_status_id']" position="after">
+                <field name="assistant_origin" readonly="1"/>
+                <!-- Phiên hội thoại là dữ liệu riêng của người dùng: chỉ quản trị đọc được của người khác -->
+                <field name="assistant_conversation_id" readonly="1"
+                       invisible="not assistant_conversation_id" groups="base.group_system"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="edit_holiday_status_form_assistant" model="ir.ui.view">
+        <field name="name">hr.leave.type.form.assistant</field>
+        <field name="model">hr.leave.type</field>
+        <field name="inherit_id" ref="hr_holidays.edit_holiday_status_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='leave_validation']/field[@name='leave_validation_type']" position="after">
+                <field name="min_notice_days"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
