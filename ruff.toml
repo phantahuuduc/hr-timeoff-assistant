@@ -1,0 +1,26 @@
+# Cấu hình ruff cho module hr_timeoff_assistant.
+#
+# Ghim rõ bộ quy tắc thay vì dùng mặc định: ruff đổi mặc định giữa các bản
+# (bản 0.16 bật thêm B, UP, TRY, RUF so với bản cũ), nếu không ghim thì CI sẽ
+# đỏ hàng loạt vào ngày runner kéo về bản mới, trên mã không ai vừa sửa.
+#
+# Muốn siết thêm (thêm "UP", "B") thì mở ticket riêng và sửa mã trong cùng
+# Pull Request, đừng siết lén ở đây rồi để người khác gánh CI đỏ.
+
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = [
+    "E",  # pycodestyle - lỗi định dạng
+    "F",  # pyflakes - biến thừa, import thiếu, tên sai
+    "I",  # isort - thứ tự import
+]
+
+[lint.per-file-ignores]
+# Odoo nạp model và test bằng cách import trong __init__.py. Các import này
+# "không dùng tới" theo mắt công cụ nhưng bỏ đi là module hỏng.
+"**/__init__.py" = ["F401", "I001"]
+
+# Manifest của Odoo bắt buộc là một dict trần ở mức tệp, không gán cho biến nào.
+"**/__manifest__.py" = ["B018"]

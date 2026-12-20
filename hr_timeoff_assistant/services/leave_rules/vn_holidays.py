@@ -114,7 +114,8 @@ HOLIDAY_RULES: tuple[HolidayRule, ...] = (
     HolidayRule("reunification", "Ngày Chiến thắng 30/4", _BLLD_112, date(2021, 1, 1), _fixed(4, 30)),
     HolidayRule("labour_day", "Ngày Quốc tế Lao động 1/5", _BLLD_112, date(2021, 1, 1), _fixed(5, 1)),
     HolidayRule("national_day", "Quốc khánh 2/9", _BLLD_112, date(2021, 1, 1), _national_day),
-    HolidayRule("martyrs_day", "Ngày Tổ quốc tri ân, Thương binh liệt sĩ 27/7", _LUAT_52, date(2027, 3, 1), _fixed(7, 27)),
+    HolidayRule("martyrs_day", "Ngày Tổ quốc tri ân, Thương binh liệt sĩ 27/7", _LUAT_52,
+                date(2027, 3, 1), _fixed(7, 27)),
     HolidayRule("culture_day", "Ngày Văn hóa Việt Nam 24/11", _NQ_28, date(2026, 7, 1), _fixed(11, 24)),
 )
 
