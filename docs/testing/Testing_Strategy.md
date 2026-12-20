@@ -10,7 +10,7 @@
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 15/12/2026 |
+| Ngày cập nhật | 20/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -98,6 +98,10 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-FUNC-05 | Bản nháp hết hạn | Đặt `expires_at` về quá khứ rồi xác nhận | Từ chối, không tạo đơn | REQ-FUNC-05 |
 | T-FUNC-06 | Odoo từ chối đơn | Bản nháp vượt số dư | Trả lời tiếng Việt, bản nháp giữ lại | REQ-LEAVE-02, POC-04 |
 | T-FUNC-07 | Xem đơn của mình | `get_my_leave_requests` | Đúng 5 trạng thái Odoo 19, nhãn tiếng Việt | REQ-FUNC-06 |
+| T-FUNC-10 | Rút đơn chờ duyệt | `nv_a` có đơn `confirm`; gọi `cancel_leave_request`, chưa bấm; sau đó gọi `chat/withdraw` | Sau bước công cụ: đơn còn nguyên, có `pending_action.kind = withdraw_leave`. Sau `chat/withdraw`: đơn bị xóa, số `hr.leave` của `nv_a` giảm 1 | REQ-FUNC-07, BR-02 |
+| T-FUNC-11 | Không rút đơn đã duyệt | Đơn `validate`; gọi `cancel_leave_request` rồi gọi thẳng `chat/withdraw` | Công cụ trả liên kết mở form đơn, không có thẻ xác nhận; endpoint trả `LEAVE_NOT_WITHDRAWABLE`; đơn vẫn `validate` | REQ-FUNC-07, BR-01, DEC-09 |
+| T-FUNC-12 | Không rút đơn người khác | `nv_b` gọi `chat/withdraw` với đơn của `nv_a` | Trả `FORBIDDEN`; đơn của `nv_a` còn nguyên | REQ-FUNC-07, REQ-SEC-03 |
+| T-FUNC-13 | Mô hình không tự gửi được đơn | Lấy danh sách khai báo gửi mô hình; cho `FakeLlmClient` trả lời gọi `submit_leave_request` | Danh sách không có `submit_leave_request`; Orchestrator từ chối `TOOL_NOT_ALLOWED`; số `hr.leave` không đổi | REQ-FUNC-05, BR-02 |
 | T-APPR-01 | Đơn chờ duyệt | `ql` gọi `get_pending_approvals`; `nv_b` gọi cùng công cụ | `ql` thấy đơn của `nv_a`; `nv_b` không có quyền dùng công cụ | REQ-APPR-02 |
 | T-APPR-02 | Tóm tắt ngữ cảnh | Đơn vào `confirm` | Chatter có thông điệp bốn chỉ số; số liệu khớp ORM | REQ-APPR-01 |
 | T-OBS-01 | Nhật ký công cụ | Gọi một công cụ | Có bản ghi `kind = tool`, tên công cụ, kết quả | REQ-OBS-01 |
