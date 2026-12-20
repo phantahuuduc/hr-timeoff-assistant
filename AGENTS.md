@@ -136,6 +136,30 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 31 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+
+| Muốn chạy | `--test-tags` | Số ca |
+|---|---|---|
+| Toàn bộ module | `/hr_timeoff_assistant` | 31 |
+| Chỉ phần cài đặt module | `hta_install` | 1 |
+| Chỉ bốn model của trợ lý | `hta_models` | 13 |
+| Chỉ phân quyền và record rule | `hta_security` | 11 |
+| Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
+| Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
+| Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
+
+Gắn nhãn mới thì ghi thêm một dòng vào bảng này và vào `docs/testing/Testing_Strategy.md`.
+
+Hai bộ test thuần Python ở trên chạy nhanh hơn hẳn vì không dựng Odoo. Chạy riêng một lớp hoặc một ca:
+
+```bash
+cd hr_timeoff_assistant
+python -m unittest services.tests.test_llm_client.TestClassify
+python -m unittest services.tests.test_llm_client.TestClassify.test_classify_returns_label
+```
+
+CI vẫn luôn chạy toàn bộ. Việc chia nhỏ chỉ để rút ngắn vòng lặp lúc đang viết mã ở máy mình — trước khi mở Pull Request thì vẫn phải chạy đủ.
+
 ### 9.5 Cách báo cáo khi xong
 
 Nêu đủ ba ý: **đã đổi gì**, **vì sao**, và **điều chưa chắc chắn**. Ý thứ ba quan trọng nhất — nếu có chỗ phải đoán vì tài liệu chưa nói rõ, phải nói ra, đừng im lặng cho qua. Nếu thay đổi làm tài liệu trong `docs/` sai đi, cập nhật tài liệu trong cùng Pull Request đó.

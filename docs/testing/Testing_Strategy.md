@@ -48,6 +48,36 @@ Lệnh chạy (tùy chọn `--test-enable`, `--test-tags` có trong `odoo/tools/
 odoo-bin -d test_hta -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init
 ```
 
+### 2.1 Chạy riêng từng nhóm test
+
+Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: dựng cơ sở dữ liệu và cài module chiếm phần lớn thời gian, còn bản thân các ca test chỉ mất dưới một giây. Vì vậy mỗi lớp test mang một nhãn riêng, chọn bằng `--test-tags`.
+
+| Nhóm | Nhãn | Tệp | Số ca | Nội dung |
+|---|---|---|---|---|
+| Cài đặt module | `hta_install` | `test_install.py` | 1 | Module cài được, đúng số hiệu phiên bản (REQ-CORE-01) |
+| Model của trợ lý | `hta_models` | `test_models.py` | 13 | Bốn bảng, ràng buộc `UNIQUE(leave_id)`, xóa dây chuyền, nhãn ý định |
+| Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
+| Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
+| **Toàn bộ** | `/hr_timeoff_assistant` | cả bốn tệp | **31** | |
+
+```bash
+# Chỉ nhóm phân quyền
+docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable \
+    --test-tags hta_security --stop-after-init
+
+# Chỉ một lớp, hoặc đúng một ca
+--test-tags /hr_timeoff_assistant:TestAssistantModels
+--test-tags /hr_timeoff_assistant:TestAssistantModels.test_draft_defaults
+```
+
+Hai bộ test thuần Python (`leave_rules/tests/`, `services/tests/`) không dựng Odoo nên chạy trong vài phần trăm giây; chọn riêng bằng đường dẫn module của `unittest`:
+
+```bash
+cd hr_timeoff_assistant && python -m unittest services.tests.test_llm_client.TestClassify
+```
+
+Thêm lớp test mới thì gắn nhãn theo nhóm sẵn có, hoặc mở nhóm mới và ghi thêm một dòng vào bảng trên cùng bảng ở `AGENTS.md` mục 9.4. **CI vẫn luôn chạy toàn bộ** — chia nhóm chỉ để rút ngắn vòng lặp lúc đang viết mã, không thay thế lần chạy đủ trước khi mở Pull Request.
+
 ## 3. Dữ liệu kiểm thử
 
 Mỗi lớp test tự tạo dữ liệu trong `setUpClass`, không phụ thuộc dữ liệu demo:
