@@ -17,7 +17,7 @@ Tệp này dành cho công cụ lập trình AI (Claude Code, Codex, Cursor…) 
 | PostgreSQL | 16 |
 | Kho vector | ChromaDB 1.5.9 (dịch vụ riêng), client `chromadb-client` 1.5.9 |
 | AI | OpenAI hoặc Claude qua `services/llm_client.py` (xem `docs/design/Decision_Log.md` DEC-02) |
-| Đọc tài liệu | `python-docx` (DOCX); `pypdf` có sẵn trong Odoo cho PDF |
+| Đọc tài liệu | `python-docx` (DOCX). PDF: dùng `odoo.tools.pdf.PdfReader`, **không** `import pypdf` — `requirements.txt` của Odoo 19 chỉ cài `pypdf` khi Python ≥ 3.13, còn ảnh `odoo:19.0` chạy Python 3.12 nên chỉ có `PyPDF2` |
 
 ## 3. Kiến trúc và ranh giới
 
@@ -88,11 +88,78 @@ Không ghi đè `create`, `write`, `action_approve`, `_action_validate` của `h
 - Pull Request ghi: việc gì, vì sao, cách kiểm tra. CI phải xanh.
 - Mỗi thành viên tự commit phần mình làm.
 
-## 9. Cách tác tử AI làm việc trong repo này
+## 9. Dành cho tác tử AI — đọc hết mục này trước khi gõ dòng mã đầu tiên
 
-1. Đọc yêu cầu và mã liên quan, nêu kế hoạch ngắn trước khi sửa.
-2. Chỉ sửa trong phạm vi được giao; không đổi định dạng hàng loạt, không đổi tên ngoài phạm vi.
-3. Không thêm thư viện mới khi chưa được nhóm đồng ý.
-4. Viết hoặc cập nhật test cho mọi thay đổi hành vi; chạy test trước khi báo xong.
-5. Khi xong, giải thích đã đổi gì và vì sao, nêu điều chưa chắc chắn.
-6. Nếu thay đổi làm tài liệu trong `docs/` sai đi, cập nhật tài liệu trong cùng Pull Request.
+### 9.1 Ba việc làm trước tiên
+
+1. **Đọc mục 6** của tệp này. Odoo 19 khác các bản cũ ở nhiều chỗ, và mã viết theo thói quen bản cũ sẽ hỏng âm thầm chứ không báo lỗi.
+2. **Xác định mình đang làm ticket nào.** Mọi phần việc đều có một ticket `HTA-xx` trên Jira. Không có ticket thì hỏi trưởng nhóm, đừng tự chọn việc.
+3. **Đọc Acceptance Criteria của ticket, rồi mở yêu cầu gốc.** Ticket ghi sẵn mã `REQ-xxx-nn`; tra mã đó trong `docs/requirements/SRS_HR_TimeOff_Assistant.md` để biết tiêu chí nghiệm thu đầy đủ, và tra trong `docs/design/SDS_HR_TimeOff_Assistant.md` để biết thiết kế đã chốt.
+
+### 9.2 Quy trình làm một ticket (9 bước, cả người lẫn AI đều theo)
+
+1. Kéo ticket trên Jira sang **In Progress**.
+2. Đọc Acceptance Criteria và mã `REQ` tương ứng trong SRS, SDS.
+3. Tạo nhánh từ `main` mới nhất: `feature/HTA-xx-mo-ta-ngan`.
+4. Viết test theo đúng ca kiểm thử đã ghi trong `docs/testing/Testing_Strategy.md` (cột mã `T-xxx`).
+5. Viết mã. Giữ đúng ranh giới tầng ở mục 3.
+6. Chạy test và `ruff` ở máy mình (lệnh ở 9.4). Phải xanh mới đi tiếp.
+7. Commit nhỏ, thông điệp có mã Jira. Mở Pull Request ghi: việc gì, vì sao, cách kiểm tra — kèm log chạy test.
+8. **Người khác review.** Không tự merge Pull Request của chính mình.
+9. Merge xong: kéo Jira sang **Done**, lưu log test vào `docs/testing/evidence/`.
+
+### 9.3 Ranh giới không được vượt
+
+- **Không commit thẳng lên `main`.** Luôn đi qua nhánh và Pull Request.
+- **Chỉ sửa trong phạm vi ticket.** Không đổi định dạng hàng loạt, không đổi tên biến hay tệp nằm ngoài phạm vi, không "tiện tay dọn dẹp" chỗ khác.
+- **Không thêm thư viện mới** khi nhóm chưa đồng ý. Danh sách phiên bản ở mục 2 là chốt.
+- **Không ghi đè** `create`, `write`, `action_approve`, `_action_validate` của `hr.leave`.
+- **Không dùng `sudo()`** để đọc dữ liệu cá nhân trong lớp công cụ.
+- **Không ghi khóa API, mật khẩu, token** vào mã, tài liệu, log hay commit — kể cả trong tệp ví dụ.
+- **Trợ lý không bao giờ duyệt, từ chối hay hủy đơn đã duyệt.** Đây là quy tắc nghiệp vụ BR-01, không phải tùy chọn kỹ thuật.
+- **Không đoán** một model, trường hay phương thức có tồn tại trong Odoo 19 hay không. Mở mã nguồn nhánh 19.0 để kiểm tra. Đoán sai là nguồn lỗi tốn thời gian nhất của dự án này.
+
+### 9.4 Lệnh phải chạy trước khi báo xong
+
+```bash
+# Kiểm tra mã
+ruff check hr_timeoff_assistant
+
+# Test thuần Python, không cần Docker
+cd hr_timeoff_assistant/services && python -m unittest discover -s leave_rules/tests -t .
+cd hr_timeoff_assistant && python -m unittest services.tests.test_date_normalizer services.tests.test_llm_client
+
+# Test trong Odoo (cần Docker). Dùng run --rm, KHÔNG dùng exec — xem lý do ở mục 5
+docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable \
+    --test-tags /hr_timeoff_assistant --stop-after-init
+```
+
+Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
+
+### 9.5 Cách báo cáo khi xong
+
+Nêu đủ ba ý: **đã đổi gì**, **vì sao**, và **điều chưa chắc chắn**. Ý thứ ba quan trọng nhất — nếu có chỗ phải đoán vì tài liệu chưa nói rõ, phải nói ra, đừng im lặng cho qua. Nếu thay đổi làm tài liệu trong `docs/` sai đi, cập nhật tài liệu trong cùng Pull Request đó.
+
+### 9.6 Những lỗi nhóm đã mắc — đừng lặp lại
+
+| Lỗi | Hậu quả | Làm đúng |
+|---|---|---|
+| Viết tên model theo trí nhớ: `hta.message`, `hta.conversation` | Mọi test chạm model đều văng "model không tồn tại" | Tên thật là `hr.timeoff.assistant.conversation/.message/.draft/.log`. Mở `models/` ra đọc, đừng đoán |
+| Viết test cho tính năng chưa ai code, không có cơ chế bỏ qua | CI đỏ ngay từ đầu, không ai phân biệt được lỗi thật với lỗi do chưa làm | Dùng `unittest.skipUnless` kiểm tra model hoặc route có tồn tại không, rồi mới chạy |
+| Dùng `_sql_constraints` | Odoo 19 bỏ qua, bảng không có ràng buộc, không báo lỗi gì | `_uniq = models.Constraint('UNIQUE(leave_id)', '…')` |
+| Khai `type='json'` cho route | Lỗi thời từ 19.0 | `type='jsonrpc'` |
+| `docker compose exec` để chạy test | Mất thông tin kết nối PostgreSQL, báo lỗi socket khó hiểu | `docker compose run --rm` |
+| `import pypdf` | Không có trên ảnh `odoo:19.0` (Python 3.12) | `odoo.tools.pdf.PdfReader` |
+| Sửa tệp `.md` nhưng quên xuất lại `.docx` | Mentor đọc bản Word, thấy nội dung cũ | Xuất lại bằng pandoc trong cùng Pull Request |
+
+### 9.7 Tài liệu tra cứu theo nhu cầu
+
+| Cần biết | Mở tệp |
+|---|---|
+| Yêu cầu, tiêu chí nghiệm thu, use case | `docs/requirements/SRS_HR_TimeOff_Assistant.md` |
+| Thiết kế tầng, ma trận quyền, lược đồ bảng | `docs/design/SDS_HR_TimeOff_Assistant.md` |
+| Vì sao chọn cách này mà không cách kia | `docs/design/Decision_Log.md` |
+| Ca kiểm thử và ngưỡng chất lượng | `docs/testing/Testing_Strategy.md` |
+| Chỗ Odoo 19 khác bản cũ, kết quả đã thử nghiệm | `docs/research/Odoo_Technical_Research.md`, `docs/research/Feasibility_POC.md` |
+| Ai làm ticket nào, sprint nào | `docs/planning/Backlog_Plan.md` |
+| Quy tắc nghỉ phép, ngày lễ Việt Nam | `docs/business/rule-ngay-le-va-phep-nam.md` |

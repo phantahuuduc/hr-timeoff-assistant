@@ -65,7 +65,8 @@ class TestInterfaceContract(unittest.TestCase):
     def test_tool_call_arguments_string_is_parsed(self):
         reply = {"tool_call": {"name": "get_leave_balance", "arguments": '{"leave_type_name": null}', "call_id": "c1"}}
         r = FakeLlmClient(replies=[reply]).generate("sys", USER, tools=[{"name": "get_leave_balance"}])
-        self.assertEqual(r["tool_call"], {"name": "get_leave_balance", "arguments": {"leave_type_name": None}, "call_id": "c1"})
+        self.assertEqual(r["tool_call"],
+                         {"name": "get_leave_balance", "arguments": {"leave_type_name": None}, "call_id": "c1"})
 
     def test_tool_call_bad_json_raises(self):
         reply = {"tool_call": {"name": "x", "arguments": "{không phải json"}}

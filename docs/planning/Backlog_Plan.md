@@ -103,11 +103,14 @@ Việc đã xong:
 |---|---|---|---|---|---|
 | HTA-09 | `LlmClient` và `FakeLlmClient` | 3 | Đô | HTA-07 | ✅ **Đã xong.** Giao diện `generate`, `classify`, `embed`; timeout 20 s; 59 ca test xanh |
 | HTA-10 | Controller `chat/send`, `chat/history` | 3 | Đô | HTA-04 | `type='jsonrpc'`, `auth='user'`; trả JSON `{status, data/error}`; test HttpCase |
-| HTA-11 | Widget OWL ở systray | 5 | Đô | HTA-10 | Mở từ mọi màn hình Odoo; gửi và nhận tin nhắn; hiển thị lỗi thân thiện bằng tiếng Việt |
+| HTA-11 | Widget OWL ở systray | 5 | **Đức** | HTA-10 | Mở từ mọi màn hình Odoo; gửi và nhận tin nhắn; hiển thị lỗi thân thiện bằng tiếng Việt |
 | HTA-12 | Phân loại ý định ba nhãn | 3 | Đô | HTA-09 | Mô hình nhỏ trả JSON `{intent, confidence}`; 30 câu mẫu đúng ≥ 90% |
 | HTA-13 | Câu trả lời dự phòng | 2 | Hiếu | HTA-09 | Mỗi lỗi ở AI Research mục 7.2 có câu tiếng Việt riêng; test bằng `FakeLlmClient` |
+| HTA-51 | Workflow CI trên GitHub Actions | 3 | **Tín** | — | `ruff` và test Odoo chạy trên mỗi PR; dùng ảnh `odoo:19.0`; không cần khóa API |
+| HTA-52 | Nhật ký khi quản trị đọc hội thoại người khác | 2 | **Đức** | HTA-10 | Bổ sung thiết kế vào SDS trước; ghi người đọc, hội thoại, chủ hội thoại, thời điểm; không ghi nội dung tin nhắn |
+| HTA-55 | Thống nhất quy trình Development của nhóm | 2 | **Đức** | — | `docs/planning/Quy_Trinh_Development.md`; cả 5 thành viên tự kể lại được quy trình bằng lời của mình |
 
-**Tổng Sprint 2:** 16 SP (trừ HTA-09 đã xong = 13 SP còn lại) · Milestone: chat widget hoạt động.
+**Tổng Sprint 2:** 23 SP (trừ HTA-09 đã xong = 20 SP còn lại) · Milestone: chat widget hoạt động, CI xanh trên mọi PR.
 
 ### Sprint 3 — Kho tri thức (buổi 9–10)
 
@@ -117,7 +120,7 @@ Việc đã xong:
 |---|---|---|---|---|---|
 | HTA-14 | Tài liệu quy chế, nạp DOCX | 5 | Khiêm | HTA-04 | Tải DOCX ≤ 20 MB; trạng thái `draft`/`processing`/`indexed`/`failed`; thay bản cũ xóa embedding cũ |
 | HTA-15 | Tách đoạn và tạo embedding | 5 | Đô | HTA-14, HTA-02 | Đoạn 400 token, chồng 60; tiêu đề mục ở đầu đoạn; nạp Chroma theo lô 20; test unit cho bộ tách |
-| HTA-16 | Hỏi đáp có trích dẫn và ngưỡng | 5 | Đô | HTA-15 | k=5; `distance ≤ 0.38`; dưới ngưỡng thì từ chối kèm lý do; nguồn bấm mở được trong Odoo |
+| HTA-16 | Hỏi đáp có trích dẫn và ngưỡng | 5 | **Khiêm** | HTA-15 | k=5; `distance ≤ 0.38`; dưới ngưỡng thì từ chối kèm lý do; nguồn bấm mở được trong Odoo |
 | HTA-17 | Bộ 50 câu hỏi vàng và 20 câu từ chối | 3 | Khiêm | HTA-14 | Câu hỏi và đáp án soạn từ tài liệu quy chế mẫu; lưu dạng JSON để script đánh giá dùng được |
 
 **Tổng Sprint 3:** 18 SP · Milestone: hỏi quy chế có trích dẫn hoạt động.
@@ -129,15 +132,16 @@ Việc đã xong:
 | ID | Story | SP | Người | Phụ thuộc | Acceptance Criteria |
 |---|---|---|---|---|---|
 | HTA-18 | Sổ đăng ký công cụ, vòng gọi | 5 | Đô | HTA-09 | Tối đa 3 lượt gọi mô hình; kiểm tra JSON Schema tham số; gọi tuần tự; ghi nhật ký mỗi lần gọi |
-| HTA-19 | `get_leave_balance` | 3 | Đô | HTA-18 | Gọi `get_allocation_data` bằng `env` người dùng; khớp 100% màn hình Time Off trên 30 ca |
-| HTA-20 | `check_leave_conflict` | 3 | Đô | HTA-18 | Ngày lễ từ `resource.calendar.leaves`; đồng nghiệp trùng từ `hr.leave.report.calendar` |
-| HTA-21 | `get_my_leave_requests` | 2 | Đô | HTA-18 | Tối đa 10 đơn gần nhất; trạng thái tiếng Việt cho 5 trạng thái Odoo 19 |
+| HTA-19 | `get_leave_balance` | 3 | **Khiêm** | HTA-18 | Gọi `get_allocation_data` bằng `env` người dùng; khớp 100% màn hình Time Off trên 30 ca |
+| HTA-20 | `check_leave_conflict` | 3 | **Khiêm** | HTA-18 | Ngày lễ từ `resource.calendar.leaves`; đồng nghiệp trùng từ `hr.leave.report.calendar` |
+| HTA-21 | `get_my_leave_requests` | 2 | **Tín** | HTA-18 | Tối đa 10 đơn gần nhất; trạng thái tiếng Việt cho 5 trạng thái Odoo 19 |
 | HTA-22 | Chuẩn hóa ngày tương đối | 3 | Đô | HTA-18 | ✅ **Đã xong.** 20 mẫu test xanh |
-| HTA-23 | Bản nháp và thẻ xác nhận | 5 | Đô | HTA-19, HTA-20 | `prepare_leave_request` tạo bản nháp hết hạn 15 phút; thẻ hiện loại phép, ngày, số dư sau đơn, cảnh báo |
-| HTA-24 | Xác nhận và tạo đơn | 3 | Đô | HTA-23 | Bản nháp còn hạn, chưa dùng; tạo `hr.leave` bằng quyền người dùng; dịch `ValidationError` sang tiếng Việt |
-| HTA-25 | Rút đơn đang chờ duyệt | 3 | Đô | HTA-24 | Xác nhận hai bước; `unlink` đơn `confirm` của mình; đơn đã duyệt → hướng dẫn vào Odoo |
+| HTA-54 | `leave_calculator` quy đổi số ngày nghỉ | 3 | **Đức** | HTA-18 | Bản ghi ảo `hr.leave.new()` rồi đọc `number_of_days`; không tự cộng trừ ngày; test 6 ca gồm nửa ngày và trùng lễ |
+| HTA-23 | Bản nháp và thẻ xác nhận | 5 | **Đức** | HTA-19, HTA-20, HTA-54 | `prepare_leave_request` tạo bản nháp hết hạn 15 phút; thẻ hiện loại phép, ngày, số dư sau đơn, cảnh báo |
+| HTA-24 | Xác nhận và tạo đơn | 3 | **Tín** | HTA-23 | Bản nháp còn hạn, chưa dùng; tạo `hr.leave` bằng quyền người dùng; dịch `ValidationError` sang tiếng Việt |
+| HTA-25 | Rút đơn đang chờ duyệt | 3 | **Tín** | HTA-24 | Xác nhận hai bước; `unlink` đơn `confirm` của mình; đơn đã duyệt → hướng dẫn vào Odoo |
 
-**Tổng Sprint 4:** 27 SP (trừ HTA-22 đã xong = 24 SP còn lại) · Milestone: luồng MVP đầu cuối.
+**Tổng Sprint 4:** 30 SP (trừ HTA-22 đã xong = 27 SP còn lại) · Milestone: luồng MVP đầu cuối.
 
 ### Sprint 5 — Phê duyệt và bảo mật (buổi 14–15)
 
@@ -149,8 +153,9 @@ Việc đã xong:
 | HTA-27 | Tóm tắt ngữ cảnh trên chatter | 3 | Khiêm | HTA-26 | Bốn chỉ số tính bằng ORM; `message_post` khi đơn vào `confirm`; test TransactionCase |
 | HTA-28 | Lọc dữ liệu gửi ra ngoài | 3 | Hiếu | HTA-18 | `sanitize()` với tên trường Odoo 19; test khẳng định prompt không chứa khóa cấm |
 | HTA-29 | Nhật ký không chứa định danh | 2 | Hiếu | HTA-18 | Lưu loại thao tác, thời gian, kết quả; không lưu nguyên văn câu hỏi; test kiểm tra |
+| HTA-53 | Màn hình danh sách nhật ký gọi công cụ | 3 | **Đô** | HTA-29 | View `<list>` lọc theo người dùng, công cụ, khoảng thời gian, trạng thái; form chỉ-đọc; menu theo đúng ACL |
 
-**Tổng Sprint 5:** 11 SP · Milestone: quản lý thấy đơn chờ; bảo mật đạt.
+**Tổng Sprint 5:** 14 SP · Milestone: quản lý thấy đơn chờ; bảo mật đạt; quản trị truy vết được sự cố.
 
 ### Sprint 6 — Kiểm thử (buổi 16–17)
 
@@ -206,17 +211,17 @@ Milestone:        ◆ Tài liệu   ◆ Module chạy   ◆ Chat hoạt     ◆ 
 
 | Buổi | Sprint | Việc chính | Người chính | Deliverable |
 |---|---|---|---|---|
-| 5 | S1 | HTA-01 Docker Compose, HTA-02 Dockerfile, HTA-03 Manifest | Tín | Odoo 19 chạy trong Docker |
-| 6 | S1 | HTA-04 Model, HTA-05 ACL, HTA-06 Trường mới, HTA-07 Settings, HTA-08 CI | Đô, Tín, Hiếu | Module cài thành công, CI xanh |
-| 7 | S2 | HTA-09 ✅, HTA-10 Controller | Đô | API chat hoạt động |
-| 8 | S2 | HTA-11 Widget OWL, HTA-12 Phân loại ý định, HTA-13 Dự phòng | Đô, Hiếu | Chat widget hoạt động |
+| 5 | S1 | HTA-01 Docker Compose, HTA-02 Dockerfile, HTA-03 Manifest | Tín | ✅ Odoo 19 chạy trong Docker |
+| 6 | S1 | HTA-04 Model, HTA-05 ACL, HTA-06 Trường mới | Đô | ✅ Module cài thành công, 31 test xanh |
+| 7 | S2 | HTA-10 Controller, HTA-51 CI, HTA-55 Quy trình Development | Đô, Tín, Đức | API chat hoạt động, CI xanh trên mọi PR |
+| 8 | S2 | HTA-07 Settings, HTA-08 Test nền, HTA-11 Widget OWL, HTA-12 Ý định, HTA-13 Dự phòng, HTA-52 Nhật ký quản trị | Tín, Hiếu, Đức, Đô | Chat widget hoạt động |
 | 9 | S3 | HTA-14 Nạp DOCX, HTA-15 Tách đoạn & embedding | Khiêm, Đô | Tài liệu được nạp và lập chỉ mục |
-| 10 | S3 | HTA-16 Hỏi đáp có trích dẫn, HTA-17 Bộ câu hỏi vàng | Đô, Khiêm | RAG hoạt động |
-| 11 | S4 | HTA-18 Sổ công cụ, HTA-19 Số dư, HTA-20 Xung đột | Đô | Tra số dư và kiểm tra xung đột |
-| 12 | S4 | HTA-21 Xem đơn, HTA-22 ✅, HTA-23 Bản nháp | Đô | Bản nháp đơn nghỉ |
-| 13 | S4 | HTA-24 Xác nhận tạo đơn, HTA-25 Rút đơn | Đô | **Luồng MVP chạy đầu cuối** |
+| 10 | S3 | HTA-16 Hỏi đáp có trích dẫn, HTA-17 Bộ câu hỏi vàng | Khiêm | RAG hoạt động |
+| 11 | S4 | HTA-18 Sổ công cụ, HTA-19 Số dư, HTA-20 Xung đột | Đô, Khiêm | Tra số dư và kiểm tra xung đột |
+| 12 | S4 | HTA-21 Xem đơn, HTA-54 Quy đổi số ngày, HTA-23 Bản nháp | Tín, Đức | Bản nháp đơn nghỉ |
+| 13 | S4 | HTA-24 Xác nhận tạo đơn, HTA-25 Rút đơn | Tín | **Luồng MVP chạy đầu cuối** |
 | 14 | S5 | HTA-26 Đơn chờ duyệt, HTA-27 Tóm tắt chatter, HTA-28 Lọc dữ liệu | Đô, Khiêm, Hiếu | Quản lý dùng được trợ lý |
-| 15 | S5 | HTA-29 Nhật ký | Hiếu | Nhật ký và bảo mật hoàn chỉnh |
+| 15 | S5 | HTA-29 Nhật ký, HTA-53 Màn hình nhật ký | Hiếu, Đô | Nhật ký và bảo mật hoàn chỉnh |
 | 16 | S6 | HTA-30 Kiểm thử chéo, HTA-31 Đánh giá RAG | Hiếu | Bằng chứng kiểm thử |
 | 17 | S6 | HTA-32 Đường lỗi | Hiếu | Hệ thống chịu lỗi |
 | 18 | S7 | HTA-33 Dữ liệu demo, HTA-34 Cài máy sạch | Tín | Sản phẩm đóng gói |
@@ -226,16 +231,28 @@ Milestone:        ◆ Tài liệu   ◆ Module chạy   ◆ Chat hoạt     ◆ 
 
 ## 5. Tổng hợp Story Point theo người
 
-| Người | SP tổng | SP đã xong | SP còn lại |
-|---|---|---|---|
-| Đô (vùng 03) | 62 | 6 (HTA-09, HTA-22) | 56 |
-| Tín (vùng 05) | 16 | 0 | 16 |
-| Hiếu (vùng 04) | 23 | 0 | 23 |
-| Khiêm (vùng 02) | 11 | 0 | 11 |
-| Đức (vùng 01) | 5 | 0 | 5 |
-| **Tổng** | **117** | **6** | **111** |
+Chia lại ngày 20/12/2026 theo nguyên tắc **mọi thành viên đều viết mã**. Việc đặc thù vai trò thì giữ nguyên cho vai trò đó, phần mã còn lại chia đều.
 
-Đô gánh nhiều nhất (53%) vì phần Architecture (vùng 03) bao gồm hầu hết mã backend. Nếu Sprint 4 quá tải, Tín hỗ trợ HTA-21 và Hiếu hỗ trợ viết test cho HTA-19/20.
+| Người | SP tổng | SP đã xong | SP còn lại | Ticket còn lại |
+|---|---|---|---|---|
+| Đô (vùng 03) | 34 | 12 (HTA-04, 05, 06, 09, 22) | 22 | HTA-10, 12, 15, 18, 26, 53 |
+| Tín (vùng 05) | 27 | 7 (HTA-01, 02, 03) | 20 | HTA-07, 21, 24, 25, 33, 34, 51 |
+| Hiếu (vùng 04) | 23 | 0 | 23 | HTA-08, 13, 28, 29, 30, 31, 32 |
+| Khiêm (vùng 02) | 22 | 0 | 22 | HTA-14, 16, 17, 19, 20, 27 |
+| Đức (vùng 01) | 22 | 0 | 22 | HTA-11, 23, 35, 52, 54, 55 |
+| **Tổng** | **128** | **19** | **109** | **32 ticket** |
+
+Khối lượng còn lại chênh nhau nhiều nhất 3 SP (20 đến 23), không ai quá 22% tổng. Trước lần chia này Đô ôm 48/96 SP còn lại, tức một nửa dự án.
+
+Căn cứ chia từng phần:
+
+- **Đô** giữ phần xương sống mà mọi người cắm mã vào: controller, phân loại ý định, tách đoạn và sinh embedding, sổ đăng ký công cụ. Thêm màn hình nhật ký vì model nhật ký do chính Đô dựng ở HTA-04.
+- **Khiêm** nhận RAG và hai công cụ tra phép, vì Khiêm là người viết nghiên cứu quy tắc ngày lễ và tích lũy phép năm — hiểu nghiệp vụ sâu nhất trong nhóm.
+- **Tín** nhận trọn mạch ghi đơn (xem đơn → tạo đơn → rút đơn), nối liền với dữ liệu demo và việc cài máy sạch Tín làm ở Sprint 7. CI cũng thuộc vùng 05.
+- **Đức** nhận widget OWL (độc lập, không chặn ai), bản nháp, quy đổi số ngày. Việc nhật ký quản trị đọc hội thoại buộc Đức đụng vào controller của Đô, có chủ đích để hai người hiểu mã của nhau.
+- **Hiếu** giữ nguyên vùng chất lượng, thêm ba phần mã có tính kiểm chứng: câu dự phòng, lọc dữ liệu gửi ra ngoài, nhật ký không chứa định danh.
+
+**Điểm nghẽn cần canh:** HTA-18 của Đô chặn bốn ticket công cụ của Khiêm và Tín. Đô chốt và đẩy phần giao diện sổ công cụ (chữ ký `dispatch`, `declarations`, lược đồ tham số) lên sớm trong buổi 11, để hai người kia viết mã song song thay vì ngồi chờ.
 
 ---
 

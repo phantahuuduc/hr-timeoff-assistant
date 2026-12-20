@@ -51,7 +51,8 @@ class TestPoc14Cases(unittest.TestCase):
         self.assertEqual(r.mentions[0].part, "pm")
 
     def test_this_friday(self):
-        self.assertEqual(span("Còn phép không, nếu còn thì đăng ký cho tôi nghỉ thứ sáu này"), ("2026-12-18", "2026-12-18"))
+        self.assertEqual(span("Còn phép không, nếu còn thì đăng ký cho tôi nghỉ thứ sáu này"),
+                         ("2026-12-18", "2026-12-18"))
 
     def test_no_date_questions(self):
         for q in ("Tôi muốn nghỉ", "Tôi muốn nghỉ phép năm", "Đơn nghỉ của tôi duyệt chưa?",
