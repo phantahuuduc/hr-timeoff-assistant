@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.1 |
+| Phiên bản hiện hành | 1.2 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -63,7 +63,7 @@ Mỗi mục thiết kế đều tham chiếu ngược về mã yêu cầu trong 
 
 **Nguyên tắc 1 — Odoo là nguồn sự thật duy nhất.** Mọi dữ liệu nghiệp vụ nghỉ phép nằm trong các bảng chuẩn của `hr_holidays`. Module không tạo bảng song song lưu số dư phép hay bản sao đơn nghỉ. Hệ quả: số liệu trợ lý trả về luôn khớp với giao diện Odoo, và gỡ module không làm mất dữ liệu (BR-06, NFR-18).
 
-**Nguyên tắc 2 — AI đề xuất, con người quyết định.** Lớp AI chỉ được phép đọc dữ liệu và lập bản nháp. Mọi lệnh ghi vào `hr.leave` đi qua đúng một điểm vào duy nhất là `chat/confirm`, và điểm đó chỉ chạy khi người dùng bấm nút. Không tồn tại đường dẫn mã nào cho phép mô hình ngôn ngữ trực tiếp tạo hay duyệt đơn (BR-01, BR-02).
+**Nguyên tắc 2 — AI đề xuất, con người quyết định.** Lớp AI chỉ được phép đọc dữ liệu và lập bản nháp. Mọi lệnh ghi vào `hr.leave` chỉ đi qua hai endpoint: `chat/confirm` (tạo đơn từ bản nháp) và `chat/withdraw` (rút đơn chờ duyệt). Cả hai chỉ chạy khi người dùng bấm nút trên thẻ xác nhận; mô hình không có công cụ nào gọi được chúng. Không tồn tại đường dẫn mã nào cho phép mô hình ngôn ngữ trực tiếp tạo hay duyệt đơn (BR-01, BR-02).
 
 **Nguyên tắc 3 — Không có câu trả lời thì nói không có.** Mỗi câu trả lời về quy định phải neo vào một đoạn tài liệu cụ thể. Khi độ tin cậy truy hồi dưới ngưỡng, hệ thống dừng trước bước sinh văn bản thay vì để mô hình tự xoay xở (BR-04, BR-05).
 
@@ -998,15 +998,17 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: tham số 
 | `get_leave_types` | — | Danh sách loại phép nhân viên được hưởng kèm đơn vị tính | Không | Không | Nhân viên |
 | `check_leave_conflict` | `date_from`, `date_to` | Số ngày làm việc, ngày lễ trong khoảng, đơn trùng của chính mình, số đồng nghiệp nghỉ trùng | Không | Không | Nhân viên |
 | `prepare_leave_request` | `leave_type_name`, `date_from`, `date_to`, `reason?` | `draft_id`, tóm tắt, danh sách cảnh báo | Chỉ bản nháp | Có | Nhân viên |
-| `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Đã xác nhận ở bước trước | Nhân viên |
+| `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Chỉ `chat/confirm` gọi sau khi người dùng bấm; **không khai báo cho mô hình** | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
-| `cancel_leave_request` | `leave_id` | Rút đơn `confirm`/`validate1` của chính mình bằng `unlink()` (POC-11b) | Có | Có | Nhân viên |
+| `cancel_leave_request` | `leave_id` | Kiểm tra đơn thuộc người gọi và đang `confirm`/`validate1`, trả thẻ xác nhận rút đơn (`pending_action.kind = withdraw_leave`). **Không xóa**; xóa (`unlink()`, POC-11b) chỉ xảy ra ở `chat/withdraw` khi người dùng bấm | Không (chỉ đọc) | Có | Nhân viên |
 | `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
 | `get_team_absences` | `date_from`, `date_to` | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt kèm số ngày đã chờ | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
 
 Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull Request: bất kỳ công cụ nào có `writes_data = True` mà `requires_confirmation = False` đều là lỗi thiết kế, trừ `submit_leave_request` vốn chỉ chạy sau khi người dùng đã bấm xác nhận.
+
+**Mô hình gọi được 10 công cụ, không phải 11.** Sổ đăng ký giữ 11 mục, nhưng `submit_leave_request` có cờ `expose_to_model = False`: Orchestrator không đưa nó vào danh sách khai báo gửi mô hình, và nếu mô hình vẫn trả tên này thì Orchestrator từ chối, ghi nhật ký `TOOL_NOT_ALLOWED`. Hai thao tác ghi `hr.leave` (gửi đơn, rút đơn) luôn đi theo cùng một khuôn: **mô hình đề xuất → thẻ xác nhận → người dùng bấm → endpoint ghi dữ liệu bằng quyền người dùng**. Mô hình chỉ đi tới bước đề xuất.
 
 **Tóm tắt: chatbot được phép và không được phép gọi thao tác nào**
 
@@ -1016,8 +1018,9 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 | Đọc danh sách loại phép, ngày lễ, lịch nghỉ nhóm | Tạo `hr.leave` trực tiếp — phải qua `chat/confirm` |
 | Kiểm tra xung đột ngày và số ngày làm việc | Phê duyệt hoặc từ chối đơn (`action_approve`, `action_refuse`) |
 | Lập bản nháp đơn nghỉ (chưa tạo `hr.leave`) | Hủy đơn đã duyệt (`validate`) qua trợ lý |
-| Gửi đơn sau khi người dùng bấm xác nhận (qua `chat/confirm`) | Gọi `sudo()` để đọc dữ liệu nhân sự |
-| Xóa (`unlink`) đơn chờ duyệt (`confirm`/`validate1`) sau xác nhận hai bước | Sửa đơn đã gửi — muốn đổi thì rút rồi lập lại |
+| Đề xuất gửi đơn; đơn chỉ được tạo khi người dùng bấm **Xác nhận gửi** (`chat/confirm`) | Gọi `sudo()` để đọc dữ liệu nhân sự |
+| Đề xuất rút đơn chờ duyệt (`confirm`/`validate1`); đơn chỉ bị xóa khi người dùng bấm **Xác nhận rút** (`chat/withdraw`) | Sửa đơn đã gửi — muốn đổi thì rút rồi lập lại |
+| | Tự gọi `submit_leave_request` hay tự xóa đơn khi người dùng chưa bấm nút |
 | Liệt kê đơn chờ người gọi duyệt (chỉ quản lý) | Phân bổ phép (`hr.leave.allocation`) |
 | Tóm tắt ngữ cảnh đơn cho quản lý | Sửa dữ liệu nhân viên, loại phép hay cấu hình |
 
@@ -1280,6 +1283,7 @@ Trường `message` trong khối lỗi luôn là câu tiếng Việt hiển th�
 | `/chat/history` | `conversation_id`, `limit` (≤ 50) | Quyền sở hữu phiên | `FORBIDDEN`, `NOT_FOUND` |
 | `/chat/confirm` | `draft_id` | Quyền sở hữu bản nháp, trạng thái `pending`, chưa hết hạn | `FORBIDDEN`, `DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED`, `LEAVE_VALIDATION_FAILED` |
 | `/chat/cancel` | `draft_id` | Quyền sở hữu bản nháp | `FORBIDDEN`, `DRAFT_ALREADY_PROCESSED` |
+| `/chat/withdraw` | `leave_id` | Đơn thuộc người gọi (`employee_id.user_id == env.user`), trạng thái `confirm` hoặc `validate1`; xóa bằng `unlink()` dưới quyền người gọi, ghi nhật ký `kind = tool` | `FORBIDDEN`, `NOT_FOUND`, `LEAVE_NOT_WITHDRAWABLE` |
 | `/chat/feedback` | `message_id`, `rating`, `comment?` | Quyền sở hữu tin nhắn, chưa đánh giá | `FORBIDDEN`, `ALREADY_RATED` |
 | `/config/public` | — | Chỉ phiên đăng nhập | — |
 
@@ -1506,6 +1510,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 |---|---|---|
 | `test_security.py` | Người dùng A gọi `chat/history` với phiên của B | Trả `FORBIDDEN`, không trả tin nhắn nào |
 | | A gọi `chat/confirm` với `draft_id` của B | Trả `FORBIDDEN`, không tạo `hr.leave` |
+| | A gọi `chat/withdraw` với đơn của B | Trả `FORBIDDEN`, đơn của B còn nguyên |
+| | Danh sách khai báo gửi mô hình | Không có `submit_leave_request`; mô hình trả tên này thì bị từ chối `TOOL_NOT_ALLOWED` |
 | | A đọc model `conversation` qua ORM với `user_id` của B | Record rule trả về recordset rỗng |
 | | Nhân viên thường gọi `get_pending_approvals` | Trả thông điệp không đủ quyền |
 | | Kết quả công cụ chứa khóa cấm | Prompt sinh ra không chứa khóa nào trong `FORBIDDEN_KEYS` |
@@ -1586,3 +1592,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 |---|---|---|---|
 | 1.0 | 09/12/2026 | Nhóm Hi5 | Bản thiết kế đầu tiên, đồng bộ với SRS V1.0 |
 | 1.1 | 10/12/2026 | Nhóm Hi5 | Chuyển sang Odoo 19.0; sửa 11 điểm đã kiểm chứng ở Odoo Technical Research mục 7 (`models.Constraint`, `type='jsonrpc'`, `get_allocation_data`, `hr.leave.report.calendar`, rút đơn bằng `unlink`, tên trường không tiền tố `x_`…); `LlmClient` hỗ trợ OpenAI và Claude; bỏ LangChain; Compose ghim phiên bản |
+| 1.2 | 20/12/2026 | Đô (vùng 03) | Theo góp ý mentor: Nguyên tắc 2 nêu rõ hai endpoint ghi `hr.leave` (`chat/confirm`, `chat/withdraw`); `submit_leave_request` có `expose_to_model = False` nên mô hình chỉ gọi được 10 công cụ; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm `chat/withdraw` vào bảng endpoint 7.3 và ca kiểm thử 11.2 |

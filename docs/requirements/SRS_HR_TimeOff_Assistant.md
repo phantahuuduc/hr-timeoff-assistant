@@ -11,7 +11,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.2 |
-| Phiên bản hiện hành | 1.2 |
+| Phiên bản hiện hành | 1.3 |
 | Ngày ban hành | 10/12/2026 |
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
@@ -44,6 +44,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | 1.0 | 09/12/2026 | Cấu trúc lại toàn bộ theo ISO/IEC/IEEE 29148: 58 yêu cầu chức năng thuộc 11 EPIC; 8 use case chi tiết; 20 yêu cầu phi chức năng định lượng; Product Backlog ánh xạ 7 Sprint; Ma trận truy vết phủ 58/58 yêu cầu; bổ sung chương phân chia công việc, tiêu chí nghiệm thu và quản trị rủi ro. | Nhóm Hi5 |
 | 1.1 | 10/12/2026 | Chuyển nền tảng sang Odoo 19.0 theo baseline môn học; sửa các điểm đã kiểm chứng sai trên Odoo 19 (vòng đời đơn không có `draft`, nhóm quyền của quản lý trực tiếp, nguồn số dư, rút đơn, lịch đồng nghiệp, `type='jsonrpc'`); nhà cung cấp AI theo DEC-02; MVP nhận DOCX; lộ trình theo buổi học 5–19; phân công theo 5 vùng trách nhiệm. Căn cứ: `docs/research/Odoo_Technical_Research.md` mục 7 và `Feasibility_POC.md`. | Nhóm Hi5 |
 | 1.2 | 15/12/2026 | Thêm mục 1.2.1 Phạm vi theo tính năng theo góp ý mentor: Danh sách phạm vi (Scope List) theo nhóm chức năng với In/Out Scope, ưu tiên High/Medium/Low, MVP; gom 58 yêu cầu thành 14 tính năng; với từng tính năng ghi phần trong phạm vi (có giới hạn bằng con số), ngoài phạm vi, căn cứ POC, điều kiện sẵn sàng demo và rủi ro khi demo; thêm danh sách kiểm tra trước buổi demo và các điểm cần nhóm chốt. Không đổi nội dung Chương 5. | Đô (vùng 03), chờ Khiêm (vùng 02) duyệt |
+| 1.3 | 20/12/2026 | Theo góp ý mentor: làm rõ chatbot chỉ đề xuất, không tự gửi hay xóa đơn. `submit_leave_request` không khai báo cho mô hình; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm endpoint `chat/withdraw` cho bước rút đơn (UC-04 bước 6–7, Phụ lục A, bảng endpoint, RTM REQ-FUNC-07). | Đô (vùng 03) |
 
 ## **Mục lục**
 
@@ -433,7 +434,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 #### **F-09. Lập đơn nghỉ qua hội thoại có xác nhận**
 
-*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-04, 05, REQ-LEAVE-01, 02 (Must); REQ-LEAVE-04 (Should) · *Kiểm thử:* T-FUNC-03→06, T-LEAVE-01, T-SEC-07 · *Quy tắc:* BR-02, BR-06, BR-09 · *Căn cứ:* POC-02, POC-04, POC-05, POC-09, POC-16
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-04, 05, REQ-LEAVE-01, 02 (Must); REQ-LEAVE-04 (Should) · *Kiểm thử:* T-FUNC-03→06, T-FUNC-13, T-LEAVE-01, T-SEC-07 · *Quy tắc:* BR-02, BR-06, BR-09 · *Căn cứ:* POC-02, POC-04, POC-05, POC-09, POC-16
 
 **Trong phạm vi**
 
@@ -464,7 +465,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 #### **F-10. Theo dõi và rút đơn**
 
-*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-06 (Must); REQ-FUNC-07, REQ-APPR-04 (Should) · *Kiểm thử:* T-FUNC-07 · *Quy tắc:* BR-01, BR-02 · *Căn cứ:* POC-11, POC-11b, DEC-09
+*Người dùng:* Nhân viên · *Yêu cầu:* REQ-FUNC-06 (Must); REQ-FUNC-07, REQ-APPR-04 (Should) · *Kiểm thử:* T-FUNC-07, T-FUNC-10→12 · *Quy tắc:* BR-01, BR-02 · *Căn cứ:* POC-11, POC-11b, DEC-09
 
 **Trong phạm vi**
 
@@ -1028,8 +1029,8 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 3. Công cụ trả tối đa 10 đơn gần nhất kèm trạng thái đã dịch sang tiếng Việt và tên người đang chờ duyệt.
 4. Trợ lý trình bày danh sách; mỗi dòng có liên kết mở đơn.
 5. Người dùng nói "Hủy đơn ngày 20 giúp tôi".
-6. Mô hình chọn `cancel_leave_request`; hệ thống kiểm tra đơn thuộc về người gọi và đang ở trạng thái `confirm` hoặc `validate1`, rồi trả thẻ xác nhận rút đơn.
-7. Người dùng xác nhận; hệ thống xóa đơn bằng `unlink()` dưới quyền người gọi và báo kết quả.
+6. Mô hình chọn `cancel_leave_request`; hệ thống kiểm tra đơn thuộc về người gọi và đang ở trạng thái `confirm` hoặc `validate1`, rồi trả thẻ xác nhận rút đơn. Công cụ này **không xóa đơn**.
+7. Người dùng bấm **Xác nhận rút**; giao diện gọi `POST /hr_timeoff_assistant/chat/withdraw` với `leave_id`. Server kiểm tra lại quyền sở hữu và trạng thái, xóa đơn bằng `unlink()` dưới quyền người gọi và báo kết quả. Nếu người dùng bấm **Không** hoặc bỏ qua thẻ, đơn giữ nguyên.
 
 **Luồng ngoại lệ:**
 
@@ -1210,6 +1211,7 @@ Tất cả endpoint dùng `type='jsonrpc'` (Odoo 19 coi `type='json'` là bí da
 | `/chat/history` | `conversation_id`, `limit` | `messages[]` theo thứ tự thời gian | REQ-CHAT-03 |
 | `/chat/confirm` | `draft_id` | `leave_id`, `leave_name`, `url` | REQ-FUNC-05 |
 | `/chat/cancel` | `draft_id` | `status` | REQ-FUNC-04 |
+| `/chat/withdraw` | `leave_id` | `status` | REQ-FUNC-07 |
 | `/chat/feedback` | `message_id`, `rating`, `comment` | `status` | REQ-CHAT-06 |
 | `/config/public` | — | `enabled`, `greeting`, `suggestions[]` | REQ-CORE-02, REQ-CHAT-05 |
 
@@ -1267,7 +1269,7 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 | REQ-FUNC-04 | UC-03 | `tools/prepare_request.py`, model bản nháp | `hr.timeoff.assistant.draft` | TC-FUNC-04x |
 | REQ-FUNC-05 | UC-03 | `chat/confirm`, `draft.action_submit()` | `...draft`, `hr.leave` | TC-FUNC-05x |
 | REQ-FUNC-06 | UC-04 | `tools/my_requests.py` | `hr.leave` | TC-FUNC-06x |
-| REQ-FUNC-07 | UC-04 | `tools/cancel_request.py` | `hr.leave` | TC-FUNC-07x |
+| REQ-FUNC-07 | UC-04 | `tools/cancel_request.py`, `chat/withdraw` | `hr.leave` | T-FUNC-10→12 |
 | REQ-FUNC-08 | UC-03, UC-04 | `tools/holidays.py`, `tools/team_absences.py` | `resource.calendar.leaves`, `hr.leave.report.calendar` | TC-FUNC-08x |
 | REQ-LEAVE-01 | UC-03 | `hr_leave.py` (kế thừa) | `hr.leave` | TC-LEAVE-01x |
 | REQ-LEAVE-02 | UC-03 | `draft.compute_warnings()` | `hr.leave.type` (`get_allocation_data`), `...draft` | TC-LEAVE-02x |
@@ -1379,9 +1381,9 @@ Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trác
 | `get_leave_types` | Danh sách loại phép nhân viên được hưởng | Không | Không | Nhân viên |
 | `check_leave_conflict` | Số ngày làm việc, ngày lễ, đơn trùng, đồng nghiệp nghỉ trùng | Không | Không | Nhân viên |
 | `prepare_leave_request` | Lập bản nháp đơn nghỉ | Chỉ bản nháp nội bộ | Có | Nhân viên |
-| `submit_leave_request` | Tạo `hr.leave` từ bản nháp đã xác nhận | Có | Đã xác nhận ở bước trước | Nhân viên |
+| `submit_leave_request` | Tạo `hr.leave` từ bản nháp đã xác nhận. **Không khai báo cho mô hình**; chỉ endpoint `chat/confirm` gọi sau khi người dùng bấm | Có | Đã xác nhận ở bước trước | Nhân viên |
 | `get_my_leave_requests` | Danh sách đơn của chính mình | Không | Không | Nhân viên |
-| `cancel_leave_request` | Rút đơn đang chờ duyệt | Có | Có | Nhân viên |
+| `cancel_leave_request` | Đề xuất rút đơn đang chờ duyệt: kiểm tra rồi trả thẻ xác nhận; việc xóa đơn do `chat/withdraw` làm khi người dùng bấm | Không (chỉ đề xuất) | Có | Nhân viên |
 | `get_public_holidays` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
 | `get_team_absences` | Đồng nghiệp cùng phòng đang nghỉ (chỉ tên và khoảng ngày) | Không | Không | Nhân viên |
 | `get_pending_approvals` | Đơn đang chờ người gọi duyệt | Không | Không | Quản lý |
@@ -1410,3 +1412,4 @@ Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trác
 | 1.0 | 09/12/2026 | Nhóm Hi5 | — | Bản trình bày buổi 3 |
 | 1.1 | 10/12/2026 | Nhóm Hi5 | Chờ mentor duyệt | Cập nhật theo Odoo 19 và kết quả POC |
 | 1.2 | 15/12/2026 | Đô (vùng 03) | Khiêm (vùng 02) | Thêm mục 1.2.1 Phạm vi theo tính năng và Danh sách phạm vi (Scope List) |
+| 1.3 | 20/12/2026 | Đô (vùng 03) | Khiêm (vùng 02) | Làm rõ luồng xác nhận gửi đơn và rút đơn theo góp ý mentor |
