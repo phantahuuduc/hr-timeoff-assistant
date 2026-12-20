@@ -5,7 +5,7 @@ from odoo.tests import tagged
 from .common import AssistantCase
 
 
-@tagged("post_install", "-at_install")
+@tagged("post_install", "-at_install", "hta_leave")
 class TestHrLeaveExtension(AssistantCase):
 
     def test_leave_created_by_hand_is_not_assistant(self):
