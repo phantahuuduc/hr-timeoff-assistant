@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.0 — 20/12/2026 (lịch sử ở mục 13) |
+| Phiên bản | 2.0 — 21/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -44,7 +44,7 @@ Bốn nguyên tắc dưới đây là **bất biến**. Mã hay tài liệu nào
 | PostgreSQL | 16 |
 | Kho vector | ChromaDB 1.5.9 (dịch vụ riêng), client `chromadb-client` 1.5.9 |
 | AI | OpenAI hoặc Claude, chỉ qua `services/llm_client.py` (DEC-02) |
-| Đọc tài liệu | `python-docx` cho DOCX (MVP chỉ nhận DOCX, DEC-04). PDF đọc qua `odoo.tools.pdf.PdfReader`; ảnh `odoo:19.0` **không có** `pypdf` (Odoo_Technical_Research mục 7) |
+| Đọc tài liệu | `python-docx` (DOCX). PDF: dùng `odoo.tools.pdf.PdfReader`, **không** `import pypdf` — `requirements.txt` của Odoo 19 chỉ cài `pypdf` khi Python ≥ 3.13, còn ảnh `odoo:19.0` chạy Python 3.12 nên chỉ có `PyPDF2` |
 | Kiểm tra mã | `ruff` (cài bằng `pip install ruff` nếu máy chưa có) |
 
 ## 3. Kiến trúc và ranh giới
@@ -98,7 +98,7 @@ docker compose run --rm odoo odoo -d hta -u hr_timeoff_assistant --stop-after-in
 ruff check hr_timeoff_assistant                                                      # kiểm tra mã
 ```
 
-Lệnh chạy test theo từng phần ở mục 9.4.
+Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 
 - **Dùng `run --rm`, không dùng `exec`.** `exec` bỏ qua entrypoint của ảnh Odoo nên không có thông tin kết nối PostgreSQL, và Odoo báo lỗi `connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed` (POC-15). `run --rm` cũng không chiếm cổng 8069 của container `odoo` đang chạy.
 - Chỉ dùng cơ sở dữ liệu thử có tên bắt đầu bằng `hta` (`hta`, `hta_test`, `hta_demo`…). Không đụng cơ sở dữ liệu cá nhân của thành viên.
@@ -157,73 +157,119 @@ Lệnh chạy test theo từng phần ở mục 9.4.
 - **Jira:** bắt đầu làm thì chuyển ticket sang *In Progress*; PR được merge thì chuyển sang *Done*.
 - Quy trình đầy đủ từ lúc nhận ticket tới Done: `docs/planning/Quy_Trinh_Development.md` (HTA-55).
 
-## 9. Quy trình làm việc của tác tử AI
+## 9. Quy trình làm việc — đọc hết mục này trước khi gõ dòng mã đầu tiên
 
-### 9.1. Nhận việc
-Đọc ticket Jira, rồi lần theo chuỗi truy vết ở mục 4: dòng ticket trong Backlog_Plan → yêu cầu `REQ-…` trong SRS → mục SDS → ca `T-…` trong Testing_Strategy. Đọc mã hiện có ở các thư mục sẽ sửa.
+### 9.1 Ba việc làm trước tiên
 
-### 9.2. Lập kế hoạch trước khi sửa
-Nêu ngắn gọn cho người đang làm việc ba điều, rồi mới sửa:
-- sẽ sửa những tệp nào;
-- cách làm;
-- ca test nào sẽ viết.
+1. **Đọc mục 6** của tệp này. Odoo 19 khác các bản cũ ở nhiều chỗ, và mã viết theo thói quen bản cũ sẽ hỏng âm thầm chứ không báo lỗi.
+2. **Xác định mình đang làm ticket nào.** Mọi phần việc đều có một ticket `HTA-xx` trên Jira. Không có ticket thì hỏi trưởng nhóm, đừng tự chọn việc.
+3. **Đọc Acceptance Criteria của ticket, rồi lần theo chuỗi truy vết ở mục 4.** Ticket ghi sẵn mã `REQ-xxx-nn`; tra mã đó trong `docs/requirements/SRS_HR_TimeOff_Assistant.md` để biết tiêu chí nghiệm thu đầy đủ, và tra trong `docs/design/SDS_HR_TimeOff_Assistant.md` để biết thiết kế đã chốt.
 
-Hỏi lại nếu Acceptance Criteria mơ hồ hoặc tài liệu mâu thuẫn (mục 4).
+### 9.2 Quy trình làm một ticket (9 bước, cả người lẫn AI đều theo)
 
-### 9.3. Viết mã
-- Chỉ sửa trong phạm vi ticket. Không đổi định dạng hàng loạt, không đổi tên ngoài phạm vi, không di chuyển thư mục.
-- Viết hoặc cập nhật test **cùng lúc** với mã, cho mọi thay đổi hành vi.
-- Gặp tình huống ngoài tài liệu thì hỏi lại, không tự đặt ra luật nghiệp vụ.
+1. Kéo ticket trên Jira sang **In Progress**.
+2. Đọc Acceptance Criteria và mã `REQ` tương ứng trong SRS, SDS. **AI:** nêu kế hoạch ngắn cho người đang làm việc (sửa tệp nào, cách làm, ca test nào) rồi mới sửa; Acceptance Criteria mơ hồ hoặc tài liệu mâu thuẫn thì hỏi lại.
+3. Tạo nhánh từ `main` mới nhất: `feature/HTA-xx-mo-ta-ngan`.
+4. Viết test theo đúng ca kiểm thử đã ghi trong `docs/testing/Testing_Strategy.md` (cột mã `T-xxx`).
+5. Viết mã. Giữ đúng ranh giới tầng ở mục 3.
+6. Chạy test và `ruff` ở máy mình (lệnh ở 9.4). Phải xanh mới đi tiếp.
+7. Commit nhỏ, thông điệp có mã Jira. Mở Pull Request ghi: việc gì, vì sao, cách kiểm tra — kèm log chạy test.
+8. **Người khác review.** Không tự merge Pull Request của chính mình.
+9. Merge xong: kéo Jira sang **Done**, lưu log test vào `docs/testing/evidence/`.
 
-### 9.4. Chạy test theo từng phần
+### 9.3 Ranh giới không được vượt
 
-Lúc đang viết mã, chạy phần nhỏ nhất liên quan. Trước khi mở PR, chạy toàn bộ.
+- **Không commit thẳng lên `main`.** Luôn đi qua nhánh và Pull Request.
+- **Chỉ sửa trong phạm vi ticket.** Không đổi định dạng hàng loạt, không đổi tên biến hay tệp nằm ngoài phạm vi, không "tiện tay dọn dẹp" chỗ khác.
+- **Không thêm thư viện mới** khi nhóm chưa đồng ý. Danh sách phiên bản ở mục 2 là chốt.
+- **Không ghi đè** `create`, `write`, `action_approve`, `_action_validate` của `hr.leave`.
+- **Không dùng `sudo()`** để đọc dữ liệu cá nhân trong lớp công cụ.
+- **Không ghi khóa API, mật khẩu, token** vào mã, tài liệu, log hay commit — kể cả trong tệp ví dụ.
+- **Trợ lý không bao giờ duyệt, từ chối hay hủy đơn đã duyệt.** Đây là quy tắc nghiệp vụ BR-01, không phải tùy chọn kỹ thuật.
+- **Không đoán** một model, trường hay phương thức có tồn tại trong Odoo 19 hay không. Mở mã nguồn nhánh 19.0 để kiểm tra. Đoán sai là nguồn lỗi tốn thời gian nhất của dự án này.
 
-| Muốn chạy | Lệnh |
-|---|---|
-| Lõi Python thuần: chuẩn hóa ngày, `LlmClient` (không cần Docker, dưới 1 giây) | `cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .` |
-| Luật ngày lễ và phép năm (không cần Docker) | `cd hr_timeoff_assistant && python -m unittest discover -s services/leave_rules/tests -t .` |
-| Một lớp test Python thuần | `cd hr_timeoff_assistant && python -m unittest services.tests.test_date_normalizer.TestWeekdays` |
-| Toàn bộ test Odoo của module | `docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init` |
-| Một lớp test Odoo | như dòng trên, đổi `--test-tags` thành `/hr_timeoff_assistant:TestAssistantSecurity` |
-| Một ca test Odoo | `--test-tags /hr_timeoff_assistant:TestAssistantSecurity.test_every_model_has_acl` |
-| Một nhóm theo nhãn | `--test-tags security` (nhãn có sẵn trên `TestAssistantSecurity`) |
+**Hỏi người đang làm việc trước khi:**
 
-Cú pháp `--test-tags` là `[-][nhãn][/module][:Lớp][.phương_thức]`. HTA-58 (Đức) sẽ gắn thêm nhãn theo từng tính năng và bổ sung các dòng vào bảng này. Test không bao giờ gọi API AI thật: luôn dùng `FakeLlmClient`.
+- Thêm thư viện hay dịch vụ mới (thư viện mới phải vào `Dockerfile` trong cùng PR).
+- Đổi model, trường hay ACL đã merge; đổi thiết kế trong SDS hay quyết định trong Decision_Log.
+- Sửa tệp ngoài phạm vi ticket; di chuyển, đổi tên thư mục hay tệp.
+- Xóa hoặc viết lại test đang có.
+- Sửa `AGENTS.md`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/`.
 
-### 9.5. Definition of Done
-Một việc chỉ được báo là **xong** khi đạt đủ các điều sau:
+**Không bao giờ** (bổ sung cho danh sách trên): để mô hình ghi `hr.leave` khi người dùng chưa bấm xác nhận; dùng `git add .`; force push lên nhánh chung; dùng ảnh `odoo:latest`; đụng cơ sở dữ liệu không phải `hta*`.
+
+### 9.4 Lệnh phải chạy trước khi báo xong
+
+```bash
+# Kiểm tra mã
+ruff check hr_timeoff_assistant
+
+# Test thuần Python, không cần Docker
+cd hr_timeoff_assistant/services && python -m unittest discover -s leave_rules/tests -t .
+cd hr_timeoff_assistant && python -m unittest services.tests.test_date_normalizer services.tests.test_llm_client
+
+# Test trong Odoo (cần Docker). Dùng run --rm, KHÔNG dùng exec — xem lý do ở mục 5
+docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable \
+    --test-tags /hr_timeoff_assistant --stop-after-init
+```
+
+Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
+
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 31 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+
+| Muốn chạy | `--test-tags` | Số ca |
+|---|---|---|
+| Toàn bộ module | `/hr_timeoff_assistant` | 31 |
+| Chỉ phần cài đặt module | `hta_install` | 1 |
+| Chỉ bốn model của trợ lý | `hta_models` | 13 |
+| Chỉ phân quyền và record rule | `hta_security` | 11 |
+| Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
+| Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
+| Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
+
+Gắn nhãn mới thì ghi thêm một dòng vào bảng này và vào `docs/testing/Testing_Strategy.md`.
+
+Hai bộ test thuần Python ở trên chạy nhanh hơn hẳn vì không dựng Odoo. Chạy riêng một lớp hoặc một ca:
+
+```bash
+cd hr_timeoff_assistant
+python -m unittest services.tests.test_llm_client.TestClassify
+python -m unittest services.tests.test_llm_client.TestClassify.test_classify_returns_label
+```
+
+CI vẫn luôn chạy toàn bộ. Việc chia nhỏ chỉ để rút ngắn vòng lặp lúc đang viết mã ở máy mình — trước khi mở Pull Request thì vẫn phải chạy đủ.
+
+### 9.5 Definition of Done và cách báo cáo
+
+Một việc chỉ được báo là **xong** khi:
 
 - [ ] Đạt hết Acceptance Criteria của ticket.
-- [ ] Có test cho hành vi mới; test liên quan và toàn bộ test đều xanh.
+- [ ] Có test cho hành vi mới; test của phần liên quan và toàn bộ test đều xanh.
 - [ ] `ruff check hr_timeoff_assistant` không lỗi.
-- [ ] Cài lại hoặc cập nhật module (`-u`) không lỗi.
+- [ ] Cập nhật module (`-u`) không lỗi.
 - [ ] Không có chuỗi `sk-`, không có `.env` trong diff.
 - [ ] Tài liệu bị ảnh hưởng đã cập nhật cả `.md` lẫn `.docx` (xem `docs/AGENTS.md`).
-- [ ] Log test đã lưu vào `docs/testing/evidence/`.
+- [ ] Log test đã lưu vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`.
 
-### 9.6. Báo cáo khi xong
-Báo lại bốn điều:
-1. Đã đổi gì, vì sao.
-2. Lệnh test đã chạy và kết quả, kèm số ca đạt.
-3. Điều gì chưa chắc chắn hoặc chưa làm.
-4. Việc nào cần người khác làm tiếp.
+Khi báo cáo, nêu đủ ba ý: **đã đổi gì**, **vì sao**, và **điều chưa chắc chắn**. Ý thứ ba quan trọng nhất — nếu có chỗ phải đoán vì tài liệu chưa nói rõ, phải nói ra, đừng im lặng cho qua. Kèm lệnh test đã chạy và số ca đạt.
 
-Không báo "đã xong" khi test chưa chạy.
+### 9.6 Những lỗi nhóm đã mắc — đừng lặp lại
 
-## 10. Ranh giới
-
-| ✅ Luôn làm | ⚠️ Hỏi người đang làm việc trước | ⛔ Không bao giờ |
+| Lỗi | Hậu quả | Làm đúng |
 |---|---|---|
-| Dùng `env` của người dùng hiện tại | Thêm thư viện hay dịch vụ mới | Commit `.env`, khóa API, mật khẩu |
-| Viết test cùng lúc với mã | Đổi model, trường hay ACL đã merge | Gọi `action_approve`, `action_refuse`, `_action_validate` |
-| Chạy test trước khi báo xong | Đổi thiết kế trong SDS hay quyết định trong Decision_Log | Để mô hình ghi `hr.leave` khi người dùng chưa bấm xác nhận |
-| Ghi chuỗi HTA → REQ → SDS → T | Sửa tệp ngoài phạm vi ticket | Dùng `sudo()` để đọc dữ liệu cá nhân hay lách record rule |
-| Cập nhật tài liệu trong cùng PR | Di chuyển, đổi tên thư mục hay tệp | Commit thẳng lên `main`, tự merge PR của mình |
-| Dùng `FakeLlmClient` trong test | Xóa hay viết lại test đang có | Dùng `git add .`; force push lên nhánh chung |
-| Báo ngay khi tài liệu mâu thuẫn | Sửa `AGENTS.md`, `Dockerfile`, `docker-compose.yml` | Dùng ảnh `odoo:latest`; đụng cơ sở dữ liệu không phải `hta*` |
+| Viết tên model theo trí nhớ: `hta.message`, `hta.conversation` | Mọi test chạm model đều văng "model không tồn tại" | Tên thật là `hr.timeoff.assistant.conversation/.message/.draft/.log`. Mở `models/` ra đọc, đừng đoán |
+| Viết test cho tính năng chưa ai code, không có cơ chế bỏ qua | CI đỏ ngay từ đầu, không ai phân biệt được lỗi thật với lỗi do chưa làm | Dùng `unittest.skipUnless` kiểm tra model hoặc route có tồn tại không, rồi mới chạy |
+| Dùng `_sql_constraints` | Odoo 19 bỏ qua, bảng không có ràng buộc, không báo lỗi gì | `_uniq = models.Constraint('UNIQUE(leave_id)', '…')` |
+| Khai `type='json'` cho route | Lỗi thời từ 19.0 | `type='jsonrpc'` |
+| `docker compose exec` để chạy test | Mất thông tin kết nối PostgreSQL, báo lỗi socket khó hiểu | `docker compose run --rm` |
+| `import pypdf` | Không có trên ảnh `odoo:19.0` (Python 3.12) | `odoo.tools.pdf.PdfReader` |
+| Sửa tệp `.md` nhưng quên xuất lại `.docx` | Mentor đọc bản Word, thấy nội dung cũ | Xuất lại bằng pandoc trong cùng Pull Request |
 
-## 11. Ai phụ trách gì
+### 9.7 Tài liệu tra cứu theo nhu cầu
+
+Xem bảng ở mục 4.
+
+## 10. Ai phụ trách gì
 
 | Vùng | Thành viên | Phụ trách | Hỏi khi |
 |---|---|---|---|
@@ -235,14 +281,14 @@ Không báo "đã xong" khi test chưa chạy.
 
 Việc cụ thể của từng người xem trên Jira, dự án HTA.
 
-## 12. Tài liệu
+## 11. Tài liệu
 
 Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 - Tệp `.md` là bản gốc. Mỗi lần sửa `.md` phải xuất lại `.docx`, vì mentor đọc bản Word.
 - Thay đổi làm hành vi khác đi thì phải cập nhật SRS, SDS, Testing_Strategy trong cùng PR.
 - Không sửa `docs/planning/ca_nhan/`: đó là ghi chú cá nhân.
 
-## 13. Bảo trì tệp này
+## 12. Bảo trì tệp này
 
 - **Khi nào thêm một luật:** khi AI của một thành viên lặp lại cùng một lỗi. Báo Đô kèm ví dụ, Đô thêm luật kèm lý do.
 - **Khi nào sửa:** cập nhật trong cùng PR với thay đổi làm tệp này sai đi, ví dụ đổi lệnh, đổi cấu trúc thư mục hay thêm quy ước mới.
@@ -252,4 +298,5 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | Phiên bản | Ngày | Người sửa | Nội dung |
 |---|---|---|---|
 | 1.0 | 10/12/2026 | Tín (vùng 05) | Bản đầu: dự án, phiên bản, kiến trúc, lệnh, quy ước Odoo 19, bảo mật, Git |
-| 2.0 | 20/12/2026 | Đô (vùng 03) | Viết lại theo yêu cầu mentor buổi 6. Chuyển chủ sở hữu sang vùng 03. Thêm: bốn nguyên tắc bất biến; "làm việc dựa vào đâu" và chuỗi truy vết; quy trình 9.1–9.6 với bảng lệnh test theo phần (9.4) và Definition of Done; ranh giới Luôn / Hỏi trước / Không bao giờ; bảng phụ trách; `docs/AGENTS.md` cho tài liệu; `CLAUDE.md` trỏ về tệp này |
+| 1.1 | 20/12/2026 | Đức (vùng 01) | PR #17: mục 9 quy trình 9 bước, nhãn test theo tính năng (9.4), lỗi nhóm đã mắc (9.6); sửa dòng `pypdf` |
+| 2.0 | 21/12/2026 | Đô (vùng 03) | Viết lại theo yêu cầu mentor buổi 6. Chuyển chủ sở hữu sang vùng 03. Thêm: bốn nguyên tắc bất biến; "làm việc dựa vào đâu" và chuỗi truy vết; gộp với mục 9 của Đức, thêm Definition of Done (9.5) và danh sách "hỏi trước" (9.3); bảng phụ trách; `docs/AGENTS.md` cho tài liệu; `CLAUDE.md` trỏ về tệp này |

@@ -10,7 +10,7 @@
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 15/12/2026 |
+| Ngày cập nhật | 20/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -47,6 +47,36 @@ Lệnh chạy (tùy chọn `--test-enable`, `--test-tags` có trong `odoo/tools/
 ```bash
 odoo-bin -d test_hta -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init
 ```
+
+### 2.1 Chạy riêng từng nhóm test
+
+Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: dựng cơ sở dữ liệu và cài module chiếm phần lớn thời gian, còn bản thân các ca test chỉ mất dưới một giây. Vì vậy mỗi lớp test mang một nhãn riêng, chọn bằng `--test-tags`.
+
+| Nhóm | Nhãn | Tệp | Số ca | Nội dung |
+|---|---|---|---|---|
+| Cài đặt module | `hta_install` | `test_install.py` | 1 | Module cài được, đúng số hiệu phiên bản (REQ-CORE-01) |
+| Model của trợ lý | `hta_models` | `test_models.py` | 13 | Bốn bảng, ràng buộc `UNIQUE(leave_id)`, xóa dây chuyền, nhãn ý định |
+| Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
+| Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
+| **Toàn bộ** | `/hr_timeoff_assistant` | cả bốn tệp | **31** | |
+
+```bash
+# Chỉ nhóm phân quyền
+docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable \
+    --test-tags hta_security --stop-after-init
+
+# Chỉ một lớp, hoặc đúng một ca
+--test-tags /hr_timeoff_assistant:TestAssistantModels
+--test-tags /hr_timeoff_assistant:TestAssistantModels.test_draft_defaults
+```
+
+Hai bộ test thuần Python (`leave_rules/tests/`, `services/tests/`) không dựng Odoo nên chạy trong vài phần trăm giây; chọn riêng bằng đường dẫn module của `unittest`:
+
+```bash
+cd hr_timeoff_assistant && python -m unittest services.tests.test_llm_client.TestClassify
+```
+
+Thêm lớp test mới thì gắn nhãn theo nhóm sẵn có, hoặc mở nhóm mới và ghi thêm một dòng vào bảng trên cùng bảng ở `AGENTS.md` mục 9.4. **CI vẫn luôn chạy toàn bộ** — chia nhóm chỉ để rút ngắn vòng lặp lúc đang viết mã, không thay thế lần chạy đủ trước khi mở Pull Request.
 
 ## 3. Dữ liệu kiểm thử
 
@@ -98,6 +128,10 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-FUNC-05 | Bản nháp hết hạn | Đặt `expires_at` về quá khứ rồi xác nhận | Từ chối, không tạo đơn | REQ-FUNC-05 |
 | T-FUNC-06 | Odoo từ chối đơn | Bản nháp vượt số dư | Trả lời tiếng Việt, bản nháp giữ lại | REQ-LEAVE-02, POC-04 |
 | T-FUNC-07 | Xem đơn của mình | `get_my_leave_requests` | Đúng 5 trạng thái Odoo 19, nhãn tiếng Việt | REQ-FUNC-06 |
+| T-FUNC-10 | Rút đơn chờ duyệt | `nv_a` có đơn `confirm`; gọi `cancel_leave_request`, chưa bấm; sau đó gọi `chat/withdraw` | Sau bước công cụ: đơn còn nguyên, có `pending_action.kind = withdraw_leave`. Sau `chat/withdraw`: đơn bị xóa, số `hr.leave` của `nv_a` giảm 1 | REQ-FUNC-07, BR-02 |
+| T-FUNC-11 | Không rút đơn đã duyệt | Đơn `validate`; gọi `cancel_leave_request` rồi gọi thẳng `chat/withdraw` | Công cụ trả liên kết mở form đơn, không có thẻ xác nhận; endpoint trả `LEAVE_NOT_WITHDRAWABLE`; đơn vẫn `validate` | REQ-FUNC-07, BR-01, DEC-09 |
+| T-FUNC-12 | Không rút đơn người khác | `nv_b` gọi `chat/withdraw` với đơn của `nv_a` | Trả `FORBIDDEN`; đơn của `nv_a` còn nguyên | REQ-FUNC-07, REQ-SEC-03 |
+| T-FUNC-13 | Mô hình không tự gửi được đơn | Lấy danh sách khai báo gửi mô hình; cho `FakeLlmClient` trả lời gọi `submit_leave_request` | Danh sách không có `submit_leave_request`; Orchestrator từ chối `TOOL_NOT_ALLOWED`; số `hr.leave` không đổi | REQ-FUNC-05, BR-02 |
 | T-APPR-01 | Đơn chờ duyệt | `ql` gọi `get_pending_approvals`; `nv_b` gọi cùng công cụ | `ql` thấy đơn của `nv_a`; `nv_b` không có quyền dùng công cụ | REQ-APPR-02 |
 | T-APPR-02 | Tóm tắt ngữ cảnh | Đơn vào `confirm` | Chatter có thông điệp bốn chỉ số; số liệu khớp ORM | REQ-APPR-01 |
 | T-OBS-01 | Nhật ký công cụ | Gọi một công cụ | Có bản ghi `kind = tool`, tên công cụ, kết quả | REQ-OBS-01 |

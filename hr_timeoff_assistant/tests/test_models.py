@@ -16,7 +16,7 @@ TABLES = {
 }
 
 
-@tagged("post_install", "-at_install")
+@tagged("post_install", "-at_install", "hta_models")
 class TestAssistantModels(AssistantCase):
 
     # ---------- Bảng và ràng buộc trong PostgreSQL ----------
