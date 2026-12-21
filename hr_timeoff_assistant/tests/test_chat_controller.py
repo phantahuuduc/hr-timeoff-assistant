@@ -1,0 +1,187 @@
+"""Kiểm thử HTA-10 — ``chat/send`` và ``chat/history`` qua HTTP thật (T-CHAT-01, T-CHAT-02, REQ-SEC-03).
+
+``HttpCase`` dựng máy chủ Odoo trong tiến trình test và gửi yêu cầu JSON-RPC như trình duyệt.
+Mô hình được thay bằng ``FakeLlmClient``: không gọi mạng, không cần khóa API.
+"""
+import json
+import os
+from datetime import timedelta
+from unittest.mock import patch
+
+from odoo import fields
+from odoo.tests import HttpCase, new_test_user, tagged
+
+from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
+from ..services.intent_router import OUT_OF_SCOPE_REPLY
+from ..services.llm_client import FakeLlmClient, LlmTimeout
+
+SEND = "/hr_timeoff_assistant/chat/send"
+HISTORY = "/hr_timeoff_assistant/chat/history"
+REAL_LLM_CLIENT = ChatController._llm_client
+
+
+@tagged("post_install", "-at_install", "hta_chat")
+class TestChatController(HttpCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.user_a = new_test_user(cls.env, login="hta_chat_a", groups="base.group_user", tz="Asia/Ho_Chi_Minh")
+        cls.user_b = new_test_user(cls.env, login="hta_chat_b", groups="base.group_user")
+        cls.admin = new_test_user(cls.env, login="hta_chat_admin", groups="base.group_user,base.group_system")
+        cls.Conversation = cls.env["hr.timeoff.assistant.conversation"]
+        cls.Message = cls.env["hr.timeoff.assistant.message"]
+
+    def setUp(self):
+        super().setUp()
+        self.llm = FakeLlmClient(intents={
+            "Lương tháng này của tôi bao nhiêu?": ("out_of_scope", 0.97),
+            "Nghỉ cưới được mấy ngày?": ("policy_query", 0.95),
+        })
+        # Không dùng patch.stopall(): nó gỡ cả các patch nội bộ của HttpCase làm server treo.
+        self.llm_factory = lambda controller, env: self.llm
+        patcher = patch.object(ChatController, "_llm_client",
+                               lambda controller, env: self.llm_factory(controller, env))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    # --- tiện ích ---------------------------------------------------------
+
+    def call(self, route, login=None, **params):
+        if login:
+            self.authenticate(login, login)
+        response = self.url_open(
+            route,
+            data=json.dumps({"jsonrpc": "2.0", "method": "call", "id": 1, "params": params}),
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertNotIn("error", body, body.get("error"))
+        return body["result"]
+
+    def conversations_of(self, user):
+        return self.Conversation.search([("user_id", "=", user.id)])
+
+    # --- chat/send ----------------------------------------------------------
+
+    def test_send_creates_conversation_and_two_messages(self):
+        result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["status"], "ok")
+        data = result["data"]
+        self.assertEqual(set(data), {"message_id", "conversation_id", "answer", "citations",
+                                     "pending_action", "intent"})
+        self.assertEqual(data["intent"], "policy_query")
+        self.assertEqual(data["citations"], [])
+        self.assertIsNone(data["pending_action"])
+
+        conversation = self.Conversation.browse(data["conversation_id"])
+        self.assertEqual(conversation.user_id, self.user_a)
+        roles = conversation.message_ids.mapped("role")
+        self.assertEqual(roles, ["user", "assistant"])
+        reply = self.Message.browse(data["message_id"])
+        self.assertEqual(reply.content, data["answer"])
+        self.assertEqual(reply.intent, "policy_query")
+
+    def test_out_of_scope_question_is_refused(self):
+        data = self.call(SEND, login="hta_chat_a", message="Lương tháng này của tôi bao nhiêu?")["data"]
+        self.assertEqual(data["intent"], "out_of_scope")
+        self.assertEqual(data["answer"], OUT_OF_SCOPE_REPLY)
+
+    def test_send_continues_own_conversation(self):
+        first = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")["data"]
+        second = self.call(SEND, message="Còn nghỉ tang thì sao?", conversation_id=first["conversation_id"])["data"]
+        self.assertEqual(second["conversation_id"], first["conversation_id"])
+        self.assertEqual(self.Conversation.browse(first["conversation_id"]).message_count, 4)
+
+    def test_empty_and_too_long_messages_are_rejected(self):
+        before = len(self.conversations_of(self.user_a))
+        for message, code in (("", "EMPTY_MESSAGE"), ("   \n ", "EMPTY_MESSAGE"), (None, "EMPTY_MESSAGE"),
+                              ("a" * 2001, "MESSAGE_TOO_LONG")):
+            result = self.call(SEND, login="hta_chat_a", message=message)
+            self.assertEqual(result["status"], "error")
+            self.assertEqual(result["error"]["code"], code)
+            self.assertTrue(result["error"]["message"])
+        self.assertEqual(len(self.conversations_of(self.user_a)), before)
+        self.assertEqual(self.llm.calls, [])
+
+    def test_cannot_send_into_someone_elses_conversation(self):
+        data = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")["data"]
+        for login in ("hta_chat_b", "hta_chat_admin"):
+            result = self.call(SEND, login=login, message="Xen vào", conversation_id=data["conversation_id"])
+            self.assertEqual(result["error"]["code"], "FORBIDDEN", login)
+        self.assertEqual(self.Conversation.browse(data["conversation_id"]).message_count, 2)
+
+    def test_unknown_or_bad_conversation_id_is_forbidden(self):
+        for bad in (999999999, "abc", -5):
+            result = self.call(SEND, login="hta_chat_a", message="Xin chào", conversation_id=bad)
+            self.assertEqual(result["error"]["code"], "FORBIDDEN", bad)
+
+    def test_provider_timeout_returns_vietnamese_message_and_keeps_question(self):
+        self.llm = FakeLlmClient(fail_with=LlmTimeout("quá 20 giây"))
+        result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(result["error"]["code"], "PROVIDER_TIMEOUT")
+        self.assertIn("thử lại", result["error"]["message"])
+        self.assertNotIn("Traceback", json.dumps(result))
+        conversation = self.Conversation.browse(result["error"]["conversation_id"])
+        self.assertEqual(conversation.message_ids.mapped("role"), ["user"])
+
+    def test_missing_configuration_gives_not_configured(self):
+        self.llm_factory = REAL_LLM_CLIENT  # đọc cấu hình thật
+        self.env["ir.config_parameter"].sudo().set_param(PARAM_PROVIDER, False)
+        self.env["ir.config_parameter"].sudo().set_param(PARAM_API_KEY, False)
+        clean_env = {k: v for k, v in os.environ.items()
+                     if k not in ("AI_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")}
+        with patch.dict(os.environ, clean_env, clear=True):
+            result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["error"]["code"], "PROVIDER_NOT_CONFIGURED")
+        self.assertIn("quản trị viên", result["error"]["message"])
+
+    def test_anonymous_request_is_refused(self):
+        response = self.url_open(
+            SEND,
+            data=json.dumps({"jsonrpc": "2.0", "method": "call", "id": 1, "params": {"message": "Xin chào"}}),
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertIn("error", response.json())
+        self.assertFalse(self.Message.search([("content", "=", "Xin chào")]))
+
+    # --- chat/history -------------------------------------------------------
+
+    def test_history_returns_messages_in_order(self):
+        first = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")["data"]
+        self.call(SEND, message="Lương tháng này của tôi bao nhiêu?", conversation_id=first["conversation_id"])
+        data = self.call(HISTORY, conversation_id=first["conversation_id"])["data"]
+        self.assertEqual(data["conversation_id"], first["conversation_id"])
+        self.assertEqual([m["role"] for m in data["messages"]], ["user", "assistant", "user", "assistant"])
+        self.assertEqual(data["messages"][0]["body"], "Nghỉ cưới được mấy ngày?")
+        self.assertEqual(set(data["messages"][0]), {"id", "role", "body", "citations", "intent", "created_at"})
+
+    def test_history_limit_is_capped_at_50(self):
+        conversation = self.Conversation.create({"user_id": self.user_a.id})
+        self.Message.create([{"conversation_id": conversation.id, "role": "user", "content": f"Câu {i}"}
+                             for i in range(60)])
+        data = self.call(HISTORY, login="hta_chat_a", conversation_id=conversation.id, limit=500)["data"]
+        self.assertEqual(len(data["messages"]), 50)
+        self.assertEqual(data["messages"][-1]["body"], "Câu 59")  # 50 tin gần nhất, cũ trước mới sau
+        data = self.call(HISTORY, conversation_id=conversation.id, limit=3)["data"]
+        self.assertEqual([m["body"] for m in data["messages"]], ["Câu 57", "Câu 58", "Câu 59"])
+
+    def test_history_of_someone_elses_conversation_is_forbidden(self):
+        data = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")["data"]
+        for login in ("hta_chat_b", "hta_chat_admin"):
+            result = self.call(HISTORY, login=login, conversation_id=data["conversation_id"])
+            self.assertEqual(result["error"]["code"], "FORBIDDEN", login)
+            self.assertNotIn("data", result)
+
+    def test_history_without_id_restores_todays_conversation(self):
+        sent = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")["data"]
+        data = self.call(HISTORY)["data"]
+        self.assertEqual(data["conversation_id"], sent["conversation_id"])
+
+        # Sang ngày mới: không khôi phục phiên cũ.
+        self.Conversation.browse(sent["conversation_id"]).last_activity = \
+            fields.Datetime.now() - timedelta(days=2)
+        data = self.call(HISTORY)["data"]
+        self.assertEqual(data, {"conversation_id": None, "messages": []})

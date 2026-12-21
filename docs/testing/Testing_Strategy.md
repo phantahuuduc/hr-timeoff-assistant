@@ -58,7 +58,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Model của trợ lý | `hta_models` | `test_models.py` | 13 | Bốn bảng, ràng buộc `UNIQUE(leave_id)`, xóa dây chuyền, nhãn ý định |
 | Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | cả bốn tệp | **31** | |
+| Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 13 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, giới hạn 50 tin (T-CHAT-01, T-CHAT-02) |
+| **Toàn bộ** | `/hr_timeoff_assistant` | cả năm tệp | **44** | |
 
 ```bash
 # Chỉ nhóm phân quyền

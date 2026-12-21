@@ -140,11 +140,12 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 31 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 44 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
+| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 13 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
 
