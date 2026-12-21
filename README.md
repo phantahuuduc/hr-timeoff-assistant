@@ -183,8 +183,11 @@ Kiểm thử tự động dùng `FakeLlmClient`, không gọi API thật, không
 | Decision Log | `docs/design/Decision_Log.md` | 03 — Architecture | Đô |
 | MVP & Scope | `docs/planning/MVP_Scope.md` | 02 — Business & Product | Khiêm |
 | Backlog & Project Plan | `docs/planning/Backlog_Plan.md` | 01 — Team Leader & Delivery | Đức |
+| Quy trình Development (nhận task → Done) | `docs/planning/Quy_Trinh_Development.md` | 01 — Team Leader & Delivery | Đức (Đô soạn) |
 | Testing Strategy | `docs/testing/Testing_Strategy.md` | 04 — Quality & Verification | Hiếu |
 | AGENTS.md, README, môi trường | `AGENTS.md`, `README.md`, `Dockerfile`, `docker-compose.yml` | 05 — Odoo Module & Release | Tín |
+
+**Trước khi nhận task đầu tiên, mọi thành viên đọc `docs/planning/Quy_Trinh_Development.md`**: chín bước từ lúc nhận ticket trên Jira đến lúc ticket sang Done, mẫu mô tả Pull Request, Definition of Done.
 
 Mỗi tài liệu có bản `.docx` cùng tên trong cùng thư mục để in và nộp. Chủ sở hữu là người chịu trách nhiệm chính và trả lời mentor về tài liệu đó; mọi thành viên vẫn viết mã và review chéo.
 
