@@ -7,6 +7,9 @@ Truy vết: HTA-63 → REQ-FUNC-08, DEC-12 → SDS 5.4.1, 5.4.2 → T-FUNC-14.
 viên. Không tự liệt kê ngày lễ: Odoo là nguồn sự thật (AGENTS.md mục 1), dữ liệu ngày lễ Việt Nam
 được nạp vào đó ở HTA-65. Nhân viên thường đọc được ngày lễ chung nhờ record rule
 ``resource_calendar_leaves_rule_group_user_create`` của module ``resource``, nên không cần ``sudo()``.
+
+Khai ``check_dates=False``: đây là tra cứu, "tuần sau có lễ không" mà mô hình tra rộng hơn vài ngày
+vẫn đúng ý, không cần hỏi lại người dùng như khi lập đơn (góp ý của Đô ở PR #38).
 """
 from datetime import datetime, time
 
@@ -33,6 +36,7 @@ RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/ch�
         },
         "required": ["date_from", "date_to"],
     },
+    check_dates=False,
 )
 def get_public_holidays(env, date_from, date_to):
     try:

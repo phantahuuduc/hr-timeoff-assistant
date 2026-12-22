@@ -67,6 +67,8 @@ class TestInfoTools(AssistantCase):
         names = [d["name"] for d in registry.declarations(self._as(self.user_a))]
         self.assertIn("get_leave_types", names)
         self.assertIn("get_public_holidays", names)
+        # Tra ngày lễ không hỏi lại người dùng về khoảng ngày (góp ý của Đô ở PR #38).
+        self.assertFalse(registry.get("get_public_holidays").check_dates)
 
     # --- get_leave_types -------------------------------------------------------
 

@@ -79,6 +79,10 @@ class ToolSpec:
     writes_data: bool = False
     group: str | None = None  # xmlid nhóm quyền; None là mọi nhân viên
     expose_to_model: bool = True
+    # Đối chiếu ngày mô hình chọn với ngày trong câu hỏi (ToolLoop._date_question). Công cụ chỉ
+    # tra cứu theo khoảng ngày (ngày lễ, lịch vắng) tắt đi: "tuần sau", "tháng sau" là cách hỏi
+    # bình thường, mô hình tự chọn khoảng rộng hơn cũng không sai, hỏi lại chỉ gây phiền (HTA-63).
+    check_dates: bool = True
 
     @property
     def properties(self) -> dict:
@@ -96,11 +100,12 @@ class ToolRegistry:
     # --- khai báo ----------------------------------------------------------
 
     def tool(self, name: str, description: str, schema: dict, *, requires_confirmation: bool = False,
-             writes_data: bool = False, group: str | None = None, expose_to_model: bool = True):
+             writes_data: bool = False, group: str | None = None, expose_to_model: bool = True,
+             check_dates: bool = True):
         """Decorator đăng ký. Khai báo sai thì ném ``ValueError`` ngay khi nạp module."""
         def decorator(fn):
             spec = ToolSpec(name, (description or "").strip(), copy.deepcopy(schema), fn,
-                            requires_confirmation, writes_data, group, expose_to_model)
+                            requires_confirmation, writes_data, group, expose_to_model, check_dates)
             self._check_spec(spec)
             self._tools[name] = spec
             return fn
@@ -116,6 +121,9 @@ class ToolRegistry:
         # BR-02: mô hình không được tự ghi dữ liệu khi người dùng chưa bấm xác nhận.
         if spec.writes_data and spec.expose_to_model and not spec.requires_confirmation:
             raise ValueError(f"Công cụ {spec.name} ghi dữ liệu thì phải có requires_confirmation.")
+        # Ngày của đơn nghỉ phải khớp đúng ý người dùng; chỉ công cụ đọc mới được bỏ bước đối chiếu.
+        if not spec.check_dates and (spec.writes_data or spec.requires_confirmation):
+            raise ValueError(f"Công cụ {spec.name} lập hoặc ghi đơn thì không được tắt check_dates.")
         check_schema(spec.name, spec.schema)
 
     def get(self, name: str) -> ToolSpec | None:

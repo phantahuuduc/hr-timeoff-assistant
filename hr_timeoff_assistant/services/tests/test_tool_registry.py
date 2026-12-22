@@ -79,6 +79,12 @@ class TestRegistrationRules(unittest.TestCase):
         self.assertRejected(name="Tên Có Dấu")
         self.assertRejected(description="  ")
 
+    def test_only_read_tools_may_skip_date_check(self):
+        # HTA-63: lập hay ghi đơn thì ngày phải khớp câu hỏi, không được tắt bước đối chiếu.
+        self.assertRejected(check_dates=False, requires_confirmation=True)
+        self.assertRejected(check_dates=False, writes_data=True, expose_to_model=False)
+        self.assertFalse(registry_with(check_dates=False).get("demo").check_dates)
+
     def test_write_tool_exposed_to_model_must_need_confirmation(self):
         self.assertRejected(writes_data=True)
         registry_with(writes_data=True, requires_confirmation=True)

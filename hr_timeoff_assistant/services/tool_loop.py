@@ -131,8 +131,9 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
     """Câu hỏi lại khi ngày chưa chắc đúng ý người dùng; None khi chạy được.
 
     Chỉ áp dụng cho công cụ bắt buộc có khoảng ngày. Công cụ dùng ngày làm bộ lọc tùy chọn
-    (ví dụ xem lại đơn cũ) không cần khớp từng ngày với câu hỏi."""
-    if not {"date_from", "date_to"} <= set(spec.required):
+    (ví dụ xem lại đơn cũ), hoặc khai ``check_dates=False`` vì chỉ tra cứu, không cần khớp từng
+    ngày với câu hỏi."""
+    if not spec.check_dates or not {"date_from", "date_to"} <= set(spec.required):
         return None
     if dates.ambiguous:
         phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)

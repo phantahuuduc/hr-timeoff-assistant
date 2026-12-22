@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.7 |
+| Phiên bản hiện hành | 1.8 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -441,12 +441,13 @@ hr_timeoff_assistant/
 │   ├── approval_summary.py         # bốn chỉ số ngữ cảnh cho người duyệt
 │   └── tools/
 │       ├── __init__.py
-│       ├── leave_balance.py        # get_leave_balance, get_leave_types
+│       ├── leave_balance.py        # get_leave_balance (HTA-19)
+│       ├── leave_types.py          # get_leave_types (HTA-63)
 │       ├── leave_conflict.py       # check_leave_conflict
 │       ├── prepare_request.py      # prepare_leave_request
 │       ├── my_requests.py          # get_my_leave_requests
 │       ├── cancel_request.py       # cancel_leave_request
-│       ├── holidays.py             # get_public_holidays
+│       ├── public_holidays.py      # get_public_holidays (HTA-63)
 │       ├── team_absences.py        # get_team_absences
 │       └── approvals.py            # get_pending_approvals, summarize_leave_request
 │
@@ -1029,7 +1030,8 @@ class ToolRegistry:
     # decorator khai báo công cụ
     def tool(self, name, description, schema, *,
              requires_confirmation=False, writes_data=False,
-             group=None, expose_to_model=True): ...
+             group=None, expose_to_model=True,
+             check_dates=True): ...
 
     # chỉ gồm công cụ người gọi được dùng
     def declarations(self, env): ...
@@ -1048,7 +1050,7 @@ tool = registry.tool
 - Công cụ `requires_confirmation` trả `{"pending_action": {"kind": …}, "answer": "…"}` theo mục 7.4. Khi không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường.
 - `chat/confirm` gọi `submit_leave_request` bằng `dispatch(..., from_model=False)`.
 
-**Khai báo sai thì hỏng ngay lúc nạp module**, không đợi tới lúc người dùng hỏi: trùng tên, thiếu mô tả, `writes_data` mà không có `requires_confirmation` (trừ công cụ `expose_to_model = False`), tham số chỉ định người khác (`employee_id`, `user_id`…), hoặc từ khóa JSON Schema chưa hỗ trợ.
+**Khai báo sai thì hỏng ngay lúc nạp module**, không đợi tới lúc người dùng hỏi: trùng tên, thiếu mô tả, `writes_data` mà không có `requires_confirmation` (trừ công cụ `expose_to_model = False`), công cụ lập hoặc ghi đơn mà tắt `check_dates`, tham số chỉ định người khác (`employee_id`, `user_id`…), hoặc từ khóa JSON Schema chưa hỗ trợ.
 
 **Tập con JSON Schema được hỗ trợ:** kiểu `string` (`enum`, `format: date`, `minLength`, `maxLength`), `integer` và `number` (`enum`, `minimum`, `maximum`), `boolean`, `array` (`items`). Tham số lạ luôn bị từ chối. Nhóm tự kiểm tra tập con này thay vì thêm thư viện `jsonschema`, để không thêm phụ thuộc và để test Python thuần chạy được trên CI.
 
@@ -1820,7 +1822,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
-| `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ | Không chạy công cụ, hỏi lại ngày cụ thể |
+| `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ. Chỉ xét công cụ bắt buộc có `date_from`, `date_to` và không khai `check_dates=False`; công cụ chỉ tra cứu như `get_public_holidays` tắt cờ này để "tuần sau có lễ không" không bị hỏi lại | Không chạy công cụ, hỏi lại ngày cụ thể |
 | `DRAFT_EXPIRED` | `draft.action_submit` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
 | `DRAFT_ALREADY_PROCESSED` | `draft.action_submit` | Bản nháp đã gửi hoặc đã hủy | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
@@ -1859,3 +1861,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.5 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-54 theo góp ý của Đô: thêm mã `INVALID_LEAVE_TYPE` vào Phụ lục A. `leave_calculator` kiểm tra loại phép trước khi dựng bản ghi ảo |
 | 1.6 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-52 theo góp ý của Đô: 8.2.1 móc thêm `export_data`, `copy_data`, `name_search` và các hàm nhóm khi nhóm hoặc gộp trên trường mang nội dung; sửa câu sai "`read_group` chỉ trả số đếm"; ghi thêm giới hạn `search` theo nội dung |
 | 1.7 | 22/12/2026 | Đô (vùng 03) | HTA-18: 5.4.1 hợp đồng cho người viết công cụ, `expose_to_model`, tập con JSON Schema; 5.4.3 `ToolLoop`, dạng lịch sử lượt 2, việc còn mở cho HTA-16; 9.2 ghi nhật ký bằng savepoint thay vì giao dịch riêng; thêm mã `TOOL_FAILED`, `DATES_UNCLEAR` |
+| 1.8 | 22/12/2026 | Đức (vùng 01) | HTA-63, sửa theo góp ý của Đô ở PR #38: cây thư mục 3.2 ghi đúng tên tệp `leave_types.py`, `public_holidays.py`; 5.4.1 thêm cờ `check_dates` cho công cụ chỉ tra cứu, công cụ lập hoặc ghi đơn không được tắt; Phụ lục A, dòng `DATES_UNCLEAR` |

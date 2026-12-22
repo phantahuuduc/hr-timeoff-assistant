@@ -51,6 +51,12 @@ class LoopCase(unittest.TestCase):
             self.executed.append("prepare_leave_request")
             return {"answer": "Tôi đã lập sẵn đơn.", "pending_action": {"kind": "create_leave", "draft_id": 17}}
 
+        @self.registry.tool(name="get_public_holidays", description="Ngày lễ.", schema=DATES,
+                            check_dates=False)
+        def holidays(env, date_from, date_to, reason=None):
+            self.executed.append(("get_public_holidays", date_from, date_to))
+            return {"holidays": [{"name": "Tết Dương lịch", "date_from": "2027-01-01", "date_to": "2027-01-01"}]}
+
         @self.registry.tool(name="submit_leave_request", description="Gửi đơn.", writes_data=True,
                             expose_to_model=False, schema={"type": "object", "properties": {}})
         def submit(env):
@@ -170,6 +176,27 @@ class TestDates(LoopCase):
                                call("prepare_leave_request", date_from="2027-01-01", date_to="2027-01-01"))
         self.assertEqual(self.executed, [])
         self.assertIn("đầu tháng", result["answer"])
+
+    def test_lookup_tool_is_not_asked_back(self):
+        # "Tuần sau" chuẩn hóa thành 28/12–01/01; mô hình tra tới Chủ nhật 03/01 vẫn đúng ý.
+        for text, arguments in [
+            ("Tuần sau có ngày lễ không?", {"date_from": "2026-12-28", "date_to": "2027-01-03"}),
+            ("Tháng sau có ngày lễ nào?", {"date_from": "2027-01-01", "date_to": "2027-01-31"}),
+            ("Cuối tuần này có lễ không?", {"date_from": "2026-12-26", "date_to": "2026-12-27"}),
+            ("Từ nay đến Tết có ngày lễ nào?", {"date_from": "2026-12-22", "date_to": "2027-02-17"}),
+        ]:
+            self.executed = []
+            result = self.run_loop(text, call("get_public_holidays", **arguments), "Có Tết Dương lịch 01/01.")
+            expected = [("get_public_holidays", arguments["date_from"], arguments["date_to"])]
+            self.assertEqual(self.executed, expected, text)
+            self.assertEqual(result["answer"], "Có Tết Dương lịch 01/01.", text)
+
+    def test_leave_request_still_checks_dates(self):
+        # Cùng câu "tuần sau" nhưng lập đơn thì vẫn phải hỏi lại khi ngày không khớp.
+        result = self.run_loop("Tôi nghỉ cả tuần sau",
+                               call("prepare_leave_request", date_from="2026-12-28", date_to="2027-01-03"))
+        self.assertEqual(self.executed, [])
+        self.assertIn("01/01/2027", result["answer"])
 
     def test_tools_without_dates_ignore_date_phrases(self):
         self.run_loop("Đầu tháng này tôi còn mấy ngày phép?", call("get_leave_balance"), "Còn 5 ngày.")
