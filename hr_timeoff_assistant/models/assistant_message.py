@@ -16,6 +16,8 @@ class AssistantMessage(models.Model):
     _name = "hr.timeoff.assistant.message"
     # HTA-52: quản trị đọc dữ liệu của người khác thì ghi nhật ký (SDS 8.2.1).
     _inherit = ["hr.timeoff.assistant.admin.read.audit"]
+    # Trường mang nội dung: nhóm theo hoặc gộp trên chúng cũng phải ghi nhật ký.
+    _audit_content_fields = ("content", "tool_calls")
     _description = "Tin nhắn trong phiên hội thoại"
     _order = "create_date asc, id asc"
 
