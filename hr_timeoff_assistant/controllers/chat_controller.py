@@ -22,7 +22,10 @@ from odoo import fields, http
 from odoo.http import request
 
 from ..services.llm_client import LlmError, create_llm_client
+from ..services.log_service import LogService
 from ..services.orchestrator import Orchestrator
+from ..services.tool_loop import ToolLoop
+from ..services.tools import registry
 
 _logger = logging.getLogger(__name__)
 
@@ -66,10 +69,13 @@ def _as_id(value):
     return number if number > 0 else None
 
 
+def _local_now(user):
+    return datetime.now(pytz.timezone(user.tz or "UTC"))
+
+
 def _today_start_utc(user):
     """0 giờ hôm nay theo múi giờ của người dùng, đổi sang UTC để so với trường Datetime."""
-    tz = pytz.timezone(user.tz or "UTC")
-    local_midnight = datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    local_midnight = _local_now(user).replace(hour=0, minute=0, second=0, microsecond=0)
     return local_midnight.astimezone(pytz.utc).replace(tzinfo=None)
 
 
@@ -96,7 +102,10 @@ class ChatController(http.Controller):
         Message.create({"conversation_id": conversation.id, "role": "user", "content": text})
 
         try:
-            result = Orchestrator(self._llm_client(env)).handle(text)
+            llm = self._llm_client(env)
+            # "Hôm nay" theo múi giờ người dùng: 6 giờ sáng ở Việt Nam vẫn là hôm qua theo UTC.
+            tools = ToolLoop(llm, registry, env, LogService(env, conversation.id), _local_now(env.user).date())
+            result = Orchestrator(llm, tools=tools).handle(text)
         except LlmError as exc:
             # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi và phiên.
             _logger.warning("chat/send: lỗi nhà cung cấp %s ở phiên %s", exc.code, conversation.id)
@@ -110,6 +119,9 @@ class ChatController(http.Controller):
             "intent": result["intent"],
             "confidence": result["confidence"],
             "latency_ms": result["classify_ms"],
+            "tool_calls": result["tool_calls"] or False,
+            "token_in": result["token_in"],
+            "token_out": result["token_out"],
         })
         return _ok({
             "message_id": reply.id,
