@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.5 |
+| Phiên bản hiện hành | 1.6 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1563,7 +1563,7 @@ REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người kh�
 **Giới hạn đã biết — ghi ra để không ai hiểu nhầm:**
 
 - Cơ chế này làm việc đọc **minh bạch**, không **ngăn** được quản trị viên cố tình lách. Người thuộc `base.group_system` có thể chạy SQL, cài module khác, hoặc gọi `search_fetch` / `fetch` qua RPC — hai hàm này lấy dữ liệu mà không đi qua `read()`. Chặn hết các đường đó thì phải ghi đè sâu vào ORM, làm luôn cả việc đọc nội bộ của module bị ghi nhật ký. Nhóm chấp nhận giới hạn này cho MVP.
-- Câu ở bản 1.4 "`read_group` / `formatted_read_group` chỉ trả số đếm và tổng" là **sai**: Đô kiểm tra và thấy `formatted_read_group(domain, ["content"], ["__count"])`, `formatted_read_group(domain, [], ["content:array_agg"])` và `web_read_group(domain, ["content"], ["__count"])` trả nguyên văn tin nhắn. Từ bản 1.5 các hàm này được ghi nhật ký như mô tả ở trên.
+- Câu ở bản 1.4 "`read_group` / `formatted_read_group` chỉ trả số đếm và tổng" là **sai**: Đô kiểm tra và thấy `formatted_read_group(domain, ["content"], ["__count"])`, `formatted_read_group(domain, [], ["content:array_agg"])` và `web_read_group(domain, ["content"], ["__count"])` trả nguyên văn tin nhắn. Từ bản 1.6 các hàm này được ghi nhật ký như mô tả ở trên.
 - `search` / `search_count` với điều kiện trên `content` (ví dụ `[("content", "ilike", "lương")]`) không trả nội dung nhưng cho biết có hay không. Đường này không ghi nhật ký; nhóm chấp nhận cho MVP, cùng lý do với `search_fetch` / `fetch`.
 - Danh sách hội thoại trên backend (nếu sau này có view) đọc nhiều phiên một lúc, nên sinh nhiều dòng nhật ký — mỗi phiên của người khác một dòng. Đó là đúng yêu cầu "mỗi lần đọc một bản ghi", không phải lỗi.
 
@@ -1794,6 +1794,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
+| `INVALID_LEAVE_TYPE` | `leave_calculator` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `DRAFT_EXPIRED` | `draft.action_submit` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
@@ -1831,4 +1832,5 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.2 | 20/12/2026 | Đô (vùng 03) | Theo góp ý mentor: Nguyên tắc 2 nêu rõ hai endpoint ghi `hr.leave` (`chat/confirm`, `chat/withdraw`); `submit_leave_request` có `expose_to_model = False` nên mô hình chỉ gọi được 10 công cụ; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm `chat/withdraw` vào bảng endpoint 7.3 và ca kiểm thử 11.2 |
 | 1.3 | 20/12/2026 | Đức (vùng 01) | Theo góp ý mentor buổi 6: thêm 2.1.1 diễn đạt kiến trúc theo khung hexagon (lõi, cổng, bộ chuyển đổi; nêu rõ cổng nào còn ngầm và vì sao chấp nhận trong MVP); thêm 3.3.7 phân loại nguồn tạo đơn và ba lớp chống trùng dữ liệu; thêm 7.4 hợp đồng nhận và gửi của từng endpoint, ba lượt đi trọn vòng và bảng đường rẽ khi lỗi. Không đổi cấu trúc thư mục, không đổi mã |
 | 1.4 | 22/12/2026 | Đức (vùng 01) | HTA-52: thêm 8.2.1 ghi nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (móc vào `read` và `search_read`, gắn `_readonly = False` cho bốn hàm đọc, nêu giới hạn `search_fetch`/`fetch`); thêm giá trị `admin_read` vào cột `kind` ở 4.7 |
-| 1.5 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-52 theo góp ý của Đô: 8.2.1 móc thêm `export_data`, `copy_data`, `name_search` và các hàm nhóm khi nhóm hoặc gộp trên trường mang nội dung; sửa câu sai "`read_group` chỉ trả số đếm"; ghi thêm giới hạn `search` theo nội dung |
+| 1.5 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-54 theo góp ý của Đô: thêm mã `INVALID_LEAVE_TYPE` vào Phụ lục A. `leave_calculator` kiểm tra loại phép trước khi dựng bản ghi ảo |
+| 1.6 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-52 theo góp ý của Đô: 8.2.1 móc thêm `export_data`, `copy_data`, `name_search` và các hàm nhóm khi nhóm hoặc gộp trên trường mang nội dung; sửa câu sai "`read_group` chỉ trả số đếm"; ghi thêm giới hạn `search` theo nội dung |
