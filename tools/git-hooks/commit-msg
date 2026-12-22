@@ -8,6 +8,12 @@ msg_file="$1"
 subject=$(grep -v '^#' "$msg_file" | sed '/./,$!d' | head -n 1)
 body_lines=$(grep -v '^#' "$msg_file" | sed '/./,$!d' | sed '1d' | grep -c '[^[:space:]]')
 
+# Đếm ký tự, không đếm byte: dash (sh trên Ubuntu) tính ${#x} theo byte nên tiêu đề tiếng Việt
+# bị coi là dài gấp đôi. Bỏ các byte tiếp nối của UTF-8 (0x80–0xBF) rồi đếm, không phụ thuộc locale.
+chars() {
+    printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' '
+}
+
 fail() {
     echo ""
     echo "Thông điệp commit chưa đạt: $1"
@@ -37,7 +43,7 @@ fi
 
 # Phần sau tiền tố phải đủ dài để người đọc biết commit làm gì.
 rest=$(echo "$subject" | sed -E 's/^[^:]*:[[:space:]]*//')
-if [ "${#rest}" -lt 12 ]; then
+if [ "$(chars "$rest")" -lt 12 ]; then
     fail "phần mô tả sau dấu hai chấm quá ngắn, ghi rõ đã đổi gì."
 fi
 lower=$(echo "$rest" | tr '[:upper:]' '[:lower:]')
@@ -46,7 +52,7 @@ case "$lower" in
         fail "mô tả chung chung, ghi cụ thể đã đổi gì." ;;
 esac
 
-if [ "${#subject}" -gt 100 ]; then
+if [ "$(chars "$subject")" -gt 100 ]; then
     fail "dòng đầu dài quá 100 ký tự, chuyển phần chi tiết xuống thân commit."
 fi
 
