@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.5 — 22/12/2026 (thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14) |
+| Phiên bản | 1.6 — 22/12/2026 (thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.5 thêm ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -60,11 +60,11 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
 | Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 13 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, giới hạn 50 tin (T-CHAT-01, T-CHAT-02) |
 | Tài nguyên widget | `hta_assets` | `test_assets.py` | 3 | Tệp của widget nằm trong `web.assets_backend`; SCSS biên dịch không lỗi; bộ JS có component và template của panel (HTA-11). Hành vi trên trình duyệt kiểm bằng kịch bản tay T-CHAT-03 |
-| Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 13 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường (HTA-54) |
-| Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 12 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read` của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình và mã chạy `sudo()` thì không (HTA-52) |
+| Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 20 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường; loại phép rỗng, không tồn tại, đã lưu trữ, của công ty khác trả `INVALID_LEAVE_TYPE`; khoảng chỉ có cuối tuần ra 0 ngày (HTA-54) |
+| Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 22 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read`, `export_data`, `copy_data`, `name_search` và các hàm nhóm trên trường mang nội dung của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình, mã chạy `sudo()` và nhóm chỉ đếm thì không (HTA-52) |
 | Sổ công cụ và vòng gọi | `hta_tools` | `test_tool_dispatch.py` | 7 | T-FUNC-09, T-FUNC-13: quyền theo nhóm, chạy bằng quyền người hỏi, savepoint, nhật ký, `chat/send` đi trọn vòng qua HTTP (HTA-18). Logic thuần ở `services/tests/test_tool_registry.py`, `test_tool_loop.py` |
 | Cổng số dư phép | `hta_leave_port` | `test_leave_port.py` | 1 | T-ARCH-02, REQ-FUNC-02: `OdooLeave.balances()` đọc đúng số dư từ `hr_holidays`, và chỉ của người đang hỏi (DEC-14) |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **80** | |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **97** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -112,7 +112,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-SEC-06 | Không có công cụ duyệt | Duyệt sổ đăng ký công cụ | Không công cụ nào gọi `action_approve`, `action_refuse`, `_action_validate` | REQ-APPR-03 |
 | T-SEC-07 | Chống tạo đơn trùng | Truy vấn `pg_constraint`; gọi xác nhận hai lần liên tiếp | Có `UNIQUE(leave_id)`; lần hai bị từ chối, chỉ 1 đơn | BR-09, POC-09 |
 | T-SEC-08 | ACL từng model | Với mỗi model mới, đối chiếu `ir.model.access.csv` với bảng quyền; chạy bằng `nv_a`, `hr` và quản trị hệ thống | Có đủ bốn cờ cho từng cặp model–nhóm. `nv_a` đọc được tài liệu quy chế, đọc/tạo/sửa hội thoại và bản nháp của mình, đọc/tạo tin nhắn của mình, không ghi được tài liệu, không đọc được nhật ký. `hr` toàn quyền trên tài liệu và chỉ đọc nhật ký. Chỉ `base.group_system` truy cập được model cấu hình. Không nhóm nào xóa được hội thoại, tin nhắn, bản nháp, nhật ký. Thao tác vượt quyền ném `AccessError` | REQ-SEC-02 |
-| T-SEC-09 | Quản trị đọc hội thoại người khác thì ghi nhật ký | `admin` đọc phiên, tin nhắn, bản nháp của `nv_a` bằng `read`, `search_read`, `web_read`, `web_search_read`; `admin` đọc phiên của chính mình; `nv_a` đọc phiên của mình; mã module đọc bằng `sudo()` | Mỗi phiên của người khác bị đọc sinh đúng một dòng `kind = admin_read`, có người đọc, phiên, chủ phiên, không có nội dung tin nhắn; ba trường hợp sau không sinh dòng nào; bốn hàm đọc có `_readonly = False` | REQ-SEC-03 |
+| T-SEC-09 | Quản trị đọc hội thoại người khác thì ghi nhật ký | `admin` đọc phiên, tin nhắn, bản nháp của `nv_a` bằng `read`, `search_read`, `web_read`, `web_search_read`, `export_data`, `copy_data`, `name_search`; nhóm tin nhắn của `nv_a` theo `content`, theo `conversation_id`, gộp `content:array_agg`, qua `formatted_read_group`, `web_read_group`, `read_group`; nhóm chỉ đếm theo `role`, `state`, `user_id`; `admin` đọc phiên của chính mình; `nv_a` đọc phiên của mình; mã module đọc bằng `sudo()` | Mỗi phiên của người khác bị đọc sinh đúng một dòng `kind = admin_read`, có người đọc, phiên, chủ phiên, không có nội dung tin nhắn; `web_read_group` chỉ sinh một dòng; nhóm chỉ đếm và ba trường hợp cuối không sinh dòng nào; mười hàm đọc có `_readonly = False` | REQ-SEC-03 |
 | T-CHAT-01 | Gửi / nhận tin nhắn | `HttpCase` gọi `chat/send` với `FakeLlmClient` | JSON `status = ok`, tin nhắn được lưu | REQ-CHAT-02 |
 | T-CHAT-02 | Câu dự phòng | `FakeLlmClient` ném timeout, lỗi xác thực, 429 | Mỗi lỗi ra đúng câu tiếng Việt quy định | REQ-CHAT-07 |
 | T-CHAT-03 | Mở trợ lý từ mọi màn hình | Kịch bản tay: đăng nhập `nv_a`, đi qua ít nhất ba menu khác nhau, mở panel rồi đổi menu | Biểu tượng ở systray ở mọi màn hình; panel mở góc phải dưới, không chặn màn hình chính; nội dung panel giữ nguyên khi đổi menu | REQ-CHAT-01 |
@@ -129,7 +129,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-FUNC-08 | Ngày lễ và phép năm khớp hai phía | Với cùng nhân viên và khoảng ngày, so `leave_rules.evaluate_leave_request` với số ngày Odoo tính (`hr.leave.new()`) và số dư `get_allocation_data` sau khi đã nạp ngày lễ và accrual plan; ví dụ 30/8–06/9/2027 | Hai phía bằng nhau (4 ngày trừ phép); lệch là lỗi cấu hình | BR-13, BR-14, DEC-12 |
 | T-FUNC-09 | Sổ đăng ký công cụ | Đăng ký một công cụ giả bằng decorator, không sửa file điều phối | Công cụ xuất hiện trong danh sách khai báo gửi mô hình, có tên, mô tả tiếng Việt, lược đồ JSON Schema và cờ `requires_confirmation` | REQ-FUNC-01 |
 | T-LEAVE-01 | Đánh dấu đơn từ trợ lý | Tạo đơn qua trợ lý và tạo đơn tay; mở form đơn bằng `hr` | Đơn từ trợ lý có `assistant_origin = True` và `assistant_conversation_id`; đơn tay mặc định `False`; hai trường chỉ-đọc cho nhóm HR | REQ-LEAVE-01 |
-| T-LEAVE-02 | Tính số ngày theo lịch | Ba ca: khoảng không chứa cuối tuần, khoảng vắt qua cuối tuần (thứ Sáu đến thứ Hai ra 2 ngày), khoảng chứa ngày lễ; so với `hr.leave.new()` | Số ngày bằng số Odoo tính; số `hr.leave` không đổi sau khi tính | REQ-LEAVE-03, POC-16 |
+| T-LEAVE-02 | Tính số ngày theo lịch | Ba ca: khoảng không chứa cuối tuần, khoảng vắt qua cuối tuần (thứ Sáu đến thứ Hai ra 2 ngày), khoảng chứa ngày lễ; so với `hr.leave.new()`. Thêm: loại phép rỗng, không tồn tại, đã lưu trữ, của công ty khác; khoảng chỉ có thứ Bảy và Chủ nhật | Số ngày bằng số Odoo tính; số `hr.leave` không đổi sau khi tính; loại phép không dùng được trả `INVALID_LEAVE_TYPE`, câu lỗi không chứa tên model; khoảng chỉ có cuối tuần ra 0 ngày | REQ-LEAVE-03, POC-16 |
 | T-FUNC-02 | Xung đột lịch | Đơn trùng của mình, ngày lễ, đồng nghiệp nghỉ trùng | Trả đủ ba loại; không chứa lý do nghỉ | REQ-FUNC-03, BR-08 |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | Gọi `prepare_leave_request` | Có bản nháp; số `hr.leave` không đổi | REQ-FUNC-04, BR-02 |
 | T-FUNC-04 | Xác nhận tạo đơn | Xác nhận bản nháp hợp lệ | 1 `hr.leave`, `state = confirm`, `assistant_origin = True` | REQ-FUNC-05 |

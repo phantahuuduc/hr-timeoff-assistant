@@ -29,4 +29,7 @@ class LeavePort(ABC):
 
     @abstractmethod
     def duration(self, leave_type_id: int, request: LeaveRequest) -> LeaveDuration:
-        """Số ngày hệ thống nghỉ phép sẽ ghi vào đơn. Không tạo đơn."""
+        """Số ngày hệ thống nghỉ phép sẽ ghi vào đơn. Không tạo đơn.
+
+        Loại phép người này không dùng được: ``LeaveCalculatorError("INVALID_LEAVE_TYPE")``.
+        Khoảng chỉ có ngày nghỉ hoặc ngày lễ: 0 ngày, không phải lỗi."""

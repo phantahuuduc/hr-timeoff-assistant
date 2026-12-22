@@ -6,7 +6,7 @@ Phần hỏi Odoo trên bản ghi ảo nằm ở ``tests/test_leave_calculator.p
 import unittest
 from datetime import date
 
-from services.domain.leave_request import LeaveCalculatorError, validate_request
+from services.domain.leave_request import LeaveCalculatorError, validate_leave_type_id, validate_request
 
 
 class TestValidateRequest(unittest.TestCase):
@@ -64,3 +64,18 @@ class TestValidateRequest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestValidateLeaveTypeId(unittest.TestCase):
+    """Loại phép sẽ do mô hình chọn (HTA-23): chặn giá trị sai kiểu trước khi chạm ORM."""
+
+    def test_accepts_positive_int(self):
+        self.assertEqual(validate_leave_type_id(7), 7)
+
+    def test_rejects_non_ids(self):
+        # True là int trong Python; "7" là chuỗi mô hình hay trả về; 0 và số âm không phải ID.
+        for value in (None, False, True, 0, -1, "7", 7.0, [7]):
+            with self.subTest(value=value):
+                with self.assertRaises(LeaveCalculatorError) as ctx:
+                    validate_leave_type_id(value)
+                self.assertEqual(ctx.exception.code, "INVALID_LEAVE_TYPE")

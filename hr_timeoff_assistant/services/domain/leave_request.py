@@ -24,6 +24,7 @@ ERROR_MESSAGES = {
     "INVALID_PERIOD": "Buổi nghỉ chỉ nhận buổi sáng hoặc buổi chiều.",
     "PERIOD_INVERTED": "Trong cùng một ngày, không thể bắt đầu từ buổi chiều và kết thúc vào buổi sáng.",
     "NO_EMPLOYEE": "Tài khoản của anh/chị chưa gắn với hồ sơ nhân viên. Anh/chị liên hệ phòng Nhân sự.",
+    "INVALID_LEAVE_TYPE": "Loại nghỉ phép này không dùng được cho anh/chị. Anh/chị chọn lại loại nghỉ phép giúp.",
 }
 
 
@@ -80,3 +81,10 @@ def validate_request(date_from, date_to, date_from_period: str = "am",
     if start == end and date_from_period == "pm" and date_to_period == "am":
         raise LeaveCalculatorError("PERIOD_INVERTED")
     return LeaveRequest(start, end, date_from_period, date_to_period)
+
+
+def validate_leave_type_id(leave_type_id) -> int:
+    """Chỉ nhận số nguyên dương. ``bool`` bị loại vì ``True`` cũng là ``int`` trong Python."""
+    if isinstance(leave_type_id, bool) or not isinstance(leave_type_id, int) or leave_type_id <= 0:
+        raise LeaveCalculatorError("INVALID_LEAVE_TYPE")
+    return leave_type_id

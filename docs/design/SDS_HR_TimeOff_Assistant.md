@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.6 |
+| Phiên bản hiện hành | 1.8 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -156,12 +156,12 @@ Odoo chỉ nạp `models/`, `controllers/`, `security/`, `views/` và `static/` 
 
 ### **2.1.4. Tên cũ và tên mới**
 
-Tài liệu, ticket và PR viết trước bản 1.6 dùng tên cũ. Tra ở bảng này:
+Tài liệu, ticket và PR viết trước bản 1.8 dùng tên cũ. Tra ở bảng này:
 
-| **Trước bản 1.6** | **Từ bản 1.6** |
+| **Trước bản 1.8** | **Từ bản 1.8** |
 |------------------------------------------|--------------------------------------------------|
 | `services/leave_rules/`, `services/date_normalizer.py` | `services/domain/`, nội dung giữ nguyên |
-| `services/leave_calculator.py` | `domain/leave_request.py` (kiểm tra ngày) và `adapters/odoo_leave.py` (hỏi Odoo) |
+| `services/leave_calculator.py` | `domain/leave_request.py` (kiểm tra ngày, mã loại phép) và `adapters/odoo_leave.py` (hỏi Odoo) |
 | `compute_leave_duration(env, …)` | `OdooLeave(env).duration(…)`; trong công cụ là `ctx.leave.duration(…)` |
 | `services/llm_client.py` | `ports/llm.py`, `adapters/llm_factory.py`, `adapters/fake_llm.py` |
 | `services/log_service.py`, lớp `LogService` | `adapters/odoo_call_log.py`, lớp `OdooCallLog`, sau cổng `CallLog` |
@@ -1570,12 +1570,16 @@ Record rule là lớp bảo vệ quan trọng nhất vì nó hoạt động ở 
 
 REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người khác để hỗ trợ, với điều kiện **mỗi lần đọc ghi một bản ghi nhật ký**. Ba rule `rule_*_system_read` ở trên mở quyền đọc; mục này mô tả phần ghi nhật ký.
 
-**Ghi ở tầng model, không ở controller.** Controller `chat/send` và `chat/history` (HTA-10) lọc thêm `user_id = env.uid`, nên quản trị viên **không** xem được phiên người khác qua widget — gọi với `conversation_id` của người khác thì nhận `FORBIDDEN`. Đường đọc còn lại của quản trị là ORM: giao diện backend và RPC `call_kw`. Nhật ký đặt ở hai hàm trả nội dung:
+**Ghi ở tầng model, không ở controller.** Controller `chat/send` và `chat/history` (HTA-10) lọc thêm `user_id = env.uid`, nên quản trị viên **không** xem được phiên người khác qua widget — gọi với `conversation_id` của người khác thì nhận `FORBIDDEN`. Đường đọc còn lại của quản trị là ORM: giao diện backend và RPC `call_kw`. Nhật ký đặt ở các hàm trả nội dung:
 
 - `read()` — giao diện backend đi qua đây: `web_search_read` gọi `web_read`, và `web_read` gọi `read()` (`addons/web/models/models.py`, dòng 66–117).
 - `search_read()` — **phải ghi đè riêng**, vì ở Odoo 19 hàm này không gọi `read()` mà gọi `search_fetch` rồi `_read_format` (`odoo/orm/models.py`, khoảng dòng 5806).
+- `export_data()` — nút Xuất dữ liệu; `/web/export/csv` và `/web/export/xlsx` gọi hàm này (`addons/web/controllers/export.py`), không đi qua `read()`.
+- `copy_data()` — trả nguyên giá trị mọi trường; `copy()` cũng đi qua đây.
+- `name_search()` — trả `(id, tên hiển thị)`. Tên phiên là 60 ký tự đầu của tin nhắn người dùng đầu tiên (mục 4.2), nên đây cũng là nội dung.
+- Các hàm nhóm `read_group` (đã lỗi thời từ 19.0), `formatted_read_group`, `formatted_read_grouping_sets`, `web_read_group` — **chỉ khi** nhóm theo hoặc gộp trên một trường mang nội dung. Mỗi model khai các trường đó trong `_audit_content_fields`: phiên `name`; tin nhắn `content`, `tool_calls`; bản nháp `reason`, `warnings`. Nhóm theo một many2one trỏ tới phiên (ví dụ tin nhắn nhóm theo `conversation_id`) cũng tính, vì nhãn nhóm là tên phiên. Hàm nhóm không trả danh sách bản ghi, nên lớp ghi nhật ký tìm lại các bản ghi khớp `domain` rồi ghi như khi đọc. `web_read_group` gọi lại `formatted_read_group` bên trong; một khóa đếm tầng trong `env.cr.cache` giữ cho cả yêu cầu chỉ ghi một lượt. Nhóm theo `role`, `state`, `user_id`… chỉ trả số đếm, không ghi.
 
-**Cách làm.** Một lớp trừu tượng `hr.timeoff.assistant.admin.read.audit` được ba model `conversation`, `message`, `draft` kế thừa. Trong cả hai hàm trên:
+**Cách làm.** Một lớp trừu tượng `hr.timeoff.assistant.admin.read.audit` được ba model `conversation`, `message`, `draft` kế thừa. Trong mỗi hàm trên:
 
 1. Gọi hàm gốc trước. Đọc thất bại (thiếu quyền) thì không có gì để ghi.
 2. Bỏ qua khi `env.su` đúng: đó là mã của chính module chạy bằng quyền hệ thống, không phải người đọc.
@@ -1593,16 +1597,17 @@ REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người kh�
 
 Đọc phiên của chính mình, dù là quản trị viên, không sinh dòng nào.
 
-**Vì sao phải gắn `read._readonly = False`.** Odoo 19 chạy các hàm có `@api.readonly` (`read`, `search_read`, `web_read`, `web_search_read`) trên con trỏ chỉ-đọc. Nếu trong đó lỡ ghi, `odoo/http.py` (`_serve_db`, dòng 2380) bắt `ReadOnlySqlTransaction`, in một cảnh báo kèm traceback, rồi **chạy lại cả yêu cầu** bằng con trỏ ghi được. Nhật ký vẫn ghi được, nhưng mỗi lần quản trị xem sẽ để một traceback rác trong log máy chủ và tốn hai lần xử lý.
+**Vì sao phải gắn `read._readonly = False`.** Odoo 19 chạy các hàm có `@api.readonly` (`read`, `search_read`, `web_read`, `web_search_read`, `name_search`, `web_name_search`, `read_group`, `formatted_read_group`, `formatted_read_grouping_sets`, `web_read_group`) trên con trỏ chỉ-đọc. Nếu trong đó lỡ ghi, `odoo/http.py` (`_serve_db`, dòng 2380) bắt `ReadOnlySqlTransaction`, in một cảnh báo kèm traceback, rồi **chạy lại cả yêu cầu** bằng con trỏ ghi được. Nhật ký vẫn ghi được, nhưng mỗi lần quản trị xem sẽ để một traceback rác trong log máy chủ và tốn hai lần xử lý.
 
-`addons/web/controllers/dataset.py` (`_call_kw_readonly`, dòng 15–26) quyết định chỉ-đọc bằng cách đi theo thứ tự kế thừa và lấy cờ `_readonly` của lớp đầu tiên có cờ đó. Lớp trừu tượng ghi đè bốn hàm trên và gắn rõ `_readonly = False`, nên Odoo mở con trỏ ghi được ngay từ đầu cho riêng ba model này. Các model khác không bị ảnh hưởng.
+`addons/web/controllers/dataset.py` (`_call_kw_readonly`, dòng 15–26) quyết định chỉ-đọc bằng cách đi theo thứ tự kế thừa và lấy cờ `_readonly` của lớp đầu tiên có cờ đó. Lớp trừu tượng ghi đè mười hàm trên và gắn rõ `_readonly = False`, nên Odoo mở con trỏ ghi được ngay từ đầu cho riêng ba model này. Các model khác không bị ảnh hưởng.
 
 **Ghi nhật ký bằng `sudo()`.** Theo ma trận 8.1, không nhóm nào có quyền `create` trên `hr.timeoff.assistant.log` — kể cả quản trị. Nhật ký là hệ thống ghi về người dùng, không phải người dùng tự ghi, nên dùng `sudo()` khi tạo dòng nhật ký. Đây không phải dùng `sudo()` để **đọc** dữ liệu cá nhân, điều AGENTS.md mục 7 cấm.
 
 **Giới hạn đã biết — ghi ra để không ai hiểu nhầm:**
 
 - Cơ chế này làm việc đọc **minh bạch**, không **ngăn** được quản trị viên cố tình lách. Người thuộc `base.group_system` có thể chạy SQL, cài module khác, hoặc gọi `search_fetch` / `fetch` qua RPC — hai hàm này lấy dữ liệu mà không đi qua `read()`. Chặn hết các đường đó thì phải ghi đè sâu vào ORM, làm luôn cả việc đọc nội bộ của module bị ghi nhật ký. Nhóm chấp nhận giới hạn này cho MVP.
-- `read_group` / `formatted_read_group` không bị ghi nhật ký: chúng trả số đếm và tổng, không trả nội dung tin nhắn.
+- Câu ở bản 1.4 "`read_group` / `formatted_read_group` chỉ trả số đếm và tổng" là **sai**: Đô kiểm tra và thấy `formatted_read_group(domain, ["content"], ["__count"])`, `formatted_read_group(domain, [], ["content:array_agg"])` và `web_read_group(domain, ["content"], ["__count"])` trả nguyên văn tin nhắn. Từ bản 1.6 các hàm này được ghi nhật ký như mô tả ở trên.
+- `search` / `search_count` với điều kiện trên `content` (ví dụ `[("content", "ilike", "lương")]`) không trả nội dung nhưng cho biết có hay không. Đường này không ghi nhật ký; nhóm chấp nhận cho MVP, cùng lý do với `search_fetch` / `fetch`.
 - Danh sách hội thoại trên backend (nếu sau này có view) đọc nhiều phiên một lúc, nên sinh nhiều dòng nhật ký — mỗi phiên của người khác một dòng. Đó là đúng yêu cầu "mỗi lần đọc một bản ghi", không phải lỗi.
 
 ## **8.3. Mô hình đe dọa và biện pháp**
@@ -1833,6 +1838,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
+| `INVALID_LEAVE_TYPE` | `OdooLeave.duration` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
@@ -1872,5 +1878,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.2 | 20/12/2026 | Đô (vùng 03) | Theo góp ý mentor: Nguyên tắc 2 nêu rõ hai endpoint ghi `hr.leave` (`chat/confirm`, `chat/withdraw`); `submit_leave_request` có `expose_to_model = False` nên mô hình chỉ gọi được 10 công cụ; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm `chat/withdraw` vào bảng endpoint 7.3 và ca kiểm thử 11.2 |
 | 1.3 | 20/12/2026 | Đức (vùng 01) | Theo góp ý mentor buổi 6: thêm 2.1.1 diễn đạt kiến trúc theo khung hexagon (lõi, cổng, bộ chuyển đổi; nêu rõ cổng nào còn ngầm và vì sao chấp nhận trong MVP); thêm 3.3.7 phân loại nguồn tạo đơn và ba lớp chống trùng dữ liệu; thêm 7.4 hợp đồng nhận và gửi của từng endpoint, ba lượt đi trọn vòng và bảng đường rẽ khi lỗi. Không đổi cấu trúc thư mục, không đổi mã |
 | 1.4 | 22/12/2026 | Đức (vùng 01) | HTA-52: thêm 8.2.1 ghi nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (móc vào `read` và `search_read`, gắn `_readonly = False` cho bốn hàm đọc, nêu giới hạn `search_fetch`/`fetch`); thêm giá trị `admin_read` vào cột `kind` ở 4.7 |
-| 1.5 | 22/12/2026 | Đô (vùng 03) | HTA-18: 5.4.1 hợp đồng cho người viết công cụ, `expose_to_model`, tập con JSON Schema; 5.4.3 `ToolLoop`, dạng lịch sử lượt 2, việc còn mở cho HTA-16; 9.2 ghi nhật ký bằng savepoint thay vì giao dịch riêng; thêm mã `TOOL_FAILED`, `DATES_UNCLEAR` |
-| 1.6 | 22/12/2026 | Đô (vùng 03) | DEC-14: module chuyển sang kiến trúc hexagonal. Viết lại Nguyên tắc 6 và mục 2.1 (tầng, cổng, chiều phụ thuộc, bảng tên cũ và tên mới), thay cho sơ đồ năm lớp và mục 2.1.1 của bản 1.3; bỏ câu chấp nhận cổng ngầm. Cập nhật 2.2, 3.2, 5.1, 5.4.1, 11.2 theo tên mới. Công cụ nhận `ToolContext` thay cho `env`. Bước gửi đơn chuyển từ `draft.action_submit()` sang `LeaveRequestService` (HTA-24). Không đổi hành vi, endpoint hay bảng dữ liệu |
+| 1.5 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-54 theo góp ý của Đô: thêm mã `INVALID_LEAVE_TYPE` vào Phụ lục A. `leave_calculator` kiểm tra loại phép trước khi dựng bản ghi ảo |
+| 1.6 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-52 theo góp ý của Đô: 8.2.1 móc thêm `export_data`, `copy_data`, `name_search` và các hàm nhóm khi nhóm hoặc gộp trên trường mang nội dung; sửa câu sai "`read_group` chỉ trả số đếm"; ghi thêm giới hạn `search` theo nội dung |
+| 1.7 | 22/12/2026 | Đô (vùng 03) | HTA-18: 5.4.1 hợp đồng cho người viết công cụ, `expose_to_model`, tập con JSON Schema; 5.4.3 `ToolLoop`, dạng lịch sử lượt 2, việc còn mở cho HTA-16; 9.2 ghi nhật ký bằng savepoint thay vì giao dịch riêng; thêm mã `TOOL_FAILED`, `DATES_UNCLEAR` |
+| 1.8 | 22/12/2026 | Đô (vùng 03) | DEC-14: module chuyển sang kiến trúc hexagonal. Viết lại Nguyên tắc 6 và mục 2.1 (tầng, cổng, chiều phụ thuộc, bảng tên cũ và tên mới), thay cho sơ đồ năm lớp và mục 2.1.1 của bản 1.3; bỏ câu chấp nhận cổng ngầm. Cập nhật 2.2, 3.2, 5.1, 5.4.1, 11.2 theo tên mới. Công cụ nhận `ToolContext` thay cho `env`. Bước gửi đơn chuyển từ `draft.action_submit()` sang `LeaveRequestService` (HTA-24). Không đổi hành vi, endpoint hay bảng dữ liệu |
