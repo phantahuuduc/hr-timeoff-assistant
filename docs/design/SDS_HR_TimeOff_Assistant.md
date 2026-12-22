@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.4 |
+| Phiên bản hiện hành | 1.5 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1789,6 +1789,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
+| `INVALID_LEAVE_TYPE` | `leave_calculator` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `DRAFT_EXPIRED` | `draft.action_submit` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
@@ -1826,3 +1827,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.2 | 20/12/2026 | Đô (vùng 03) | Theo góp ý mentor: Nguyên tắc 2 nêu rõ hai endpoint ghi `hr.leave` (`chat/confirm`, `chat/withdraw`); `submit_leave_request` có `expose_to_model = False` nên mô hình chỉ gọi được 10 công cụ; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm `chat/withdraw` vào bảng endpoint 7.3 và ca kiểm thử 11.2 |
 | 1.3 | 20/12/2026 | Đức (vùng 01) | Theo góp ý mentor buổi 6: thêm 2.1.1 diễn đạt kiến trúc theo khung hexagon (lõi, cổng, bộ chuyển đổi; nêu rõ cổng nào còn ngầm và vì sao chấp nhận trong MVP); thêm 3.3.7 phân loại nguồn tạo đơn và ba lớp chống trùng dữ liệu; thêm 7.4 hợp đồng nhận và gửi của từng endpoint, ba lượt đi trọn vòng và bảng đường rẽ khi lỗi. Không đổi cấu trúc thư mục, không đổi mã |
 | 1.4 | 22/12/2026 | Đức (vùng 01) | HTA-52: thêm 8.2.1 ghi nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (móc vào `read` và `search_read`, gắn `_readonly = False` cho bốn hàm đọc, nêu giới hạn `search_fetch`/`fetch`); thêm giá trị `admin_read` vào cột `kind` ở 4.7 |
+| 1.5 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-54 theo góp ý của Đô: thêm mã `INVALID_LEAVE_TYPE` vào Phụ lục A. `leave_calculator` kiểm tra loại phép trước khi dựng bản ghi ảo |

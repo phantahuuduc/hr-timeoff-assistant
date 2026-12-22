@@ -28,6 +28,11 @@ Ghi chú Odoo 19 (đã đọc mã nguồn nhánh 19.0, ``addons/hr_holidays/mode
 - Với loại phép tính theo ngày (``'day'``), Odoo bỏ qua hai trường buổi và làm tròn lên số ngày.
   Vì vậy kết quả trả kèm ``half_day_applied`` để thẻ xác nhận biết yêu cầu nửa ngày có được
   áp dụng thật không, thay vì lặng lẽ tính thành cả ngày.
+- ``hr.leave.new()`` **không** kiểm tra loại phép: ``None`` vẫn ra 1 ngày, ID không tồn tại ném
+  ``MissingError`` kèm tên model, loại đã lưu trữ hay của công ty khác vẫn tính ra số. Loại phép
+  sẽ do mô hình chọn (HTA-23), nên phải tự kiểm tra trước, trả mã ``INVALID_LEAVE_TYPE``.
+- Khoảng chỉ có thứ Bảy, Chủ nhật hoặc ngày lễ cho ra **0 ngày**, không báo lỗi. Hàm trả nguyên
+  số 0; HTA-23 quyết định nói gì với người dùng.
 """
 
 from __future__ import annotations
@@ -47,6 +52,7 @@ ERROR_MESSAGES = {
     "INVALID_PERIOD": "Buổi nghỉ chỉ nhận buổi sáng hoặc buổi chiều.",
     "PERIOD_INVERTED": "Trong cùng một ngày, không thể bắt đầu từ buổi chiều và kết thúc vào buổi sáng.",
     "NO_EMPLOYEE": "Tài khoản của anh/chị chưa gắn với hồ sơ nhân viên. Anh/chị liên hệ phòng Nhân sự.",
+    "INVALID_LEAVE_TYPE": "Loại nghỉ phép này không dùng được cho anh/chị. Anh/chị chọn lại loại nghỉ phép giúp.",
 }
 
 
@@ -105,6 +111,30 @@ def validate_request(date_from, date_to, date_from_period: str = "am",
     return LeaveRequest(start, end, date_from_period, date_to_period)
 
 
+def validate_leave_type_id(leave_type_id) -> int:
+    """Chỉ nhận số nguyên dương. ``bool`` bị loại vì ``True`` cũng là ``int`` trong Python."""
+    if isinstance(leave_type_id, bool) or not isinstance(leave_type_id, int) or leave_type_id <= 0:
+        raise LeaveCalculatorError("INVALID_LEAVE_TYPE")
+    return leave_type_id
+
+
+def _usable_leave_type(env, employee, leave_type_id: int):
+    """Loại phép mà nhân viên này được dùng, hoặc ném ``INVALID_LEAVE_TYPE``.
+
+    ``search`` thay vì ``browse`` để có cùng bộ lọc với ô chọn loại phép của Odoo: bỏ loại đã
+    lưu trữ (``active_test``) và áp record rule ``hr_holidays_status_rule_multi_company``.
+    Rule đó lọc theo các công ty *đang chọn* của người dùng, không theo công ty của nhân viên,
+    nên kiểm tra thêm công ty ở dưới. Không ``sudo()``: người không đọc được loại phép thì
+    cũng không được dùng nó.
+    """
+    leave_type = env["hr.leave.type"].search([("id", "=", leave_type_id)], limit=1)
+    if not leave_type:
+        raise LeaveCalculatorError("INVALID_LEAVE_TYPE")
+    if leave_type.company_id and leave_type.company_id != employee.company_id:
+        raise LeaveCalculatorError("INVALID_LEAVE_TYPE")
+    return leave_type
+
+
 def compute_leave_duration(env, leave_type_id: int, date_from, date_to,
                            date_from_period: str = "am", date_to_period: str = "pm") -> LeaveDuration:
     """Số ngày và số giờ Odoo sẽ ghi vào đơn của **chính người gọi**, tính trên bản ghi ảo,
@@ -123,12 +153,14 @@ def compute_leave_duration(env, leave_type_id: int, date_from, date_to,
     nhân viên thường để giữ đúng điều này.
     """
     request = validate_request(date_from, date_to, date_from_period, date_to_period)
+    validate_leave_type_id(leave_type_id)
     employee = env.user.employee_id
     if not employee:
         raise LeaveCalculatorError("NO_EMPLOYEE")
+    leave_type = _usable_leave_type(env, employee, leave_type_id)
     leave = env["hr.leave"].new({
         "employee_id": employee.id,
-        "holiday_status_id": leave_type_id,
+        "holiday_status_id": leave_type.id,
         "request_date_from": request.date_from,
         "request_date_to": request.date_to,
         "request_date_from_period": request.date_from_period,
