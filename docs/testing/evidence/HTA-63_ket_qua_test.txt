@@ -1,0 +1,24 @@
+HTA-63 — Kết quả kiểm thử: công cụ get_leave_types và get_public_holidays
+Truy vết: HTA-63 → REQ-FUNC-02 (F-07), REQ-FUNC-08 → SDS 5.4.1, 5.4.2 → T-FUNC-14
+CI: https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51029715654 (commit e92d545), 22/12/2026
+
+== Test trong Odoo 19, nhãn hta_info_tools (trích log CI) ==
+Starting TestInfoTools.test_allocation_of_someone_else_does_not_count
+Starting TestInfoTools.test_both_tools_are_offered_to_a_plain_employee
+Starting TestInfoTools.test_dates_must_be_real_dates
+Starting TestInfoTools.test_holiday_is_reported_in_local_dates
+Starting TestInfoTools.test_invalid_ranges_are_business_errors
+Starting TestInfoTools.test_leave_types_follow_odoo_form_filter
+Starting TestInfoTools.test_only_global_and_own_calendar_holidays
+Starting TestInfoTools.test_range_without_holiday
+Starting TestInfoTools.test_user_without_employee
+2026-12-22 10:08:06,591 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 105 tests when loading database 'hta_ci' 
+2026-12-22 10:08:06,591 1 INFO hta_ci odoo.tests.stats: hr_timeoff_assistant: 127 tests 6.13s 7598 queries 
+
+Số ca TestInfoTools đã chạy: 9 (khai báo 9).
+Dòng ERROR, CRITICAL trong log: 0
+Dòng FAIL trong log: 0
+
+== Kiểm tra ở máy soạn thảo ==
+ruff check hr_timeoff_assistant: All checks passed!
+Test thuần Python: Ran 148 tests in 0.029s
