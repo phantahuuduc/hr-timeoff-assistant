@@ -22,3 +22,9 @@ Dòng FAIL trong log: 0
 == Kiểm tra ở máy soạn thảo ==
 ruff check hr_timeoff_assistant: All checks passed!
 Test thuần Python: Ran 148 tests in 0.029s
+
+== Chạy lại sau khi sửa theo góp ý của Đô (CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51034178720, commit 54677b1) ==
+2026-12-22 10:30:36,810 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 105 tests when loading database 'hta_ci' 
+Số ca TestInfoTools đã chạy: 9
+Dòng có mức ERROR hoặc CRITICAL: 0
+Test thuần Python: Ran 151 tests in 0.027s — OK; ruff: All checks passed!
