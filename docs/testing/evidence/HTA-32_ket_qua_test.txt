@@ -1,0 +1,23 @@
+HTA-32 — Kết quả kiểm thử đường lỗi (tắt Chroma, khóa sai, quá thời gian chờ), 22/12/2026
+
+== 1. Kiểm tra mã (ruff) ==
+Lệnh: ruff check hr_timeoff_assistant
+All checks passed!
+
+== 2. Test thuần Python — services/tests/test_error_paths.py ==
+Lệnh: python -m unittest discover -s services/tests -t . -v (trong hr_timeoff_assistant)
+
+test_knowledge_branch_fallback_returns_friendly_reply_without_crashing ... ok
+test_non_rag_branches_still_run_when_knowledge_branch_is_down ... ok
+test_missing_api_key_or_provider_raises_not_configured ... ok
+test_rate_limited_and_bad_response_do_not_retry ... ok
+test_timeout_retries_once_then_raises_provider_timeout ... ok
+test_wrong_api_key_auth_error_does_not_retry ... ok
+
+Tổng bộ services/tests: Ran 154 tests in 0.103s — OK
+Tổng bộ leave_rules/tests: Ran 26 tests in 0.015s — OK
+
+== 3. Test HTTP Odoo 19 — tests/test_error_paths.py ==
+- Đã kiểm tra cú pháp (py_compile exit 0) và ruff (0 lỗi).
+- Máy cục bộ chưa kéo được ảnh Docker odoo:19.0 (rớt mạng unexpected EOF); bộ HttpCase sẽ được chạy tự động bởi job test-odoo trên GitHub Actions CI khi mở PR.
+- Ca test_chroma_down_rag_query_returns_fallback gắn skipUnless chờ HTA-15/HTA-16 (RAG/Chroma) merge vào main.
