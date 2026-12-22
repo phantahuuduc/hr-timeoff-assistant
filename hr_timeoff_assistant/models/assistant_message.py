@@ -14,6 +14,8 @@ INTENTS = [
 
 class AssistantMessage(models.Model):
     _name = "hr.timeoff.assistant.message"
+    # HTA-52: quản trị đọc dữ liệu của người khác thì ghi nhật ký (SDS 8.2.1).
+    _inherit = ["hr.timeoff.assistant.admin.read.audit"]
     _description = "Tin nhắn trong phiên hội thoại"
     _order = "create_date asc, id asc"
 
@@ -39,3 +41,11 @@ class AssistantMessage(models.Model):
         # Mỗi tin nhắn mới làm phiên "còn sống": tác vụ định kỳ đóng phiên quá 24 giờ dựa vào đây.
         messages.conversation_id.write({"last_activity": fields.Datetime.now()})
         return messages
+
+    # --- HTA-52: cho lớp ghi nhật ký biết phiên và chủ của bản ghi ---------------
+
+    def _audit_conversation(self):
+        return self.conversation_id
+
+    def _audit_owner(self):
+        return self.conversation_id.user_id

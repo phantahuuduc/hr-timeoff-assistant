@@ -132,7 +132,8 @@ class TestAssistantModels(AssistantCase):
 
     def test_log_accepts_all_kinds(self):
         kinds = [key for key, _label in self.Log._fields["kind"].selection]
-        self.assertEqual(kinds, ["tool", "llm", "embed", "rate_limited", "provider_error"])
+        # admin_read thêm ở HTA-52 (SDS 8.2.1).
+        self.assertEqual(kinds, ["tool", "llm", "embed", "rate_limited", "provider_error", "admin_read"])
         for kind in kinds:
             log = self.Log.create({"user_id": self.user_a.id, "kind": kind, "operation": "x"})
             self.assertTrue(log.success)
