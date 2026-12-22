@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Template OWL của widget trợ lý (HTA-11, SDS 6.1–6.3). Nội dung tin nhắn chỉ hiện bằng t-esc. -->
+<templates xml:space="preserve">
+
+    <t t-name="hr_timeoff_assistant.AssistantSystray">
+        <div class="o_hta_systray">
+            <button type="button" class="o_hta_systray_toggle"
+                    t-att-class="{ 'o_hta_active': state.isOpen }"
+                    t-on-click="toggle"
+                    title="Trợ lý nghỉ phép"
+                    aria-label="Mở trợ lý nghỉ phép"
+                    t-att-aria-expanded="state.isOpen ? 'true' : 'false'">
+                <i class="fa fa-lg fa-comments" role="img"/>
+            </button>
+            <!-- Dựng ở lần mở đầu, sau đó chỉ ẩn để giữ cuộc trò chuyện khi đổi màn hình. -->
+            <t t-if="state.everOpened">
+                <div t-att-class="{ 'd-none': !state.isOpen }">
+                    <ChatPanel onClose.bind="close"/>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="hr_timeoff_assistant.ChatPanel">
+        <section class="o_hta_panel" role="dialog" aria-label="Trợ lý nghỉ phép">
+            <header class="o_hta_header">
+                <span class="o_hta_title">Trợ lý nghỉ phép</span>
+                <button type="button" class="o_hta_icon_btn" t-on-click="newConversation"
+                        t-att-disabled="state.isLoading" title="Phiên mới" aria-label="Bắt đầu phiên mới">
+                    <i class="fa fa-refresh"/>
+                </button>
+                <button type="button" class="o_hta_icon_btn" t-on-click="() => props.onClose()"
+                        title="Thu nhỏ" aria-label="Thu nhỏ trợ lý">
+                    <i class="fa fa-minus"/>
+                </button>
+            </header>
+
+            <div t-if="state.error" class="o_hta_banner" role="alert" t-esc="state.error"/>
+
+            <t t-if="isEmpty">
+                <div class="o_hta_welcome">
+                    <div class="o_hta_bubble o_hta_bubble_assistant">
+                        Chào anh/chị. Tôi hỗ trợ tra cứu quy chế và đơn nghỉ phép. Anh/chị có thể hỏi, ví dụ:
+                    </div>
+                    <div class="o_hta_suggestions">
+                        <t t-foreach="suggestions" t-as="suggestion" t-key="suggestion_index">
+                            <button type="button" class="o_hta_chip"
+                                    t-on-click="() => this.useSuggestion(suggestion)" t-esc="suggestion"/>
+                        </t>
+                    </div>
+                </div>
+            </t>
+            <MessageList t-else="" messages="state.messages" isLoading="state.isLoading"/>
+
+            <footer class="o_hta_input">
+                <textarea t-ref="input" class="o_hta_textarea" rows="2"
+                          placeholder="Nhập câu hỏi… (Enter để gửi, Shift+Enter xuống dòng)"
+                          t-model="state.draft"
+                          t-att-maxlength="maxChars"
+                          t-att-disabled="state.isLoading"
+                          t-on-keydown="onKeydown"
+                          aria-label="Câu hỏi cho trợ lý"/>
+                <div class="o_hta_input_bar">
+                    <small t-att-class="{ 'text-danger': remainingChars &lt; 100 }" class="text-muted">
+                        <t t-esc="remainingChars"/> ký tự
+                    </small>
+                    <button type="button" class="btn btn-primary btn-sm o_hta_send"
+                            t-on-click="send" t-att-disabled="!canSend">
+                        Gửi
+                    </button>
+                </div>
+            </footer>
+        </section>
+    </t>
+
+    <t t-name="hr_timeoff_assistant.MessageList">
+        <div class="o_hta_messages" t-ref="scroll" aria-live="polite">
+            <t t-foreach="props.messages" t-as="message" t-key="message.id">
+                <div t-att-class="'o_hta_row o_hta_row_' + message.role">
+                    <div t-att-class="'o_hta_bubble o_hta_bubble_' + message.role">
+                        <i t-if="message.role === 'error'" class="fa fa-exclamation-triangle me-1"/>
+                        <span class="o_hta_body" t-esc="message.body"/>
+                        <CitationBlock t-if="message.citations and message.citations.length"
+                                       citations="message.citations"/>
+                    </div>
+                </div>
+            </t>
+            <div t-if="props.isLoading" class="o_hta_row o_hta_row_assistant">
+                <div class="o_hta_bubble o_hta_bubble_assistant o_hta_typing" aria-label="Trợ lý đang trả lời">
+                    <span/><span/><span/>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="hr_timeoff_assistant.CitationBlock">
+        <div class="o_hta_citations">
+            <div class="o_hta_citations_title">Nguồn:</div>
+            <ul>
+                <t t-foreach="props.citations" t-as="citation" t-key="citation_index">
+                    <li>
+                        <t t-esc="citation.title"/>
+                        <t t-if="citation.page">, trang <t t-esc="citation.page"/></t>
+                    </li>
+                </t>
+            </ul>
+        </div>
+    </t>
+
+</templates>
