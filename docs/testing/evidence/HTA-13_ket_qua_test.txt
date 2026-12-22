@@ -40,3 +40,9 @@ test_auth_error_is_not_retried (services.tests.test_fallback.TestWithFakeLlmClie
 test_error_inside_tools_branch_carries_the_branch (services.tests.test_fallback.TestWithFakeLlmClient.test_error_inside_tools_branch_carries_the_branch) ... ok
 test_timeout_is_retried_once_then_reaches_fallback (services.tests.test_fallback.TestWithFakeLlmClient.test_timeout_is_retried_once_then_reaches_fallback) ... ok
 Ran 10 tests in 0.001s
+
+== Chạy lại sau khi sửa theo góp ý của Đô (CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51034485602, commit 72b4366) ==
+2026-12-22 10:32:21,472 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 99 tests when loading database 'hta_ci' 
+Số ca TestChatController đã chạy: 16
+Dòng có mức ERROR hoặc CRITICAL: 0
+Test thuần Python: Ran 159 tests in 0.026s — OK; ruff: All checks passed!
