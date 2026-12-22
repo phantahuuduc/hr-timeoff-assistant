@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.6 — 22/12/2026 (thêm nhóm test `hta_tools`, HTA-18; T-LEAVE-02 thêm ca loại phép không dùng được và ca 0 ngày, sửa sau HTA-54; T-SEC-09 thêm các đường đọc `export_data`, `copy_data`, `name_search`, hàm nhóm, sửa sau HTA-52) |
+| Phiên bản | 1.7 — 22/12/2026 (thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; thêm nhóm test `hta_tools`, HTA-18; T-LEAVE-02 thêm ca loại phép không dùng được và ca 0 ngày, sửa sau HTA-54; T-SEC-09 thêm các đường đọc `export_data`, `copy_data`, `name_search`, hàm nhóm, sửa sau HTA-52) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -63,7 +63,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 20 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường; loại phép rỗng, không tồn tại, đã lưu trữ, của công ty khác trả `INVALID_LEAVE_TYPE`; khoảng chỉ có cuối tuần ra 0 ngày (HTA-54) |
 | Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 22 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read`, `export_data`, `copy_data`, `name_search` và các hàm nhóm trên trường mang nội dung của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình, mã chạy `sudo()` và nhóm chỉ đếm thì không (HTA-52) |
 | Sổ công cụ và vòng gọi | `hta_tools` | `test_tool_dispatch.py` | 7 | T-FUNC-09, T-FUNC-13: quyền theo nhóm, chạy bằng `env` người hỏi, savepoint, nhật ký, `chat/send` đi trọn vòng qua HTTP (HTA-18). Logic thuần ở `services/tests/test_tool_registry.py`, `test_tool_loop.py` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **96** | |
+| Công cụ tra loại phép và ngày lễ | `hta_info_tools` | `test_info_tools.py` | 9 | T-FUNC-14: `get_leave_types` lọc như ô chọn loại phép của Odoo, `get_public_holidays` đọc ngày lễ chung và theo lịch của nhân viên, quy ngày theo múi giờ; chạy bằng quyền nhân viên thường qua sổ công cụ thật (HTA-63) |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **105** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -139,6 +140,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-FUNC-11 | Không rút đơn đã duyệt | Đơn `validate`; gọi `cancel_leave_request` rồi gọi thẳng `chat/withdraw` | Công cụ trả liên kết mở form đơn, không có thẻ xác nhận; endpoint trả `LEAVE_NOT_WITHDRAWABLE`; đơn vẫn `validate` | REQ-FUNC-07, BR-01, DEC-09 |
 | T-FUNC-12 | Không rút đơn người khác | `nv_b` gọi `chat/withdraw` với đơn của `nv_a` | Trả `FORBIDDEN`; đơn của `nv_a` còn nguyên | REQ-FUNC-07, REQ-SEC-03 |
 | T-FUNC-13 | Mô hình không tự gửi được đơn | Lấy danh sách khai báo gửi mô hình; cho `FakeLlmClient` trả lời gọi `submit_leave_request` | Danh sách không có `submit_leave_request`; Orchestrator từ chối `TOOL_NOT_ALLOWED`; số `hr.leave` không đổi | REQ-FUNC-05, BR-02 |
+| T-FUNC-14 | Tra loại phép và ngày lễ | `nv_a` có phân bổ một loại cần cấp phép; có thêm loại chưa cấp, loại đã lưu trữ, loại của công ty khác; ngày lễ chung, ngày lễ riêng lịch của `nv_a`, ngày lễ của lịch khác. Gọi `get_leave_types`, `get_public_holidays` bằng quyền `nv_a` | `get_leave_types` chỉ trả loại không cần cấp phép và loại `nv_a` đã được cấp, kèm đơn vị tính tiếng Việt; `get_public_holidays` trả ngày lễ chung và của lịch `nv_a`, ngày theo múi giờ của nhân viên; khoảng ngày ngược hoặc quá một năm trả lỗi nghiệp vụ | REQ-FUNC-02, REQ-FUNC-08 |
 | T-APPR-01 | Đơn chờ duyệt | `ql` gọi `get_pending_approvals`; `nv_b` gọi cùng công cụ | `ql` thấy đơn của `nv_a`; `nv_b` không có quyền dùng công cụ | REQ-APPR-02 |
 | T-APPR-02 | Tóm tắt ngữ cảnh | Đơn vào `confirm` | Chatter có thông điệp bốn chỉ số; số liệu khớp ORM | REQ-APPR-01 |
 | T-OBS-01 | Nhật ký công cụ | Gọi một công cụ | Có bản ghi `kind = tool`, tên công cụ, kết quả | REQ-OBS-01 |
