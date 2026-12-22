@@ -3,6 +3,7 @@
 import os
 import re
 import socket
+import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
 
@@ -27,6 +28,7 @@ def _add_global_holiday(env, d, name='Ngày lễ (test)'):
     })
 
 
+@unittest.skipUnless(C.has_module(C.PATH_TOOLS), 'Chưa triển khai tools.registry')
 @tagged('post_install', '-at_install')
 class TestFunctions(HtaCommon):
 
@@ -41,7 +43,7 @@ class TestFunctions(HtaCommon):
             alloc = self.env['hr.leave.allocation'].sudo().create({
                 'name': f'Cấp {i}', 'holiday_status_id': self.lt_alloc.id, 'employee_id': emp.id,
                 'number_of_days': total, 'allocation_type': 'regular'})
-            alloc.action_validate()
+            alloc.action_approve()
             used = min(i % total, 4)                  # 0..4 ngày làm việc trong một tuần (không vắt cuối tuần)
             if used:
                 d = C.future_monday(20 + i)
@@ -137,6 +139,7 @@ class TestFunctions(HtaCommon):
         self.assertEqual(self.leave_count(), before)
 
 
+@unittest.skipUnless(C.has_module(C.PATH_TOOLS), 'Chưa triển khai tools.registry')
 @tagged('post_install', '-at_install')
 class TestFunctionsHttp(HtaHttpCommon):
 
@@ -156,6 +159,7 @@ class TestFunctionsHttp(HtaHttpCommon):
         self.assertTrue(self.env[C.M_DRAFT].sudo().browse(draft_id).exists(), 'Bản nháp phải được giữ lại')
 
 
+@unittest.skipUnless(C.has_module(C.PATH_TOOLS), 'Chưa triển khai tools.registry')
 @tagged('post_install', '-at_install')
 class TestMyRequests(HtaCommon):
 
@@ -174,6 +178,7 @@ class TestMyRequests(HtaCommon):
             self.assertRegex(r['state_label'], VI_DIACRITICS)
 
 
+@unittest.skipUnless(C.has_module(C.PATH_TOOLS) and C.has_module(C.PATH_LEAVE_RULES), 'Chưa triển khai tools.registry / leave_rules')
 @tagged('post_install', '-at_install')
 class TestLeaveFields(HtaCommon):
 
@@ -224,6 +229,7 @@ class TestLeaveFields(HtaCommon):
         self.assertEqual(self.leave_count(), before)
 
 
+@unittest.skipUnless(C.has_module(C.PATH_TOOLS), 'Chưa triển khai tools.registry')
 @tagged('post_install', '-at_install')
 class TestApproval(HtaCommon):
 

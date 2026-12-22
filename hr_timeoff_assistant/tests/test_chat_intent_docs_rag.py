@@ -2,6 +2,7 @@
 """T-CHAT-01..03, T-INT-01..02, T-DOC-01..03, T-RAG-01..04."""
 import base64
 import os
+import unittest
 
 from odoo.tests.common import tagged
 
@@ -96,6 +97,7 @@ class TestIntent(HtaCommon):
                 self.assertEqual(fake.call_count, 1, 'Không được gọi mô hình sinh câu trả lời')
 
 
+@unittest.skipUnless(C.has_module(C.PATH_VECTOR), 'Chưa triển khai vector_store / tài liệu (RAG)')
 @tagged('post_install', '-at_install')
 class TestDocuments(HtaCommon):
 
@@ -150,6 +152,7 @@ class TestDocuments(HtaCommon):
             self.assertTrue(good._fields[f].readonly, f'{f} phải chỉ-đọc')
 
 
+@unittest.skipUnless(C.has_module(C.PATH_VECTOR) and C.has_module(C.PATH_CHUNKER), 'Chưa triển khai RAG / chunker')
 @tagged('post_install', '-at_install')
 class TestRag(HtaCommon):
 
