@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.0 — 21/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.1 — 22/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -66,7 +66,7 @@ Quy tắc chiều phụ thuộc. Vi phạm bất kỳ dòng nào là lỗi kiế
 - **`services/leave_rules/` và `services/date_normalizer.py`** là lõi nghiệp vụ Python thuần. **Không được `import odoo`**, nhờ vậy test chạy không cần Docker. Giữ nguyên tính chất này khi thêm mã vào đây.
 - **Đầu ra của LLM là dữ liệu không tin cậy.** Luôn kiểm tra theo JSON Schema trước khi chạy công cụ. Tên công cụ không có trong danh sách cho phép thì từ chối (`TOOL_NOT_ALLOWED`).
 
-Thiết kế đầy đủ ở SDS chương 2–5 và 7. Cách diễn đạt theo khung hexagon (ports và adapters) đang làm ở HTA-57.
+Thiết kế đầy đủ ở SDS chương 2–5 và 7. Cách diễn đạt theo khung hexagon (ports và adapters) ở SDS 2.1.1.
 
 ## 4. Làm việc dựa vào đâu
 
@@ -152,8 +152,19 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
   2. Thay đổi theo từng tệp.
   3. Cách kiểm tra: lệnh đã chạy và kết quả.
   4. Bằng chứng: log test lưu ở `docs/testing/evidence/HTA-xx_ket_qua_test.txt`.
-  5. Tài liệu đã cập nhật.
-- **Không tự merge PR của mình.** Đức (vùng 01) review và merge. CI phải xanh khi đã có workflow (HTA-51).
+  5. Tài liệu và lưu ý: tài liệu đã cập nhật; điều chưa chắc chắn; ảnh hưởng tới việc của ai; PR nào phải merge trước.
+- **Gắn reviewer theo vùng.** Mỗi PR cần ít nhất một người ngoài người làm review và bấm *Approve* trên GitHub trước khi merge:
+
+  | PR chạm vào | Gắn reviewer |
+  |---|---|
+  | `models/`, `services/`, `controllers/`, SDS, `AGENTS.md` | Đô (vùng 03) |
+  | SRS, luật nghiệp vụ, câu chữ cho người dùng | Khiêm (vùng 02) |
+  | Thêm hoặc sửa test, Testing_Strategy | Hiếu (vùng 04) |
+  | `Dockerfile`, `docker-compose.yml`, `.github/workflows/` | Tín (vùng 05) |
+
+  PR chạm nhiều vùng thì gắn đủ các chủ vùng. PR của chính chủ vùng thì gắn Đức hoặc một thành viên khác.
+- **Không tự merge PR của mình.** Đức (vùng 01) merge, khi đã có người duyệt và CI xanh.
+- **Xung đột với `main`:** gộp `main` mới nhất vào nhánh của mình, giữ phần của cả hai bên, chạy lại test rồi push. Tệp `.docx` thì không gộp tay mà xuất lại từ `.md`.
 - **Jira:** bắt đầu làm thì chuyển ticket sang *In Progress*; PR được merge thì chuyển sang *Done*.
 - Quy trình đầy đủ từ lúc nhận ticket tới Done: `docs/planning/Quy_Trinh_Development.md` (HTA-55).
 
@@ -167,15 +178,15 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 
 ### 9.2 Quy trình làm một ticket (9 bước, cả người lẫn AI đều theo)
 
-1. Kéo ticket trên Jira sang **In Progress**.
+1. Kiểm tra ticket đã sẵn sàng: có Acceptance Criteria đo được, có mã `REQ`, task ghi ở mục *Phụ thuộc* đã xong hoặc đã thống nhất cách làm song song. Đủ thì kéo ticket trên Jira sang **In Progress**; thiếu thì hỏi Đức.
 2. Đọc Acceptance Criteria và mã `REQ` tương ứng trong SRS, SDS. **AI:** nêu kế hoạch ngắn cho người đang làm việc (sửa tệp nào, cách làm, ca test nào) rồi mới sửa; Acceptance Criteria mơ hồ hoặc tài liệu mâu thuẫn thì hỏi lại.
 3. Tạo nhánh từ `main` mới nhất: `feature/HTA-xx-mo-ta-ngan`.
 4. Viết test theo đúng ca kiểm thử đã ghi trong `docs/testing/Testing_Strategy.md` (cột mã `T-xxx`).
 5. Viết mã. Giữ đúng ranh giới tầng ở mục 3.
-6. Chạy test và `ruff` ở máy mình (lệnh ở 9.4). Phải xanh mới đi tiếp.
-7. Commit nhỏ, thông điệp có mã Jira. Mở Pull Request ghi: việc gì, vì sao, cách kiểm tra — kèm log chạy test.
-8. **Người khác review.** Không tự merge Pull Request của chính mình.
-9. Merge xong: kéo Jira sang **Done**, lưu log test vào `docs/testing/evidence/`.
+6. Chạy test và `ruff` ở máy mình (lệnh ở 9.4). Phải xanh mới đi tiếp. Lưu log vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt` để đưa vào cùng PR.
+7. Commit nhỏ, thông điệp có mã Jira. Mở Pull Request đủ năm phần và gắn reviewer theo vùng (mục 8).
+8. **Người khác review.** Reviewer yêu cầu sửa thì sửa tiếp trên cùng nhánh, không mở PR mới. Không tự merge Pull Request của chính mình.
+9. Merge xong: kéo Jira sang **Done** và báo cho người đang chờ task này.
 
 ### 9.3 Ranh giới không được vượt
 
@@ -253,7 +264,9 @@ Một việc chỉ được báo là **xong** khi:
 - [ ] Cập nhật module (`-u`) không lỗi.
 - [ ] Không có chuỗi `sk-`, không có `.env` trong diff.
 - [ ] Tài liệu bị ảnh hưởng đã cập nhật cả `.md` lẫn `.docx` (xem `docs/AGENTS.md`).
-- [ ] Log test đã lưu vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`.
+- [ ] Log test đã lưu vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`, nằm trong cùng PR.
+
+Đủ các ô trên thì được mở PR. Ticket trên Jira chỉ sang *Done* khi PR đã có người khác duyệt và được merge.
 
 Khi báo cáo, nêu đủ ba ý: **đã đổi gì**, **vì sao**, và **điều chưa chắc chắn**. Ý thứ ba quan trọng nhất — nếu có chỗ phải đoán vì tài liệu chưa nói rõ, phải nói ra, đừng im lặng cho qua. Kèm lệnh test đã chạy và số ca đạt.
 
@@ -267,6 +280,8 @@ Khi báo cáo, nêu đủ ba ý: **đã đổi gì**, **vì sao**, và **điều
 | Khai `type='json'` cho route | Lỗi thời từ 19.0 | `type='jsonrpc'` |
 | `docker compose exec` để chạy test | Mất thông tin kết nối PostgreSQL, báo lỗi socket khó hiểu | `docker compose run --rm` |
 | `import pypdf` | Không có trên ảnh `odoo:19.0` (Python 3.12) | `odoo.tools.pdf.PdfReader` |
+| Gọi `patch.stopall()` trong test `HttpCase` | Gỡ luôn các patch nội bộ của Odoo, server test bị treo | Chỉ dừng patch do mình tạo: `self.addCleanup(patcher.stop)` |
+| Chạy test Odoo từ Git Bash trên Windows | Git Bash đổi `/hr_timeoff_assistant` thành đường dẫn Windows, Odoo chạy **0 ca** mà vẫn báo thành công | Chạy bằng PowerShell, hoặc đặt `MSYS_NO_PATHCONV=1` trước lệnh. Luôn đối chiếu số ca đã chạy với bảng ở 9.4 |
 | Sửa tệp `.md` nhưng quên xuất lại `.docx` | Mentor đọc bản Word, thấy nội dung cũ | Xuất lại bằng pandoc trong cùng Pull Request |
 
 ### 9.7 Tài liệu tra cứu theo nhu cầu
@@ -304,3 +319,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 1.0 | 10/12/2026 | Tín (vùng 05) | Bản đầu: dự án, phiên bản, kiến trúc, lệnh, quy ước Odoo 19, bảo mật, Git |
 | 1.1 | 20/12/2026 | Đức (vùng 01) | PR #17: mục 9 quy trình 9 bước, nhãn test theo tính năng (9.4), lỗi nhóm đã mắc (9.6); sửa dòng `pypdf` |
 | 2.0 | 21/12/2026 | Đô (vùng 03) | Viết lại theo yêu cầu mentor buổi 6. Chuyển chủ sở hữu sang vùng 03. Thêm: bốn nguyên tắc bất biến; "làm việc dựa vào đâu" và chuỗi truy vết; gộp với mục 9 của Đức, thêm Definition of Done (9.5) và danh sách "hỏi trước" (9.3); bảng phụ trách; `docs/AGENTS.md` cho tài liệu; `CLAUDE.md` trỏ về tệp này |
+| 2.1 | 22/12/2026 | Đô (vùng 03) | Khớp với `Quy_Trinh_Development.md` (HTA-55): kiểm tra ticket sẵn sàng (9.2 bước 1); lưu log test trước khi mở PR thay vì sau khi merge (9.2 bước 6, 9.5); phần 5 của mô tả PR, gắn reviewer theo vùng, cách gỡ xung đột (8); báo người đang chờ khi xong (9.2 bước 9). Thêm hai lỗi đã gặp vào 9.6. Bỏ hai câu lỗi thời về HTA-51 và HTA-57 |
