@@ -152,7 +152,11 @@ class NormalizedDates:
             lines.append(f'- "{m.text}" → {when}{part}')
         if self.ambiguous:
             joined = ", ".join(f'"{a}"' for a in self.ambiguous)
-            lines.append(f"Cụm ngày chưa rõ, phải hỏi lại người dùng, không tự đoán: {joined}")
+            lines.append(
+                f"Cụm ngày chưa rõ: {joined}.\n"
+                "+ Câu hỏi chỉ để tra cứu (ngày lễ, lịch nghỉ của nhóm): gọi công cụ ngay với khoảng ngày bao trùm "
+                "cụm đó, không hỏi lại, và nói rõ khoảng đã tra trong câu trả lời.\n"
+                "+ Người dùng xin nghỉ hoặc kiểm tra ngày nghỉ của mình: phải hỏi lại, không tự đoán.")
         for w in self.warnings:
             lines.append(f"Lưu ý: {w}")
         return "\n".join(lines)

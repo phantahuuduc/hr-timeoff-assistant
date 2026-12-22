@@ -18,7 +18,9 @@ Hợp đồng của hàm công cụ:
 - trả về dict. Gặp lỗi nghiệp vụ thì trả ``{"error": "MÃ_LỖI", "message": "câu tiếng Việt"}``
   (``message`` bỏ trống được nếu mã đã có câu sẵn trong ``tool_loop.ERROR_REPLIES``);
 - công cụ ``requires_confirmation`` trả ``{"pending_action": {"kind": ..., ...}, "answer": "..."}``
-  theo SDS 7.4. Không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường.
+  theo SDS 7.4. Không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường;
+- công cụ bắt buộc có ``date_from``, ``date_to`` chỉ chạy khi ngày khớp đúng câu hỏi. Công cụ chỉ
+  tra cứu (ngày lễ, lịch nghỉ của nhóm) khai ``exact_dates=False`` để không bị hỏi lại.
 
 Tệp này không ``import odoo`` và không biết ``env``, nên phần kiểm tra tham số và quyền
 test được không cần Docker. Đầu ra của mô hình là dữ liệu không tin cậy, vì vậy tên công cụ,
@@ -72,6 +74,7 @@ class ToolSpec:
     writes_data: bool = False
     group: str | None = None  # xmlid nhóm quyền; None là mọi nhân viên
     expose_to_model: bool = True
+    exact_dates: bool = True  # False: chỉ tra cứu, ngày mô hình chọn không phải khớp câu hỏi
 
     @property
     def properties(self) -> dict:
@@ -89,11 +92,12 @@ class ToolRegistry:
     # --- khai báo ----------------------------------------------------------
 
     def tool(self, name: str, description: str, schema: dict, *, requires_confirmation: bool = False,
-             writes_data: bool = False, group: str | None = None, expose_to_model: bool = True):
+             writes_data: bool = False, group: str | None = None, expose_to_model: bool = True,
+             exact_dates: bool = True):
         """Decorator đăng ký. Khai báo sai thì ném ``ValueError`` ngay khi nạp module."""
         def decorator(fn):
             spec = ToolSpec(name, (description or "").strip(), copy.deepcopy(schema), fn,
-                            requires_confirmation, writes_data, group, expose_to_model)
+                            requires_confirmation, writes_data, group, expose_to_model, exact_dates)
             self._check_spec(spec)
             self._tools[name] = spec
             return fn
@@ -109,6 +113,9 @@ class ToolRegistry:
         # BR-02: mô hình không được tự ghi dữ liệu khi người dùng chưa bấm xác nhận.
         if spec.writes_data and spec.expose_to_model and not spec.requires_confirmation:
             raise ValueError(f"Công cụ {spec.name} ghi dữ liệu thì phải có requires_confirmation.")
+        # Đơn nghỉ sai ngày là lỗi nặng: công cụ dẫn tới ghi dữ liệu luôn phải đối chiếu ngày.
+        if not spec.exact_dates and (spec.writes_data or spec.requires_confirmation):
+            raise ValueError(f"Công cụ {spec.name} lập đơn hoặc ghi dữ liệu thì không được tắt exact_dates.")
         check_schema(spec.name, spec.schema)
 
     def get(self, name: str) -> ToolSpec | None:

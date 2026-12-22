@@ -71,6 +71,12 @@ class TestRegistrationRules(unittest.TestCase):
         with self.assertRaises(ValueError):
             registry_with(**overrides)
 
+    def test_exact_dates_cannot_be_turned_off_for_requests(self):
+        self.assertRejected(schema=DATES, exact_dates=False, requires_confirmation=True)
+        self.assertRejected(schema=DATES, exact_dates=False, writes_data=True, expose_to_model=False)
+        self.assertTrue(registry_with(schema=DATES).get("demo").exact_dates)  # quên khai thì vẫn kiểm tra chặt
+        self.assertFalse(registry_with(schema=DATES, exact_dates=False).get("demo").exact_dates)
+
     def test_duplicate_name(self):
         registry = registry_with()
         with self.assertRaises(ValueError):
