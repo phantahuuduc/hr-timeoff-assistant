@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.4 |
+| Phiên bản hiện hành | 1.5 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -208,6 +208,7 @@ Sơ đồ năm lớp ở trên mô tả **thứ tự gọi**. Cùng hệ thống
 | `EmbeddingService` | `services/embedding_service.py` | Sinh vector theo lô 20, thử lại khi lỗi | Không quyết định nghiệp vụ |
 | `VectorStore` | `services/vector_store.py` | Bọc ChromaDB: tạo collection, nạp, truy vấn, xóa theo `document_id` | Không biết gì về Odoo model |
 | `ToolRegistry` | `services/tool_registry.py` | Đăng ký công cụ bằng decorator, sinh khai báo JSON Schema, kiểm tra tham số, thực thi | Không gọi mô hình |
+| `ToolLoop` | `services/tool_loop.py` | Chạy vòng Function Calling của nhánh công cụ (mục 5.4.3): gọi mô hình, đối chiếu ngày, gọi `ToolRegistry`, ghi nhật ký | Không import odoo, không truy vấn ORM |
 | 11 công cụ nghiệp vụ | `services/tools/*.py` | Mỗi tệp một nhóm công cụ, truy vấn ORM dưới quyền người dùng, trả dict tối giản | Không gọi `sudo()`, không ghi `hr.leave` trực tiếp |
 | `LlmClient` | `services/llm_client.py` | Giao diện trừu tượng `generate()`, `classify()`, `embed()`; cài đặt OpenAI, Claude và cài đặt giả lập | Không chứa logic nghiệp vụ |
 | `PromptBuilder` | `services/prompt_builder.py` | Dựng prompt hệ thống, chèn ngữ cảnh, lọc trường nhạy cảm trước khi gửi ra ngoài | Không gọi mạng |
@@ -428,7 +429,8 @@ hr_timeoff_assistant/
 │   ├── embedding_service.py        # sinh vector
 │   ├── vector_store.py             # bọc ChromaDB
 │   ├── prompt_builder.py           # dựng prompt, lọc trường nhạy cảm
-│   ├── tool_registry.py            # sổ đăng ký công cụ
+│   ├── tool_registry.py            # sổ đăng ký công cụ (HTA-18)
+│   ├── tool_loop.py                # vòng gọi công cụ, tối đa 3 lượt mô hình (HTA-18)
 │   ├── llm_client.py               # giao diện trừu tượng + OpenAI, Claude, Fake
 │   ├── rate_limiter.py             # hạn mức tần suất theo người dùng
 │   ├── budget_guard.py             # kiểm soát ngân sách token
@@ -1022,19 +1024,33 @@ Quy tắc 1 được viết nhấn mạnh có chủ đích. Mô hình ngôn ng�
 ### **5.4.1. Sổ đăng ký công cụ**
 
 ```python
-# services/tool_registry.py (rút gọn)
-_REGISTRY = {}
+# services/tool_registry.py (rút gọn, HTA-18)
+class ToolRegistry:
+    # decorator khai báo công cụ
+    def tool(self, name, description, schema, *,
+             requires_confirmation=False, writes_data=False,
+             group=None, expose_to_model=True): ...
 
-def tool(name, description, schema,
-         requires_confirmation=False, writes_data=False, group=None):
-    def decorator(fn):
-        _REGISTRY[name] = ToolSpec(name=name, description=description,
-                                   schema=schema, fn=fn,
-                                   requires_confirmation=requires_confirmation,
-                                   writes_data=writes_data, group=group)
-        return fn
-    return decorator
+    # chỉ gồm công cụ người gọi được dùng
+    def declarations(self, env): ...
+
+    # prepare() rồi execute()
+    def dispatch(self, env, name, arguments, *, from_model=True): ...
+
+registry = ToolRegistry()      # sổ dùng chung của module
+tool = registry.tool
 ```
+
+**Hợp đồng cho người viết công cụ:**
+
+- Thêm một tệp trong `services/tools/` là đủ; `services/tools/__init__.py` tự nạp mọi tệp trong thư mục, không phải sửa tệp chung nào.
+- Tham số đầu là `env`. Hàm trả dict. Lỗi nghiệp vụ trả `{"error": "MÃ_LỖI", "message": "câu tiếng Việt"}`; `message` bỏ trống được nếu mã đã có câu sẵn trong `tool_loop.ERROR_REPLIES`.
+- Công cụ `requires_confirmation` trả `{"pending_action": {"kind": …}, "answer": "…"}` theo mục 7.4. Khi không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường.
+- `chat/confirm` gọi `submit_leave_request` bằng `dispatch(..., from_model=False)`.
+
+**Khai báo sai thì hỏng ngay lúc nạp module**, không đợi tới lúc người dùng hỏi: trùng tên, thiếu mô tả, `writes_data` mà không có `requires_confirmation` (trừ công cụ `expose_to_model = False`), tham số chỉ định người khác (`employee_id`, `user_id`…), hoặc từ khóa JSON Schema chưa hỗ trợ.
+
+**Tập con JSON Schema được hỗ trợ:** kiểu `string` (`enum`, `format: date`, `minLength`, `maxLength`), `integer` và `number` (`enum`, `minimum`, `maximum`), `boolean`, `array` (`items`). Tham số lạ luôn bị từ chối. Nhóm tự kiểm tra tập con này thay vì thêm thư viện `jsonschema`, để không thêm phụ thuộc và để test Python thuần chạy được trên CI.
 
 Ví dụ một công cụ hoàn chỉnh:
 
@@ -1151,9 +1167,15 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 [9] Trả câu trả lời cuối
 ```
 
-Trước bước [2], Orchestrator gọi `normalize_dates(câu hỏi, today)` (`services/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán.
+Vòng này nằm ở `services/tool_loop.py` (HTA-18); `Orchestrator` chỉ gọi `ToolLoop.run()`. Nếu người gọi không có công cụ nào thì trả câu tạm và không gọi mô hình, để mô hình không tự bịa số liệu.
+
+Lịch sử gửi lại ở lượt 2 gồm ba phần tử: `{role: user}`, `{role: assistant, content, tool_call}`, `{role: tool, content, name, call_id}`. `content` của phần tử `tool` là JSON đã qua `sanitize()`. Lớp cài đặt nhà cung cấp tự đổi sang khuôn riêng của OpenAI hoặc Claude.
+
+Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`services/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán. Phép đối chiếu này áp dụng cho mọi công cụ **bắt buộc** có `date_from` và `date_to`; công cụ dùng ngày làm bộ lọc tùy chọn (`get_my_leave_requests`) thì không.
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
+
+Vì vậy vòng công cụ có đúng **hai** lượt. Nếu lượt thứ hai đã dùng để sửa tham số sai thì không còn lượt diễn đạt, người dùng nhận kết quả thô. **Việc còn mở cho HTA-16:** ở chế độ hỗn hợp, nhánh tri thức gọi thêm một lượt sinh văn bản, tổng có thể lên bốn; khi làm HTA-16 phải chốt cách giữ giới hạn này.
 
 ## **5.5. Bộ lọc dữ liệu gửi ra ngoài**
 
@@ -1598,7 +1620,7 @@ REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người kh�
 
 Mỗi câu trả lời dự phòng phải trả lời được ba câu hỏi của người dùng: chuyện gì xảy ra, điều đó có nghĩa gì với tôi, và bây giờ tôi làm gì. Một thông điệp chỉ nói "đã xảy ra lỗi" thỏa mãn cả ba câu hỏi ở mức bằng không, nên không được dùng.
 
-Lỗi của dịch vụ ngoài không bao giờ được phép làm hỏng giao dịch Odoo. Việc ghi nhật ký được thực hiện trong giao dịch riêng, và thất bại khi ghi nhật ký chỉ sinh cảnh báo trong log server chứ không rollback lượt hội thoại.
+Lỗi của dịch vụ ngoài không bao giờ được phép làm hỏng giao dịch Odoo. Việc ghi nhật ký được bọc trong **savepoint**, và thất bại khi ghi nhật ký chỉ sinh cảnh báo trong log server chứ không rollback lượt hội thoại. Bản trước ghi "giao dịch riêng"; HTA-18 đổi lại vì ở tin nhắn đầu tiên phiên hội thoại chưa commit, giao dịch riêng không thấy phiên đó và khóa ngoại `conversation_id` sẽ bị từ chối. Đánh đổi: nếu cả yêu cầu bị rollback thì dòng nhật ký cũng mất.
 
 ## **9.3. Chính sách lưu trữ dữ liệu**
 
@@ -1791,6 +1813,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
+| `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
+| `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ | Không chạy công cụ, hỏi lại ngày cụ thể |
 | `DRAFT_EXPIRED` | `draft.action_submit` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
 | `DRAFT_ALREADY_PROCESSED` | `draft.action_submit` | Bản nháp đã gửi hoặc đã hủy | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
@@ -1826,3 +1850,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.2 | 20/12/2026 | Đô (vùng 03) | Theo góp ý mentor: Nguyên tắc 2 nêu rõ hai endpoint ghi `hr.leave` (`chat/confirm`, `chat/withdraw`); `submit_leave_request` có `expose_to_model = False` nên mô hình chỉ gọi được 10 công cụ; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm `chat/withdraw` vào bảng endpoint 7.3 và ca kiểm thử 11.2 |
 | 1.3 | 20/12/2026 | Đức (vùng 01) | Theo góp ý mentor buổi 6: thêm 2.1.1 diễn đạt kiến trúc theo khung hexagon (lõi, cổng, bộ chuyển đổi; nêu rõ cổng nào còn ngầm và vì sao chấp nhận trong MVP); thêm 3.3.7 phân loại nguồn tạo đơn và ba lớp chống trùng dữ liệu; thêm 7.4 hợp đồng nhận và gửi của từng endpoint, ba lượt đi trọn vòng và bảng đường rẽ khi lỗi. Không đổi cấu trúc thư mục, không đổi mã |
 | 1.4 | 22/12/2026 | Đức (vùng 01) | HTA-52: thêm 8.2.1 ghi nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (móc vào `read` và `search_read`, gắn `_readonly = False` cho bốn hàm đọc, nêu giới hạn `search_fetch`/`fetch`); thêm giá trị `admin_read` vào cột `kind` ở 4.7 |
+| 1.5 | 22/12/2026 | Đô (vùng 03) | HTA-18: 5.4.1 hợp đồng cho người viết công cụ, `expose_to_model`, tập con JSON Schema; 5.4.3 `ToolLoop`, dạng lịch sử lượt 2, việc còn mở cho HTA-16; 9.2 ghi nhật ký bằng savepoint thay vì giao dịch riêng; thêm mã `TOOL_FAILED`, `DATES_UNCLEAR` |
