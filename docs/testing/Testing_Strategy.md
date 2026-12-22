@@ -4,13 +4,13 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.0 — 10/12/2026 |
+| Phiên bản | 1.1 — 22/12/2026 (thêm nhóm test `hta_assets`, HTA-11) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 20/12/2026 |
+| Ngày cập nhật | 22/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -59,7 +59,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
 | Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 13 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, giới hạn 50 tin (T-CHAT-01, T-CHAT-02) |
-| **Toàn bộ** | `/hr_timeoff_assistant` | cả năm tệp | **44** | |
+| Tài nguyên widget | `hta_assets` | `test_assets.py` | 3 | Tệp của widget nằm trong `web.assets_backend`; SCSS biên dịch không lỗi; bộ JS có component và template của panel (HTA-11). Hành vi trên trình duyệt kiểm bằng kịch bản tay T-CHAT-03 |
+| **Toàn bộ** | `/hr_timeoff_assistant` | cả sáu tệp | **47** | |
 
 ```bash
 # Chỉ nhóm phân quyền

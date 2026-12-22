@@ -1,0 +1,26 @@
+HTA-11 — widget OWL ở systray: kết quả chạy test
+Ngày: 22/12/2026. Commit: 5f4d04a. PR #26 (xếp chồng trên #21, #22).
+CI: https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/50943077153
+
+== 1. Test trong Odoo 19 (việc test-odoo của CI) ==
+Nhóm hta_assets (3 ca): tệp widget có trong web.assets_backend, SCSS biên dịch không lỗi,
+bộ JS có component, template và đường dẫn API.
+
+2026-12-22 01:18:51,369 1 INFO hta_ci odoo.addons.hr_timeoff_assistant.tests.test_assets: Starting TestAssistantAssets.test_files_are_in_backend_bundle ... 
+2026-12-22 01:18:51,372 1 INFO hta_ci odoo.addons.hr_timeoff_assistant.tests.test_assets: Starting TestAssistantAssets.test_js_bundle_registers_widget ... 
+2026-12-22 01:18:52,655 1 INFO hta_ci odoo.addons.hr_timeoff_assistant.tests.test_assets: Starting TestAssistantAssets.test_scss_compiles_without_error ... 
+2026-12-22 01:18:56,212 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 47 tests when loading database 'hta_ci' 
+
+Lượt CI trước (run 50942512739) hỏng 1 ca: test khẳng định chuỗi "/hr_timeoff_assistant/chat/send"
+có trong bộ JS, nhưng chat_panel.js ghép đường dẫn từ hằng ROUTE nên chỉ phần gốc
+"/hr_timeoff_assistant/chat" xuất hiện nguyên văn. Đã sửa test (commit 5f4d04a), widget không đổi.
+
+== 2. Kiểm tra tĩnh ở máy soạn thảo trước khi đẩy ==
+node --check (4 tệp JS dạng ES module): OK
+sass assistant.scss với 9 biến tra từ addons/web/static/src/scss nhánh 19.0: biên dịch sạch
+parse assistant_templates.xml: OK
+ruff check hr_timeoff_assistant: All checks passed
+
+== 3. Kịch bản tay T-CHAT-03 ==
+CHƯA CHẠY: chờ Odoo dựng ở máy cá nhân. Kết quả và ảnh chụp sẽ bổ sung vào tệp riêng
+HTA-11_T-CHAT-03.md trong thư mục này.
