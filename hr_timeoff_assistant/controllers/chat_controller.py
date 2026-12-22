@@ -8,6 +8,8 @@ HTA-05 là lớp chặn thứ hai sau phép kiểm tra ``user_id`` ở đây.
 Phản hồi luôn theo khuôn SDS 7.2: ``{"status": "ok", "data": {...}}`` hoặc
 ``{"status": "error", "error": {"code": ..., "message": <câu tiếng Việt>}}``. Không bao giờ
 trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05).
+Câu báo lỗi nhà cung cấp do ``services/fallback.py`` chọn theo nhánh đang chạy (HTA-13); lỗi
+lập trình bất ngờ cũng được bắt để Odoo không gửi traceback về trình duyệt.
 
 Các endpoint ``chat/confirm``, ``chat/cancel``, ``chat/withdraw`` thêm vào lớp này ở HTA-24,
 HTA-25 (Tín), dùng lại ``_ok``, ``_error`` và ``_own_conversation``.
@@ -17,10 +19,12 @@ import logging
 import os
 from datetime import datetime
 
+import psycopg2
 import pytz
 from odoo import fields, http
 from odoo.http import request
 
+from ..services.fallback import internal_reply, provider_reply
 from ..services.llm_client import LlmError, create_llm_client
 from ..services.log_service import LogService
 from ..services.orchestrator import Orchestrator
@@ -43,9 +47,8 @@ ERROR_MESSAGES = {
     "MESSAGE_TOO_LONG": "Câu hỏi dài hơn 2.000 ký tự. Anh/chị vui lòng rút gọn rồi gửi lại.",
     # Cố ý không phân biệt "không tồn tại" với "không phải của bạn" (SDS 7.4.2).
     "FORBIDDEN": "Không mở được phiên hội thoại này.",
-    "PROVIDER_NOT_CONFIGURED": "Trợ lý chưa được cấu hình. Anh/chị vui lòng liên hệ quản trị viên.",
-    "PROVIDER_TIMEOUT": "Trợ lý đang phản hồi chậm. Anh/chị vui lòng thử lại sau ít phút.",
-    "PROVIDER_RATE_LIMITED": "Trợ lý đang quá tải. Anh/chị vui lòng thử lại sau ít phút.",
+    # Câu cho lỗi nhà cung cấp do services/fallback.py chọn theo nhánh (HTA-13); dòng dưới chỉ
+    # là câu mặc định khi một mã lạ lọt tới _error.
     "PROVIDER_ERROR": "Trợ lý tạm thời gặp sự cố. Anh/chị vui lòng thử lại sau.",
 }
 
@@ -54,8 +57,8 @@ def _ok(data):
     return {"status": "ok", "data": data}
 
 
-def _error(code, **extra):
-    error = {"code": code, "message": ERROR_MESSAGES.get(code, ERROR_MESSAGES["PROVIDER_ERROR"])}
+def _error(code, message=None, **extra):
+    error = {"code": code, "message": message or ERROR_MESSAGES.get(code, ERROR_MESSAGES["PROVIDER_ERROR"])}
     error.update(extra)
     return {"status": "error", "error": error}
 
@@ -107,10 +110,27 @@ class ChatController(http.Controller):
             tools = ToolLoop(llm, registry, env, LogService(env, conversation.id), _local_now(env.user).date())
             result = Orchestrator(llm, tools=tools).handle(text)
         except LlmError as exc:
-            # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi và phiên.
-            _logger.warning("chat/send: lỗi nhà cung cấp %s ở phiên %s", exc.code, conversation.id)
+            branch = getattr(exc, "branch", None)
+            # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi, nhánh và phiên.
+            _logger.warning("chat/send: lỗi nhà cung cấp %s ở phiên %s, nhánh %s",
+                            exc.code, conversation.id, branch or "phân loại")
+            # Quản trị xem được sự cố trong nhật ký trợ lý (Research 7.2), kể cả lỗi ở bước phân loại.
+            if not getattr(exc, "logged", False):
+                LogService(env, conversation.id).record(
+                    "provider_error", branch or "classify", error_code=exc.code)
+            code, reply = provider_reply(exc, branch)
             # Trả kèm conversation_id: tin nhắn người dùng đã lưu, giao diện giữ được phiên.
-            return _error(exc.code, conversation_id=conversation.id)
+            return _error(code, message=reply, conversation_id=conversation.id)
+        except psycopg2.Error:
+            # Lỗi cơ sở dữ liệu phải lên tới Odoo để giao dịch được hoàn tác và tự thử lại khi
+            # xung đột ghi đồng thời; trả câu bình thường ở đây sẽ commit trên cursor đã hỏng.
+            raise
+        except Exception:
+            # Lỗi lập trình bất ngờ: Odoo sẽ gửi nguyên traceback về trình duyệt (khóa "debug" của
+            # JSON-RPC), trái NFR-14. Ghi đủ traceback vào log server, người dùng chỉ nhận câu dự phòng.
+            _logger.exception("chat/send: lỗi không lường trước ở phiên %s", conversation.id)
+            code, reply = internal_reply()
+            return _error(code, message=reply, conversation_id=conversation.id)
 
         reply = Message.create({
             "conversation_id": conversation.id,

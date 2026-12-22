@@ -96,6 +96,7 @@ class ToolLoop:
             reply = self.llm.generate(system, messages, declarations)
         except LlmError as exc:
             self.log.record("provider_error", "generate", error_code=exc.code, duration_ms=_elapsed(started))
+            exc.logged = True  # controller không ghi thêm một dòng trùng (HTA-13)
             raise
         self.log.record("llm", "generate", duration_ms=_elapsed(started),
                         token_in=reply["token_in"], token_out=reply["token_out"])

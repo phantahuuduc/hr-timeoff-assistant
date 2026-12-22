@@ -1,4 +1,4 @@
-"""Kiểm thử HTA-10 — ``chat/send`` và ``chat/history`` qua HTTP thật (T-CHAT-01, T-CHAT-02, REQ-SEC-03).
+"""Kiểm thử HTA-10, HTA-13 — ``chat/send`` và ``chat/history`` qua HTTP thật (T-CHAT-01, T-CHAT-02, REQ-SEC-03).
 
 ``HttpCase`` dựng máy chủ Odoo trong tiến trình test và gửi yêu cầu JSON-RPC như trình duyệt.
 Mô hình được thay bằng ``FakeLlmClient``: không gọi mạng, không cần khóa API.
@@ -13,7 +13,8 @@ from odoo.tests import HttpCase, new_test_user, tagged
 
 from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
 from ..services.intent_router import OUT_OF_SCOPE_REPLY
-from ..services.llm_client import FakeLlmClient, LlmTimeout
+from ..services.llm_client import FakeLlmClient, LlmAuthError, LlmTimeout
+from ..services.orchestrator import Orchestrator
 
 SEND = "/hr_timeoff_assistant/chat/send"
 HISTORY = "/hr_timeoff_assistant/chat/history"
@@ -124,6 +125,39 @@ class TestChatController(HttpCase):
         self.assertEqual(result["error"]["code"], "PROVIDER_TIMEOUT")
         self.assertIn("thử lại", result["error"]["message"])
         self.assertNotIn("Traceback", json.dumps(result))
+        conversation = self.Conversation.browse(result["error"]["conversation_id"])
+        self.assertEqual(conversation.message_ids.mapped("role"), ["user"])
+
+    def test_auth_error_points_to_time_off_and_is_logged_for_admin(self):
+        # HTA-13: khóa sai thì không mời thử lại, chỉ sang mục Time Off; quản trị thấy sự cố trong nhật ký.
+        self.llm = FakeLlmClient(fail_with=LlmAuthError("401 invalid key sk-test-123"))
+        result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["error"]["code"], "PROVIDER_ERROR")
+        message = result["error"]["message"]
+        self.assertIn("Time Off", message)
+        self.assertNotIn("thử lại", message)
+        for leaked in ("sk-test", "401", "LlmAuthError", "Traceback"):
+            self.assertNotIn(leaked, json.dumps(result, ensure_ascii=False))
+        logs = self.env["hr.timeoff.assistant.log"].sudo().search(
+            [("conversation_id", "=", result["error"]["conversation_id"])])
+        self.assertEqual(logs.mapped("kind"), ["provider_error"])
+        self.assertEqual(logs.operation, "classify")
+        self.assertEqual(logs.error_code, "PROVIDER_ERROR")
+        self.assertFalse(logs.success)
+
+    def test_unexpected_error_never_sends_traceback_to_browser(self):
+        # Không bắt thì Odoo trả nguyên traceback trong khóa "debug" của JSON-RPC (NFR-14).
+        patcher = patch.object(Orchestrator, "handle", side_effect=RuntimeError("chi tiết nội bộ hr.leave"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # assertLogs giữ dòng ERROR lại, không để bộ chạy test của Odoo tính là lỗi.
+        with self.assertLogs("odoo.addons.hr_timeoff_assistant.controllers.chat_controller", level="ERROR"):
+            result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(result["error"]["code"], "PROVIDER_ERROR")
+        dumped = json.dumps(result, ensure_ascii=False)
+        for leaked in ("Traceback", "RuntimeError", "chi tiết nội bộ", "hr.leave", "debug"):
+            self.assertNotIn(leaked, dumped)
         conversation = self.Conversation.browse(result["error"]["conversation_id"])
         self.assertEqual(conversation.message_ids.mapped("role"), ["user"])
 

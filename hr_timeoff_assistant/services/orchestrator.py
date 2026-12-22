@@ -14,7 +14,9 @@ Trạng thái từng nhánh:
 Câu tạm nói thật rằng tính năng đang được xây dựng, KHÔNG gọi
 ``LlmClient.generate`` để tự bịa câu trả lời không có căn cứ (nguyên tắc 4, BR-04).
 
-Lỗi nhà cung cấp (``LlmError``) được ném tiếp cho controller để trả mã lỗi và câu tiếng Việt.
+Lỗi nhà cung cấp (``LlmError``) được ném tiếp cho controller, kèm ``exc.branch`` là nhánh đang chạy,
+để controller chọn câu dự phòng theo nhánh (HTA-13, ``fallback.py``). Lỗi ở bước phân loại
+không có ``branch``.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ from .intent_router import (
     IntentResult,
     IntentRouter,
 )
-from .llm_client import LlmClient
+from .llm_client import LlmClient, LlmError
 from .tool_loop import ToolLoop
 
 KNOWLEDGE_PENDING_REPLY = (
@@ -62,7 +64,14 @@ class Orchestrator:
 
     def handle(self, text: str) -> dict:
         intent = self.router.classify(text)
-        parts = [self._branches[name](text, intent) for name in intent.branches]
+        parts = []
+        for name in intent.branches:
+            try:
+                parts.append(self._branches[name](text, intent))
+            except LlmError as exc:
+                # Controller cần biết nhánh nào đang chạy để chọn câu dự phòng (HTA-13, fallback.py).
+                exc.branch = name
+                raise
         return {
             # Chế độ hỗn hợp (REQ-INT-02): phần số liệu trước, phần quy chế sau, cách một dòng trống.
             "answer": "\n\n".join(p["answer"] for p in parts if p.get("answer")),
