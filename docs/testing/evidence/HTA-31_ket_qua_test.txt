@@ -1,0 +1,31 @@
+HTA-31 — Kết quả kiểm thử bộ đánh giá chất lượng trả lời (tools/eval), 22/12/2026
+
+== 1. Kiểm thử script chấm điểm, dataset và bộ chuyển đổi phản hồi Odoo ==
+Lệnh: python -m pytest tools/eval/tests -v
+
+tools/eval/tests/test_scoring.py::test_dataset_sizes_match_strategy PASSED
+tools/eval/tests/test_scoring.py::test_golden_sources_exist_in_sample_regulation PASSED
+tools/eval/tests/test_scoring.py::test_refusal_questions_not_answerable_from_regulation PASSED
+tools/eval/tests/test_scoring.py::test_tool_items_use_known_tools PASSED
+tools/eval/tests/test_scoring.py::test_intent_labels_are_known_and_balanced PASSED
+tools/eval/tests/test_scoring.py::test_refusal_scoring PASSED
+tools/eval/tests/test_scoring.py::test_tool_scoring_variants PASSED
+tools/eval/tests/test_scoring.py::test_golden_scoring_needs_content_and_source PASSED
+tools/eval/tests/test_scoring.py::test_thresholds PASSED
+tools/eval/tests/test_scoring.py::test_grade_agreement PASSED
+tools/eval/tests/test_scoring.py::test_end_to_end_mock_run_writes_evidence PASSED
+tools/eval/tests/test_scoring.py::test_cost_cap_stops_run PASSED
+tools/eval/tests/test_scoring.py::test_odoo_backend_extract_matches_chat_controller_contract PASSED
+
+13 passed in 0.26s
+
+== 2. Kiểm tra mã (ruff) ==
+Lệnh: ruff check hr_timeoff_assistant tools/eval
+All checks passed!
+
+== 3. Ghi chú về lượt chạy thật với RAG ==
+- HTA-16 (Hỏi đáp có trích dẫn và ngưỡng) và HTA-17 (Bộ 50 câu hỏi vàng & 20 câu từ chối chính thức từ vùng 02) hiện ở trạng thái To Do trên Jira, nhánh _knowledge trong orchestrator.py đang trả KNOWLEDGE_PENDING_REPLY.
+- Không commit kết quả --backend mock vào docs/testing/evidence/ (theo docs/testing/evidence/README.md).
+- Khi HTA-16 và HTA-17 merge vào main và có khóa API thật, chạy:
+    python tools/eval/run_eval.py --suite all --backend odoo --model-name <tên_mô_hình> --max-calls 130 --max-cost-usd 5
+  để ghi eval_<suite>_<model>_<stamp>.json và grades_golden_<stamp>.csv vào thư mục này.
