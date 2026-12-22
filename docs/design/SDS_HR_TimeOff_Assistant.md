@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.7 |
+| Phiên bản hiện hành | 1.8 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -905,7 +905,7 @@ class OpenAIClient(LlmClient):
     TIMEOUT = 20          # giây, theo NFR-04
     MAX_RETRY = 1         # chỉ thử lại một lần, tránh dồn độ trễ
 
-    def __init__(self, api_key, model, router_model, embed_model):
+    def __init__(self, *, api_key, sdk_client=None, models=None, timeout=None):
         ...
 
 
@@ -921,7 +921,22 @@ class FakeLlmClient(LlmClient):
     """Trả kịch bản dựng sẵn; dùng trong toàn bộ bộ kiểm thử."""
 ```
 
-Mã nguồn (HTA-9, `services/llm_client.py`): lớp cha lo kiểm tra `messages`, thử lại và chuẩn hóa đầu ra (`arguments` luôn là dict); lớp con chỉ cài `_classify`, `_generate`, `_embed`. Nhà cung cấp được chọn qua `create_llm_client(AI_PROVIDER, api_key=...)`; mỗi lớp cài đặt tự `register_provider()`. Lớp cài đặt cho nhà cung cấp thật viết sau khi nhóm chốt lại DEC-02 theo tư vấn của mentor.
+Mã nguồn (HTA-9, `services/llm_client.py`): lớp cha lo kiểm tra `messages`, thử lại và chuẩn hóa đầu ra (`arguments` luôn là dict); lớp con chỉ cài `_classify`, `_generate`, `_embed`. Nhà cung cấp được chọn qua `create_llm_client(AI_PROVIDER, api_key=...)`; mỗi lớp cài đặt tự `register_provider()`.
+
+**`OpenAIClient` (HTA-62, theo DEC-02).** Cài trong cùng tệp `services/llm_client.py`, là nơi duy nhất import SDK `openai` (ghim 3.66.0 trong `Dockerfile`):
+
+| Việc | Cách làm |
+|---|---|
+| Phân loại | Responses API, `instructions` = prompt ở mục 5.2, `text.format = json_object`, mô hình `gpt-6-luna` |
+| Sinh câu trả lời, gọi công cụ | Responses API, mô hình `gpt-6.2-sol`. Công cụ khai `strict=True`, `parallel_tool_calls=False`. Vì `strict` buộc mọi tham số nằm trong `required`, tham số tùy chọn được khai thành "kiểu đó hoặc `null`"; `ToolRegistry.prepare` bỏ tham số không bắt buộc mang `null` (mục 5.4.1), nên công cụ nhận đúng như khi không truyền |
+| Lịch sử lượt 2 | Lời gọi công cụ thành phần tử `function_call`, kết quả thành `function_call_output`, nối bằng `call_id` |
+| Embedding | Embeddings API, `text-embedding-3-small` |
+| Đổi mô hình | Biến môi trường `OPENAI_MODEL_GENERATE`, `OPENAI_MODEL_CLASSIFY`, `OPENAI_MODEL_EMBED`, không cần sửa mã |
+| Thử lại | SDK đặt `max_retries=0`; chỉ lớp cha thử lại đúng 1 lần khi quá 20 giây |
+| Lưu trữ phía OpenAI | `store=False`: OpenAI không giữ nội dung hội thoại nhân sự. Hệ thống không dùng `previous_response_id`, lịch sử đã nằm trong Odoo (mục 4.3) |
+| Lỗi | `AuthenticationError`, `PermissionDeniedError` → `LlmAuthError`; `RateLimitError` → `PROVIDER_RATE_LIMITED`; `APITimeoutError` → `PROVIDER_TIMEOUT`; lỗi khác của SDK → `PROVIDER_ERROR`. Câu lỗi gốc không được giữ lại, vì lỗi sai khóa của OpenAI có kèm một phần khóa |
+
+SDK chỉ được import khi có lời gọi thật, nên test thuần Python và CI không cần cài gói `openai`. `ClaudeClient` làm ở HTA-66.
 
 Việc đặt `MAX_RETRY = 1` là có cân nhắc: thử lại nhiều lần làm người dùng chờ lâu hơn mà xác suất thành công tăng không đáng kể, trong khi một câu trả lời dự phòng nhanh thì hữu ích hơn một câu đúng đến sau 60 giây.
 
@@ -1859,3 +1874,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.5 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-54 theo góp ý của Đô: thêm mã `INVALID_LEAVE_TYPE` vào Phụ lục A. `leave_calculator` kiểm tra loại phép trước khi dựng bản ghi ảo |
 | 1.6 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-52 theo góp ý của Đô: 8.2.1 móc thêm `export_data`, `copy_data`, `name_search` và các hàm nhóm khi nhóm hoặc gộp trên trường mang nội dung; sửa câu sai "`read_group` chỉ trả số đếm"; ghi thêm giới hạn `search` theo nội dung |
 | 1.7 | 22/12/2026 | Đô (vùng 03) | HTA-18: 5.4.1 hợp đồng cho người viết công cụ, `expose_to_model`, tập con JSON Schema; 5.4.3 `ToolLoop`, dạng lịch sử lượt 2, việc còn mở cho HTA-16; 9.2 ghi nhật ký bằng savepoint thay vì giao dịch riêng; thêm mã `TOOL_FAILED`, `DATES_UNCLEAR` |
+| 1.8 | 22/12/2026 | Đức (vùng 01) | HTA-62: 5.1 mô tả `OpenAIClient` đã cài theo DEC-02 (Responses API, `strict=True` với tham số tùy chọn kiểu "hoặc null", `store=False`, đổi lỗi SDK sang mã SDS 9.1 không lộ khóa); sửa chữ ký `__init__` trong khung mã cho khớp mã thật |
