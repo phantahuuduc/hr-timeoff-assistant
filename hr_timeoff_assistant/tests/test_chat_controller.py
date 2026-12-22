@@ -154,12 +154,32 @@ class TestChatController(HttpCase):
         with self.assertLogs("odoo.addons.hr_timeoff_assistant.controllers.chat_controller", level="ERROR"):
             result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
         self.assertEqual(result["status"], "error")
-        self.assertEqual(result["error"]["code"], "PROVIDER_ERROR")
+        self.assertEqual(result["error"]["code"], "INTERNAL_ERROR")
         dumped = json.dumps(result, ensure_ascii=False)
         for leaked in ("Traceback", "RuntimeError", "chi tiết nội bộ", "hr.leave", "debug"):
             self.assertNotIn(leaked, dumped)
         conversation = self.Conversation.browse(result["error"]["conversation_id"])
         self.assertEqual(conversation.message_ids.mapped("role"), ["user"])
+
+    def test_unexpected_error_outside_the_model_call_is_hidden_too(self):
+        # Góp ý của Đô ở PR #39: lỗi trước khối try của chat/send và trong chat/history cũng lộ traceback.
+        self.authenticate("hta_chat_a", "hta_chat_a")
+        conversation = self.Conversation.with_user(self.user_a).create({})
+        patcher = patch.object(ChatController, "_own_conversation",
+                               side_effect=RuntimeError("chi tiết nội bộ hr.leave"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        for route, params in ((SEND, {"message": "Xin chào", "conversation_id": conversation.id}),
+                              (HISTORY, {"conversation_id": conversation.id})):
+            with self.assertLogs("odoo.addons.hr_timeoff_assistant.controllers.chat_controller", level="ERROR"):
+                result = self.call(route, **params)
+            self.assertEqual(result["status"], "error", route)
+            self.assertEqual(result["error"]["code"], "INTERNAL_ERROR", route)
+            self.assertIn("Time Off", result["error"]["message"])
+            dumped = json.dumps(result, ensure_ascii=False)
+            for leaked in ("Traceback", "RuntimeError", "chi tiết nội bộ", "hr.leave", "debug"):
+                self.assertNotIn(leaked, dumped, route)
+        self.assertEqual(conversation.message_count, 0)
 
     def test_missing_configuration_gives_not_configured(self):
         self.llm_factory = REAL_LLM_CLIENT  # đọc cấu hình thật

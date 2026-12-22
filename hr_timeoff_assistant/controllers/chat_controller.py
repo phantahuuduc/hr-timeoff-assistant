@@ -9,7 +9,8 @@ Phản hồi luôn theo khuôn SDS 7.2: ``{"status": "ok", "data": {...}}`` ho�
 ``{"status": "error", "error": {"code": ..., "message": <câu tiếng Việt>}}``. Không bao giờ
 trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05).
 Câu báo lỗi nhà cung cấp do ``services/fallback.py`` chọn theo nhánh đang chạy (HTA-13); lỗi
-lập trình bất ngờ cũng được bắt để Odoo không gửi traceback về trình duyệt.
+lập trình bất ngờ ở mọi đoạn của endpoint được ``_run`` bắt, trả ``INTERNAL_ERROR``, để Odoo không
+gửi traceback về trình duyệt.
 
 Các endpoint ``chat/confirm``, ``chat/cancel``, ``chat/withdraw`` thêm vào lớp này ở HTA-24,
 HTA-25 (Tín), dùng lại ``_ok``, ``_error`` và ``_own_conversation``.
@@ -86,6 +87,30 @@ class ChatController(http.Controller):
 
     @http.route("/hr_timeoff_assistant/chat/send", type="jsonrpc", auth="user", methods=["POST"])
     def send(self, message=None, conversation_id=None, **kwargs):
+        return self._run("chat/send", self._send, message, conversation_id)
+
+    @http.route("/hr_timeoff_assistant/chat/history", type="jsonrpc", auth="user", methods=["POST"])
+    def history(self, conversation_id=None, limit=HISTORY_LIMIT, **kwargs):
+        return self._run("chat/history", self._history, conversation_id, limit)
+
+    def _run(self, endpoint, handler, *args):
+        """Chạy một endpoint; lỗi bất ngờ ở BẤT KỲ đoạn nào cũng không đưa traceback về trình duyệt.
+
+        Odoo 19 gửi nguyên traceback trong khóa "debug" của JSON-RPC khi controller ném lỗi
+        (``odoo/http.py``, ``serialize_exception``), trái NFR-14. Endpoint mới của HTA-24, HTA-25
+        gọi qua đây. Lỗi cơ sở dữ liệu vẫn ném lên để Odoo hoàn tác giao dịch và tự thử lại khi
+        xung đột ghi đồng thời; trả câu bình thường lúc đó sẽ commit trên cursor đã hỏng.
+        """
+        try:
+            return handler(*args)
+        except psycopg2.Error:
+            raise
+        except Exception:
+            _logger.exception("%s: lỗi không lường trước", endpoint)
+            code, reply = internal_reply()
+            return _error(code, message=reply)
+
+    def _send(self, message, conversation_id):
         env = request.env
         if not isinstance(message, str) or not message.strip():
             return _error("EMPTY_MESSAGE")
@@ -122,12 +147,10 @@ class ChatController(http.Controller):
             # Trả kèm conversation_id: tin nhắn người dùng đã lưu, giao diện giữ được phiên.
             return _error(code, message=reply, conversation_id=conversation.id)
         except psycopg2.Error:
-            # Lỗi cơ sở dữ liệu phải lên tới Odoo để giao dịch được hoàn tác và tự thử lại khi
-            # xung đột ghi đồng thời; trả câu bình thường ở đây sẽ commit trên cursor đã hỏng.
-            raise
+            raise  # lý do ở _run
         except Exception:
-            # Lỗi lập trình bất ngờ: Odoo sẽ gửi nguyên traceback về trình duyệt (khóa "debug" của
-            # JSON-RPC), trái NFR-14. Ghi đủ traceback vào log server, người dùng chỉ nhận câu dự phòng.
+            # Bắt ở đây thay vì để _run bắt: tin nhắn người dùng đã lưu, trả kèm conversation_id
+            # để giao diện giữ được phiên.
             _logger.exception("chat/send: lỗi không lường trước ở phiên %s", conversation.id)
             code, reply = internal_reply()
             return _error(code, message=reply, conversation_id=conversation.id)
@@ -152,8 +175,7 @@ class ChatController(http.Controller):
             "intent": result["intent"],
         })
 
-    @http.route("/hr_timeoff_assistant/chat/history", type="jsonrpc", auth="user", methods=["POST"])
-    def history(self, conversation_id=None, limit=HISTORY_LIMIT, **kwargs):
+    def _history(self, conversation_id, limit):
         env = request.env
         if conversation_id:
             conversation = self._own_conversation(conversation_id)

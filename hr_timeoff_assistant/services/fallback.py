@@ -15,7 +15,7 @@ nội dung lỗi gốc của nhà cung cấp.
 | Công cụ sai tên hoặc sai tham số hai lần     | ``tool_loop.CLARIFY_REPLY`` (HTA-18)    | trả lời bình thường       |
 | Trả lời quy chế không kèm trích dẫn          | ``KNOWLEDGE_NO_GROUND_REPLY`` (HTA-16)  | trả lời bình thường       |
 | Kho vector không truy cập được               | ``KNOWLEDGE_UNAVAILABLE_REPLY`` (HTA-16)| trả lời bình thường       |
-| Lỗi lập trình bất ngờ trong ``chat/send``    | ``internal_reply``                      | ``PROVIDER_ERROR``        |
+| Lỗi lập trình bất ngờ ở endpoint trợ lý      | ``internal_reply``                      | ``INTERNAL_ERROR``        |
 
 Hai câu của nhánh quy chế để sẵn ở đây cho ``RagService`` (HTA-16) dùng: dưới ngưỡng hay thiếu
 trích dẫn không phải lỗi, ``status`` vẫn là ``ok`` (SDS 7.4.2).
@@ -82,5 +82,6 @@ def provider_reply(exc: LlmError, branch: str | None = None) -> tuple[str, str]:
 
 
 def internal_reply() -> tuple[str, str]:
-    """Câu cho lỗi lập trình bất ngờ. Dùng mã ``PROVIDER_ERROR`` vì SDS 7.3 chưa có mã riêng."""
-    return "PROVIDER_ERROR", f"{STATUS_PROVIDER_ERROR} {GUIDE_ANY}"
+    """Câu cho lỗi lập trình bất ngờ. Mã riêng ``INTERNAL_ERROR`` (SDS 7.3, Phụ lục A) để quản trị
+    không nhầm với lỗi của nhà cung cấp AI; người dùng vẫn nhận cùng một câu dự phòng."""
+    return "INTERNAL_ERROR", f"{STATUS_PROVIDER_ERROR} {GUIDE_ANY}"

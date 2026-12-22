@@ -94,6 +94,12 @@ class TestProviderReply(unittest.TestCase):
         for exc in (LlmTimeout(), LlmRateLimited(), LlmError()):
             self.assertIn("thử lại", provider_reply(exc)[1], type(exc).__name__)
 
+    def test_internal_error_has_its_own_code(self):
+        # Mã riêng để quản trị không nhầm lỗi lập trình với lỗi nhà cung cấp AI (Đô chốt ở PR #39).
+        code, reply = internal_reply()
+        self.assertEqual(code, "INTERNAL_ERROR")
+        self.assertTrue(reply.endswith(GUIDE_ANY))
+
     def test_not_configured_points_to_administrator(self):
         self.assertIn("quản trị viên", provider_reply(LlmNotConfigured())[1])
 
