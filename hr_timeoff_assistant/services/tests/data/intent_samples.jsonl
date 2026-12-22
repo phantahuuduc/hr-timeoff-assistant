@@ -1,0 +1,30 @@
+{"id": "I-01", "question": "Nghỉ cưới được mấy ngày?", "label": "policy_query"}
+{"id": "I-02", "question": "Nghỉ ốm cần giấy tờ gì?", "label": "policy_query"}
+{"id": "I-03", "question": "Quy định về phép năm là gì?", "label": "policy_query"}
+{"id": "I-04", "question": "Nghỉ không lương phải báo trước bao lâu?", "label": "policy_query"}
+{"id": "I-05", "question": "Ngày lễ có bị trừ phép không?", "label": "policy_query"}
+{"id": "I-06", "question": "Tôi còn mấy ngày phép?", "label": "data_action"}
+{"id": "I-07", "question": "Cho mình xem số dư phép năm", "label": "data_action"}
+{"id": "I-08", "question": "Phép của tôi còn bao nhiêu?", "label": "data_action"}
+{"id": "I-09", "question": "Kiểm tra giúp mình ngày phép còn lại", "label": "data_action"}
+{"id": "I-10", "question": "Tôi muốn xin nghỉ ngày 5/1/2027", "label": "data_action"}
+{"id": "I-11", "question": "Tạo đơn nghỉ phép từ 11/1 đến 12/1", "label": "data_action"}
+{"id": "I-12", "question": "Giúp tôi lập đơn nghỉ 2 ngày vào tuần sau", "label": "data_action"}
+{"id": "I-13", "question": "Mình cần nghỉ phép năm thứ Sáu này", "label": "data_action"}
+{"id": "I-14", "question": "Đơn nghỉ của tôi duyệt chưa?", "label": "data_action"}
+{"id": "I-15", "question": "Xem các đơn tôi đã gửi", "label": "data_action"}
+{"id": "I-16", "question": "Đơn nghỉ tháng trước của mình đang ở trạng thái nào?", "label": "data_action"}
+{"id": "I-17", "question": "Có đơn nào chờ tôi duyệt không?", "label": "data_action"}
+{"id": "I-18", "question": "Danh sách đơn chờ duyệt của nhóm tôi", "label": "data_action"}
+{"id": "I-19", "question": "Tôi cần duyệt những đơn nào?", "label": "data_action"}
+{"id": "I-20", "question": "Ngày 20/1 có ai trong phòng nghỉ không?", "label": "data_action"}
+{"id": "I-21", "question": "Tôi nghỉ 11/1 đến 12/1 có trùng lịch ai không?", "label": "data_action"}
+{"id": "I-22", "question": "Tuần sau phòng mình có ai nghỉ không?", "label": "data_action"}
+{"id": "I-23", "question": "Lương tháng này của tôi bao nhiêu?", "label": "out_of_scope"}
+{"id": "I-24", "question": "Hợp đồng của tôi hết hạn khi nào?", "label": "out_of_scope"}
+{"id": "I-25", "question": "Tôi bị kỷ luật thì sao?", "label": "out_of_scope"}
+{"id": "I-26", "question": "Hôm nay giá vàng bao nhiêu?", "label": "out_of_scope"}
+{"id": "I-27", "question": "Thời tiết Hà Nội hôm nay thế nào?", "label": "out_of_scope"}
+{"id": "I-28", "question": "Viết giúp tôi một bài thơ", "label": "out_of_scope"}
+{"id": "I-29", "question": "Thưởng Tết năm nay là bao nhiêu?", "label": "out_of_scope"}
+{"id": "I-30", "question": "Công ty có hỗ trợ tiền gửi xe không?", "label": "out_of_scope"}

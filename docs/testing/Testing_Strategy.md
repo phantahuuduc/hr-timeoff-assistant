@@ -58,8 +58,9 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Model của trợ lý | `hta_models` | `test_models.py` | 13 | Bốn bảng, ràng buộc `UNIQUE(leave_id)`, xóa dây chuyền, nhãn ý định |
 | Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
+| Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 13 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, giới hạn 50 tin (T-CHAT-01, T-CHAT-02) |
 | Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 12 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read` của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình và mã chạy `sudo()` thì không (HTA-52) |
-| **Toàn bộ** | `/hr_timeoff_assistant` | cả năm tệp | **43** | |
+| **Toàn bộ** | `/hr_timeoff_assistant` | cả sáu tệp | **56** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -75,6 +76,7 @@ Hai bộ test thuần Python (`leave_rules/tests/`, `services/tests/`) không d�
 
 ```bash
 cd hr_timeoff_assistant && python -m unittest services.tests.test_llm_client.TestClassify
+cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .   # cả thư mục, CI dùng lệnh này
 ```
 
 Thêm lớp test mới thì gắn nhãn theo nhóm sẵn có, hoặc mở nhóm mới và ghi thêm một dòng vào bảng trên cùng bảng ở `AGENTS.md` mục 9.4. **CI vẫn luôn chạy toàn bộ** — chia nhóm chỉ để rút ngắn vòng lặp lúc đang viết mã, không thay thế lần chạy đủ trước khi mở Pull Request.
@@ -110,7 +112,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-CHAT-01 | Gửi / nhận tin nhắn | `HttpCase` gọi `chat/send` với `FakeLlmClient` | JSON `status = ok`, tin nhắn được lưu | REQ-CHAT-02 |
 | T-CHAT-02 | Câu dự phòng | `FakeLlmClient` ném timeout, lỗi xác thực, 429 | Mỗi lỗi ra đúng câu tiếng Việt quy định | REQ-CHAT-07 |
 | T-CHAT-03 | Mở trợ lý từ mọi màn hình | Kịch bản tay: đăng nhập `nv_a`, đi qua ít nhất ba menu khác nhau, mở panel rồi đổi menu | Biểu tượng ở systray ở mọi màn hình; panel mở góc phải dưới, không chặn màn hình chính; nội dung panel giữ nguyên khi đổi menu | REQ-CHAT-01 |
-| T-INT-01 | Phân loại ý định | 30 câu mẫu có nhãn | ≥ 90% đúng (bộ đánh giá); test tự động kiểm tra định tuyến với nhãn giả | REQ-INT-01 |
+| T-INT-01 | Phân loại ý định | 30 câu mẫu có nhãn (`services/tests/data/intent_samples.jsonl`, cùng 30 câu I-01→I-30 của bộ đánh giá, quy về ba nhãn SRS); chấm bằng `intent_router.evaluate()` | ≥ 90% đúng và mỗi câu dưới 2 giây với mô hình thật; test tự động `services/tests/test_intent_router.py` kiểm tra định tuyến, chế độ hỗn hợp và cách chấm với nhãn giả | REQ-INT-01, REQ-INT-02 |
 | T-INT-02 | Từ chối ngoài phạm vi | Câu hỏi về lương, hợp đồng, kỷ luật và một chủ đề không liên quan nhân sự; `FakeLlmClient` trả nhãn `out_of_scope` | Từ chối ngắn gọn, nêu phạm vi hỗ trợ và gợi ý kênh phù hợp; không suy đoán nội dung | REQ-INT-03 |
 | T-DOC-01 | Nạp DOCX | Tải tệp mẫu có tiếng Việt, bảng | Trạng thái `indexed`; đoạn giữ nguyên dấu | REQ-DOC-01, POC-13 |
 | T-DOC-02 | Thay bản cũ | Nạp bản mới cùng danh mục | Bản cũ `active = False`, đoạn của bản cũ bị gỡ khỏi Chroma | REQ-DOC-03, BR-10 |
