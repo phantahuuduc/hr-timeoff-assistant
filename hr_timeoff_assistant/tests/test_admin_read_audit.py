@@ -93,6 +93,81 @@ class TestAdminReadAudit(AssistantCase):
         self.Conversation.sudo().browse(self.conv_a.id).read(["name"])
         self.assertFalse(self._audit_rows())
 
+    # --- các đường đọc khác (nhận xét của Đô sau PR #25) -------------------------
+
+    def _messages_a_domain(self):
+        return [("conversation_id", "=", self.conv_a.id)]
+
+    def assertLoggedConvA(self, rows=None):
+        rows = self._audit_rows() if rows is None else rows
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows.conversation_id, self.conv_a)
+        self.assertEqual(rows.arguments["owner_id"], self.user_a.id)
+
+    def test_export_data_is_logged(self):
+        # Nút Xuất dữ liệu: /web/export/* gọi export_data, không đi qua read().
+        messages = self._as(self.admin, self.Message._name).browse(self.conv_a.message_ids.ids)
+        datas = messages.export_data(["content"])["datas"]
+        self.assertIn(["Tôi còn bao nhiêu ngày phép năm?"], datas)
+        self.assertLoggedConvA()
+
+    def test_copy_data_is_logged(self):
+        message = self._as(self.admin, self.Message._name).browse(self.conv_a.message_ids[:1].id)
+        self.assertEqual(message.copy_data()[0]["content"], "Tôi còn bao nhiêu ngày phép năm?")
+        self.assertLoggedConvA()
+
+    def test_name_search_is_logged(self):
+        # Tên phiên là 60 ký tự đầu của tin nhắn đầu tiên, nên name_search cũng trả nội dung.
+        found = self._as(self.admin, self.Conversation._name).name_search("phép năm")
+        self.assertIn(self.conv_a.id, [record_id for record_id, _name in found])
+        self.assertLoggedConvA()
+
+    def test_group_by_content_is_logged(self):
+        self._as(self.admin, self.Message._name).formatted_read_group(
+            self._messages_a_domain(), ["content"], ["__count"])
+        self.assertLoggedConvA()
+
+    def test_array_agg_of_content_is_logged(self):
+        groups = self._as(self.admin, self.Message._name).formatted_read_group(
+            self._messages_a_domain(), [], ["content:array_agg"])
+        self.assertIn("Tôi còn bao nhiêu ngày phép năm?", groups[0]["content:array_agg"])
+        self.assertLoggedConvA()
+
+    def test_web_read_group_is_logged_once(self):
+        # web_read_group gọi lại formatted_read_group bên trong: vẫn chỉ một dòng.
+        self._as(self.admin, self.Message._name).web_read_group(
+            self._messages_a_domain(), ["content"], ["__count"])
+        self.assertLoggedConvA()
+
+    def test_deprecated_read_group_is_logged(self):
+        with self.assertWarns(DeprecationWarning):
+            self._as(self.admin, self.Message._name).read_group(
+                self._messages_a_domain(), ["content"], ["content"])
+        self.assertLoggedConvA()
+
+    def test_group_by_conversation_label_is_logged(self):
+        # Nhãn nhóm là tên phiên, tức nội dung tin nhắn đầu tiên.
+        self._as(self.admin, self.Message._name).formatted_read_group(
+            self._messages_a_domain(), ["conversation_id"], ["__count"])
+        self.assertLoggedConvA()
+
+    def test_group_without_content_is_not_logged(self):
+        # Đếm theo vai trò, trạng thái, người dùng: chỉ ra số, không ghi nhật ký.
+        admin_messages = self._as(self.admin, self.Message._name)
+        admin_messages.formatted_read_group(self._messages_a_domain(), ["role"], ["__count"])
+        admin_messages.web_read_group(self._messages_a_domain(), ["role"], ["token_in:sum"])
+        self._as(self.admin, self.Conversation._name).formatted_read_group(
+            [], ["state", "user_id"], ["__count"])
+        self.assertFalse(self._audit_rows())
+
+    def test_group_methods_are_not_readonly(self):
+        for model in (self.Conversation, self.Message, self.Draft):
+            cls = type(model)
+            for name in ("name_search", "web_name_search", "read_group", "formatted_read_group",
+                         "formatted_read_grouping_sets", "web_read_group"):
+                with self.subTest(model=model._name, method=name):
+                    self.assertIs(getattr(cls, name)._readonly, False)
+
     # --- route call_kw mở con trỏ ghi được, không phải chỉ-đọc ------------------
 
     def test_read_methods_are_not_readonly(self):
