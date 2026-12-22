@@ -15,12 +15,12 @@ from ..services.llm_client import (
     LlmTimeout,
 )
 
-TECH_LEAK_RE = re.compile(r"Traceback|Exception|Error|401|403|429|sk-|api_key", re.I)
+TECH_LEAK_RE = re.compile(r"Traceback|Exception|Error|401|403|429|sk-|api_key|khóa API", re.I)
 
 
 @tagged("post_install", "-at_install")
 class TestFallbackResponses(TransactionCase):
-    """Mỗi lỗi LLM đều có câu tiếng Việt riêng và không lộ lỗi kỹ thuật."""
+    """Mỗi lỗi LLM đều có câu tiếng Việt riêng, xưng anh/chị và không lộ lỗi kỹ thuật."""
 
     def test_each_llm_error_has_distinct_vietnamese_fallback(self):
         cases = [
@@ -33,13 +33,12 @@ class TestFallbackResponses(TransactionCase):
         seen = set()
         for err in cases:
             with self.subTest(err=type(err).__name__):
-                client = FakeLlmClient(script=[err])
-                try:
+                client = FakeLlmClient(replies=[err])
+                with self.assertRaises(type(err)) as ctx:
                     client.generate("system", [{"role": "user", "content": "Xin chào"}])
-                    self.fail("FakeLlmClient phải ném lỗi đã cấu hình")
-                except Exception as exc:
-                    reply = get_fallback_message(exc)
+                reply = get_fallback_message(ctx.exception)
                 self.assertTrue(reply)
+                self.assertIn("anh/chị", reply.lower())
                 self.assertNotIn(reply, seen, "Mỗi lỗi phải có câu dự phòng riêng")
                 seen.add(reply)
                 self.assertNotRegex(reply, TECH_LEAK_RE)
@@ -47,4 +46,5 @@ class TestFallbackResponses(TransactionCase):
     def test_unknown_exception_returns_safe_default(self):
         reply = get_fallback_message(RuntimeError("internal db crash"))
         self.assertEqual(reply, DEFAULT_FALLBACK_MESSAGE)
+        self.assertIn("anh/chị", reply.lower())
         self.assertNotRegex(reply, TECH_LEAK_RE)
