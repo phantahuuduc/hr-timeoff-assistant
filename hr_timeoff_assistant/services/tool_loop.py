@@ -1,0 +1,167 @@
+"""HTA-18: vòng gọi công cụ của nhánh ``data_action`` (SDS 5.4.3).
+
+Truy vết: HTA-18 → REQ-FUNC-01, BR-02 → SDS 5.4.3, 9.1 → T-FUNC-09, T-FUNC-13.
+
+Một tin nhắn dùng tối đa ba lượt gọi mô hình: ``IntentRouter`` một lượt, vòng này hai lượt
+(chọn công cụ, rồi diễn đạt kết quả). Nếu tham số sai thì lượt thứ hai dùng để mô hình sửa; khi
+đó không còn lượt diễn đạt và người dùng nhận kết quả thô. Mỗi lượt chỉ chạy một công cụ, tuần tự.
+
+Tệp không ``import odoo``; ``env`` được truyền vào và chỉ chuyển tiếp cho ``ToolRegistry``.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from datetime import date
+from typing import Any
+
+from .date_normalizer import NormalizedDates, normalize_dates
+from .llm_client import LlmClient, LlmError
+from .log_service import LogService, mask_arguments
+from .prompt_builder import build_tools_prompt, sanitize
+from .tool_registry import ToolError, ToolRegistry, ToolSpec
+
+MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
+
+CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
+CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin rồi bấm xác nhận nếu đúng."
+ERROR_REPLIES = {
+    "INVALID_ARGUMENTS": CLARIFY_REPLY,
+    "TOOL_NOT_ALLOWED": (
+        "Tôi không tự thực hiện được thao tác này. Anh/chị cho tôi biết loại phép và ngày nghỉ, "
+        "tôi sẽ chuẩn bị sẵn để anh/chị tự bấm xác nhận."),
+    "TOOL_FAILED": (
+        "Tôi chưa lấy được dữ liệu nghỉ phép lúc này. Anh/chị xem trực tiếp ở mục Time Off của Odoo, "
+        "hoặc thử lại sau ít phút."),
+    "NO_EMPLOYEE": "Tài khoản của anh/chị chưa được gắn hồ sơ nhân sự. Anh/chị liên hệ HR giúp nhé.",
+    "NO_ALLOCATION": "Anh/chị chưa được cấp phép trong kỳ này. Anh/chị liên hệ HR giúp nhé.",
+}
+
+
+class ToolLoop:
+    def __init__(self, llm: LlmClient, registry: ToolRegistry, env, log: LogService, today: date):
+        self.llm = llm
+        self.registry = registry
+        self.env = env
+        self.log = log
+        self.today = today
+
+    def available(self) -> bool:
+        """Có công cụ nào cho người này không. Không có thì đừng gọi mô hình: nó sẽ bịa số liệu."""
+        return bool(self.registry.declarations(self.env))
+
+    def run(self, text: str) -> dict:
+        """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token."""
+        dates = normalize_dates(text, self.today)
+        system = build_tools_prompt(self.today, dates.prompt_hint())
+        declarations = self.registry.declarations(self.env)
+        messages: list[dict] = [{"role": "user", "content": text}]
+        out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
+        data: dict | None = None
+
+        for _turn in range(MAX_MODEL_CALLS):
+            reply = self._generate(system, messages, declarations, out)
+            call = reply["tool_call"]
+            # Đã có kết quả thì lượt này chỉ để diễn đạt; mô hình đòi gọi tiếp cũng không chạy nữa.
+            if call is None or data is not None:
+                out["answer"] = (reply["text"].strip() if call is None else "") or _raw_answer(data)
+                return out
+            try:
+                data = self._call_tool(call, dates, out)
+                content = json.dumps(sanitize(data), ensure_ascii=False, default=str)
+            except ToolError as exc:
+                if exc.code != "INVALID_ARGUMENTS":
+                    out["answer"] = exc.message or ERROR_REPLIES.get(exc.code, ERROR_REPLIES["TOOL_FAILED"])
+                    return out
+                content = json.dumps({"error": exc.code, "detail": exc.detail}, ensure_ascii=False)
+            if data and data.get("pending_action"):
+                out["answer"] = data.get("answer") or CONFIRM_REPLY
+                out["pending_action"] = data["pending_action"]
+                return out
+            messages = [
+                *messages,
+                {"role": "assistant", "content": reply["text"], "tool_call": call},
+                {"role": "tool", "content": content, "name": call["name"], "call_id": call["call_id"]},
+            ]
+
+        out["answer"] = _raw_answer(data)
+        return out
+
+    # --- từng bước ------------------------------------------------------------
+
+    def _generate(self, system: str, messages: list[dict], declarations: list[dict], out: dict) -> dict:
+        started = time.monotonic()
+        try:
+            reply = self.llm.generate(system, messages, declarations)
+        except LlmError as exc:
+            self.log.record("provider_error", "generate", error_code=exc.code, duration_ms=_elapsed(started))
+            raise
+        self.log.record("llm", "generate", duration_ms=_elapsed(started),
+                        token_in=reply["token_in"], token_out=reply["token_out"])
+        out["token_in"] += reply["token_in"]
+        out["token_out"] += reply["token_out"]
+        return reply
+
+    def _call_tool(self, call: dict, dates: NormalizedDates, out: dict) -> dict:
+        name, arguments = call["name"], call["arguments"]
+        started = time.monotonic()
+        error_code = None
+        try:
+            spec, clean = self.registry.prepare(self.env, name, arguments)
+            question = _date_question(spec, clean, dates)
+            if question:
+                raise ToolError("DATES_UNCLEAR", question)
+            return self.registry.execute(self.env, spec, clean)
+        except ToolError as exc:
+            error_code = exc.code
+            raise
+        finally:
+            masked = mask_arguments(self.registry.get(name), arguments)
+            self.log.record("tool", name, arguments=masked, error_code=error_code, duration_ms=_elapsed(started))
+            out["tool_calls"].append({"name": name if self.registry.get(name) else "unknown_tool",
+                                      "arguments": masked, "error_code": error_code})
+
+
+def _elapsed(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
+
+
+def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> str | None:
+    """Câu hỏi lại khi ngày chưa chắc đúng ý người dùng; None khi chạy được.
+
+    Chỉ áp dụng cho công cụ bắt buộc có khoảng ngày. Công cụ dùng ngày làm bộ lọc tùy chọn
+    (ví dụ xem lại đơn cũ) không cần khớp từng ngày với câu hỏi."""
+    if not {"date_from", "date_to"} <= set(spec.required):
+        return None
+    if dates.ambiguous:
+        phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)
+        return f"Tôi chưa rõ {phrases} là ngày nào. Anh/chị cho tôi ngày cụ thể, ví dụ 28/12/2026, giúp nhé."
+    if not dates.matches(arguments["date_from"], arguments["date_to"]):
+        start, end = dates.span()
+        when = f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
+        return f"Anh/chị muốn nói {when}, đúng không? Anh/chị nhắn lại ngày cụ thể giúp tôi nhé."
+    return None
+
+
+def _raw_answer(data: dict | None) -> str:
+    """Kết quả thô khi hết lượt gọi mô hình. Vẫn qua ``sanitize`` như phần gửi cho mô hình."""
+    if data is None:
+        return CLARIFY_REPLY
+    lines = _raw_lines(sanitize(data))
+    return "\n".join(["Tôi tra được dữ liệu sau:", *lines]) if lines else CLARIFY_REPLY
+
+
+def _raw_lines(value: Any) -> list[str]:
+    if isinstance(value, dict):
+        lines = []
+        for key, item in value.items():
+            if isinstance(item, (dict, list)):
+                lines += _raw_lines(item)
+            else:
+                lines.append(f"- {key}: {item}")
+        return lines
+    if isinstance(value, list):
+        return [f"- {'; '.join(f'{k}: {v}' for k, v in item.items())}" if isinstance(item, dict) else f"- {item}"
+                for item in value]
+    return [f"- {value}"]

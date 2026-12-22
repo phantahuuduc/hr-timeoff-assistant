@@ -12,7 +12,8 @@ from ..intent_router import OUT_OF_SCOPE_REPLY
 from ..llm_client import FakeLlmClient, LlmNotConfigured, LlmTimeout
 from ..orchestrator import KNOWLEDGE_PENDING_REPLY, TOOLS_PENDING_REPLY, Orchestrator
 
-CONTRACT_KEYS = {"answer", "citations", "pending_action", "intent", "confidence", "classify_ms"}
+CONTRACT_KEYS = {"answer", "citations", "pending_action", "intent", "confidence", "classify_ms",
+                 "tool_calls", "token_in", "token_out"}
 
 
 def orchestrator(intent, confidence=0.95, **kwargs):
