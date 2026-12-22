@@ -361,11 +361,20 @@ class OpenAIClient(LlmClient):
             model=self.models["classify"],
             instructions=CLASSIFY_PROMPT,
             input=text,
-            text={"format": {"type": "json_object"}},  # CLASSIFY_PROMPT có chữ "JSON", điều kiện của chế độ này
+            # Không dùng json_object: chế độ đó đòi chữ "JSON" trong input, mà chữ này chỉ nằm ở
+            # instructions, nên có thể lỗi 400 ở mọi câu hỏi (góp ý của Đô, PR #36).
+            text={"format": classify_format(labels)},
             max_output_tokens=OPENAI_MAX_OUTPUT_TOKENS["classify"],
             store=False,
         ))
-        return response_text(response)
+        raw = response_text(response)
+        if not raw.strip():
+            # Hết hạn mức token (thường do mô hình suy luận) thì kết quả rỗng. Coi là out_of_scope sẽ
+            # từ chối nhầm một câu hỏi đúng, nên báo lỗi để người dùng nhận câu dự phòng.
+            details = getattr(response, "incomplete_details", None)
+            reason = getattr(details, "reason", None) or "không có nội dung"
+            raise LlmBadResponse(f"Phân loại trả kết quả rỗng ({reason}).")
+        return raw
 
     def _generate(self, system: str, messages: list[dict], tools: list[dict] | None) -> dict:
         request: dict[str, Any] = {
@@ -485,6 +494,28 @@ def to_openai_tool(declaration: dict) -> dict:
         "parameters": {"type": "object", "properties": strict_properties,
                        "required": list(properties), "additionalProperties": False},
         "strict": True,
+    }
+
+
+def classify_format(labels: Iterable[str]) -> dict:
+    """Định dạng Structured Outputs cho bước phân loại: đúng hai khóa của CLASSIFY_PROMPT.
+
+    Chế độ strict đòi mọi thuộc tính nằm trong ``required`` và ``additionalProperties: false``.
+    Không đặt ``minimum``/``maximum`` cho confidence; ``coerce_intent`` đã kẹp về 0–1.
+    """
+    return {
+        "type": "json_schema",
+        "name": "intent_classification",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "intent": {"type": "string", "enum": list(labels)},
+                "confidence": {"type": "number"},
+            },
+            "required": ["intent", "confidence"],
+            "additionalProperties": False,
+        },
     }
 
 

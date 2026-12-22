@@ -18,6 +18,7 @@ from unittest import mock
 
 from services.intent_router import CLASSIFY_PROMPT
 from services.llm_client import (
+    INTENT_LABELS,
     LlmAuthError,
     LlmBadResponse,
     LlmError,
@@ -52,7 +53,7 @@ def _status_error(name, status):
     return err
 
 
-def _response(text=None, calls=(), input_tokens=11, output_tokens=7, refusal=None):
+def _response(text=None, calls=(), input_tokens=11, output_tokens=7, refusal=None, incomplete=None):
     """Kết quả ``responses.create``: danh sách ``output`` gồm tin nhắn và lời gọi công cụ."""
     output = []
     parts = []
@@ -63,7 +64,9 @@ def _response(text=None, calls=(), input_tokens=11, output_tokens=7, refusal=Non
     if parts:
         output.append(SimpleNamespace(type="message", role="assistant", content=parts))
     output.extend(calls)
-    return SimpleNamespace(output=output, usage=SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens))
+    details = SimpleNamespace(reason=incomplete) if incomplete else None
+    return SimpleNamespace(output=output, incomplete_details=details,
+                           usage=SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens))
 
 
 def _function_call(name, arguments, call_id="call_1"):
@@ -101,10 +104,25 @@ class TestOpenAIClassify(unittest.TestCase):
         self.assertEqual(client.classify("tôi còn mấy ngày phép"), {"intent": "data_action", "confidence": 0.93})
         req = sdk.requests[0]
         self.assertEqual(req["model"], "gpt-6-luna")
-        self.assertEqual(req["text"], {"format": {"type": "json_object"}})
+        fmt = req["text"]["format"]
+        self.assertEqual(fmt["type"], "json_schema")
+        self.assertIs(fmt["strict"], True)
+        self.assertEqual(fmt["schema"]["properties"]["intent"]["enum"], list(INTENT_LABELS))
+        self.assertEqual(sorted(fmt["schema"]["required"]), ["confidence", "intent"])
+        self.assertIs(fmt["schema"]["additionalProperties"], False)
         self.assertEqual(req["instructions"], CLASSIFY_PROMPT)
         self.assertEqual(req["input"], "tôi còn mấy ngày phép")
         self.assertIs(req["store"], False)
+
+    def test_empty_output_is_an_error_not_out_of_scope(self):
+        # Hết max_output_tokens thì không có chữ nào; trước đây thành out_of_scope và từ chối nhầm.
+        client, _ = _client(_response(incomplete="max_output_tokens"))
+        with self.assertRaises(LlmBadResponse) as caught:
+            client.classify("Tôi còn mấy ngày phép?")
+        self.assertIn("max_output_tokens", str(caught.exception))
+        client, _ = _client(_response(text="   "))
+        with self.assertRaises(LlmBadResponse):
+            client.classify("Tôi còn mấy ngày phép?")
 
     def test_broken_json_falls_back_to_out_of_scope(self):
         client, _ = _client(_response("không phải json"))

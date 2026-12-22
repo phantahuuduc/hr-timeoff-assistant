@@ -55,7 +55,7 @@ Cài openai==3.66.0 vào môi trường tạm; máy chủ HTTP cục bộ trả 
 /v1/responses và /v1/embeddings, hoặc trả lỗi 401, 429, hoặc chậm hơn thời gian chờ.
 Kiểm được: SDK nhận đúng tham số mình gửi, đọc được phản hồi, và ném đúng lớp lỗi thật.
 ĐẠT  classify qua SDK thật: {'intent': 'data_action', 'confidence': 0.9}
-ĐẠT  classify gửi /v1/responses, model=gpt-6-luna, text.format=json_object, store=false
+ĐẠT  classify gửi /v1/responses, model=gpt-6-luna, text.format=json_object, store=false  (bản đầu; đã đổi sang json_schema, xem mục 6)
 ĐẠT  khóa đi qua header Authorization
 ĐẠT  generate đọc function_call qua SDK thật: {'name': 'get_leave_balance', 'arguments': {'leave_type_name': 'Phép năm'}, 'call_id': 'call_1'}, token_in=42
 ĐẠT  công cụ gửi strict=true, required=['leave_type_name'], kiểu=['string', 'null'], parallel_tool_calls=false
@@ -89,3 +89,21 @@ Mô hình: {'generate': 'gpt-6.2-sol', 'classify': 'gpt-6-luna', 'embed': 'text-
 - Chưa gọi máy chủ OpenAI thật vì nhóm chưa có khóa dùng chung. Người có khóa chạy
   tools/thu_openai_that.py theo hướng dẫn ở đầu tệp và dán kết quả vào đây.
 - Test trong Odoo: không thêm ca mới (lớp này là Python thuần); CI chạy lại toàn bộ.
+
+===================================================================
+6. Chạy lại sau khi sửa theo góp ý của Đô ở PR #36 (22/12/2026)
+===================================================================
+Phân loại đổi từ json_object sang json_schema strict; kết quả rỗng ném LlmBadResponse.
+Python 3.13.18.
+
+test_broken_json_falls_back_to_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_broken_json_falls_back_to_out_of_scope) ... ok
+test_empty_output_is_an_error_not_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_empty_output_is_an_error_not_out_of_scope) ... ok
+test_uses_classify_prompt_luna_and_json_mode (services.tests.test_openai_client.TestOpenAIClassify.test_uses_classify_prompt_luna_and_json_mode) ... ok
+Ran 3 tests in 0.001s
+Toàn bộ test thuần Python: Ran 172 tests in 0.034s — OK
+leave_rules: Ran 26 tests in 0.005s — OK
+ruff check hr_timeoff_assistant: All checks passed!
+
+SDK openai 3.66.0 thật, máy chủ giả lập cục bộ:
+ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} | format gửi đi: {"type": "json_schema", "name": "intent_classification", "strict": true, "schema": {"type": "object", "properties": {"intent": {"type": "string", "enum": ["poli
+ĐẠT  kết quả rỗng do hết token: LlmBadResponse -> Phân loại trả kết quả rỗng (max_output_tokens).
