@@ -6,7 +6,7 @@ Phần hỏi Odoo trên bản ghi ảo nằm ở ``tests/test_leave_calculator.p
 import unittest
 from datetime import date
 
-from services.leave_calculator import LeaveCalculatorError, validate_request
+from services.domain.leave_request import LeaveCalculatorError, validate_request
 
 
 class TestValidateRequest(unittest.TestCase):

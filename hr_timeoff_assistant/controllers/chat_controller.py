@@ -15,22 +15,16 @@ HTA-25 (Tín), dùng lại ``_ok``, ``_error`` và ``_own_conversation``.
 
 import logging
 import os
-from datetime import datetime
 
-import pytz
-from odoo import fields, http
+from odoo import http
 from odoo.http import request
 
-from ..services.llm_client import LlmError, create_llm_client
-from ..services.log_service import LogService
-from ..services.orchestrator import Orchestrator
-from ..services.tool_loop import ToolLoop
-from ..services.tools import registry
+from ..services import bootstrap
+from ..services.adapters.llm_factory import create_llm_client
+from ..services.application.chat_service import ChatError
+from ..services.application.tools import registry
 
 _logger = logging.getLogger(__name__)
-
-MAX_MESSAGE_CHARS = 2000  # SDS 7.3
-HISTORY_LIMIT = 50  # REQ-CHAT-03
 
 # Tên tham số cấu hình. HTA-07 (trang Settings) ghi vào đúng hai khóa này.
 PARAM_PROVIDER = "hr_timeoff_assistant.ai_provider"
@@ -69,114 +63,34 @@ def _as_id(value):
     return number if number > 0 else None
 
 
-def _local_now(user):
-    return datetime.now(pytz.timezone(user.tz or "UTC"))
-
-
-def _today_start_utc(user):
-    """0 giờ hôm nay theo múi giờ của người dùng, đổi sang UTC để so với trường Datetime."""
-    local_midnight = _local_now(user).replace(hour=0, minute=0, second=0, microsecond=0)
-    return local_midnight.astimezone(pytz.utc).replace(tzinfo=None)
+def _conversation_arg(value):
+    """None là phiên mới; định danh hỏng thành 0, không khớp phiên nào nên bị từ chối."""
+    return (_as_id(value) or 0) if value else None
 
 
 class ChatController(http.Controller):
 
     @http.route("/hr_timeoff_assistant/chat/send", type="jsonrpc", auth="user", methods=["POST"])
     def send(self, message=None, conversation_id=None, **kwargs):
-        env = request.env
-        if not isinstance(message, str) or not message.strip():
-            return _error("EMPTY_MESSAGE")
-        text = message.strip()
-        if len(text) > MAX_MESSAGE_CHARS:
-            return _error("MESSAGE_TOO_LONG")
-
-        Conversation = env["hr.timeoff.assistant.conversation"]
-        if conversation_id:
-            conversation = self._own_conversation(conversation_id)
-            if not conversation:
-                return _error("FORBIDDEN")
-        else:
-            conversation = Conversation.create({})  # user_id mặc định là người đang đăng nhập
-
-        Message = env["hr.timeoff.assistant.message"]
-        Message.create({"conversation_id": conversation.id, "role": "user", "content": text})
-
-        try:
-            llm = self._llm_client(env)
-            # "Hôm nay" theo múi giờ người dùng: 6 giờ sáng ở Việt Nam vẫn là hôm qua theo UTC.
-            tools = ToolLoop(llm, registry, env, LogService(env, conversation.id), _local_now(env.user).date())
-            result = Orchestrator(llm, tools=tools).handle(text)
-        except LlmError as exc:
-            # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi và phiên.
-            _logger.warning("chat/send: lỗi nhà cung cấp %s ở phiên %s", exc.code, conversation.id)
-            # Trả kèm conversation_id: tin nhắn người dùng đã lưu, giao diện giữ được phiên.
-            return _error(exc.code, conversation_id=conversation.id)
-
-        reply = Message.create({
-            "conversation_id": conversation.id,
-            "role": "assistant",
-            "content": result["answer"],
-            "intent": result["intent"],
-            "confidence": result["confidence"],
-            "latency_ms": result["classify_ms"],
-            "tool_calls": result["tool_calls"] or False,
-            "token_in": result["token_in"],
-            "token_out": result["token_out"],
-        })
-        return _ok({
-            "message_id": reply.id,
-            "conversation_id": conversation.id,
-            "answer": result["answer"],
-            "citations": result["citations"],
-            "pending_action": result["pending_action"],
-            "intent": result["intent"],
-        })
+        return self._run(lambda chat: chat.send(message, _conversation_arg(conversation_id)))
 
     @http.route("/hr_timeoff_assistant/chat/history", type="jsonrpc", auth="user", methods=["POST"])
-    def history(self, conversation_id=None, limit=HISTORY_LIMIT, **kwargs):
-        env = request.env
-        if conversation_id:
-            conversation = self._own_conversation(conversation_id)
-            if not conversation:
-                return _error("FORBIDDEN")
-        else:
-            # REQ-CHAT-03: mở lại panel trong ngày thì khôi phục phiên gần nhất; sang ngày mới thì không.
-            conversation = env["hr.timeoff.assistant.conversation"].search([
-                ("user_id", "=", env.uid),
-                ("state", "=", "open"),
-                ("last_activity", ">=", _today_start_utc(env.user)),
-            ], order="last_activity desc, id desc", limit=1)
-            if not conversation:
-                return _ok({"conversation_id": None, "messages": []})
-
-        limit = _as_id(limit) or HISTORY_LIMIT
-        limit = min(limit, HISTORY_LIMIT)
-        messages = env["hr.timeoff.assistant.message"].search(
-            [("conversation_id", "=", conversation.id)], order="create_date desc, id desc", limit=limit)
-        return _ok({
-            "conversation_id": conversation.id,
-            "messages": [{
-                "id": m.id,
-                "role": m.role,
-                "body": m.content,
-                "citations": [],  # HTA-15/16 điền khi có model chunk
-                "intent": m.intent or None,
-                "created_at": fields.Datetime.to_string(m.create_date),
-            } for m in reversed(messages)],
-        })
+    def history(self, conversation_id=None, limit=None, **kwargs):
+        return self._run(lambda chat: chat.history(_conversation_arg(conversation_id), _as_id(limit)))
 
     # --- dùng chung cho các endpoint của trợ lý ---------------------------
 
-    def _own_conversation(self, conversation_id):
-        """Phiên của chính người gọi, hoặc recordset rỗng.
-
-        Lọc thêm ``user_id`` dù đã có record rule: nhóm quản trị có rule đọc toàn bộ hội thoại
-        (HTA-05), nhưng không được gửi tin hay xem lịch sử phiên người khác qua widget."""
-        cid = _as_id(conversation_id)
-        if not cid:
-            return request.env["hr.timeoff.assistant.conversation"]
-        return request.env["hr.timeoff.assistant.conversation"].search(
-            [("id", "=", cid), ("user_id", "=", request.env.uid)], limit=1)
+    def _run(self, use_case):
+        env = request.env
+        chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry)
+        try:
+            return _ok(use_case(chat))
+        except ChatError as exc:
+            if exc.conversation_id is None:
+                return _error(exc.code)
+            # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi và phiên.
+            _logger.warning("Trợ lý: lỗi nhà cung cấp %s ở phiên %s", exc.code, exc.conversation_id)
+            return _error(exc.code, conversation_id=exc.conversation_id)
 
     def _llm_client(self, env):
         """Tạo LlmClient theo cấu hình. Test thay hàm này bằng FakeLlmClient.

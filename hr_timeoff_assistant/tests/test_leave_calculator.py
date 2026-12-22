@@ -1,4 +1,4 @@
-"""HTA-54: leave_calculator hỏi Odoo trên bản ghi ảo (T-LEAVE-02, REQ-LEAVE-03, POC-16).
+"""HTA-54: ``OdooLeave.duration`` hỏi Odoo trên bản ghi ảo (T-LEAVE-02, REQ-LEAVE-03, POC-16).
 
 Mọi ca chạy bằng quyền của chính nhân viên (``with_user``), không ``sudo()``, đúng như lớp
 công cụ sẽ gọi. Ngày chọn trong tháng 3/2027: 01/03 là thứ Hai, 05/03 là thứ Sáu.
@@ -9,7 +9,12 @@ from datetime import date
 
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-from ..services.leave_calculator import LeaveCalculatorError, compute_leave_duration
+from ..services.adapters.odoo_leave import OdooLeave
+from ..services.domain.leave_request import LeaveCalculatorError, validate_request
+
+
+def compute_leave_duration(env, leave_type_id, *dates, **periods):
+    return OdooLeave(env).duration(leave_type_id, validate_request(*dates, **periods))
 
 
 @tagged("post_install", "-at_install", "hta_leave_calc")

@@ -155,7 +155,13 @@ hr-timeoff-assistant/
 ├── report/                    # thuyết trình: Hi5_Thuyet_trinh.pptx, MUST_HAVE_Hi5 (.md, .docx, _slides.pdf, _slides.pptx)
 ├── tools/poc/                 # script thử nghiệm (không thuộc module)
 └── hr_timeoff_assistant/      # module Odoo — khung module dựng từ buổi 5
-    └── services/leave_rules/  # luật ngày lễ VN và phép năm, Python thuần, có test (Đô)
+    ├── controllers/, models/, security/, views/, static/   # phần Odoo bắt buộc để ở gốc module
+    └── services/              # kiến trúc hexagonal (DEC-14), xem docs/design/Huong_Dan_Hexagonal.md
+        ├── domain/            # luật nghiệp vụ, Python thuần (leave_rules, date_normalizer…)
+        ├── ports/             # cổng: lõi cần gì từ bên ngoài
+        ├── application/       # các bước xử lý một lượt hỏi, công cụ của trợ lý
+        ├── adapters/          # cài đặt cổng bằng Odoo, AI, kho vector
+        └── bootstrap.py       # nơi duy nhất lắp cổng với cài đặt
 ```
 
 ## Kiểm thử
@@ -165,7 +171,12 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant \
   --test-enable --test-tags /hr_timeoff_assistant --stop-after-init
 ```
 
-Gói `services/leave_rules` là Python thuần, chạy test không cần Odoo: `python3 -m pytest hr_timeoff_assistant/services/leave_rules/tests`.
+Phần lõi trong `services/` là Python thuần, chạy test không cần Odoo:
+
+```bash
+cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .
+cd hr_timeoff_assistant/services/domain && python -m unittest discover -s leave_rules/tests -t .
+```
 
 Kiểm thử tự động dùng `FakeLlmClient`, không gọi API thật, không tốn token. Chiến lược đầy đủ ở `docs/testing/Testing_Strategy.md`.
 

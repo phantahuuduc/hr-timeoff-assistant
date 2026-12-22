@@ -10,36 +10,16 @@ from __future__ import annotations
 
 import logging
 
-from .tool_registry import NAME_PATTERN, RETRYABLE_PGCODES, ToolSpec
+from ..domain.tool_schema import NAME_PATTERN
+from ..ports.call_log import CallLog
+from .odoo_session import must_retry
 
 _logger = logging.getLogger(__name__)
 
 LOG_MODEL = "hr.timeoff.assistant.log"
-MASK = "***"
 
 
-def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:
-    """Giữ tham số có dạng cố định (ngày, số, lựa chọn), thay chuỗi tự do bằng ``***``.
-
-    Tham số ngoài lược đồ bị bỏ hẳn: đó là thứ mô hình tự nghĩ ra, có thể chứa bất kỳ điều gì."""
-    if spec is None:
-        return {}
-    masked = {}
-    for key, value in (arguments or {}).items():
-        prop = spec.properties.get(key)
-        if prop is None or value is None:
-            continue
-        safe = (isinstance(value, (bool, int, float))
-                or (isinstance(value, str) and (value in prop.get("enum", ()) or _is_date(prop, value))))
-        masked[key] = value if safe else MASK
-    return masked
-
-
-def _is_date(prop: dict, value: str) -> bool:
-    return prop.get("format") == "date" and len(value) == 10 and value.replace("-", "").isdigit()
-
-
-class LogService:
+class OdooCallLog(CallLog):
     """Ghi hỏng thì chỉ cảnh báo, không làm hỏng câu trả lời của người dùng (SDS 9.2)."""
 
     def __init__(self, env, conversation_id: int | None = None):
@@ -65,6 +45,6 @@ class LogService:
                     "token_out": token_out,
                 })
         except Exception as exc:
-            if getattr(exc, "pgcode", None) in RETRYABLE_PGCODES:
+            if must_retry(exc):
                 raise
             _logger.warning("Không ghi được nhật ký %s", kind, exc_info=True)
