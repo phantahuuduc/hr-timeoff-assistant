@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.6 — 22/12/2026 (thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.5 thêm ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
+| Phiên bản | 1.7 — 22/12/2026 (thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
