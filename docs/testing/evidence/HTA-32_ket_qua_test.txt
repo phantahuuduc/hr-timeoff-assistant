@@ -1,23 +1,32 @@
 HTA-32 — Kết quả kiểm thử đường lỗi (tắt Chroma, khóa sai, quá thời gian chờ), 22/12/2026
 
-== 1. Kiểm tra mã (ruff) ==
-Lệnh: ruff check hr_timeoff_assistant
-All checks passed!
+== 1. Test Odoo 19 (HttpCase + TransactionCase), DB hta_test_hta32 ==
+Lệnh: docker compose run --rm odoo odoo -d hta_test_hta32 -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init --log-level=test
+
+- TestErrorPathsHttp.test_chroma_down_non_rag_branches_still_run ... ok
+- TestErrorPathsHttp.test_chroma_down_rag_query_returns_fallback ... skipped (Chờ HTA-15/HTA-16 merge vào main)
+- TestErrorPathsHttp.test_rate_limited_and_bad_response_return_friendly_errors ... ok
+- TestErrorPathsHttp.test_timeout_does_not_crash_retries_once_and_returns_fallback ... ok
+- TestErrorPathsHttp.test_wrong_api_key_returns_friendly_vietnamese_error ... ok
+
+Tổng kết Odoo 19:
+2026-12-22 16:55:47,236 1 INFO hta_test_hta32 odoo.service.server: 101 post-tests in 73.79s, 7309 queries
+2026-12-22 16:55:47,238 1 INFO hta_test_hta32 odoo.tests.stats: hr_timeoff_assistant: 123 tests 22.48s 6896 queries
+2026-12-22 16:55:47,238 1 INFO hta_test_hta32 odoo.tests.result: 0 failed, 0 error(s) of 101 tests when loading database 'hta_test_hta32'
 
 == 2. Test thuần Python — services/tests/test_error_paths.py ==
 Lệnh: python -m unittest discover -s services/tests -t . -v (trong hr_timeoff_assistant)
 
-test_knowledge_branch_fallback_returns_friendly_reply_without_crashing ... ok
-test_non_rag_branches_still_run_when_knowledge_branch_is_down ... ok
-test_missing_api_key_or_provider_raises_not_configured ... ok
-test_rate_limited_and_bad_response_do_not_retry ... ok
-test_timeout_retries_once_then_raises_provider_timeout ... ok
-test_wrong_api_key_auth_error_does_not_retry ... ok
+- TestChromaDownFallback.test_knowledge_branch_fallback_returns_friendly_reply_without_crashing ... ok
+- TestChromaDownFallback.test_non_rag_branches_still_run_when_knowledge_branch_is_down ... ok
+- TestLlmErrorPaths.test_missing_api_key_or_provider_raises_not_configured ... ok
+- TestLlmErrorPaths.test_rate_limited_and_bad_response_do_not_retry ... ok
+- TestLlmErrorPaths.test_timeout_retries_once_then_raises_provider_timeout ... ok
+- TestLlmErrorPaths.test_wrong_api_key_auth_error_does_not_retry ... ok
 
-Tổng bộ services/tests: Ran 154 tests in 0.103s — OK
-Tổng bộ leave_rules/tests: Ran 26 tests in 0.015s — OK
+Tổng bộ services/tests: Ran 154 tests in 0.098s — OK
+Tổng bộ leave_rules/tests: Ran 26 tests in 0.020s — OK
 
-== 3. Test HTTP Odoo 19 — tests/test_error_paths.py ==
-- Đã kiểm tra cú pháp (py_compile exit 0) và ruff (0 lỗi).
-- Máy cục bộ chưa kéo được ảnh Docker odoo:19.0 (rớt mạng unexpected EOF); bộ HttpCase sẽ được chạy tự động bởi job test-odoo trên GitHub Actions CI khi mở PR.
-- Ca test_chroma_down_rag_query_returns_fallback gắn skipUnless chờ HTA-15/HTA-16 (RAG/Chroma) merge vào main.
+== 3. Kiểm tra mã (ruff) ==
+Lệnh: ruff check hr_timeoff_assistant
+All checks passed!
