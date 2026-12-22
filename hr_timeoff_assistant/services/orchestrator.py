@@ -1,16 +1,17 @@
-"""Điều phối một lượt hội thoại — bản khung của HTA-10 (SDS 2.3, 7.4.1).
+"""Điều phối một lượt hội thoại (HTA-10, HTA-18; SDS 2.3, 5.4.3, 7.4.1).
 
 Nhận câu hỏi đã làm sạch, phân loại ý định (HTA-12) rồi chọn nhánh trả lời. Tệp này là
 lõi Python thuần: không import odoo, không đọc hay ghi cơ sở dữ liệu. Việc lưu tin nhắn
 và kiểm tra quyền là của controller (AGENTS.md mục 3).
 
-Trạng thái từng nhánh ở bản khung này:
+Trạng thái từng nhánh:
 
 - ``refuse``    (out_of_scope)  → câu từ chối của REQ-INT-03. Đã chạy thật.
 - ``knowledge`` (policy_query)  → câu tạm, chờ HTA-16 (RAG, Khiêm) nối vào ``_knowledge``.
-- ``tools``     (data_action)   → câu tạm, chờ HTA-18 (vòng gọi công cụ, Đô) nối vào ``_tools``.
+- ``tools``     (data_action)   → vòng gọi công cụ ``ToolLoop`` (HTA-18). Khi chưa có công cụ nào
+  được đăng ký (chờ HTA-19 trở đi) thì trả câu tạm.
 
-Hai nhánh tạm trả lời trung thực rằng tính năng đang được xây dựng, KHÔNG gọi
+Câu tạm nói thật rằng tính năng đang được xây dựng, KHÔNG gọi
 ``LlmClient.generate`` để tự bịa câu trả lời không có căn cứ (nguyên tắc 4, BR-04).
 
 Lỗi nhà cung cấp (``LlmError``) được ném tiếp cho controller để trả mã lỗi và câu tiếng Việt.
@@ -29,6 +30,7 @@ from .intent_router import (
     IntentRouter,
 )
 from .llm_client import LlmClient
+from .tool_loop import ToolLoop
 
 KNOWLEDGE_PENDING_REPLY = (
     "Tôi đã hiểu anh/chị đang hỏi về quy chế nghỉ phép. "
@@ -48,8 +50,9 @@ class Orchestrator:
     """``handle(text)`` trả dict theo hợp đồng ``/chat/send`` (SDS 7.4), trừ các trường
     do controller điền (``message_id``, ``conversation_id``)."""
 
-    def __init__(self, llm: LlmClient, *, router: IntentRouter | None = None):
+    def __init__(self, llm: LlmClient, *, router: IntentRouter | None = None, tools: ToolLoop | None = None):
         self.llm = llm
+        self.tools = tools
         self.router = router or IntentRouter(llm)
         self._branches: dict[str, Branch] = {
             BRANCH_REFUSE: self._refuse,
@@ -68,6 +71,9 @@ class Orchestrator:
             "intent": intent.intent,
             "confidence": intent.confidence,
             "classify_ms": intent.latency_ms,
+            "tool_calls": [c for p in parts for c in p.get("tool_calls", [])],
+            "token_in": sum(p.get("token_in", 0) for p in parts),
+            "token_out": sum(p.get("token_out", 0) for p in parts),
         }
 
     # --- các nhánh ---------------------------------------------------------
@@ -80,5 +86,6 @@ class Orchestrator:
         return {"answer": KNOWLEDGE_PENDING_REPLY}
 
     def _tools(self, text: str, intent: IntentResult) -> dict:
-        # HTA-18: thay bằng vòng Function Calling; công cụ ghi dữ liệu trả pending_action.
-        return {"answer": TOOLS_PENDING_REPLY}
+        if self.tools is None or not self.tools.available():
+            return {"answer": TOOLS_PENDING_REPLY}
+        return self.tools.run(text)

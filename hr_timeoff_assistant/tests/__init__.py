@@ -6,3 +6,4 @@ from . import test_chat_controller
 from . import test_assets
 from . import test_leave_calculator
 from . import test_admin_read_audit
+from . import test_tool_dispatch
