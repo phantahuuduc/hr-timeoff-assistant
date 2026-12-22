@@ -4,13 +4,13 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.0 — 10/12/2026 |
+| Phiên bản | 1.1 — 22/12/2026 (thêm nhóm test `hta_leave_calc`, HTA-54) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 20/12/2026 |
+| Ngày cập nhật | 22/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -58,7 +58,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Model của trợ lý | `hta_models` | `test_models.py` | 13 | Bốn bảng, ràng buộc `UNIQUE(leave_id)`, xóa dây chuyền, nhãn ý định |
 | Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | cả bốn tệp | **31** | |
+| Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 13 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường (HTA-54) |
+| **Toàn bộ** | `/hr_timeoff_assistant` | cả năm tệp | **44** | |
 
 ```bash
 # Chỉ nhóm phân quyền
