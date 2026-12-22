@@ -1,0 +1,92 @@
+HTA-12 — Kết quả chạy test, 21/12/2026 14:14
+Lệnh: cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t . -v
+Python: Python 3.14.7
+
+test_day_only (services.tests.test_date_normalizer.TestAbsoluteDates.test_day_only) ... ok
+test_half_day_fraction_is_not_february (services.tests.test_date_normalizer.TestAbsoluteDates.test_half_day_fraction_is_not_february) ... ok
+test_invalid_date (services.tests.test_date_normalizer.TestAbsoluteDates.test_invalid_date) ... ok
+test_range_across_new_year (services.tests.test_date_normalizer.TestAbsoluteDates.test_range_across_new_year) ... ok
+test_shared_month_range (services.tests.test_date_normalizer.TestAbsoluteDates.test_shared_month_range) ... ok
+test_words_and_iso (services.tests.test_date_normalizer.TestAbsoluteDates.test_words_and_iso) ... ok
+test_year_rolls_over (services.tests.test_date_normalizer.TestAbsoluteDates.test_year_rolls_over) ... ok
+test_duration_after_date (services.tests.test_date_normalizer.TestDurationsAndWeeks.test_duration_after_date) ... ok
+test_duration_skips_weekend (services.tests.test_date_normalizer.TestDurationsAndWeeks.test_duration_skips_weekend) ... ok
+test_phep_nam_is_not_five_days (services.tests.test_date_normalizer.TestDurationsAndWeeks.test_phep_nam_is_not_five_days) ... ok
+test_vague_phrases_are_not_guessed (services.tests.test_date_normalizer.TestDurationsAndWeeks.test_vague_phrases_are_not_guessed) ... ok
+test_whole_next_week (services.tests.test_date_normalizer.TestDurationsAndWeeks.test_whole_next_week) ... ok
+test_empty_input (services.tests.test_date_normalizer.TestOutputs.test_empty_input) ... ok
+test_matches_detects_model_drift (services.tests.test_date_normalizer.TestOutputs.test_matches_detects_model_drift) ... ok
+test_prompt_hint (services.tests.test_date_normalizer.TestOutputs.test_prompt_hint) ... ok
+test_prompt_hint_asks_back_on_vague (services.tests.test_date_normalizer.TestOutputs.test_prompt_hint_asks_back_on_vague) ... ok
+test_to_dict_is_json (services.tests.test_date_normalizer.TestOutputs.test_to_dict_is_json) ... ok
+test_day_month (services.tests.test_date_normalizer.TestPoc14Cases.test_day_month) ... ok
+test_full_dates_next_year (services.tests.test_date_normalizer.TestPoc14Cases.test_full_dates_next_year) ... ok
+test_next_monday_two_days (services.tests.test_date_normalizer.TestPoc14Cases.test_next_monday_two_days) ... ok
+test_no_date_questions (services.tests.test_date_normalizer.TestPoc14Cases.test_no_date_questions) ... ok
+test_range_with_reason (services.tests.test_date_normalizer.TestPoc14Cases.test_range_with_reason) ... ok
+test_this_afternoon (services.tests.test_date_normalizer.TestPoc14Cases.test_this_afternoon) ... ok
+test_this_friday (services.tests.test_date_normalizer.TestPoc14Cases.test_this_friday) ... ok
+test_tomorrow_at_sentence_start (services.tests.test_date_normalizer.TestPoc14Cases.test_tomorrow_at_sentence_start) ... ok
+test_weekdays_this_week (services.tests.test_date_normalizer.TestPoc14Cases.test_weekdays_this_week) ... ok
+test_day_after_tomorrow_and_yesterday (services.tests.test_date_normalizer.TestRelativeWords.test_day_after_tomorrow_and_yesterday) ... ok
+test_mot_is_number_not_mot_day (services.tests.test_date_normalizer.TestRelativeWords.test_mot_is_number_not_mot_day) ... ok
+test_name_mai_is_not_tomorrow (services.tests.test_date_normalizer.TestRelativeWords.test_name_mai_is_not_tomorrow) ... ok
+test_without_accents (services.tests.test_date_normalizer.TestRelativeWords.test_without_accents) ... ok
+test_bare_weekday_is_next_occurrence_after_today (services.tests.test_date_normalizer.TestWeekdays.test_bare_weekday_is_next_occurrence_after_today) ... ok
+test_digit_and_short_forms (services.tests.test_date_normalizer.TestWeekdays.test_digit_and_short_forms) ... ok
+test_range_inherits_week (services.tests.test_date_normalizer.TestWeekdays.test_range_inherits_week) ... ok
+test_thu_tu_order_is_not_wednesday (services.tests.test_date_normalizer.TestWeekdays.test_thu_tu_order_is_not_wednesday) ... ok
+test_weekday_date_mismatch_is_flagged (services.tests.test_date_normalizer.TestWeekdays.test_weekday_date_mismatch_is_flagged) ... ok
+test_weekend_warning (services.tests.test_date_normalizer.TestWeekdays.test_weekend_warning) ... ok
+test_each_label_routes_to_one_branch (services.tests.test_intent_router.TestBranches.test_each_label_routes_to_one_branch) ... ok
+test_out_of_scope_reply_names_scope_and_other_channel (services.tests.test_intent_router.TestBranches.test_out_of_scope_reply_names_scope_and_other_channel) ... ok
+test_broken_json_becomes_out_of_scope (services.tests.test_intent_router.TestClassify.test_broken_json_becomes_out_of_scope) ... ok
+test_empty_text_does_not_call_model (services.tests.test_intent_router.TestClassify.test_empty_text_does_not_call_model) ... ok
+test_latency_is_measured_in_milliseconds (services.tests.test_intent_router.TestClassify.test_latency_is_measured_in_milliseconds) ... ok
+test_long_text_is_cut_before_sending (services.tests.test_intent_router.TestClassify.test_long_text_is_cut_before_sending) ... ok
+test_returns_label_and_confidence_from_model (services.tests.test_intent_router.TestClassify.test_returns_label_and_confidence_from_model) ... ok
+test_sends_three_srs_labels_to_model (services.tests.test_intent_router.TestClassify.test_sends_three_srs_labels_to_model) ... ok
+test_unknown_label_becomes_out_of_scope (services.tests.test_intent_router.TestClassify.test_unknown_label_becomes_out_of_scope) ... ok
+test_whitespace_is_collapsed_before_sending (services.tests.test_intent_router.TestClassify.test_whitespace_is_collapsed_before_sending) ... ok
+test_low_confidence_data_action_is_mixed (services.tests.test_intent_router.TestMixedMode.test_low_confidence_data_action_is_mixed) ... ok
+test_low_confidence_policy_query_is_not_mixed (services.tests.test_intent_router.TestMixedMode.test_low_confidence_policy_query_is_not_mixed) ... ok
+test_threshold_itself_is_not_mixed (services.tests.test_intent_router.TestMixedMode.test_threshold_itself_is_not_mixed) ... ok
+test_normalize_text (services.tests.test_intent_router.TestPrompt.test_normalize_text) ... ok
+test_prompt_lists_exactly_the_three_labels (services.tests.test_intent_router.TestPrompt.test_prompt_lists_exactly_the_three_labels) ... ok
+test_rate_limit_is_raised (services.tests.test_intent_router.TestProviderErrors.test_rate_limit_is_raised) ... ok
+test_timeout_is_retried_once_then_raised (services.tests.test_intent_router.TestProviderErrors.test_timeout_is_retried_once_then_raised) ... ok
+test_evaluate_lists_wrong_answers (services.tests.test_intent_router.TestSampleSet.test_evaluate_lists_wrong_answers) ... ok
+test_evaluate_scores_a_perfect_model (services.tests.test_intent_router.TestSampleSet.test_evaluate_scores_a_perfect_model) ... ok
+test_every_label_has_at_least_five_samples (services.tests.test_intent_router.TestSampleSet.test_every_label_has_at_least_five_samples) ... ok
+test_has_30_unique_samples_with_srs_labels (services.tests.test_intent_router.TestSampleSet.test_has_30_unique_samples_with_srs_labels) ... ok
+test_coerce_intent_defensive (services.tests.test_llm_client.TestClassify.test_coerce_intent_defensive) ... ok
+test_scripted_intent (services.tests.test_llm_client.TestClassify.test_scripted_intent) ... ok
+test_unknown_label_falls_back (services.tests.test_llm_client.TestClassify.test_unknown_label_falls_back) ... ok
+test_deterministic_unit_vectors (services.tests.test_llm_client.TestEmbed.test_deterministic_unit_vectors) ... ok
+test_empty_input_does_not_call (services.tests.test_llm_client.TestEmbed.test_empty_input_does_not_call) ... ok
+test_auth_and_rate_limit_not_retried (services.tests.test_llm_client.TestErrorsAndRetry.test_auth_and_rate_limit_not_retried) ... ok
+test_embed_count_mismatch (services.tests.test_llm_client.TestErrorsAndRetry.test_embed_count_mismatch) ... ok
+test_fake_fail_with_every_call (services.tests.test_llm_client.TestErrorsAndRetry.test_fake_fail_with_every_call) ... ok
+test_scripted_error_in_replies (services.tests.test_llm_client.TestErrorsAndRetry.test_scripted_error_in_replies) ... ok
+test_timeout_retried_once_then_ok (services.tests.test_llm_client.TestErrorsAndRetry.test_timeout_retried_once_then_ok) ... ok
+test_timeout_twice_gives_up (services.tests.test_llm_client.TestErrorsAndRetry.test_timeout_twice_gives_up) ... ok
+test_fake_provider (services.tests.test_llm_client.TestFactory.test_fake_provider) ... ok
+test_not_configured (services.tests.test_llm_client.TestFactory.test_not_configured) ... ok
+test_registered_provider (services.tests.test_llm_client.TestFactory.test_registered_provider) ... ok
+test_callable_reply_sees_tools (services.tests.test_llm_client.TestFakeRecordsCalls.test_callable_reply_sees_tools) ... ok
+test_calls_and_default_text (services.tests.test_llm_client.TestFakeRecordsCalls.test_calls_and_default_text) ... ok
+test_parse_tool_arguments (services.tests.test_llm_client.TestFakeRecordsCalls.test_parse_tool_arguments) ... ok
+test_cannot_instantiate_abstract (services.tests.test_llm_client.TestInterfaceContract.test_cannot_instantiate_abstract) ... ok
+test_generate_shape (services.tests.test_llm_client.TestInterfaceContract.test_generate_shape) ... ok
+test_messages_are_validated (services.tests.test_llm_client.TestInterfaceContract.test_messages_are_validated) ... ok
+test_tool_call_arguments_string_is_parsed (services.tests.test_llm_client.TestInterfaceContract.test_tool_call_arguments_string_is_parsed) ... ok
+test_tool_call_bad_json_raises (services.tests.test_llm_client.TestInterfaceContract.test_tool_call_bad_json_raises) ... ok
+test_tool_call_without_name_raises (services.tests.test_llm_client.TestInterfaceContract.test_tool_call_without_name_raises) ... ok
+
+----------------------------------------------------------------------
+Ran 80 tests in 0.040s
+
+OK
+
+Lệnh: python -m ruff check hr_timeoff_assistant  (ruff 0.16.9)
+All checks passed!
