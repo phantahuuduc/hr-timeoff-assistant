@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.1 — 22/12/2026 (thêm T-SEC-09 và nhóm test `hta_audit`, HTA-52) |
+| Phiên bản | 1.3 — 22/12/2026 (thêm T-SEC-09 và nhóm test `hta_audit`, HTA-52) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -59,8 +59,10 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
 | Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 13 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, giới hạn 50 tin (T-CHAT-01, T-CHAT-02) |
+| Tài nguyên widget | `hta_assets` | `test_assets.py` | 3 | Tệp của widget nằm trong `web.assets_backend`; SCSS biên dịch không lỗi; bộ JS có component và template của panel (HTA-11). Hành vi trên trình duyệt kiểm bằng kịch bản tay T-CHAT-03 |
+| Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 13 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường (HTA-54) |
 | Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 12 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read` của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình và mã chạy `sudo()` thì không (HTA-52) |
-| **Toàn bộ** | `/hr_timeoff_assistant` | cả sáu tệp | **56** | |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **72** | |
 
 ```bash
 # Chỉ nhóm phân quyền
