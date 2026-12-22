@@ -83,8 +83,12 @@ def setup() -> None:
     # Thử lại nhiều lần và chờ lâu: mạng chập chờn làm pip báo nhầm lỗi xung đột phiên bản.
     run([str(venv_python()), "-m", "pip", "install", "--quiet", "--retries", "10", "--timeout", "60",
          "-r", str(ROOT / "requirements-dev.txt")])
-    run(["git", "config", "core.hooksPath", "tools/git-hooks"])
-    say("Đã bật hook kiểm tra thông điệp commit (tools/git-hooks/commit-msg).")
+    if (ROOT / ".git").exists():
+        run(["git", "config", "core.hooksPath", "tools/git-hooks"])
+        say("Đã bật hook kiểm tra thông điệp commit (tools/git-hooks/commit-msg).")
+    else:
+        # Mã tải dạng zip hoặc bản chép không có .git: vẫn chạy test được, chỉ không có hook.
+        say("Thư mục này không phải repo git, bỏ qua bước bật hook commit.")
 
 
 def check_ruff() -> None:
