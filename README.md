@@ -160,12 +160,14 @@ hr-timeoff-assistant/
 
 ## Kiểm thử
 
+Một lệnh chạy đủ ba phần như CI — `ruff`, test thuần Python, test trong Odoo — trên Windows, macOS hay Linux:
+
 ```bash
-docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant \
-  --test-enable --test-tags /hr_timeoff_assistant --stop-after-init
+python tools/run_tests.py --setup   # lần đầu: tạo .venv, cài ruff, bật hook kiểm tra commit
+python tools/run_tests.py           # các lần sau; thêm --fast nếu chưa mở Docker
 ```
 
-Gói `services/leave_rules` là Python thuần, chạy test không cần Odoo: `python3 -m pytest hr_timeoff_assistant/services/leave_rules/tests`.
+Trên Windows có thể bấm đúp `tools\run_tests.cmd`. Cần Python 3.10 trở lên (nhóm dùng 3.12) và Docker Desktop cho phần Odoo. Chạy riêng từng phần, hoặc riêng một nhóm test (`--tags hta_audit`), xem `AGENTS.md` mục 9.4.
 
 Kiểm thử tự động dùng `FakeLlmClient`, không gọi API thật, không tốn token. Chiến lược đầy đủ ở `docs/testing/Testing_Strategy.md`.
 
