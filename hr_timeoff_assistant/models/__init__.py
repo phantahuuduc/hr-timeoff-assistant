@@ -1,3 +1,4 @@
+from . import assistant_admin_read_audit
 from . import assistant_conversation
 from . import assistant_draft
 from . import assistant_message

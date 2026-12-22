@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.3 |
+| Phiên bản hiện hành | 1.4 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -21,7 +21,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 15/12/2026 |
+| Ngày cập nhật cuối | 22/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -839,7 +839,7 @@ Chỉ mục: `user_id`, `state`, `expires_at`.
 |---|---|---|---|---|
 | `user_id` | INTEGER | NOT NULL, FK → `res_users(id)` | — | Người dùng phát sinh thao tác. |
 | `conversation_id` | INTEGER | FK → conversation ON DELETE SET NULL | — | Phiên liên quan; đặt NULL khi phiên bị xóa để giữ nhật ký. |
-| `kind` | VARCHAR | NOT NULL | — | `tool`, `llm`, `embed`, `rate_limited`, `provider_error`. |
+| `kind` | VARCHAR | NOT NULL | — | `tool`, `llm`, `embed`, `rate_limited`, `provider_error`, `admin_read` (quản trị đọc dữ liệu hội thoại của người khác, mục 8.2.1). |
 | `operation` | VARCHAR | NOT NULL | — | Tên công cụ hoặc tên tác vụ mô hình. |
 | `arguments` | JSONB | — | — | Tham số sau khi đã lọc bỏ thông tin định danh cá nhân. |
 | `success` | BOOLEAN | NOT NULL | TRUE | Kết quả thao tác. |
@@ -1523,6 +1523,45 @@ Hai điểm đáng chú ý. Thứ nhất, nhân viên **không** có quyền tr�
 
 Record rule là lớp bảo vệ quan trọng nhất vì nó hoạt động ở tầng ORM, áp dụng cho mọi đường truy cập: controller của module, RPC từ bên ngoài, và cả mã nguồn do chính nhóm viết sau này. Kiểm tra quyền ở tầng controller là lớp bổ sung, không thay thế được record rule.
 
+### **8.2.1. Nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (HTA-52)**
+
+REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người khác để hỗ trợ, với điều kiện **mỗi lần đọc ghi một bản ghi nhật ký**. Ba rule `rule_*_system_read` ở trên mở quyền đọc; mục này mô tả phần ghi nhật ký.
+
+**Ghi ở tầng model, không ở controller.** Controller `chat/send` và `chat/history` (HTA-10) lọc thêm `user_id = env.uid`, nên quản trị viên **không** xem được phiên người khác qua widget — gọi với `conversation_id` của người khác thì nhận `FORBIDDEN`. Đường đọc còn lại của quản trị là ORM: giao diện backend và RPC `call_kw`. Nhật ký đặt ở hai hàm trả nội dung:
+
+- `read()` — giao diện backend đi qua đây: `web_search_read` gọi `web_read`, và `web_read` gọi `read()` (`addons/web/models/models.py`, dòng 66–117).
+- `search_read()` — **phải ghi đè riêng**, vì ở Odoo 19 hàm này không gọi `read()` mà gọi `search_fetch` rồi `_read_format` (`odoo/orm/models.py`, khoảng dòng 5806).
+
+**Cách làm.** Một lớp trừu tượng `hr.timeoff.assistant.admin.read.audit` được ba model `conversation`, `message`, `draft` kế thừa. Trong cả hai hàm trên:
+
+1. Gọi hàm gốc trước. Đọc thất bại (thiếu quyền) thì không có gì để ghi.
+2. Bỏ qua khi `env.su` đúng: đó là mã của chính module chạy bằng quyền hệ thống, không phải người đọc.
+3. Bỏ qua khi người gọi không thuộc `base.group_system`. Người dùng thường chỉ đọc được của mình nhờ record rule, nên không có gì cần ghi.
+4. Với các bản ghi còn lại, gom theo **phiên hội thoại**. Mỗi phiên có chủ khác người đọc sinh **một** dòng `hr.timeoff.assistant.log`.
+
+| Cột nhật ký | Giá trị |
+|---|---|
+| `user_id` | Người đọc (quản trị viên) |
+| `conversation_id` | Phiên bị đọc. Bản nháp không gắn phiên thì để trống |
+| `kind` | `admin_read` |
+| `operation` | Model bị đọc, ví dụ `hr.timeoff.assistant.message` |
+| `arguments` | `{"owner_id": <id người dùng chủ phiên>, "record_ids": [...]}` — chỉ định danh, **không** nội dung tin nhắn (BR-11) |
+| `create_date` | Thời điểm đọc |
+
+Đọc phiên của chính mình, dù là quản trị viên, không sinh dòng nào.
+
+**Vì sao phải gắn `read._readonly = False`.** Odoo 19 chạy các hàm có `@api.readonly` (`read`, `search_read`, `web_read`, `web_search_read`) trên con trỏ chỉ-đọc. Nếu trong đó lỡ ghi, `odoo/http.py` (`_serve_db`, dòng 2380) bắt `ReadOnlySqlTransaction`, in một cảnh báo kèm traceback, rồi **chạy lại cả yêu cầu** bằng con trỏ ghi được. Nhật ký vẫn ghi được, nhưng mỗi lần quản trị xem sẽ để một traceback rác trong log máy chủ và tốn hai lần xử lý.
+
+`addons/web/controllers/dataset.py` (`_call_kw_readonly`, dòng 15–26) quyết định chỉ-đọc bằng cách đi theo thứ tự kế thừa và lấy cờ `_readonly` của lớp đầu tiên có cờ đó. Lớp trừu tượng ghi đè bốn hàm trên và gắn rõ `_readonly = False`, nên Odoo mở con trỏ ghi được ngay từ đầu cho riêng ba model này. Các model khác không bị ảnh hưởng.
+
+**Ghi nhật ký bằng `sudo()`.** Theo ma trận 8.1, không nhóm nào có quyền `create` trên `hr.timeoff.assistant.log` — kể cả quản trị. Nhật ký là hệ thống ghi về người dùng, không phải người dùng tự ghi, nên dùng `sudo()` khi tạo dòng nhật ký. Đây không phải dùng `sudo()` để **đọc** dữ liệu cá nhân, điều AGENTS.md mục 7 cấm.
+
+**Giới hạn đã biết — ghi ra để không ai hiểu nhầm:**
+
+- Cơ chế này làm việc đọc **minh bạch**, không **ngăn** được quản trị viên cố tình lách. Người thuộc `base.group_system` có thể chạy SQL, cài module khác, hoặc gọi `search_fetch` / `fetch` qua RPC — hai hàm này lấy dữ liệu mà không đi qua `read()`. Chặn hết các đường đó thì phải ghi đè sâu vào ORM, làm luôn cả việc đọc nội bộ của module bị ghi nhật ký. Nhóm chấp nhận giới hạn này cho MVP.
+- `read_group` / `formatted_read_group` không bị ghi nhật ký: chúng trả số đếm và tổng, không trả nội dung tin nhắn.
+- Danh sách hội thoại trên backend (nếu sau này có view) đọc nhiều phiên một lúc, nên sinh nhiều dòng nhật ký — mỗi phiên của người khác một dòng. Đó là đúng yêu cầu "mỗi lần đọc một bản ghi", không phải lỗi.
+
 ## **8.3. Mô hình đe dọa và biện pháp**
 
 | **Đe dọa** | **Kịch bản** | **Biện pháp thiết kế** |
@@ -1786,3 +1825,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.1 | 10/12/2026 | Nhóm Hi5 | Chuyển sang Odoo 19.0; sửa 11 điểm đã kiểm chứng ở Odoo Technical Research mục 7 (`models.Constraint`, `type='jsonrpc'`, `get_allocation_data`, `hr.leave.report.calendar`, rút đơn bằng `unlink`, tên trường không tiền tố `x_`…); `LlmClient` hỗ trợ OpenAI và Claude; bỏ LangChain; Compose ghim phiên bản |
 | 1.2 | 20/12/2026 | Đô (vùng 03) | Theo góp ý mentor: Nguyên tắc 2 nêu rõ hai endpoint ghi `hr.leave` (`chat/confirm`, `chat/withdraw`); `submit_leave_request` có `expose_to_model = False` nên mô hình chỉ gọi được 10 công cụ; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm `chat/withdraw` vào bảng endpoint 7.3 và ca kiểm thử 11.2 |
 | 1.3 | 20/12/2026 | Đức (vùng 01) | Theo góp ý mentor buổi 6: thêm 2.1.1 diễn đạt kiến trúc theo khung hexagon (lõi, cổng, bộ chuyển đổi; nêu rõ cổng nào còn ngầm và vì sao chấp nhận trong MVP); thêm 3.3.7 phân loại nguồn tạo đơn và ba lớp chống trùng dữ liệu; thêm 7.4 hợp đồng nhận và gửi của từng endpoint, ba lượt đi trọn vòng và bảng đường rẽ khi lỗi. Không đổi cấu trúc thư mục, không đổi mã |
+| 1.4 | 22/12/2026 | Đức (vùng 01) | HTA-52: thêm 8.2.1 ghi nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (móc vào `read` và `search_read`, gắn `_readonly = False` cho bốn hàm đọc, nêu giới hạn `search_fetch`/`fetch`); thêm giá trị `admin_read` vào cột `kind` ở 4.7 |

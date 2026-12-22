@@ -4,20 +4,20 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.0 — 10/12/2026 |
+| Phiên bản | 1.1 — 22/12/2026 (thêm T-SEC-09 và nhóm test `hta_audit`, HTA-52) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 20/12/2026 |
+| Ngày cập nhật | 22/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
 
 | Tiêu chí | Đạt | Ghi chú |
 |---|---|---|
-| **Traceable** | ✔ | 38 mã T- phủ 34 yêu cầu Must, mỗi T- gắn REQ/NFR. Liên kết tới Ma trận truy vết SRS Chương 10 |
+| **Traceable** | ✔ | 39 mã T- phủ 34 yêu cầu Must, mỗi T- gắn REQ/NFR. Liên kết tới Ma trận truy vết SRS Chương 10 |
 | **Understandable** | ✔ | Bảng cấp kiểm thử rõ ràng, nguyên tắc ngắn gọn, lệnh chạy cụ thể |
 | **Actionable** | ✔ | Mỗi T- có cách thực hiện, công cụ, khi nào chạy. Kịch bản đầu cuối ở mục 6 |
 | **Verifiable** | ✔ | Mỗi ca kiểm thử có đầu vào, kết quả mong đợi. Bộ đánh giá chất lượng AI có ngưỡng |
@@ -58,7 +58,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Model của trợ lý | `hta_models` | `test_models.py` | 13 | Bốn bảng, ràng buộc `UNIQUE(leave_id)`, xóa dây chuyền, nhãn ý định |
 | Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | cả bốn tệp | **31** | |
+| Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 12 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read` của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình và mã chạy `sudo()` thì không (HTA-52) |
+| **Toàn bộ** | `/hr_timeoff_assistant` | cả năm tệp | **43** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -105,6 +106,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-SEC-06 | Không có công cụ duyệt | Duyệt sổ đăng ký công cụ | Không công cụ nào gọi `action_approve`, `action_refuse`, `_action_validate` | REQ-APPR-03 |
 | T-SEC-07 | Chống tạo đơn trùng | Truy vấn `pg_constraint`; gọi xác nhận hai lần liên tiếp | Có `UNIQUE(leave_id)`; lần hai bị từ chối, chỉ 1 đơn | BR-09, POC-09 |
 | T-SEC-08 | ACL từng model | Với mỗi model mới, đối chiếu `ir.model.access.csv` với bảng quyền; chạy bằng `nv_a`, `hr` và quản trị hệ thống | Có đủ bốn cờ cho từng cặp model–nhóm. `nv_a` đọc được tài liệu quy chế, đọc/tạo/sửa hội thoại và bản nháp của mình, đọc/tạo tin nhắn của mình, không ghi được tài liệu, không đọc được nhật ký. `hr` toàn quyền trên tài liệu và chỉ đọc nhật ký. Chỉ `base.group_system` truy cập được model cấu hình. Không nhóm nào xóa được hội thoại, tin nhắn, bản nháp, nhật ký. Thao tác vượt quyền ném `AccessError` | REQ-SEC-02 |
+| T-SEC-09 | Quản trị đọc hội thoại người khác thì ghi nhật ký | `admin` đọc phiên, tin nhắn, bản nháp của `nv_a` bằng `read`, `search_read`, `web_read`, `web_search_read`; `admin` đọc phiên của chính mình; `nv_a` đọc phiên của mình; mã module đọc bằng `sudo()` | Mỗi phiên của người khác bị đọc sinh đúng một dòng `kind = admin_read`, có người đọc, phiên, chủ phiên, không có nội dung tin nhắn; ba trường hợp sau không sinh dòng nào; bốn hàm đọc có `_readonly = False` | REQ-SEC-03 |
 | T-CHAT-01 | Gửi / nhận tin nhắn | `HttpCase` gọi `chat/send` với `FakeLlmClient` | JSON `status = ok`, tin nhắn được lưu | REQ-CHAT-02 |
 | T-CHAT-02 | Câu dự phòng | `FakeLlmClient` ném timeout, lỗi xác thực, 429 | Mỗi lỗi ra đúng câu tiếng Việt quy định | REQ-CHAT-07 |
 | T-CHAT-03 | Mở trợ lý từ mọi màn hình | Kịch bản tay: đăng nhập `nv_a`, đi qua ít nhất ba menu khác nhau, mở panel rồi đổi menu | Biểu tượng ở systray ở mọi màn hình; panel mở góc phải dưới, không chặn màn hình chính; nội dung panel giữ nguyên khi đổi menu | REQ-CHAT-01 |
