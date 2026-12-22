@@ -116,3 +116,60 @@ class TestLeaveCalculator(TransactionCase):
     def test_accepts_date_objects(self):
         self.assertEqual(
             self._days(self.type_day, date(2027, 3, 1), date(2027, 3, 1)).number_of_days, 1.0)
+
+    # --- loại phép không dùng được (góp ý của Đô sau khi merge PR #24) -------------
+
+    def assertInvalidType(self, leave_type_id, env=None):
+        env = env or self.env(user=self.user)
+        with self.assertRaises(LeaveCalculatorError) as ctx:
+            compute_leave_duration(env, leave_type_id, "2027-03-01", "2027-03-01")
+        self.assertEqual(ctx.exception.code, "INVALID_LEAVE_TYPE")
+        # Câu lỗi đi thẳng tới người dùng: không được lộ tên model (AGENTS.md 6.2).
+        self.assertNotIn("hr.leave.type", str(ctx.exception))
+
+    def test_missing_leave_type(self):
+        # Trước bản sửa, None vẫn ra 1 ngày, không báo lỗi.
+        self.assertInvalidType(None)
+
+    def test_unknown_leave_type_id(self):
+        # Trước bản sửa, ID không tồn tại ném MissingError kèm tên model.
+        unknown = self.env["hr.leave.type"].with_context(active_test=False).search(
+            [], order="id desc", limit=1).id + 1000
+        self.assertInvalidType(unknown)
+
+    def test_archived_leave_type(self):
+        archived = self.env["hr.leave.type"].create({
+            "name": "HTA loại đã lưu trữ", "requires_allocation": False, "request_unit": "day"})
+        archived.active = False
+        self.assertInvalidType(archived.id)
+
+    def test_leave_type_of_company_user_cannot_see(self):
+        # Record rule đa công ty ẩn loại phép này với người dùng chỉ thuộc công ty chính.
+        other = self.env["res.company"].create({"name": "HTA công ty khác"})
+        foreign = self.env["hr.leave.type"].create({
+            "name": "HTA loại của công ty khác", "requires_allocation": False,
+            "request_unit": "day", "company_id": other.id})
+        self.assertInvalidType(foreign.id)
+
+    def test_leave_type_of_other_company_even_when_allowed(self):
+        # Người dùng được chọn cả hai công ty nên record rule cho đọc, nhưng nhân viên thuộc
+        # công ty chính: Odoo vẫn tính ra số, hàm phải tự chặn.
+        other = self.env["res.company"].create({"name": "HTA công ty thứ hai"})
+        self.user.company_ids |= other
+        foreign = self.env["hr.leave.type"].create({
+            "name": "HTA loại của công ty thứ hai", "requires_allocation": False,
+            "request_unit": "day", "company_id": other.id})
+        companies = [self.employee.company_id.id, other.id]
+        env = self.env(user=self.user, context={"allowed_company_ids": companies})
+        self.assertTrue(env["hr.leave.type"].search([("id", "=", foreign.id)]))
+        self.assertInvalidType(foreign.id, env=env)
+
+    def test_leave_type_of_own_company(self):
+        own = self.env["hr.leave.type"].create({
+            "name": "HTA loại của công ty mình", "requires_allocation": False,
+            "request_unit": "day", "company_id": self.employee.company_id.id})
+        self.assertEqual(self._days(own, "2027-03-01", "2027-03-01").number_of_days, 1.0)
+
+    def test_weekend_only_gives_zero(self):
+        # Thứ Bảy 06/03 → Chủ nhật 07/03/2027: Odoo trả 0, không báo lỗi. HTA-23 xử lý con số này.
+        self.assertEqual(self._days(self.type_day, "2027-03-06", "2027-03-07").number_of_days, 0.0)

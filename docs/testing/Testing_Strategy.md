@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.3 — 22/12/2026 (thêm T-SEC-09 và nhóm test `hta_audit`, HTA-52) |
+| Phiên bản | 1.4 — 22/12/2026 (T-LEAVE-02 thêm ca loại phép không dùng được và ca 0 ngày, sửa sau HTA-54) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -60,9 +60,9 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
 | Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 13 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, giới hạn 50 tin (T-CHAT-01, T-CHAT-02) |
 | Tài nguyên widget | `hta_assets` | `test_assets.py` | 3 | Tệp của widget nằm trong `web.assets_backend`; SCSS biên dịch không lỗi; bộ JS có component và template của panel (HTA-11). Hành vi trên trình duyệt kiểm bằng kịch bản tay T-CHAT-03 |
-| Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 13 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường (HTA-54) |
+| Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 20 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường; loại phép rỗng, không tồn tại, đã lưu trữ, của công ty khác trả `INVALID_LEAVE_TYPE`; khoảng chỉ có cuối tuần ra 0 ngày (HTA-54) |
 | Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 12 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read` của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình và mã chạy `sudo()` thì không (HTA-52) |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **72** | |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **79** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -127,7 +127,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-FUNC-08 | Ngày lễ và phép năm khớp hai phía | Với cùng nhân viên và khoảng ngày, so `leave_rules.evaluate_leave_request` với số ngày Odoo tính (`hr.leave.new()`) và số dư `get_allocation_data` sau khi đã nạp ngày lễ và accrual plan; ví dụ 30/8–06/9/2027 | Hai phía bằng nhau (4 ngày trừ phép); lệch là lỗi cấu hình | BR-13, BR-14, DEC-12 |
 | T-FUNC-09 | Sổ đăng ký công cụ | Đăng ký một công cụ giả bằng decorator, không sửa file điều phối | Công cụ xuất hiện trong danh sách khai báo gửi mô hình, có tên, mô tả tiếng Việt, lược đồ JSON Schema và cờ `requires_confirmation` | REQ-FUNC-01 |
 | T-LEAVE-01 | Đánh dấu đơn từ trợ lý | Tạo đơn qua trợ lý và tạo đơn tay; mở form đơn bằng `hr` | Đơn từ trợ lý có `assistant_origin = True` và `assistant_conversation_id`; đơn tay mặc định `False`; hai trường chỉ-đọc cho nhóm HR | REQ-LEAVE-01 |
-| T-LEAVE-02 | Tính số ngày theo lịch | Ba ca: khoảng không chứa cuối tuần, khoảng vắt qua cuối tuần (thứ Sáu đến thứ Hai ra 2 ngày), khoảng chứa ngày lễ; so với `hr.leave.new()` | Số ngày bằng số Odoo tính; số `hr.leave` không đổi sau khi tính | REQ-LEAVE-03, POC-16 |
+| T-LEAVE-02 | Tính số ngày theo lịch | Ba ca: khoảng không chứa cuối tuần, khoảng vắt qua cuối tuần (thứ Sáu đến thứ Hai ra 2 ngày), khoảng chứa ngày lễ; so với `hr.leave.new()`. Thêm: loại phép rỗng, không tồn tại, đã lưu trữ, của công ty khác; khoảng chỉ có thứ Bảy và Chủ nhật | Số ngày bằng số Odoo tính; số `hr.leave` không đổi sau khi tính; loại phép không dùng được trả `INVALID_LEAVE_TYPE`, câu lỗi không chứa tên model; khoảng chỉ có cuối tuần ra 0 ngày | REQ-LEAVE-03, POC-16 |
 | T-FUNC-02 | Xung đột lịch | Đơn trùng của mình, ngày lễ, đồng nghiệp nghỉ trùng | Trả đủ ba loại; không chứa lý do nghỉ | REQ-FUNC-03, BR-08 |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | Gọi `prepare_leave_request` | Có bản nháp; số `hr.leave` không đổi | REQ-FUNC-04, BR-02 |
 | T-FUNC-04 | Xác nhận tạo đơn | Xác nhận bản nháp hợp lệ | 1 `hr.leave`, `state = confirm`, `assistant_origin = True` | REQ-FUNC-05 |
