@@ -43,4 +43,6 @@ class TestAssistantAssets(TransactionCase):
         # Khóa registry systray và tên template đều phải có trong bộ JS đã gom.
         self.assertIn("hr_timeoff_assistant.AssistantSystray", js)
         self.assertIn("hr_timeoff_assistant.ChatPanel", js)
-        self.assertIn("/hr_timeoff_assistant/chat/send", js)
+        # chat_panel.js ghép đường dẫn từ hằng ROUTE ("…/chat") với "/send", "/history",
+        # nên chỉ phần gốc xuất hiện nguyên văn trong bộ JS.
+        self.assertIn('"/hr_timeoff_assistant/chat"', js)
