@@ -107,3 +107,19 @@ ruff check hr_timeoff_assistant: All checks passed!
 SDK openai 3.66.0 thật, máy chủ giả lập cục bộ:
 ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} | format gửi đi: {"type": "json_schema", "name": "intent_classification", "strict": true, "schema": {"type": "object", "properties": {"intent": {"type": "string", "enum": ["poli
 ĐẠT  kết quả rỗng do hết token: LlmBadResponse -> Phân loại trả kết quả rỗng (max_output_tokens).
+
+===================================================================
+7. Chạy lại sau góp ý thứ hai của Đô ở PR #36 (23/12/2026)
+===================================================================
+Kiểm status == incomplete ở phân loại và sinh câu trả lời; hạn mức phân loại 2048; ghi số token phân loại.
+test_classify_records_token_usage (services.tests.test_openai_client.TestOpenAIClassify.test_classify_records_token_usage) ... ok
+test_empty_output_is_an_error_not_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_empty_output_is_an_error_not_out_of_scope) ... ok
+test_truncated_output_is_an_error_not_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_truncated_output_is_an_error_not_out_of_scope) ... ok
+test_empty_output_gives_empty_text (services.tests.test_openai_client.TestOpenAIGenerate.test_empty_output_gives_empty_text) ... ok
+test_truncated_answer_is_not_returned_as_complete (services.tests.test_openai_client.TestOpenAIGenerate.test_truncated_answer_is_not_returned_as_complete) ... ok
+Ran 27 tests in 0.003s
+Toàn bộ test thuần Python: Ran 175 tests in 0.021s — OK
+ruff: All checks passed!
+SDK openai 3.66.0 thật, máy chủ giả lập trả JSON dở dang với status incomplete:
+ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} token (5, 9)
+ĐẠT  JSON bị cắt giữa chừng: LlmBadResponse -> Phân loại bị cắt giữa chừng (max_output_tokens).

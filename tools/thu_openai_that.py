@@ -44,7 +44,9 @@ def main() -> int:
         print(f"Mô hình: {client.models}")
 
         intent = client.classify("Tôi còn bao nhiêu ngày phép năm?")
-        print(f"1. Phân loại ý định: {intent}")
+        tokens_in, tokens_out = client.last_classify_usage or (0, 0)
+        # Số token ra (gồm cả token suy luận) dùng để chốt hạn mức phân loại (PR #36).
+        print(f"1. Phân loại ý định: {intent}; token vào {tokens_in}, ra {tokens_out}")
 
         reply = client.generate(
             "Bạn là trợ lý nghỉ phép. Muốn biết số dư phép thì phải gọi công cụ, không tự đoán.",

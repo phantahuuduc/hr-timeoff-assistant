@@ -66,6 +66,7 @@ def _response(text=None, calls=(), input_tokens=11, output_tokens=7, refusal=Non
     output.extend(calls)
     details = SimpleNamespace(reason=incomplete) if incomplete else None
     return SimpleNamespace(output=output, incomplete_details=details,
+                           status="incomplete" if incomplete else "completed",
                            usage=SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens))
 
 
@@ -124,6 +125,19 @@ class TestOpenAIClassify(unittest.TestCase):
         with self.assertRaises(LlmBadResponse):
             client.classify("Tôi còn mấy ngày phép?")
 
+    def test_truncated_output_is_an_error_not_out_of_scope(self):
+        # Góp ý của Đô ở PR #36: JSON dở dang do bị cắt không được thành out_of_scope.
+        client, _ = _client(_response(text='{"intent":"data_ac', incomplete="max_output_tokens"))
+        with self.assertRaises(LlmBadResponse) as caught:
+            client.classify("Tôi còn mấy ngày phép?")
+        self.assertIn("max_output_tokens", str(caught.exception))
+
+    def test_classify_records_token_usage(self):
+        client, _ = _client(_response(text='{"intent": "data_action", "confidence": 0.9}',
+                                      input_tokens=40, output_tokens=18))
+        client.classify("Tôi còn mấy ngày phép?")
+        self.assertEqual(client.last_classify_usage, (40, 18))
+
     def test_broken_json_falls_back_to_out_of_scope(self):
         client, _ = _client(_response("không phải json"))
         self.assertEqual(client.classify("abc"), {"intent": "out_of_scope", "confidence": 0.0})
@@ -142,6 +156,12 @@ class TestOpenAIGenerate(unittest.TestCase):
         # Không có công cụ thì không gửi tools, cũng không gửi parallel_tool_calls.
         self.assertNotIn("tools", req)
         self.assertNotIn("parallel_tool_calls", req)
+
+    def test_truncated_answer_is_not_returned_as_complete(self):
+        # Góp ý của Đô ở PR #36: câu trả lời bị cắt không được trả như câu hoàn chỉnh.
+        client, _ = _client(_response("Anh/chị còn 5 ngày phép, ngoài ra", incomplete="max_output_tokens"))
+        with self.assertRaises(LlmBadResponse):
+            client.generate("hệ thống", [{"role": "user", "content": "còn mấy ngày"}])
 
     def test_tool_call_is_parsed_and_tools_declared_strict(self):
         declaration = {"name": "get_leave_balance", "description": "Số dư phép", "parameters": {

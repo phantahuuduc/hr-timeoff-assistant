@@ -325,7 +325,9 @@ OPENAI_MODEL_ENV = {
 }
 # Trần token đầu ra. Với mô hình suy luận, phần suy luận cũng tính vào trần này, nên để rộng
 # hơn độ dài câu trả lời thật; đặt sát quá thì mô hình hết lượt trước khi viết xong JSON.
-OPENAI_MAX_OUTPUT_TOKENS = {"classify": 512, "generate": 2048}
+# 2048 cho phân loại dù chỉ cần vài chục token: mô hình suy luận tính cả token suy luận vào hạn mức
+# này; Đô đo DeepSeek bật suy luận dùng tới 109 token (PR #36). thu_openai_that.py in số thật để chốt.
+OPENAI_MAX_OUTPUT_TOKENS = {"classify": 2048, "generate": 2048}
 
 
 class OpenAIClient(LlmClient):
@@ -350,6 +352,8 @@ class OpenAIClient(LlmClient):
         self._timeout = timeout or self.TIMEOUT
         self.models = {role: os.environ.get(env) or default for role, (env, default) in OPENAI_MODEL_ENV.items()}
         self.models.update(models or {})
+        # Số token của lần phân loại gần nhất, để tools/thu_openai_that.py in ra khi chốt hạn mức.
+        self.last_classify_usage: tuple[int, int] | None = None
 
     # --- ba phương thức của LlmClient ------------------------------------------
 
@@ -367,13 +371,14 @@ class OpenAIClient(LlmClient):
             max_output_tokens=OPENAI_MAX_OUTPUT_TOKENS["classify"],
             store=False,
         ))
+        usage = getattr(response, "usage", None)
+        self.last_classify_usage = (getattr(usage, "input_tokens", 0) or 0, getattr(usage, "output_tokens", 0) or 0)
+        # Bị cắt giữa chừng thì JSON dở dang ({"intent":"data_ac) sẽ thành out_of_scope và từ chối nhầm
+        # câu hỏi đúng (Đô thử ở PR #36), nên kiểm trạng thái chứ không chỉ kiểm rỗng.
+        ensure_complete(response, "Phân loại")
         raw = response_text(response)
         if not raw.strip():
-            # Hết hạn mức token (thường do mô hình suy luận) thì kết quả rỗng. Coi là out_of_scope sẽ
-            # từ chối nhầm một câu hỏi đúng, nên báo lỗi để người dùng nhận câu dự phòng.
-            details = getattr(response, "incomplete_details", None)
-            reason = getattr(details, "reason", None) or "không có nội dung"
-            raise LlmBadResponse(f"Phân loại trả kết quả rỗng ({reason}).")
+            raise LlmBadResponse("Phân loại trả kết quả rỗng.")
         return raw
 
     def _generate(self, system: str, messages: list[dict], tools: list[dict] | None) -> dict:
@@ -389,6 +394,8 @@ class OpenAIClient(LlmClient):
             # ToolLoop chạy từng công cụ một, tuần tự (SDS 5.4.3).
             request["parallel_tool_calls"] = False
         response = self._call(lambda sdk: sdk.responses.create(**request))
+        # Câu trả lời hay tham số công cụ bị cắt thì không được dùng như bản hoàn chỉnh.
+        ensure_complete(response, "Sinh câu trả lời")
         calls = [item for item in (getattr(response, "output", None) or [])
                  if getattr(item, "type", None) == "function_call"]
         tool_call = None
@@ -517,6 +524,19 @@ def classify_format(labels: Iterable[str]) -> dict:
             "additionalProperties": False,
         },
     }
+
+
+def ensure_complete(response: Any, step: str) -> None:
+    """Ném ``LlmBadResponse`` khi Responses API báo ``status == "incomplete"``.
+
+    Lý do (``incomplete_details.reason``, ví dụ ``max_output_tokens``) đưa vào câu lỗi để ghi log;
+    câu này không tới người dùng (``services/fallback.py`` chọn câu tiếng Việt riêng).
+    """
+    if getattr(response, "status", None) != "incomplete":
+        return
+    details = getattr(response, "incomplete_details", None)
+    reason = getattr(details, "reason", None) or "không rõ lý do"
+    raise LlmBadResponse(f"{step} bị cắt giữa chừng ({reason}).")
 
 
 def response_text(response: Any) -> str:
