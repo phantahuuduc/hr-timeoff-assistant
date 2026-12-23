@@ -52,6 +52,11 @@ class LoopCase(unittest.TestCase):
             self.executed.append("prepare_leave_request")
             return {"answer": "Tôi đã lập sẵn đơn.", "pending_action": {"kind": "create_leave", "draft_id": 17}}
 
+        @self.registry.tool(name="get_public_holidays", description="Ngày lễ.", schema=DATES, exact_dates=False)
+        def holidays(env, date_from, date_to, reason=None):
+            self.executed.append(("get_public_holidays", date_from, date_to))
+            return {"holidays": [{"name": "Tết Dương lịch", "date_from": "2027-01-01"}]}
+
         @self.registry.tool(name="submit_leave_request", description="Gửi đơn.", writes_data=True,
                             expose_to_model=False, schema={"type": "object", "properties": {}})
         def submit(env):
@@ -176,6 +181,37 @@ class TestDates(LoopCase):
     def test_tools_without_dates_ignore_date_phrases(self):
         self.run_loop("Đầu tháng này tôi còn mấy ngày phép?", call("get_leave_balance"), "Còn 5 ngày.")
         self.assertEqual(self.executed, ["get_leave_balance"])
+
+
+    def test_lookup_tool_is_not_asked_back(self):  # "có ngày lễ không" không cần đúng từng ngày
+        for text, start, end in (
+            ("Tuần sau có ngày lễ không?", "2026-12-28", "2027-01-03"),
+            ("Tháng sau có nghỉ lễ không?", "2027-01-01", "2027-01-31"),
+            ("Cuối tuần này có phải ngày lễ không?", "2026-12-26", "2026-12-27"),
+            ("Từ hôm nay đến cuối năm còn ngày lễ nào?", "2026-12-22", "2026-12-31"),
+            ("Từ nay đến Tết có ngày lễ nào?", "2026-12-22", "2027-02-10"),
+        ):
+            with self.subTest(text=text):
+                self.executed.clear()
+                result = self.run_loop(text, call("get_public_holidays", date_from=start, date_to=end), "Có 1 ngày.")
+                self.assertEqual(result["answer"], "Có 1 ngày.")
+                self.assertEqual(self.executed, [("get_public_holidays", start, end)])
+
+    def test_same_phrases_are_still_checked_when_preparing_a_request(self):
+        for text, start, end in (("Tuần sau tôi nghỉ", "2026-12-28", "2027-01-03"),
+                                 ("Tháng sau tôi nghỉ", "2027-01-01", "2027-01-31")):
+            with self.subTest(text=text):
+                self.env.log.rows.clear()
+                self.run_loop(text, call("prepare_leave_request", date_from=start, date_to=end))
+                self.assertEqual(self.executed, [])
+                self.assertEqual(self.tool_logs()[0]["error_code"], "DATES_UNCLEAR")
+
+    def test_hint_separates_requests_from_lookups(self):
+        self.run_loop("Tháng sau có nghỉ lễ không?", "ok")
+        system = self.generate_calls()[0]["system"]
+        self.assertIn("Tháng sau", system)
+        self.assertIn("phải hỏi lại", system)
+        self.assertIn("chỉ để tra cứu", system)
 
 
 class TestLogging(LoopCase):
