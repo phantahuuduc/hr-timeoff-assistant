@@ -7,7 +7,9 @@ HTA-05 là lớp chặn thứ hai sau phép kiểm tra ``user_id`` ở đây.
 
 Phản hồi luôn theo khuôn SDS 7.2: ``{"status": "ok", "data": {...}}`` hoặc
 ``{"status": "error", "error": {"code": ..., "message": <câu tiếng Việt>}}``. Không bao giờ
-trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05).
+trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05). HTA-13: câu báo lỗi nhà cung cấp do
+``services/application/fallback.py`` chọn theo nhánh; lỗi bất ngờ ở mọi đoạn của endpoint được
+``_run`` bắt, hoàn tác và trả ``INTERNAL_ERROR``.
 
 Các endpoint ``chat/confirm``, ``chat/cancel``, ``chat/withdraw`` thêm vào lớp này ở HTA-24,
 HTA-25 (Tín), dùng lại ``_ok``, ``_error`` và ``_own_conversation``.
@@ -18,10 +20,12 @@ import os
 
 from odoo import http
 from odoo.http import request
+from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from ..services import bootstrap
 from ..services.adapters.llm_factory import create_llm_client
 from ..services.application.chat_service import ChatError
+from ..services.application.fallback import internal_reply
 from ..services.application.tools import registry
 
 _logger = logging.getLogger(__name__)
@@ -48,8 +52,8 @@ def _ok(data):
     return {"status": "ok", "data": data}
 
 
-def _error(code, **extra):
-    error = {"code": code, "message": ERROR_MESSAGES.get(code, ERROR_MESSAGES["PROVIDER_ERROR"])}
+def _error(code, message=None, **extra):
+    error = {"code": code, "message": message or ERROR_MESSAGES.get(code, ERROR_MESSAGES["PROVIDER_ERROR"])}
     error.update(extra)
     return {"status": "error", "error": error}
 
@@ -81,16 +85,34 @@ class ChatController(http.Controller):
     # --- dùng chung cho các endpoint của trợ lý ---------------------------
 
     def _run(self, use_case):
+        """Chạy một ca sử dụng; lỗi bất ngờ ở bất kỳ đoạn nào cũng không đưa traceback về trình duyệt.
+
+        Odoo 19 gửi nguyên traceback trong khóa "debug" của JSON-RPC khi controller ném lỗi
+        (``odoo/http.py``, ``serialize_exception``), trái NFR-14. Ca sử dụng chạy trong savepoint:
+        lỗi giữa chừng thì mọi thứ đã ghi trong lượt đó bị hoàn tác, người dùng thấy lỗi thì đúng là
+        chưa có gì được lưu (với ``chat/confirm`` của HTA-24: không có đơn tạo rồi mà tưởng lỗi).
+        ``ChatError`` được bắt BÊN TRONG savepoint: lỗi nhà cung cấp phải giữ tin nhắn người dùng
+        đã lưu (SDS 7.4.2), bắt ở ngoài thì savepoint hoàn tác mất tin nhắn đó. Xung đột ghi đồng
+        thời thì ném lên để Odoo tự chạy lại cả yêu cầu (``odoo/service/model.py``, ``retrying``).
+        """
         env = request.env
-        chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry)
         try:
-            return _ok(use_case(chat))
-        except ChatError as exc:
-            if exc.conversation_id is None:
-                return _error(exc.code)
-            # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi và phiên.
-            _logger.warning("Trợ lý: lỗi nhà cung cấp %s ở phiên %s", exc.code, exc.conversation_id)
-            return _error(exc.code, conversation_id=exc.conversation_id)
+            with env.cr.savepoint():
+                chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry)
+                try:
+                    return _ok(use_case(chat))
+                except ChatError as exc:
+                    if exc.conversation_id is None:
+                        return _error(exc.code, exc.message)
+                    # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi và phiên.
+                    _logger.warning("Trợ lý: lỗi nhà cung cấp %s ở phiên %s", exc.code, exc.conversation_id)
+                    return _error(exc.code, exc.message, conversation_id=exc.conversation_id)
+        except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
+            raise
+        except Exception:
+            _logger.exception("Trợ lý: lỗi không lường trước")
+            code, reply = internal_reply()
+            return _error(code, reply)
 
     def _llm_client(self, env):
         """Tạo LlmClient theo cấu hình. Test thay hàm này bằng FakeLlmClient.

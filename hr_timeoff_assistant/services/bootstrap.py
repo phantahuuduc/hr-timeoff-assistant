@@ -26,4 +26,7 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
         llm = llm_factory()
         return Orchestrator(llm, tools=ToolLoop(llm, registry, tool_context(env), OdooCallLog(env, conversation_id)))
 
-    return ChatService(OdooConversationStore(env), assistant_for)
+    def call_log_for(conversation_id: int) -> OdooCallLog:
+        return OdooCallLog(env, conversation_id)
+
+    return ChatService(OdooConversationStore(env), assistant_for, call_log_for)

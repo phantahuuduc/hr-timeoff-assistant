@@ -181,7 +181,7 @@ class TestSecurity(HtaCommon):
             return
         d = C.future_monday(14)
         env_a = self.as_user(self.u_a)
-        draft = C.call_tool(env_a, C.TOOL_PREPARE, leave_type_id=self.lt_free.id, date_from=str(d), date_to=str(d))
+        draft = C.call_tool(env_a, C.TOOL_PREPARE, leave_type_name=self.lt_free.name, date_from=str(d), date_to=str(d))
         before = self.leave_count()
         confirm = self.env[C.M_DRAFT].with_user(self.u_a).browse(draft["draft_id"]).action_confirm
         confirm()

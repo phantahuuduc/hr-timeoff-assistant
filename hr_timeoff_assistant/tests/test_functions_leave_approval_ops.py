@@ -134,7 +134,7 @@ class TestFunctions(HtaCommon):
         res = C.call_tool(
             self.env(user=self.u_a),
             C.TOOL_PREPARE,
-            leave_type_id=self.lt_alloc.id,
+            leave_type_name=self.lt_alloc.name,
             date_from=str(d),
             date_to=str(d + timedelta(days=1)),
         )
@@ -146,7 +146,7 @@ class TestFunctions(HtaCommon):
         res = C.call_tool(
             self.env(user=self.u_a),
             C.TOOL_PREPARE,
-            leave_type_id=(lt or self.lt_alloc).id,
+            leave_type_name=(lt or self.lt_alloc).name,
             date_from=str(d),
             date_to=str(d + timedelta(days=days - 1)),
         )
@@ -185,7 +185,7 @@ class TestFunctionsHttp(HtaHttpCommon):
         res = C.call_tool(
             self.env(user=self.u_a),
             C.TOOL_PREPARE,
-            leave_type_id=self.lt_alloc.id,
+            leave_type_name=self.lt_alloc.name,
             date_from=str(d),
             date_to=str(d + timedelta(days=7)),
         )
