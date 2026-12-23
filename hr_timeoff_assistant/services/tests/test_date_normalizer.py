@@ -13,7 +13,7 @@ import json
 import unittest
 from datetime import date
 
-from ..date_normalizer import normalize_dates
+from ..domain.date_normalizer import normalize_dates
 
 TODAY = date(2026, 12, 14)  # thứ Hai
 

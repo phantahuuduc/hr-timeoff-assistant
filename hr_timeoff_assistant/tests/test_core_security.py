@@ -11,11 +11,12 @@ from odoo.modules import get_module_path
 from odoo.tests.common import tagged
 from odoo.tools import mute_logger
 
-from ..services.llm_client import FakeLlmClient
-from ..services.log_service import LogService
-from ..services.prompt_builder import FORBIDDEN_KEYS, sanitize
-from ..services.tool_loop import ToolLoop
-from ..services.tool_registry import ToolError, ToolRegistry
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.adapters.odoo_call_log import OdooCallLog
+from ..services.application.prompt_builder import FORBIDDEN_KEYS, sanitize
+from ..services.application.tool_loop import ToolLoop
+from ..services.application.tool_registry import ToolError, ToolRegistry
+from ..services.bootstrap import tool_context
 from . import common as C
 from .common import HtaCommon
 
@@ -59,7 +60,7 @@ class TestSecurity(HtaCommon):
 
     # ---- T-SEC-01 ----
     def test_sec_01_no_sudo_in_personal_data_tools(self):
-        """REQ-SEC-01: không có sudo() trong thư mục công cụ services/tools/."""
+        """REQ-SEC-01: không có sudo() trong thư mục công cụ services/application/tools/."""
         root = os.path.join(get_module_path(C.MODULE), C.PATH_TOOLS_DIR)
         self.assertTrue(os.path.isdir(root), f"Thiếu thư mục công cụ: {root}")
         offenders = []
@@ -106,20 +107,19 @@ class TestSecurity(HtaCommon):
         fake_result = {k: f"GIÁ_TRỊ_NHẠY_CẢM_{i}" for i, k in enumerate(forbidden)}
         fake_result["balance"] = 3.0
 
-        # Kiểm tra trực tiếp hàm sanitize
         cleaned = sanitize({"nested": [fake_result]})
         self.assertNotIn("GIÁ_TRỊ_NHẠY_CẢM", repr(cleaned))
         self.assertEqual(cleaned["nested"][0]["balance"], 3.0)
 
-        # Kiểm tra đi qua vòng gọi công cụ ToolLoop với FakeLlmClient
         reg = ToolRegistry()
-        reg.tool("fake_balance", "Số dư phép.", {"type": "object", "properties": {}})(lambda env: fake_result)
+        reg.tool("fake_balance", "Số dư phép.", {"type": "object", "properties": {}})(lambda ctx: fake_result)
         llm = FakeLlmClient(replies=[
             {"tool_call": {"name": "fake_balance", "arguments": {}, "call_id": "c1"}},
             {"text": "Anh/chị còn 3 ngày."},
         ])
+        env_a = self.env(user=self.u_a)
         conv = self.env[C.M_CONVERSATION].with_user(self.u_a).create({})
-        loop = ToolLoop(llm, reg, self.env(user=self.u_a), LogService(self.env(user=self.u_a), conv.id), date.today())
+        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id), date.today())
         loop.run("Tôi còn bao nhiêu ngày phép?")
         last_messages = repr(llm.calls[-1][1]["messages"])
         for k in forbidden:
@@ -135,13 +135,14 @@ class TestSecurity(HtaCommon):
             "fake_balance",
             "Số dư phép.",
             {"type": "object", "properties": {"leave_type_name": {"type": "string"}}},
-        )(lambda env, leave_type_name=None: {"remaining": 5})
+        )(lambda ctx, leave_type_name=None: {"remaining": 5})
         llm = FakeLlmClient(replies=[
             {"tool_call": {"name": "fake_balance", "arguments": {"leave_type_name": name}, "call_id": "c1"}},
             {"text": "Đã nhận."},
         ])
+        env_a = self.env(user=self.u_a)
         conv = self.env[C.M_CONVERSATION].with_user(self.u_a).create({})
-        loop = ToolLoop(llm, reg, self.env(user=self.u_a), LogService(self.env(user=self.u_a), conv.id), date.today())
+        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id), date.today())
         loop.run(f"Tôi là {name}, số {phone}, tôi còn mấy ngày phép?")
         logs = self.env[C.M_LOG].with_user(self.env.ref("base.user_admin")).search([("conversation_id", "=", conv.id)])
         self.assertTrue(logs)
@@ -204,26 +205,22 @@ class TestSecurity(HtaCommon):
                 f"Model {m.model} chưa có dòng nào trong ir.model.access.csv",
             )
 
-        # nv_a: đọc + tạo hội thoại của mình; không truy cập nhật ký
         conv = self.env[C.M_CONVERSATION].with_user(self.u_a).create({})
         conv.with_user(self.u_a).read(["id"])
         with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
             self.env[C.M_LOG].with_user(self.u_a).search([])
 
-        # hr: đọc được nhật ký (SDS 8.1), không được tạo/ghi
         self.env[C.M_LOG].with_user(self.u_hr).search([])
         with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
             self.env[C.M_LOG].with_user(self.u_hr).create(
                 {"user_id": self.u_hr.id, "kind": "tool", "operation": "x"}
             )
-        # admin: đọc được nhật ký
         self.env[C.M_LOG].with_user(self.env.ref("base.user_admin")).search([])
 
-        # Nếu HTA-14 (tài liệu quy chế) đã có trong env, kiểm luôn quyền đọc/ghi của nv_a và hr
         if C.M_DOCUMENT in self.env:
             Doc = self.env[C.M_DOCUMENT]
             self.assertIsNotNone(Doc.with_user(self.u_a).search([]))
-            with self.assertRaises(AccessError):
+            with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
                 Doc.with_user(self.u_a).create({"name": "x"})
             doc = Doc.with_user(self.u_hr).create({"name": "Quy chế test"})
             doc.write({"name": "Quy chế test 2"})

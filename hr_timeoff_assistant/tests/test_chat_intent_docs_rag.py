@@ -6,14 +6,10 @@ from unittest.mock import patch
 
 from odoo.tests.common import tagged
 
-from ..services.intent_router import INTENT_LABELS, OUT_OF_SCOPE_REPLY
-from ..services.llm_client import (
-    FakeLlmClient,
-    LlmNotConfigured,
-    LlmRateLimited,
-    LlmTimeout,
-)
-from ..services.orchestrator import KNOWLEDGE_PENDING_REPLY, Orchestrator
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.application.intent_router import INTENT_LABELS, OUT_OF_SCOPE_REPLY
+from ..services.application.orchestrator import KNOWLEDGE_PENDING_REPLY, Orchestrator
+from ..services.ports.llm import LlmNotConfigured, LlmRateLimited, LlmTimeout
 from . import common as C
 from .common import HtaCommon, HtaHttpCommon
 
@@ -101,7 +97,7 @@ class TestIntent(HtaCommon):
                 self.assertEqual(len(fake.calls), 1, "Chỉ gọi phân loại ý định, không gọi sinh câu trả lời")
 
 
-@unittest.skipUnless(C.has_module(C.PATH_VECTOR), "Chờ HTA-14/HTA-15 (tài liệu quy chế & vector_store)")
+@unittest.skipUnless(C.has_module(C.PATH_VECTOR), "Chờ HTA-14/HTA-15 (tài liệu quy chế & vector store)")
 @tagged("post_install", "-at_install")
 class TestDocuments(HtaCommon):
 
@@ -156,7 +152,7 @@ class TestDocuments(HtaCommon):
 
 @unittest.skipUnless(
     C.has_module(C.PATH_RAG) and C.has_module(C.PATH_CHUNKER) and C.has_module(C.PATH_VECTOR),
-    "Chờ HTA-15/HTA-16 (RAG, chunker, vector_store)",
+    "Chờ HTA-15/HTA-16 (RAG, chunker, vector store)",
 )
 @tagged("post_install", "-at_install")
 class TestRag(HtaCommon):

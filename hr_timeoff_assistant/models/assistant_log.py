@@ -1,7 +1,7 @@
 """Nhật ký gọi công cụ và gọi mô hình (HTA-04, SDS 3.3.5, 4.7).
 
 Chỉ lưu loại thao tác, tên, tham số ĐÃ LỌC, kết quả và số đo; không lưu nguyên văn câu hỏi
-(BR-11). Việc lọc tham số là của log_service (HTA-29).
+(BR-11). Việc lọc tham số là của ``odoo_call_log`` (HTA-29).
 """
 from odoo import fields, models
 

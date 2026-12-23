@@ -11,13 +11,15 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.modules import get_module_path
 from odoo.tests.common import tagged
 
-from ..services.leave_calculator import compute_leave_duration
-from ..services.leave_rules.leave_policy import EmployeeLeaveContext, evaluate_leave_request
-from ..services.llm_client import FakeLlmClient
-from ..services.log_service import LogService
-from ..services.orchestrator import Orchestrator
-from ..services.tool_loop import ToolLoop
-from ..services.tool_registry import ToolRegistry
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.adapters.odoo_call_log import OdooCallLog
+from ..services.adapters.odoo_leave import OdooLeave
+from ..services.application.orchestrator import Orchestrator
+from ..services.application.tool_loop import ToolLoop
+from ..services.application.tool_registry import ToolRegistry
+from ..services.bootstrap import tool_context
+from ..services.domain.leave_request import validate_request
+from ..services.domain.leave_rules.leave_policy import EmployeeLeaveContext, evaluate_leave_request
 from . import common as C
 from .common import HtaCommon, HtaHttpCommon
 
@@ -55,7 +57,8 @@ class TestFunctions(HtaCommon):
                 "number_of_days": total,
                 "allocation_type": "regular",
             })
-            alloc.action_approve()
+            if alloc.state != "validate":
+                alloc.action_approve()
             used = min(i % total, 4)
             if used:
                 d = C.future_monday(20 + i)
@@ -77,7 +80,7 @@ class TestFunctions(HtaCommon):
             EmployeeLeaveContext(hire_date=date(2024, 1, 2)),
             as_of=date(2027, 8, 1),
         )
-        calc = compute_leave_duration(self.env(user=self.u_a), self.lt_alloc.id, d_from, d_to)
+        calc = OdooLeave(self.env(user=self.u_a)).duration(self.lt_alloc.id, validate_request(d_from, d_to))
         self.assertEqual(ours.deducted_days, 4.0)
         self.assertEqual(calc.number_of_days, ours.deducted_days)
 
@@ -97,16 +100,17 @@ class TestFunctions(HtaCommon):
             schema=schema,
             requires_confirmation=True,
         )
-        def fake_echo(env, x):
+        def fake_echo(ctx, x):
             return {"echo": x}
 
-        decl = next((t for t in reg.declarations(self.env(user=self.u_a)) if t["name"] == "fake_echo"), None)
+        ctx = tool_context(self.env(user=self.u_a))
+        decl = next((t for t in reg.declarations(ctx) if t["name"] == "fake_echo"), None)
         self.assertIsNotNone(decl, "Công cụ mới không có trong danh sách khai báo gửi mô hình")
         self.assertTrue(VI_DIACRITICS.search(decl["description"]), "Mô tả phải bằng tiếng Việt")
         self.assertEqual(decl["parameters"]["required"], ["x"])
         self.assertIs(reg._tools["fake_echo"].requires_confirmation, True)
 
-    @unittest.skipUnless(C.has_tool(C.TOOL_CONFLICTS), "Chờ HTA-20 (check_leave_conflicts)")
+    @unittest.skipUnless(C.has_tool(C.TOOL_CONFLICTS), "Chờ HTA-20 (check_leave_conflict)")
     def test_func_02_conflicts_three_kinds(self):
         """REQ-FUNC-03, BR-08: đơn trùng của mình, ngày lễ, đồng nghiệp trùng; không lộ lý do nghỉ."""
         d = C.future_monday(16)
@@ -223,7 +227,6 @@ class TestLeaveFields(HtaCommon):
         self.assertFalse(manual.assistant_origin)
         self.assertFalse(manual.assistant_conversation_id)
 
-        # Kiểm tra form view: HR thấy assistant_origin chỉ-đọc; admin thấy cả assistant_conversation_id chỉ-đọc
         form_id = self.env.ref("hr_holidays.hr_leave_view_form").id
         arch_hr = self.env["hr.leave"].with_user(self.u_hr).get_view(form_id, "form")["arch"]
         nodes_origin = etree.fromstring(arch_hr.encode()).xpath('//field[@name="assistant_origin"]')
@@ -246,9 +249,10 @@ class TestLeaveFields(HtaCommon):
             "chứa ngày lễ": (mon, mon + timedelta(days=3), None),
         }
         before = self.leave_count()
+        leave_port = OdooLeave(self.env(user=self.u_a))
         for name, (a, b, fixed) in cases.items():
             with self.subTest(name):
-                ours = compute_leave_duration(self.env(user=self.u_a), self.lt_alloc.id, a, b)
+                ours = leave_port.duration(self.lt_alloc.id, validate_request(a, b))
                 theirs = self.env["hr.leave"].with_user(self.u_a).new({
                     "employee_id": self.emp_a.id,
                     "holiday_status_id": self.lt_alloc.id,
@@ -306,13 +310,14 @@ class TestObservabilityOps(HtaCommon):
     def test_obs_01_tool_log(self):
         """REQ-OBS-01: gọi công cụ qua ToolLoop -> có bản ghi kind=tool, operation, success=True."""
         reg = ToolRegistry()
-        reg.tool("fake_balance", "Số dư phép.", {"type": "object", "properties": {}})(lambda env: {"remaining": 5})
+        reg.tool("fake_balance", "Số dư phép.", {"type": "object", "properties": {}})(lambda ctx: {"remaining": 5})
         llm = FakeLlmClient(replies=[
             {"tool_call": {"name": "fake_balance", "arguments": {}, "call_id": "c1"}},
             {"text": "Anh/chị còn 5 ngày."},
         ])
+        env_a = self.env(user=self.u_a)
         conv = self.env[C.M_CONVERSATION].with_user(self.u_a).create({})
-        loop = ToolLoop(llm, reg, self.env(user=self.u_a), LogService(self.env(user=self.u_a), conv.id), date.today())
+        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id), date.today())
         loop.run("Tôi còn mấy ngày phép?")
         logs = self.env[C.M_LOG].with_user(self.env.ref("base.user_admin")).search(
             [("conversation_id", "=", conv.id), ("kind", "=", "tool")]

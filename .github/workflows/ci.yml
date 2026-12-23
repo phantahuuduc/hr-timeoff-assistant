@@ -56,12 +56,13 @@ jobs:
       # Hai bộ này không import odoo nên chạy được không cần Docker. Chúng chạy
       # trước và nhanh, nên lỗi logic thuần Python lộ ra trong khoảng một phút.
       - name: Quy tắc nghỉ phép và ngày lễ
-        working-directory: hr_timeoff_assistant/services
+        working-directory: hr_timeoff_assistant/services/domain
         run: python -m unittest discover -s leave_rules/tests -t .
 
       # discover thay vì liệt kê từng tệp: thêm tệp test mới (ví dụ test_intent_router
       # của HTA-12) thì CI tự chạy, không phải nhớ sửa workflow.
-      - name: Chuẩn hóa ngày, lớp gọi mô hình, phân loại ý định
+      # Gồm cả test_architecture: lõi mà gọi ra ngoài thì CI đỏ ở bước này (DEC-14).
+      - name: Kiến trúc hexagonal, ca sử dụng, công cụ, phân loại ý định
         working-directory: hr_timeoff_assistant
         run: python -m unittest discover -s services/tests -t . -v
 
