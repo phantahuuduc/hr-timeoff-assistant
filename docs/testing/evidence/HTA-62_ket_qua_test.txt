@@ -123,3 +123,14 @@ ruff: All checks passed!
 SDK openai 3.66.0 thật, máy chủ giả lập trả JSON dở dang với status incomplete:
 ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} token (5, 9)
 ĐẠT  JSON bị cắt giữa chừng: LlmBadResponse -> Phân loại bị cắt giữa chừng (max_output_tokens).
+
+===================================================================
+8. Sau khi gộp main (#33 kiến trúc hexagonal, #40) — 23/12/2026
+===================================================================
+OpenAIClient ở adapters/openai_llm.py, khai trong llm_factory.py; CLASSIFY_PROMPT ở ports/llm.py.
+CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51282797720 (commit 040f057): 0 failed, 0 error(s) of 97 tests when loading database 'hta_ci' 
+Test thuần Python: Ran 190 tests in 0.139s — OK (có test_architecture); test_openai_client: Ran 27 tests in 0.003s
+SDK openai 3.66.0 thật, máy chủ giả lập, qua adapters/openai_llm.py:
+ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} token (5, 9)
+ĐẠT  JSON bị cắt giữa chừng: LlmBadResponse -> Phân loại bị cắt giữa chừng (max_output_tokens).
+tools/thu_openai_that.py không có khóa: báo thiếu OPENAI_API_KEY, thoát mã 1 (đúng).
