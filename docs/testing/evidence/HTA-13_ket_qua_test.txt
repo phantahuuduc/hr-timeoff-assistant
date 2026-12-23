@@ -46,3 +46,11 @@ Ran 10 tests in 0.001s
 Số ca TestChatController đã chạy: 16
 Dòng có mức ERROR hoặc CRITICAL: 0
 Test thuần Python: Ran 159 tests in 0.026s — OK; ruff: All checks passed!
+
+== Chạy lại sau góp ý thứ hai của Đô: savepoint, lỗi SQL (CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51267378405, commit 53f240d) ==
+2026-12-23 06:37:56,024 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 100 tests when loading database 'hta_ci' 
+Số ca TestChatController đã chạy: 17 (khai báo 17)
+Starting TestChatController.test_database_error_is_rolled_back_and_hidden
+Starting TestChatController.test_unexpected_error_never_sends_traceback_to_browser
+Starting TestChatController.test_unexpected_error_outside_the_model_call_is_hidden_too
+Dòng có mức ERROR hoặc CRITICAL: 0
