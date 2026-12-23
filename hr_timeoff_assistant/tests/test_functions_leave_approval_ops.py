@@ -317,7 +317,7 @@ class TestObservabilityOps(HtaCommon):
         ])
         env_a = self.env(user=self.u_a)
         conv = self.env[C.M_CONVERSATION].with_user(self.u_a).create({})
-        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id), date.today())
+        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id))
         loop.run("Tôi còn mấy ngày phép?")
         logs = self.env[C.M_LOG].with_user(self.env.ref("base.user_admin")).search(
             [("conversation_id", "=", conv.id), ("kind", "=", "tool")]

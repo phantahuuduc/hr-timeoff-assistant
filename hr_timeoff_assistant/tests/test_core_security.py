@@ -4,7 +4,6 @@ import inspect
 import os
 import re
 import unittest
-from datetime import date
 
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.modules import get_module_path
@@ -27,7 +26,10 @@ class TestCore(HtaCommon):
     def test_core_01_install_uninstall_keeps_leaves(self):
         """T-CORE-01 (REQ-CORE-01): gỡ module không làm mất hr.leave."""
         bad = []
-        for model in self.env["ir.model"].sudo().search([("modules", "like", C.MODULE)]):
+        models = self.env["ir.model"].sudo().search([]).filtered(
+            lambda m: C.MODULE in [x.strip() for x in (m.modules or "").split(",")]
+        )
+        for model in models:
             for fname, field in self.env[model.model]._fields.items():
                 if field.type == "many2one" and field.comodel_name == "hr.leave" and field.ondelete == "cascade":
                     bad.append(f"{model.model}.{fname}")
@@ -119,7 +121,7 @@ class TestSecurity(HtaCommon):
         ])
         env_a = self.env(user=self.u_a)
         conv = self.env[C.M_CONVERSATION].with_user(self.u_a).create({})
-        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id), date.today())
+        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id))
         loop.run("Tôi còn bao nhiêu ngày phép?")
         last_messages = repr(llm.calls[-1][1]["messages"])
         for k in forbidden:
@@ -142,7 +144,7 @@ class TestSecurity(HtaCommon):
         ])
         env_a = self.env(user=self.u_a)
         conv = self.env[C.M_CONVERSATION].with_user(self.u_a).create({})
-        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id), date.today())
+        loop = ToolLoop(llm, reg, tool_context(env_a), OdooCallLog(env_a, conv.id))
         loop.run(f"Tôi là {name}, số {phone}, tôi còn mấy ngày phép?")
         logs = self.env[C.M_LOG].with_user(self.env.ref("base.user_admin")).search([("conversation_id", "=", conv.id)])
         self.assertTrue(logs)
@@ -197,7 +199,9 @@ class TestSecurity(HtaCommon):
         for r in rows:
             for f in flags:
                 self.assertIn(r[f], ("0", "1"), f'{r["id"]}: thiếu cờ {f}')
-        new_models = self.env["ir.model"].sudo().search([("modules", "like", C.MODULE), ("transient", "=", False)])
+        new_models = self.env["ir.model"].sudo().search([("transient", "=", False)]).filtered(
+            lambda m: C.MODULE in [x.strip() for x in (m.modules or "").split(",")]
+        )
         for m in new_models:
             key = "model_" + m.model.replace(".", "_")
             self.assertTrue(
