@@ -20,10 +20,10 @@ import logging
 import os
 from datetime import datetime
 
-import psycopg2
 import pytz
 from odoo import fields, http
 from odoo.http import request
+from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from ..services.fallback import internal_reply, provider_reply
 from ..services.llm_client import LlmError, create_llm_client
@@ -98,12 +98,19 @@ class ChatController(http.Controller):
 
         Odoo 19 gửi nguyên traceback trong khóa "debug" của JSON-RPC khi controller ném lỗi
         (``odoo/http.py``, ``serialize_exception``), trái NFR-14. Endpoint mới của HTA-24, HTA-25
-        gọi qua đây. Lỗi cơ sở dữ liệu vẫn ném lên để Odoo hoàn tác giao dịch và tự thử lại khi
-        xung đột ghi đồng thời; trả câu bình thường lúc đó sẽ commit trên cursor đã hỏng.
+        gọi qua đây.
+
+        Handler chạy trong savepoint (góp ý của Đô ở PR #39): lỗi giữa chừng thì mọi thứ handler đã
+        ghi đều bị hoàn tác, người dùng thấy lỗi thì đúng là chưa có gì được lưu. Với ``chat/confirm``
+        (HTA-24) điều này tránh cảnh đơn đã tạo mà người dùng tưởng lỗi rồi tạo lại. Savepoint cũng
+        đưa cursor về trạng thái dùng được sau lỗi SQL, nên lỗi cơ sở dữ liệu cũng trả câu dự phòng.
+        Riêng xung đột ghi đồng thời thì ném lên để Odoo tự chạy lại cả yêu cầu
+        (``odoo/service/model.py``, ``retrying``).
         """
         try:
-            return handler(*args)
-        except psycopg2.Error:
+            with request.env.cr.savepoint():
+                return handler(*args)
+        except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
             raise
         except Exception:
             _logger.exception("%s: lỗi không lường trước", endpoint)
@@ -145,14 +152,6 @@ class ChatController(http.Controller):
                     "provider_error", branch or "classify", error_code=exc.code)
             code, reply = provider_reply(exc, branch)
             # Trả kèm conversation_id: tin nhắn người dùng đã lưu, giao diện giữ được phiên.
-            return _error(code, message=reply, conversation_id=conversation.id)
-        except psycopg2.Error:
-            raise  # lý do ở _run
-        except Exception:
-            # Bắt ở đây thay vì để _run bắt: tin nhắn người dùng đã lưu, trả kèm conversation_id
-            # để giao diện giữ được phiên.
-            _logger.exception("chat/send: lỗi không lường trước ở phiên %s", conversation.id)
-            code, reply = internal_reply()
             return _error(code, message=reply, conversation_id=conversation.id)
 
         reply = Message.create({

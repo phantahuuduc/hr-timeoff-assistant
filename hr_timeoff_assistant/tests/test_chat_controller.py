@@ -9,6 +9,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import fields
+from odoo.http import request
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
@@ -158,8 +159,28 @@ class TestChatController(HttpCase):
         dumped = json.dumps(result, ensure_ascii=False)
         for leaked in ("Traceback", "RuntimeError", "chi tiết nội bộ", "hr.leave", "debug"):
             self.assertNotIn(leaked, dumped)
-        conversation = self.Conversation.browse(result["error"]["conversation_id"])
-        self.assertEqual(conversation.message_ids.mapped("role"), ["user"])
+        # Góp ý của Đô ở PR #39: lỗi giữa chừng thì phần đã ghi phải được hoàn tác. Phiên và tin
+        # nhắn tạo trước khi lỗi không còn, nên người dùng thấy lỗi thì đúng là chưa có gì được lưu.
+        self.assertNotIn("conversation_id", result["error"])
+        self.assertFalse(self.conversations_of(self.user_a))
+
+    def test_database_error_is_rolled_back_and_hidden(self):
+        # Lỗi SQL (không phải xung đột ghi đồng thời) cũng không được lộ traceback (NFR-14), và
+        # savepoint trả cursor về trạng thái dùng được cho các truy vấn sau.
+        def broken_sql(text):
+            # log_exceptions=False: dòng "bad query" của odoo.sql_db không phải điều ca này kiểm.
+            request.env.cr.execute("SELECT 1 / 0", log_exceptions=False)
+
+        patcher = patch.object(Orchestrator, "handle", side_effect=broken_sql)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        with self.assertLogs("odoo.addons.hr_timeoff_assistant.controllers.chat_controller", level="ERROR"):
+            result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["error"]["code"], "INTERNAL_ERROR")
+        dumped = json.dumps(result, ensure_ascii=False)
+        for leaked in ("Traceback", "division", "DivisionByZero", "psycopg2", "debug"):
+            self.assertNotIn(leaked, dumped)
+        self.assertFalse(self.conversations_of(self.user_a))
 
     def test_unexpected_error_outside_the_model_call_is_hidden_too(self):
         # Góp ý của Đô ở PR #39: lỗi trước khối try của chat/send và trong chat/history cũng lộ traceback.
