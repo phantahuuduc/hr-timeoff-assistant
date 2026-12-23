@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import unittest
 
-from ..intent_router import OUT_OF_SCOPE_REPLY
-from ..llm_client import FakeLlmClient, LlmNotConfigured, LlmTimeout
-from ..orchestrator import KNOWLEDGE_PENDING_REPLY, TOOLS_PENDING_REPLY, Orchestrator
+from ..adapters.fake_llm import FakeLlmClient
+from ..application.intent_router import OUT_OF_SCOPE_REPLY
+from ..application.orchestrator import KNOWLEDGE_PENDING_REPLY, TOOLS_PENDING_REPLY, Orchestrator
+from ..ports.llm import LlmNotConfigured, LlmTimeout
 
 CONTRACT_KEYS = {"answer", "citations", "pending_action", "intent", "confidence", "classify_ms",
                  "tool_calls", "token_in", "token_out"}

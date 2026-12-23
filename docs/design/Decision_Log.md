@@ -7,14 +7,14 @@
 | Người đóng góp | Đức (vùng 01), Khiêm (vùng 02) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 12/12/2026 |
+| Ngày cập nhật | 22/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
 
 | Tiêu chí | Đạt | Ghi chú |
 |---|---|---|
-| **Traceable** | ✔ | 12 DEC có mã duy nhất, mỗi DEC gắn bằng chứng (POC, mã nguồn, D3 slide) |
+| **Traceable** | ✔ | 14 DEC có mã duy nhất, mỗi DEC gắn bằng chứng (POC, mã nguồn, D3 slide) |
 | **Understandable** | ✔ | Mỗi quyết định có bối cảnh, lựa chọn, lý do, bằng chứng trong cùng dòng |
 | **Actionable** | ✔ | Trạng thái rõ: Đã chốt / Đề xuất / Thay thế. Mỗi DEC chỉ ra cách áp dụng |
 | **Verifiable** | ✔ | Bằng chứng trỏ tới POC cụ thể hoặc dòng mã nguồn Odoo 19 |
@@ -23,7 +23,7 @@
 Mỗi quyết định ghi bối cảnh, lựa chọn, lý do, bằng chứng. Trạng thái: **Đã chốt**, **Đề xuất** (chờ nhóm xác nhận), **Thay thế** (bị quyết định sau thay).
 
 | Mã | Ngày | Quyết định | Trạng thái | Lý do | Bằng chứng |
-|---|---|---|---|---|---|
+|---------|------------|----------------------------------|----------|----------------------------|--------------------|
 | DEC-01 | 10/12/2026 | Phiên bản đích là **Odoo 19.0 Community**, ảnh Docker `odoo:19.0` (không dùng `latest`, vì `latest` là 20.0) | Đã chốt | Baseline chính thức của môn | D3 slide 7; Odoo Research mục 1 |
 | DEC-02 | 12/12/2026 | Nhà cung cấp AI: **OpenAI** (`gpt-6.2-sol` trả lời và gọi công cụ, `gpt-6-luna` phân loại, `text-embedding-3-small` embedding). Claude được hỗ trợ qua cùng giao diện `LlmClient` | **Đã chốt** | Một khóa cho cả sinh văn bản và embedding; Claude cần thêm nhà cung cấp embedding | AI Research mục 2; nhóm đồng thuận 12/12 |
 | DEC-03 | 10/12/2026 | Kho vector: ChromaDB chạy thành dịch vụ riêng trong Compose, Odoo dùng gói `chromadb-client` 1.5.9; phiên bản máy chủ Chroma ghim cùng 1.5.9 | Đã chốt | Không cần extension PostgreSQL; client nhẹ, không kéo theo thư viện nặng vào ảnh Odoo | POC-12; chưa dựng Compose (POC-15) |
@@ -37,3 +37,4 @@ Mỗi quyết định ghi bối cảnh, lựa chọn, lý do, bằng chứng. Tr
 | DEC-11 | 10/12/2026 | Trường mới trên `hr.leave` tên `assistant_origin`, `assistant_conversation_id` (không dùng tiền tố `x_`) | Đã chốt | `x_` là quy ước cho trường tạo thủ công | `ir_model.py` dòng 1380 |
 | DEC-13 | 20/12/2026 | **MVP phân hai nhóm nguồn tạo đơn**, giữ nguyên `assistant_origin` kiểu `Boolean`: `False` là nhân viên tự lập (hoặc nhân sự lập hộ), `True` là trợ lý soạn rồi nhân viên xác nhận. Dấu gắn ngay lúc `/chat/confirm` tạo đơn, không suy đoán ngược bằng AI. **Không** ghi đè `create`/`write` của `hr.leave` để khóa trường. Thống kê theo nguồn để sau demo. Nghiên cứu vùng 03 đề xuất bốn nhóm — chưa đưa vào MVP | **Đã chốt** | Hai nhóm thêm ("lập hộ", "nhập hàng loạt") nằm ngoài phạm vi module, vốn chỉ xử lý tương tác qua hội thoại. Ghi đè `create`/`write` sẽ phá nguyên tắc "chỉ thêm trường, không ghi đè phương thức" (SDS 3.3.6) — cái giá không đáng cho một dấu thống kê, nhất là khi `readonly=True` chỉ khóa trên giao diện còn RPC vẫn qua được. Mở rộng sang `Selection` về sau là thay đổi cục bộ trong một tệp | Nghiên cứu phân loại nguồn tạo đơn (vùng 03, 17/12/2026); `models/hr_leave.py`; SDS 3.3.7; góp ý mentor buổi 6 |
 | DEC-12 | 12/12/2026 | Gói `services/leave_rules` (Python thuần) giữ hai vai trò: **nguồn dữ liệu ngày lễ Việt Nam** để nạp vào `resource.calendar.leaves`, và **bộ kiểm tra chéo** con số của Odoo trong test. Số dư và số ngày trả cho người dùng vẫn lấy từ Odoo (`get_allocation_data`, `hr.leave.new()`); phép cộng 1 ngày/tháng cấu hình bằng `hr.leave.accrual.plan`. Hai công cụ `calculate_leave_days`, `list_public_holidays` của gói này gộp vào `check_leave_conflict`, `get_public_holidays` trong SRS khi ghép vào Odoo | **Đã chốt** | Hai nơi cùng tính số dư sẽ lệch nhau, vi phạm NFR-05; Odoo đã có accrual plan và tự trừ ngày lễ khi tính đơn | `hr_leave_accrual_plan.py`, `hr_leave_accrual_plan_level.py` (Odoo 19); POC-16; 26 test của `leave_rules` chạy xanh ngày 12/12/2026; nhóm đồng thuận 12/12 |
+| DEC-14 | 22/12/2026 | **Module theo kiến trúc hexagonal** (ports và adapters). `services/` chia bốn tầng `domain`, `ports`, `application`, `adapters`; `bootstrap.py` là nơi duy nhất lắp ghép. Phụ thuộc chỉ hướng vào trong. Lõi không `import odoo` và không nhận `env`; công cụ nhận `ToolContext`. `models/`, `controllers/` giữ ở gốc module vì Odoo bắt buộc. Bước gửi đơn đặt ở `application/`, ràng buộc `UNIQUE(leave_id)` vẫn ở model. Thay câu “chấp nhận cổng ngầm trong MVP” ở SDS 2.1.1 bản 1.3 | **Đã chốt** | Thử được nghiệp vụ không cần Odoo; đổi nhà cung cấp AI không sửa lõi; câu lệnh ORM trên dữ liệu nghỉ phép nằm một chỗ nên dễ rà quyền. Đánh đổi: nhiều tệp hơn, dữ liệu mới phải qua cổng. Phương án đã cân nhắc: giữ năm lớp và chỉ mô tả bằng khung hexagon (bản 1.3), bị loại vì lớp AI vẫn phụ thuộc ORM | Nhóm thống nhất 22/12/2026; SDS 2.1; `docs/testing/evidence/DEC-14_ket_qua_test.txt`; `test_architecture.py` |
