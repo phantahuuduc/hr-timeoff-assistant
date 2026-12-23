@@ -14,7 +14,7 @@ run_case() {
     # dữ liệu mẫu: tạo 1 đơn nghỉ qua shell Odoo
     "$ODOO_BIN" shell -d "$db" ${ADDONS:+--addons-path="$ADDONS"} <<'PY'
 emp = env['hr.employee'].create({'name': 'Seed'})
-lt = env['hr.leave.type'].create({'name': 'Seed type', 'requires_allocation': 'no', 'leave_validation_type': 'no_validation'})
+lt = env['hr.leave.type'].create({'name': 'Seed type', 'requires_allocation': False, 'leave_validation_type': 'no_validation'})
 env['hr.leave'].create({'employee_id': emp.id, 'holiday_status_id': lt.id,
                         'request_date_from': '2030-01-07', 'request_date_to': '2030-01-07'})
 env.cr.commit()

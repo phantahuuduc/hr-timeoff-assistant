@@ -1,0 +1,62 @@
+HTA-13 — Kết quả kiểm thử: câu trả lời dự phòng
+Truy vết: HTA-13 → REQ-CHAT-07, NFR-14 → SDS 7.4.2, Phụ lục A → T-CHAT-02
+CI: https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51031212292 (commit cf5664a), 22/12/2026
+
+== Test trong Odoo 19, nhãn hta_chat (trích log CI) ==
+Starting TestChatController.test_anonymous_request_is_refused
+Starting TestChatController.test_auth_error_points_to_time_off_and_is_logged_for_admin
+Starting TestChatController.test_cannot_send_into_someone_elses_conversation
+Starting TestChatController.test_empty_and_too_long_messages_are_rejected
+Starting TestChatController.test_history_limit_is_capped_at_50
+Starting TestChatController.test_history_of_someone_elses_conversation_is_forbidden
+Starting TestChatController.test_history_returns_messages_in_order
+Starting TestChatController.test_history_without_id_restores_todays_conversation
+Starting TestChatController.test_missing_configuration_gives_not_configured
+Starting TestChatController.test_out_of_scope_question_is_refused
+Starting TestChatController.test_provider_timeout_returns_vietnamese_message_and_keeps_question
+Starting TestChatController.test_send_continues_own_conversation
+Starting TestChatController.test_send_creates_conversation_and_two_messages
+Starting TestChatController.test_unexpected_error_never_sends_traceback_to_browser
+Starting TestChatController.test_unknown_or_bad_conversation_id_is_forbidden
+2026-12-22 10:17:25,312 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 98 tests when loading database 'hta_ci' 
+2026-12-22 10:17:25,312 1 INFO hta_ci odoo.tests.stats: hr_timeoff_assistant: 118 tests 6.74s 6658 queries 
+
+Số ca TestChatController đã chạy: 15 (khai báo 15).
+Dòng có mức ERROR hoặc CRITICAL: 0
+(Dòng ERROR của ca lỗi bất ngờ được assertLogs giữ lại, đúng như test chủ ý.)
+
+== Kiểm tra ở máy soạn thảo ==
+ruff check hr_timeoff_assistant: All checks passed!
+Test thuần Python services/tests: Ran 158 tests in 0.030s — OK
+Riêng test_fallback.py:
+test_auth_error_does_not_invite_retry (services.tests.test_fallback.TestProviderReply.test_auth_error_does_not_invite_retry) ... ok
+test_code_is_kept_for_the_log (services.tests.test_fallback.TestProviderReply.test_code_is_kept_for_the_log) ... ok
+test_each_research_failure_has_its_own_sentence (services.tests.test_fallback.TestProviderReply.test_each_research_failure_has_its_own_sentence) ... ok
+test_every_provider_reply_gives_a_manual_way (services.tests.test_fallback.TestProviderReply.test_every_provider_reply_gives_a_manual_way) ... ok
+test_guidance_follows_the_branch (services.tests.test_fallback.TestProviderReply.test_guidance_follows_the_branch) ... ok
+test_no_technical_detail_reaches_the_user (services.tests.test_fallback.TestProviderReply.test_no_technical_detail_reaches_the_user) ... ok
+test_not_configured_points_to_administrator (services.tests.test_fallback.TestProviderReply.test_not_configured_points_to_administrator) ... ok
+test_auth_error_is_not_retried (services.tests.test_fallback.TestWithFakeLlmClient.test_auth_error_is_not_retried) ... ok
+test_error_inside_tools_branch_carries_the_branch (services.tests.test_fallback.TestWithFakeLlmClient.test_error_inside_tools_branch_carries_the_branch) ... ok
+test_timeout_is_retried_once_then_reaches_fallback (services.tests.test_fallback.TestWithFakeLlmClient.test_timeout_is_retried_once_then_reaches_fallback) ... ok
+Ran 10 tests in 0.001s
+
+== Chạy lại sau khi sửa theo góp ý của Đô (CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51034485602, commit 72b4366) ==
+2026-12-22 10:32:21,472 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 99 tests when loading database 'hta_ci' 
+Số ca TestChatController đã chạy: 16
+Dòng có mức ERROR hoặc CRITICAL: 0
+Test thuần Python: Ran 159 tests in 0.026s — OK; ruff: All checks passed!
+
+== Chạy lại sau góp ý thứ hai của Đô: savepoint, lỗi SQL (CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51267378405, commit 53f240d) ==
+2026-12-23 06:37:56,024 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 100 tests when loading database 'hta_ci' 
+Số ca TestChatController đã chạy: 17 (khai báo 17)
+Starting TestChatController.test_database_error_is_rolled_back_and_hidden
+Starting TestChatController.test_unexpected_error_never_sends_traceback_to_browser
+Starting TestChatController.test_unexpected_error_outside_the_model_call_is_hidden_too
+Dòng có mức ERROR hoặc CRITICAL: 0
+
+== Sau khi gộp main (#33 kiến trúc hexagonal, #40) — CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51281612095, commit b3cc114 ==
+2026-12-23 08:02:04,396 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 101 tests when loading database 'hta_ci' 
+Số ca TestChatController đã chạy: 17 (khai báo 17)
+Dòng có mức ERROR hoặc CRITICAL: 0
+Máy soạn thảo, python tools/run_tests.py --fast: ruff sạch; leave_rules 26 ca, services/tests 175 ca đạt (có test_architecture).

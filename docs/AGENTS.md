@@ -9,9 +9,14 @@ Tệp này bổ sung cho `AGENTS.md` ở thư mục gốc. Áp dụng khi AI s�
 
   ```bash
   pandoc docs/design/SDS_HR_TimeOff_Assistant.md -o SDS_moi.docx \
-      --reference-doc=docs/design/SDS_HR_TimeOff_Assistant.docx
+      --reference-doc=docs/design/SDS_HR_TimeOff_Assistant.docx \
+      --resource-path=docs/design
+  python tools/docx_table_style.py SDS_moi.docx
   # mở SDS_moi.docx kiểm tra bảng và hình, đóng Word rồi mới chép đè lên bản cũ
   ```
+
+- **Luôn chạy `tools/docx_table_style.py` ngay sau pandoc** (HTA-61). `--reference-doc` chỉ lấy kiểu chữ và kiểu đoạn từ tệp mẫu, không giữ viền bảng và màu hàng tiêu đề vì hai thứ này đặt trên từng bảng. Bỏ bước này thì mọi bảng trong bản Word mất viền và hàng tiêu đề xanh đậm, như đã xảy ra với SDS, Testing_Strategy và Decision_Log từ PR #20 đến #31.
+- **`--resource-path` trỏ tới thư mục chứa tệp `.md`** khi tài liệu có hình (ví dụ `images/…` trong Quy_Trinh_Development). Thiếu tham số này pandoc thay hình bằng dòng chữ mô tả mà chỉ in cảnh báo.
 
 - Đóng Word trước khi chép đè. Tệp đang mở thì không ghi được, và Word để lại tệp khóa `~$…` (tệp này đã nằm trong `.gitignore`).
 - Sau khi xuất, tìm trong `.docx` để chắc chắn không có chuỗi `sk-`.
@@ -62,6 +67,6 @@ Quy tắc dùng mã:
   | Tài liệu | Chủ sở hữu |
   |---|---|
   | SRS, Project_Brief, Business | Khiêm (vùng 02) |
-  | SDS, Decision_Log | Đô (vùng 03) |
+  | SDS, Decision_Log, Huong_Dan_Hexagonal | Đô (vùng 03) |
   | Testing_Strategy | Hiếu (vùng 04) |
   | Backlog_Plan | Đức (vùng 01) |

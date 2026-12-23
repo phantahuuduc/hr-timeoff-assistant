@@ -1,0 +1,66 @@
+#!/bin/sh
+# HTA-60: kiểm tra thông điệp commit theo góp ý mentor 22/12/2026 — mọi commit, kể cả commit
+# gộp main, phải nói rõ nó làm gì. Quy ước đầy đủ: AGENTS.md mục 8, Quy_Trinh_Development 4.2.
+# Bật một lần: git config core.hooksPath tools/git-hooks   (python tools/run_tests.py --setup làm sẵn)
+
+msg_file="$1"
+# Bỏ dòng chú thích git tự thêm và dòng trống ở đầu.
+subject=$(grep -v '^#' "$msg_file" | sed '/./,$!d' | head -n 1)
+body_lines=$(grep -v '^#' "$msg_file" | sed '/./,$!d' | sed '1d' | grep -c '[^[:space:]]')
+
+# Đếm ký tự, không đếm byte: dash (sh trên Ubuntu) tính ${#x} theo byte nên tiêu đề tiếng Việt
+# bị coi là dài gấp đôi. Bỏ các byte tiếp nối của UTF-8 (0x80–0xBF) rồi đếm, không phụ thuộc locale.
+chars() {
+    printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' '
+}
+
+fail() {
+    echo ""
+    echo "Thông điệp commit chưa đạt: $1"
+    echo "  Dòng đầu hiện tại: $subject"
+    echo ""
+    echo "Mẫu đúng:"
+    echo "  HTA-19: gọi get_allocation_data cho get_leave_balance"
+    echo "  docs: sửa bảng nhãn test trong AGENTS.md 9.4"
+    echo "  HTA-18: gộp main vào nhánh sổ công cụ   (kèm thân ghi xung đột ở đâu, giữ bên nào)"
+    echo "Xem AGENTS.md mục 8. Sửa lại bằng: git commit --amend"
+    exit 1
+}
+
+# Commit tạm khi sắp xếp lại lịch sử ở máy mình thì cho qua.
+case "$subject" in
+    fixup!*|squash!*|amend!*) exit 0 ;;
+esac
+
+case "$subject" in
+    "Merge branch"*|"Merge remote-tracking"*|"Merge pull request"*)
+        fail "commit gộp phải nói gộp gì vào đâu và gỡ xung đột thế nào, không để câu mặc định của git." ;;
+esac
+
+if ! echo "$subject" | grep -Eq '^(HTA-[0-9]+|docs|ci|chore|Revert)[:( "]'; then
+    fail "dòng đầu phải bắt đầu bằng mã ticket (HTA-xx:) hoặc docs:, ci:, chore:."
+fi
+
+# Phần sau tiền tố phải đủ dài để người đọc biết commit làm gì.
+rest=$(echo "$subject" | sed -E 's/^[^:]*:[[:space:]]*//')
+if [ "$(chars "$rest")" -lt 12 ]; then
+    fail "phần mô tả sau dấu hai chấm quá ngắn, ghi rõ đã đổi gì."
+fi
+lower=$(echo "$rest" | tr '[:upper:]' '[:lower:]')
+case "$lower" in
+    "update"|"fix"|"wip"|"sửa"|"sửa lỗi"|"cập nhật"|"test"|"misc"|"changes"|"update code"|"fix bug"|"sửa code"|"cập nhật code")
+        fail "mô tả chung chung, ghi cụ thể đã đổi gì." ;;
+esac
+
+if [ "$(chars "$subject")" -gt 100 ]; then
+    fail "dòng đầu dài quá 100 ký tự, chuyển phần chi tiết xuống thân commit."
+fi
+
+# Commit gộp main vào nhánh phải có thân ghi xung đột và cách gỡ.
+if echo "$lower" | grep -Eq '(gộp|merge) main'; then
+    if [ "$body_lines" -lt 1 ]; then
+        fail "commit gộp main cần thân commit: xung đột ở tệp nào, giữ phần nào."
+    fi
+fi
+
+exit 0
