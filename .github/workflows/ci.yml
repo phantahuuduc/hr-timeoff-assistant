@@ -10,6 +10,9 @@
 
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -66,6 +69,9 @@ jobs:
     name: Test trong Odoo 19
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/compose.ci.yml
+      COMPOSE_PROJECT_NAME: hta-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
 
@@ -81,7 +87,7 @@ jobs:
         run: docker compose build odoo
 
       - name: Khởi động PostgreSQL và ChromaDB
-        run: docker compose up -d db chroma
+        run: docker compose up -d --wait --wait-timeout 90 db chroma
 
       # Dùng run --rm chứ không dùng exec: exec bỏ qua entrypoint của ảnh Odoo
       # nên mất thông tin kết nối PostgreSQL (AGENTS.md mục 5, POC-15).
@@ -93,10 +99,13 @@ jobs:
             --test-enable --test-tags /hr_timeoff_assistant \
             --stop-after-init --log-level=test 2>&1 | tee odoo_test.log
 
-      # Odoo thoát với mã khác 0 khi test hỏng, nhưng kiểm thêm dòng tổng kết
-      # cho chắc: có bản Odoo từng thoát 0 dù có test lỗi.
-      - name: Khẳng định không test nào hỏng
-        run: grep -E '0 failed, 0 error\(s\)' odoo_test.log
+      # HTA-51 / T-OPS-02: sai test-tags có thể trả mã 0 dù không chạy ca nào.
+      - name: Xác nhận Odoo đã chạy test và tất cả đều đạt
+        shell: bash
+        run: |
+          summary=$(grep -F 'odoo.tests.result:' odoo_test.log | tail -n 1)
+          echo "$summary"
+          grep -Eq "odoo[.]tests[.]result: 0 failed, 0 error[(]s[)] of [1-9][0-9]* tests when loading database 'hta_ci'" <<< "$summary"
 
       - name: Giữ log lại để tải về khi cần
         if: always()
