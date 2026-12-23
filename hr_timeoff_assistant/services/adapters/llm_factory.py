@@ -1,0 +1,33 @@
+"""Chọn lớp cài đặt cổng LlmClient theo cấu hình."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ..ports.llm import LlmClient, LlmNotConfigured
+from .fake_llm import FakeLlmClient
+
+_PROVIDERS: dict[str, type[LlmClient]] = {}
+
+
+def register_provider(name: str, cls: type[LlmClient]) -> None:
+    """Lớp cài đặt nhà cung cấp tự đăng ký, ví dụ ``register_provider('openai', OpenAIClient)``."""
+    _PROVIDERS[name.strip().lower()] = cls
+
+
+def create_llm_client(provider: str | None, *, api_key: str | None = None, **options: Any) -> LlmClient:
+    """Tạo client theo cấu hình (biến ``AI_PROVIDER`` hoặc Settings).
+
+    Không gọi mạng. Thiếu khóa hoặc nhà cung cấp chưa có cài đặt thì ném
+    ``LlmNotConfigured`` để trả câu "Trợ lý chưa được cấu hình" (SDS 9.1)."""
+    name = (provider or "").strip().lower()
+    if name == "fake":
+        return FakeLlmClient(**options)
+    if not name:
+        raise LlmNotConfigured("Chưa chọn nhà cung cấp AI.")
+    if not api_key:
+        raise LlmNotConfigured("Chưa cấu hình khóa API.")
+    cls = _PROVIDERS.get(name)
+    if cls is None:
+        raise LlmNotConfigured(f"Chưa có cài đặt cho nhà cung cấp '{name}' (chờ chốt DEC-02).")
+    return cls(api_key=api_key, **options)

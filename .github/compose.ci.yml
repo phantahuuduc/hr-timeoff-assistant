@@ -1,0 +1,15 @@
+# HTA-51: chỉ các container trong lượt test được kết nối với nhau.
+networks:
+  default:
+    internal: true
+
+services:
+  chroma:
+    ports: !reset []
+  odoo:
+    ports: !reset []
+    environment:
+      AI_PROVIDER: fake
+      OPENAI_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+      GEMINI_API_KEY: ""

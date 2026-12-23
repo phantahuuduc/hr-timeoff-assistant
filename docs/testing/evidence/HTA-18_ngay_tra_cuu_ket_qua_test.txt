@@ -1,0 +1,56 @@
+HTA-18 (sửa) — Kết quả kiểm thử: công cụ chỉ tra cứu không bị hỏi lại ngày (exact_dates)
+Truy vết: HTA-18 → REQ-FUNC-01, REQ-FUNC-08, BR-02 → SDS 5.4.1, 5.4.3 (bản 1.9)
+Ngày chạy: 22/12/2026, nhánh feature/HTA-18-ngay-tra-cuu, tách từ feature/kien-truc-hexagonal (73e6310, PR #33)
+
+== 1. ruff check hr_timeoff_assistant ==
+All checks passed!
+
+== 2. Test Python thuần: services/tests ==
+Ran 163 tests in 0.116s
+
+OK
+
+Các ca về ngày và về khai báo công cụ:
+test_ambiguous_phrase_is_asked_back (services.tests.test_tool_loop.TestDates.test_ambiguous_phrase_is_asked_back) ... ok
+test_hint_is_in_the_system_prompt (services.tests.test_tool_loop.TestDates.test_hint_is_in_the_system_prompt) ... ok
+test_hint_separates_requests_from_lookups (services.tests.test_tool_loop.TestDates.test_hint_separates_requests_from_lookups) ... ok
+test_lookup_tool_is_not_asked_back (services.tests.test_tool_loop.TestDates.test_lookup_tool_is_not_asked_back) ... ok
+test_same_phrases_are_still_checked_when_preparing_a_request (services.tests.test_tool_loop.TestDates.test_same_phrases_are_still_checked_when_preparing_a_request) ... ok
+test_tools_without_dates_ignore_date_phrases (services.tests.test_tool_loop.TestDates.test_tools_without_dates_ignore_date_phrases) ... ok
+test_wrong_date_from_the_model_is_not_executed (services.tests.test_tool_loop.TestDates.test_wrong_date_from_the_model_is_not_executed) ... ok
+test_bad_name_or_missing_description (services.tests.test_tool_registry.TestRegistrationRules.test_bad_name_or_missing_description) ... ok
+test_duplicate_name (services.tests.test_tool_registry.TestRegistrationRules.test_duplicate_name) ... ok
+test_exact_dates_cannot_be_turned_off_for_requests (services.tests.test_tool_registry.TestRegistrationRules.test_exact_dates_cannot_be_turned_off_for_requests) ... ok
+test_parameter_naming_another_person (services.tests.test_tool_registry.TestRegistrationRules.test_parameter_naming_another_person) ... ok
+test_unsupported_schema_keyword (services.tests.test_tool_registry.TestRegistrationRules.test_unsupported_schema_keyword) ... ok
+test_write_tool_exposed_to_model_must_need_confirmation (services.tests.test_tool_registry.TestRegistrationRules.test_write_tool_exposed_to_model_must_need_confirmation) ... ok
+Ran 13 tests in 0.002s
+OK
+
+== 3. Test Python thuần: leave_rules ==
+Ran 26 tests in 0.002s
+
+OK
+
+== 4. Test trong Odoo 19 (hai nửa chạy song song trên hai cơ sở dữ liệu mới, tổng 97 ca) ==
+2026-12-22 10:25:40,199 1 INFO hta_exta odoo.tests.result: 0 failed, 0 error(s) of 45 tests when loading database 'hta_exta' 
+2026-12-22 10:25:38,681 1 INFO hta_extb odoo.tests.result: 0 failed, 0 error(s) of 52 tests when loading database 'hta_extb' 
+
+== 5. Kiểm tra ngược ==
+Bỏ điều kiện exact_dates trong _date_question: test_tool_loop báo FAILED (failures=5). Trả lại mã thì đạt.
+
+== 6. Hỏi thử mô hình thật (tóm tắt) ==
+DeepSeek (lớp nối chưa có trong repo), công cụ giả, ngày lễ giả, không dùng dữ liệu nhân sự. Mỗi câu hỏi 3 lần.
+
+Câu hỏi                                      | Gọi công cụ ngay | Ghi chú
+Tuần sau có ngày lễ không?                   | 3/3              |
+Tháng sau có nghỉ lễ không?                  | 3/3              |
+Cuối tuần này có phải ngày lễ không?         | 3/3              |
+Từ hôm nay đến cuối năm còn ngày lễ nào?     | 3/3              |
+Từ nay đến Tết có ngày lễ nào?               | 3/3              |
+Tháng 1 có ngày lễ nào không?                | 3/3              | 1 lần mô hình chọn nhầm tháng 1/2026
+Cho tôi xin nghỉ phép năm tháng sau          | 0/3, hỏi lại ngày | đúng mong muốn
+Cho tôi xin nghỉ phép năm cuối tuần này      | 0/3, hỏi lại ngày | đúng mong muốn
+Cho tôi xin nghỉ phép năm thứ hai tuần sau   | 0/3, hỏi lại ngày | mô hình hỏi thêm ngày kết thúc
+
+Lần chọn nhầm năm không do thay đổi này: date_normalizer chưa nhận cụm "tháng 1" nên không có gợi ý ngày.

@@ -127,7 +127,7 @@ Lệnh gốc, khi muốn chạy tay từng phần:
 |---|---|---|
 | Lỗi mã | `ruff check hr_timeoff_assistant` | Không |
 | Test Python thuần (ngày, ý định, gọi mô hình) | `cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .` | Không |
-| Luật ngày lễ và phép năm | `cd hr_timeoff_assistant/services && python -m unittest discover -s leave_rules/tests -t .` | Không |
+| Luật ngày lễ và phép năm | `cd hr_timeoff_assistant/services/domain && python -m unittest discover -s leave_rules/tests -t .` | Không |
 | Toàn bộ test Odoo | `docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init` | Có |
 | Một nhóm test Odoo | như trên, đổi `--test-tags` thành nhãn: `hta_models`, `hta_security`, `hta_leave`, `hta_chat`… | Có |
 

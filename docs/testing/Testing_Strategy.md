@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.6 — 22/12/2026 (thêm nhóm test `hta_tools`, HTA-18; T-LEAVE-02 thêm ca loại phép không dùng được và ca 0 ngày, sửa sau HTA-54; T-SEC-09 thêm các đường đọc `export_data`, `copy_data`, `name_search`, hàm nhóm, sửa sau HTA-52) |
+| Phiên bản | 1.7 — 22/12/2026 (thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -17,7 +17,7 @@
 
 | Tiêu chí | Đạt | Ghi chú |
 |---|---|---|
-| **Traceable** | ✔ | 39 mã T- phủ 34 yêu cầu Must, mỗi T- gắn REQ/NFR. Liên kết tới Ma trận truy vết SRS Chương 10 |
+| **Traceable** | ✔ | 45 mã T- phủ 34 yêu cầu Must, mỗi T- gắn REQ/NFR. Liên kết tới Ma trận truy vết SRS Chương 10 |
 | **Understandable** | ✔ | Bảng cấp kiểm thử rõ ràng, nguyên tắc ngắn gọn, lệnh chạy cụ thể |
 | **Actionable** | ✔ | Mỗi T- có cách thực hiện, công cụ, khi nào chạy. Kịch bản đầu cuối ở mục 6 |
 | **Verifiable** | ✔ | Mỗi ca kiểm thử có đầu vào, kết quả mong đợi. Bộ đánh giá chất lượng AI có ngưỡng |
@@ -62,8 +62,9 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Tài nguyên widget | `hta_assets` | `test_assets.py` | 3 | Tệp của widget nằm trong `web.assets_backend`; SCSS biên dịch không lỗi; bộ JS có component và template của panel (HTA-11). Hành vi trên trình duyệt kiểm bằng kịch bản tay T-CHAT-03 |
 | Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 20 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường; loại phép rỗng, không tồn tại, đã lưu trữ, của công ty khác trả `INVALID_LEAVE_TYPE`; khoảng chỉ có cuối tuần ra 0 ngày (HTA-54) |
 | Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 22 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read`, `export_data`, `copy_data`, `name_search` và các hàm nhóm trên trường mang nội dung của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình, mã chạy `sudo()` và nhóm chỉ đếm thì không (HTA-52) |
-| Sổ công cụ và vòng gọi | `hta_tools` | `test_tool_dispatch.py` | 7 | T-FUNC-09, T-FUNC-13: quyền theo nhóm, chạy bằng `env` người hỏi, savepoint, nhật ký, `chat/send` đi trọn vòng qua HTTP (HTA-18). Logic thuần ở `services/tests/test_tool_registry.py`, `test_tool_loop.py` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **96** | |
+| Sổ công cụ và vòng gọi | `hta_tools` | `test_tool_dispatch.py` | 7 | T-FUNC-09, T-FUNC-13: quyền theo nhóm, chạy bằng quyền người hỏi, savepoint, nhật ký, `chat/send` đi trọn vòng qua HTTP (HTA-18). Logic thuần ở `services/tests/test_tool_registry.py`, `test_tool_loop.py` |
+| Cổng số dư phép | `hta_leave_port` | `test_leave_port.py` | 1 | T-ARCH-02, REQ-FUNC-02: `OdooLeave.balances()` đọc đúng số dư từ `hr_holidays`, và chỉ của người đang hỏi (DEC-14) |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **97** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -75,7 +76,7 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 --test-tags /hr_timeoff_assistant:TestAssistantModels.test_draft_defaults
 ```
 
-Hai bộ test thuần Python (`leave_rules/tests/`, `services/tests/`) không dựng Odoo nên chạy trong vài phần trăm giây; chọn riêng bằng đường dẫn module của `unittest`:
+Hai bộ test thuần Python (`services/domain/leave_rules/tests/`, `services/tests/`) không dựng Odoo nên chạy trong vài phần trăm giây; chọn riêng bằng đường dẫn module của `unittest`:
 
 ```bash
 cd hr_timeoff_assistant && python -m unittest services.tests.test_llm_client.TestClassify
@@ -103,7 +104,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 |---|---|---|---|---|
 | T-CORE-01 | Cài / gỡ module | Cài trên DB trống và DB có dữ liệu; gỡ | Không lỗi; số bản ghi `hr.leave` trước và sau gỡ bằng nhau | REQ-CORE-01 |
 | T-CORE-02 | Cấu hình khóa API | Lưu khóa trong Settings rồi đọc form | Khóa không hiển thị lại dạng rõ | REQ-CORE-02 |
-| T-SEC-01 | Công cụ chạy bằng quyền người dùng | Quét mã lớp công cụ | Không có `sudo()` trong công cụ đọc dữ liệu cá nhân | REQ-SEC-01 |
+| T-SEC-01 | Công cụ chạy bằng quyền người dùng | Quét mã `application/tools/` và `adapters/` (tự động ở `test_architecture.py`) | Không có `sudo()` trong mã đọc dữ liệu cá nhân | REQ-SEC-01 |
 | T-SEC-02 | Hội thoại riêng tư | `nv_b` tìm hội thoại của `nv_a` | 0 bản ghi; `read` theo id ném `AccessError` | REQ-SEC-03 |
 | T-SEC-03 | Không đọc số dư người khác | Công cụ `get_leave_balance` không có tham số nhân viên; thử truyền thêm | Schema từ chối tham số lạ | REQ-SEC-01 |
 | T-SEC-04 | Lọc dữ liệu gửi ra ngoài | Kết quả công cụ giả chứa đủ khóa trong `FORBIDDEN_KEYS` | Prompt cuối không chứa khóa nào | REQ-SEC-05 |
@@ -142,6 +143,8 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-APPR-01 | Đơn chờ duyệt | `ql` gọi `get_pending_approvals`; `nv_b` gọi cùng công cụ | `ql` thấy đơn của `nv_a`; `nv_b` không có quyền dùng công cụ | REQ-APPR-02 |
 | T-APPR-02 | Tóm tắt ngữ cảnh | Đơn vào `confirm` | Chatter có thông điệp bốn chỉ số; số liệu khớp ORM | REQ-APPR-01 |
 | T-OBS-01 | Nhật ký công cụ | Gọi một công cụ | Có bản ghi `kind = tool`, tên công cụ, kết quả | REQ-OBS-01 |
+| T-ARCH-01 | Chiều phụ thuộc hexagonal | `test_architecture.py` đọc mọi lệnh import và mọi chỗ dùng `env`, `cr`, `sudo` trong `services/`, `controllers/`, `models/` | Lõi không phụ thuộc Odoo hay adapter; cố ý vi phạm thì test đỏ | NFR-15, NFR-16 |
+| T-ARCH-02 | Cổng giữ luật bảo mật | Cùng tệp trên, đọc `ports/` và `adapters/` | Không cổng nào nhận mã người khác; không có lệnh duyệt, từ chối; chỉ `odoo_call_log.py` dùng `sudo()` | REQ-SEC-01, BR-01, BR-03 |
 | T-OPS-01 | Cài trên máy sạch | Thành viên không viết README làm theo từ đầu | Truy cập được `localhost:8069`, module cài được | REQ-OPS-02 |
 | T-OPS-02 | Bộ test tự động chạy xanh | Chạy lệnh ở mục 2 trên máy sạch, lần một có mạng, lần hai chặn mạng ra ngoài | Toàn bộ test đạt cả hai lần; `FakeLlmClient` thay hoàn toàn lớp gọi mô hình | REQ-OPS-01 |
 

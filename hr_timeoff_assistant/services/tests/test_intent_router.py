@@ -19,7 +19,8 @@ import json
 import unittest
 from pathlib import Path
 
-from ..intent_router import (
+from ..adapters.fake_llm import FakeLlmClient
+from ..application.intent_router import (
     BRANCH_KNOWLEDGE,
     BRANCH_REFUSE,
     BRANCH_TOOLS,
@@ -30,7 +31,7 @@ from ..intent_router import (
     evaluate,
     normalize_text,
 )
-from ..llm_client import INTENT_LABELS, FakeLlmClient, LlmClient, LlmRateLimited, LlmTimeout
+from ..ports.llm import INTENT_LABELS, LlmClient, LlmRateLimited, LlmTimeout
 
 SAMPLES_PATH = Path(__file__).parent / "data" / "intent_samples.jsonl"
 

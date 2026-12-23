@@ -102,7 +102,7 @@ def check_ruff() -> None:
 def check_pure_python() -> None:
     say("\n=== 2/3  Test thuần Python (không cần Docker) ===")
     py = python_for_tools()
-    _, out1 = run([py, "-m", "unittest", "discover", "-s", "leave_rules/tests", "-t", "."], cwd=MODULE / "services")
+    _, out1 = run([py, "-m", "unittest", "discover", "-s", "leave_rules/tests", "-t", "."], cwd=MODULE / "services" / "domain")
     _, out2 = run([py, "-m", "unittest", "discover", "-s", "services/tests", "-t", "."], cwd=MODULE)
     for name, out in (("leave_rules", out1), ("services/tests", out2)):
         ran = re.search(r"^Ran (\d+) tests?", out, re.M)
