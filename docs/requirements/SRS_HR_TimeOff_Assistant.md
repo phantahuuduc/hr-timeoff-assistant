@@ -1158,8 +1158,8 @@ Các chỉ tiêu dưới đây là mục tiêu thiết kế và căn cứ nghi�
 | NFR-12 | Khả năng chịu lỗi | Khi dịch vụ mô hình ngôn ngữ hoặc ChromaDB không khả dụng, Odoo vẫn chạy bình thường và mọi nghiệp vụ nghỉ phép gốc không bị ảnh hưởng. Kiểm chứng bằng cách dừng container `chroma` rồi thao tác nghỉ phép thủ công. |
 | NFR-13 | Khả năng sử dụng | Người dùng chưa được đào tạo hoàn thành được việc tra cứu số dư và gửi một đơn nghỉ trong vòng 3 phút ở lần dùng đầu tiên. Đo trên 5 người thử nghiệm. |
 | NFR-14 | Khả năng sử dụng — ngôn ngữ | 100% chuỗi hiển thị cho người dùng cuối bằng tiếng Việt, không lẫn thuật ngữ kỹ thuật tiếng Anh chưa giải thích, không hiển thị traceback hay tên model. |
-| NFR-15 | Khả năng bảo trì | Mã nguồn tách lớp rõ ràng: `models/` chỉ chứa định nghĩa dữ liệu, `services/` chứa logic AI, `controllers/` chỉ nhận và trả dữ liệu. Thêm một công cụ nghiệp vụ mới không yêu cầu sửa lớp điều phối. |
-| NFR-16 | Khả năng kiểm thử | Lớp gọi mô hình ngôn ngữ được trừu tượng hóa qua một giao diện để thay bằng đối tượng giả lập; toàn bộ bộ test chạy được không cần kết nối internet. Mục tiêu độ phủ dòng cho thư mục `services/` đạt tối thiểu 70%. |
+| NFR-15 | Khả năng bảo trì | Mã nguồn tách lớp rõ ràng: `models/` chỉ chứa định nghĩa dữ liệu, `services/` chứa logic AI, `controllers/` chỉ nhận và trả dữ liệu. Thêm một công cụ nghiệp vụ mới không yêu cầu sửa lớp điều phối (kiểm thử: `T-ARCH-01`). |
+| NFR-16 | Khả năng kiểm thử | Lớp gọi mô hình ngôn ngữ được trừu tượng hóa qua một giao diện để thay bằng đối tượng giả lập; toàn bộ bộ test chạy được không cần kết nối internet. Mục tiêu độ phủ dòng cho thư mục `services/` đạt tối thiểu 70% (kiểm thử: `T-ARCH-01`). |
 | NFR-17 | Khả chuyển | Hệ thống chạy được trên mọi máy có Docker Engine bằng `docker compose up`, không phụ thuộc cấu hình máy của thành viên nào. |
 | NFR-18 | Tương thích ngược | Module không ghi đè phương thức nghiệp vụ cốt lõi của `hr_holidays`. Gỡ module khỏi hệ thống không làm mất hay hỏng bất kỳ bản ghi `hr.leave`, `hr.leave.type`, `hr.leave.allocation` nào. |
 | NFR-19 | Chi phí vận hành | Chi phí token trung bình cho một lượt hỏi không vượt 0,01 USD với mô hình mặc định. Theo dõi qua màn hình báo cáo và ngân sách tháng. |
@@ -1209,8 +1209,8 @@ Tất cả endpoint dùng `type='jsonrpc'` (Odoo 19 coi `type='json'` là bí da
 | **Đường dẫn** | **Tham số vào** | **Dữ liệu trả về** | **Yêu cầu** |
 |---|---|---|---|
 | `/chat/send` | `conversation_id` (tùy chọn), `message` | `message_id`, `conversation_id`, `answer`, `citations[]`, `pending_action`, `intent` | REQ-CHAT-02 |
-| `/chat/history` | `conversation_id`, `limit` | `messages[]` theo thứ tự thời gian | REQ-CHAT-03 |
-| `/chat/confirm` | `draft_id` | `leave_id`, `leave_name`, `url` | REQ-FUNC-05 |
+| `/chat/history` | `conversation_id`, `limit` | `{conversation_id, messages[]}` theo thứ tự thời gian | REQ-CHAT-03 |
+| `/chat/confirm` | `draft_id` | `{leave_id, leave_name, url, state}` | REQ-FUNC-05 |
 | `/chat/cancel` | `draft_id` | `{draft_id, state}` | REQ-FUNC-04 |
 | `/chat/withdraw` | `leave_id` | `{leave_id, withdrawn}` | REQ-FUNC-07 |
 | `/chat/feedback` | `message_id`, `rating`, `comment?` (tùy chọn) | `{message_id, rating}` | REQ-CHAT-06 |
@@ -1233,13 +1233,13 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 |---|---|---|---|---|
 | REQ-CORE-01 | — | `__manifest__.py`, `__init__.py` | — | T-CORE-01 |
 | REQ-CORE-02 | UC-07 | `res.config.settings` kế thừa, view settings | `ir.config_parameter` | T-CORE-02 |
-| REQ-CORE-03 | UC-07 | `action_test_connection()`, `llm_client.py` | `ir.config_parameter` | Chưa có mã T- |
+| REQ-CORE-03 | UC-07 | `action_test_connection()`, `ports/llm.py` | `ir.config_parameter` | Chưa có mã T- |
 | REQ-CORE-04 | UC-07 | `tool_registry.py`, model cấu hình công cụ | `hr.timeoff.assistant.tool` | Chưa có mã T- |
 | REQ-CORE-05 | UC-01, UC-07 | `rate_limiter.py`, controller `chat/send` | `hr.timeoff.assistant.log` | Chưa có mã T- |
-| REQ-SEC-01 | UC-02, UC-03 | Toàn bộ `services/tools/*.py` | `hr.leave`, `hr.leave.allocation` | T-SEC-01, T-SEC-03, T-ARCH-02 |
+| REQ-SEC-01 | UC-02, UC-03 | Toàn bộ `services/application/tools/*.py` | `hr.leave`, `hr.leave.allocation` | T-SEC-01, T-SEC-03, T-ARCH-02 |
 | REQ-SEC-02 | — | `security/ir.model.access.csv` | Tất cả model của module | T-SEC-08 |
 | REQ-SEC-03 | UC-01 | `security/security_rules.xml` | `hr.timeoff.assistant.conversation`, `...message`, `...draft`, `hr.timeoff.assistant.admin.read.audit` | T-SEC-02, T-SEC-09, T-FUNC-12 |
-| REQ-SEC-04 | UC-07 | `log_service.py`, bộ lọc PII | `hr.timeoff.assistant.log`, `hr.timeoff.assistant.admin.read.audit` | T-SEC-05 |
+| REQ-SEC-04 | UC-07 | `adapters/odoo_call_log.py`, bộ lọc PII | `hr.timeoff.assistant.log`, `hr.timeoff.assistant.admin.read.audit` | T-SEC-05 |
 | REQ-SEC-05 | UC-01, UC-02 | `prompt_builder.py` | — | T-SEC-04 |
 | REQ-CHAT-01 | UC-01 | `static/src/js/assistant_systray.js` | — | T-CHAT-03 |
 | REQ-CHAT-02 | UC-01, UC-02 | `chat_controller.py`, `chat_panel.js` | `...conversation`, `...message` | T-CHAT-01 |
@@ -1247,7 +1247,7 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 | REQ-CHAT-04 | UC-01 | `prompt_builder.py` | `...message` | Chưa có mã T- |
 | REQ-CHAT-05 | UC-01 | `config/public`, `chat_panel.js` | `ir.config_parameter` | Chưa có mã T- |
 | REQ-CHAT-06 | UC-01 | `chat/feedback`, model phản hồi | `hr.timeoff.assistant.feedback` | Chưa có mã T- |
-| REQ-CHAT-07 | UC-08 | `llm_client.py`, `fallback.py` | `...log` | T-CHAT-02 |
+| REQ-CHAT-07 | UC-08 | `ports/llm.py`, `fallback.py` | `...log` | T-CHAT-02 |
 | REQ-INT-01 | UC-01, UC-02 | `intent_router.py` | `...message` | T-INT-01 |
 | REQ-INT-02 | UC-01 | `intent_router.py`, `orchestrator.py` | `...message` | T-INT-01 |
 | REQ-INT-03 | UC-08 | `intent_router.py`, `fallback.py` | `...message` | T-INT-02 |
@@ -1259,7 +1259,7 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 | REQ-DOC-05 | UC-06 | Tab Đoạn văn bản trong form | `...chunk` | Chưa có mã T- |
 | REQ-DOC-06 | UC-06 | `ir.cron` lập chỉ mục định kỳ | `...document` | Chưa có mã T- |
 | REQ-RAG-01 | UC-01, UC-06 | `chunker.py` | `...chunk` | T-RAG-03 |
-| REQ-RAG-02 | UC-06 | `embedding_service.py`, `vector_store.py` | `...chunk`, ChromaDB | T-RAG-04 |
+| REQ-RAG-02 | UC-06 | `embedding_service.py`, `adapters/chroma_index.py` | `...chunk`, ChromaDB | T-RAG-04 |
 | REQ-RAG-03 | UC-01 | `rag_service.py`, `chat_panel.js` | `...message` | T-RAG-01 |
 | REQ-RAG-04 | UC-01, UC-08 | `rag_service.py` (kiểm tra ngưỡng) | `...message` | T-RAG-02 |
 | REQ-RAG-05 | UC-01 | `prompt_builder.py` | — | Chưa có mã T- |
@@ -1274,15 +1274,15 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 | REQ-FUNC-08 | UC-03, UC-04 | `tools/holidays.py`, `tools/team_absences.py` | `resource.calendar.leaves`, `hr.leave.report.calendar` | T-FUNC-08 |
 | REQ-LEAVE-01 | UC-03 | `hr_leave.py` (kế thừa) | `hr.leave` | T-LEAVE-01 |
 | REQ-LEAVE-02 | UC-03 | Trường `warnings` của bản nháp (`hr.timeoff.assistant.draft.warnings`) | `hr.leave.type` (`get_allocation_data`), `...draft` | T-FUNC-06 |
-| REQ-LEAVE-03 | UC-03 | `leave_calculator.py` (bản ghi ảo `hr.leave.new()`, POC-16) | `hr.leave`, `resource.calendar` | T-LEAVE-02 |
+| REQ-LEAVE-03 | UC-03 | `domain/leave_request.py`, `adapters/odoo_leave.py` (bản ghi ảo `hr.leave.new()`, POC-16) | `hr.leave`, `resource.calendar` | T-LEAVE-02 |
 | REQ-LEAVE-04 | UC-03 | `hr_leave_type.py` (kế thừa) | `hr.leave.type` | Chưa có mã T- |
 | REQ-LEAVE-05 | UC-05 | Chưa chốt tên tệp trong SDS 3.2 (Đô chọn tên trong SDS trước) | `hr.leave.report.calendar`, `hr.department` | Chưa có mã T- |
 | REQ-APPR-01 | UC-05 | `approval_summary.py`, `mail.thread` | `hr.leave`, `mail.message` | T-APPR-02 |
 | REQ-APPR-02 | UC-05 | `tools/approvals.py` | `hr.leave` | T-APPR-01 |
 | REQ-APPR-03 | UC-05 | Rà soát sổ đăng ký công cụ | — | T-SEC-06 |
 | REQ-APPR-04 | UC-04, UC-05 | Theo dõi đổi trạng thái qua `mail.thread` (không ghi đè `write` của `hr.leave`; Đô chốt cách làm trong SDS) | `hr.leave`, `mail.message` | Chưa có mã T- |
-| REQ-OBS-01 | UC-07 | `log_service.py`, list view nhật ký | `hr.timeoff.assistant.log`, `hr.timeoff.assistant.admin.read.audit` | T-OBS-01 |
-| REQ-OBS-02 | UC-07 | `llm_client.py` (ghi token), báo cáo | `...log` | Chưa có mã T- |
+| REQ-OBS-01 | UC-07 | `adapters/odoo_call_log.py`, list view nhật ký | `hr.timeoff.assistant.log`, `hr.timeoff.assistant.admin.read.audit` | T-OBS-01 |
+| REQ-OBS-02 | UC-07 | `ports/llm.py` (ghi token), báo cáo | `...log` | Chưa có mã T- |
 | REQ-OBS-03 | UC-07 | `budget_guard.py` | `ir.config_parameter`, `...log` | Chưa có mã T- |
 | REQ-OBS-04 | UC-07 | Báo cáo sử dụng, nút xuất bảng tính | `...log`, `...message` | Chưa có mã T- |
 | REQ-OPS-01 | — | `tests/` (TransactionCase, HttpCase) | — | T-OPS-02 |
