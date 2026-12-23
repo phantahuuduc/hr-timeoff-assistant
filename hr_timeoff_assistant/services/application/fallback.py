@@ -1,4 +1,4 @@
-"""Câu trả lời dự phòng khi trợ lý gặp sự cố (HTA-13; REQ-CHAT-07, NFR-14; SDS 7.4.2, phụ lục mã lỗi; T-CHAT-02).
+"""Câu trả lời dự phòng khi trợ lý gặp sự cố (HTA-13; REQ-CHAT-07, NFR-14; SDS 7.4.2, 9.1, Phụ lục A; T-CHAT-02).
 
 Mỗi sự cố ở AI Chatbot Research mục 7.2 có một câu tiếng Việt riêng, gồm hai phần: nói rõ tình
 trạng, rồi chỉ cách làm tay (mục Time Off của Odoo, hoặc bộ phận nhân sự) như REQ-CHAT-07 yêu cầu.
@@ -15,7 +15,7 @@ nội dung lỗi gốc của nhà cung cấp.
 | Công cụ sai tên hoặc sai tham số hai lần     | ``tool_loop.CLARIFY_REPLY`` (HTA-18)    | trả lời bình thường       |
 | Trả lời quy chế không kèm trích dẫn          | ``KNOWLEDGE_NO_GROUND_REPLY`` (HTA-16)  | trả lời bình thường       |
 | Kho vector không truy cập được               | ``KNOWLEDGE_UNAVAILABLE_REPLY`` (HTA-16)| trả lời bình thường       |
-| Lỗi lập trình bất ngờ ở endpoint trợ lý      | ``internal_reply``                      | ``INTERNAL_ERROR``        |
+| Lỗi lập trình bất ngờ ở endpoint trợ lý      | ``internal_reply`` (controller)         | ``INTERNAL_ERROR``        |
 
 Hai câu của nhánh quy chế để sẵn ở đây cho ``RagService`` (HTA-16) dùng: dưới ngưỡng hay thiếu
 trích dẫn không phải lỗi, ``status`` vẫn là ``ok`` (SDS 7.4.2).
@@ -23,13 +23,13 @@ trích dẫn không phải lỗi, ``status`` vẫn là ``ok`` (SDS 7.4.2).
 Câu dự phòng đổi theo nhánh đang chạy (phụ lục mã lỗi của SDS): hỏi số liệu thì chỉ sang mục
 Time Off, hỏi quy chế thì chỉ sang bộ phận nhân sự, chưa phân loại xong thì nêu cả hai.
 
-Lõi Python thuần: không import odoo (AGENTS.md mục 3).
+Tầng application (DEC-14): chỉ import ``ports`` và ``application``, không import odoo.
 """
 
 from __future__ import annotations
 
+from ..ports.llm import LlmAuthError, LlmError, LlmNotConfigured, LlmRateLimited, LlmTimeout
 from .intent_router import BRANCH_KNOWLEDGE, BRANCH_TOOLS
-from .llm_client import LlmAuthError, LlmError, LlmNotConfigured, LlmRateLimited, LlmTimeout
 
 # --- phần "tình trạng" -------------------------------------------------------
 

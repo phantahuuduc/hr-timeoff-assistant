@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import unittest
 
-from ..fallback import (
+from ..adapters.fake_llm import FakeLlmClient
+from ..application.fallback import (
     GUIDE_ANY,
     GUIDE_KNOWLEDGE,
     GUIDE_TOOLS,
@@ -19,9 +20,10 @@ from ..fallback import (
     internal_reply,
     provider_reply,
 )
-from ..intent_router import BRANCH_KNOWLEDGE, BRANCH_TOOLS
-from ..llm_client import (
-    FakeLlmClient,
+from ..application.intent_router import BRANCH_KNOWLEDGE, BRANCH_TOOLS
+from ..application.orchestrator import Orchestrator
+from ..application.tool_loop import CLARIFY_REPLY
+from ..ports.llm import (
     LlmAuthError,
     LlmBadResponse,
     LlmError,
@@ -29,8 +31,6 @@ from ..llm_client import (
     LlmRateLimited,
     LlmTimeout,
 )
-from ..orchestrator import Orchestrator
-from ..tool_loop import CLARIFY_REPLY
 
 # Nội dung lỗi gốc cố ý chứa chi tiết kỹ thuật: không được lọt sang câu trả lời.
 RAW = "401 Unauthorized: invalid key sk-test-123 at api.openai.com"

@@ -7,10 +7,9 @@ HTA-05 là lớp chặn thứ hai sau phép kiểm tra ``user_id`` ở đây.
 
 Phản hồi luôn theo khuôn SDS 7.2: ``{"status": "ok", "data": {...}}`` hoặc
 ``{"status": "error", "error": {"code": ..., "message": <câu tiếng Việt>}}``. Không bao giờ
-trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05).
-Câu báo lỗi nhà cung cấp do ``services/fallback.py`` chọn theo nhánh đang chạy (HTA-13); lỗi
-lập trình bất ngờ ở mọi đoạn của endpoint được ``_run`` bắt, trả ``INTERNAL_ERROR``, để Odoo không
-gửi traceback về trình duyệt.
+trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05). HTA-13: câu báo lỗi nhà cung cấp do
+``services/application/fallback.py`` chọn theo nhánh; lỗi bất ngờ ở mọi đoạn của endpoint được
+``_run`` bắt, hoàn tác và trả ``INTERNAL_ERROR``.
 
 Các endpoint ``chat/confirm``, ``chat/cancel``, ``chat/withdraw`` thêm vào lớp này ở HTA-24,
 HTA-25 (Tín), dùng lại ``_ok``, ``_error`` và ``_own_conversation``.
@@ -18,24 +17,18 @@ HTA-25 (Tín), dùng lại ``_ok``, ``_error`` và ``_own_conversation``.
 
 import logging
 import os
-from datetime import datetime
 
-import pytz
-from odoo import fields, http
+from odoo import http
 from odoo.http import request
 from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
-from ..services.fallback import internal_reply, provider_reply
-from ..services.llm_client import LlmError, create_llm_client
-from ..services.log_service import LogService
-from ..services.orchestrator import Orchestrator
-from ..services.tool_loop import ToolLoop
-from ..services.tools import registry
+from ..services import bootstrap
+from ..services.adapters.llm_factory import create_llm_client
+from ..services.application.chat_service import ChatError
+from ..services.application.fallback import internal_reply
+from ..services.application.tools import registry
 
 _logger = logging.getLogger(__name__)
-
-MAX_MESSAGE_CHARS = 2000  # SDS 7.3
-HISTORY_LIMIT = 50  # REQ-CHAT-03
 
 # Tên tham số cấu hình. HTA-07 (trang Settings) ghi vào đúng hai khóa này.
 PARAM_PROVIDER = "hr_timeoff_assistant.ai_provider"
@@ -48,8 +41,9 @@ ERROR_MESSAGES = {
     "MESSAGE_TOO_LONG": "Câu hỏi dài hơn 2.000 ký tự. Anh/chị vui lòng rút gọn rồi gửi lại.",
     # Cố ý không phân biệt "không tồn tại" với "không phải của bạn" (SDS 7.4.2).
     "FORBIDDEN": "Không mở được phiên hội thoại này.",
-    # Câu cho lỗi nhà cung cấp do services/fallback.py chọn theo nhánh (HTA-13); dòng dưới chỉ
-    # là câu mặc định khi một mã lạ lọt tới _error.
+    "PROVIDER_NOT_CONFIGURED": "Trợ lý chưa được cấu hình. Anh/chị vui lòng liên hệ quản trị viên.",
+    "PROVIDER_TIMEOUT": "Trợ lý đang phản hồi chậm. Anh/chị vui lòng thử lại sau ít phút.",
+    "PROVIDER_RATE_LIMITED": "Trợ lý đang quá tải. Anh/chị vui lòng thử lại sau ít phút.",
     "PROVIDER_ERROR": "Trợ lý tạm thời gặp sự cố. Anh/chị vui lòng thử lại sau.",
 }
 
@@ -73,151 +67,52 @@ def _as_id(value):
     return number if number > 0 else None
 
 
-def _local_now(user):
-    return datetime.now(pytz.timezone(user.tz or "UTC"))
-
-
-def _today_start_utc(user):
-    """0 giờ hôm nay theo múi giờ của người dùng, đổi sang UTC để so với trường Datetime."""
-    local_midnight = _local_now(user).replace(hour=0, minute=0, second=0, microsecond=0)
-    return local_midnight.astimezone(pytz.utc).replace(tzinfo=None)
+def _conversation_arg(value):
+    """None là phiên mới; định danh hỏng thành 0, không khớp phiên nào nên bị từ chối."""
+    return (_as_id(value) or 0) if value else None
 
 
 class ChatController(http.Controller):
 
     @http.route("/hr_timeoff_assistant/chat/send", type="jsonrpc", auth="user", methods=["POST"])
     def send(self, message=None, conversation_id=None, **kwargs):
-        return self._run("chat/send", self._send, message, conversation_id)
+        return self._run(lambda chat: chat.send(message, _conversation_arg(conversation_id)))
 
     @http.route("/hr_timeoff_assistant/chat/history", type="jsonrpc", auth="user", methods=["POST"])
-    def history(self, conversation_id=None, limit=HISTORY_LIMIT, **kwargs):
-        return self._run("chat/history", self._history, conversation_id, limit)
-
-    def _run(self, endpoint, handler, *args):
-        """Chạy một endpoint; lỗi bất ngờ ở BẤT KỲ đoạn nào cũng không đưa traceback về trình duyệt.
-
-        Odoo 19 gửi nguyên traceback trong khóa "debug" của JSON-RPC khi controller ném lỗi
-        (``odoo/http.py``, ``serialize_exception``), trái NFR-14. Endpoint mới của HTA-24, HTA-25
-        gọi qua đây.
-
-        Handler chạy trong savepoint (góp ý của Đô ở PR #39): lỗi giữa chừng thì mọi thứ handler đã
-        ghi đều bị hoàn tác, người dùng thấy lỗi thì đúng là chưa có gì được lưu. Với ``chat/confirm``
-        (HTA-24) điều này tránh cảnh đơn đã tạo mà người dùng tưởng lỗi rồi tạo lại. Savepoint cũng
-        đưa cursor về trạng thái dùng được sau lỗi SQL, nên lỗi cơ sở dữ liệu cũng trả câu dự phòng.
-        Riêng xung đột ghi đồng thời thì ném lên để Odoo tự chạy lại cả yêu cầu
-        (``odoo/service/model.py``, ``retrying``).
-        """
-        try:
-            with request.env.cr.savepoint():
-                return handler(*args)
-        except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
-            raise
-        except Exception:
-            _logger.exception("%s: lỗi không lường trước", endpoint)
-            code, reply = internal_reply()
-            return _error(code, message=reply)
-
-    def _send(self, message, conversation_id):
-        env = request.env
-        if not isinstance(message, str) or not message.strip():
-            return _error("EMPTY_MESSAGE")
-        text = message.strip()
-        if len(text) > MAX_MESSAGE_CHARS:
-            return _error("MESSAGE_TOO_LONG")
-
-        Conversation = env["hr.timeoff.assistant.conversation"]
-        if conversation_id:
-            conversation = self._own_conversation(conversation_id)
-            if not conversation:
-                return _error("FORBIDDEN")
-        else:
-            conversation = Conversation.create({})  # user_id mặc định là người đang đăng nhập
-
-        Message = env["hr.timeoff.assistant.message"]
-        Message.create({"conversation_id": conversation.id, "role": "user", "content": text})
-
-        try:
-            llm = self._llm_client(env)
-            # "Hôm nay" theo múi giờ người dùng: 6 giờ sáng ở Việt Nam vẫn là hôm qua theo UTC.
-            tools = ToolLoop(llm, registry, env, LogService(env, conversation.id), _local_now(env.user).date())
-            result = Orchestrator(llm, tools=tools).handle(text)
-        except LlmError as exc:
-            branch = getattr(exc, "branch", None)
-            # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi, nhánh và phiên.
-            _logger.warning("chat/send: lỗi nhà cung cấp %s ở phiên %s, nhánh %s",
-                            exc.code, conversation.id, branch or "phân loại")
-            # Quản trị xem được sự cố trong nhật ký trợ lý (Research 7.2), kể cả lỗi ở bước phân loại.
-            if not getattr(exc, "logged", False):
-                LogService(env, conversation.id).record(
-                    "provider_error", branch or "classify", error_code=exc.code)
-            code, reply = provider_reply(exc, branch)
-            # Trả kèm conversation_id: tin nhắn người dùng đã lưu, giao diện giữ được phiên.
-            return _error(code, message=reply, conversation_id=conversation.id)
-
-        reply = Message.create({
-            "conversation_id": conversation.id,
-            "role": "assistant",
-            "content": result["answer"],
-            "intent": result["intent"],
-            "confidence": result["confidence"],
-            "latency_ms": result["classify_ms"],
-            "tool_calls": result["tool_calls"] or False,
-            "token_in": result["token_in"],
-            "token_out": result["token_out"],
-        })
-        return _ok({
-            "message_id": reply.id,
-            "conversation_id": conversation.id,
-            "answer": result["answer"],
-            "citations": result["citations"],
-            "pending_action": result["pending_action"],
-            "intent": result["intent"],
-        })
-
-    def _history(self, conversation_id, limit):
-        env = request.env
-        if conversation_id:
-            conversation = self._own_conversation(conversation_id)
-            if not conversation:
-                return _error("FORBIDDEN")
-        else:
-            # REQ-CHAT-03: mở lại panel trong ngày thì khôi phục phiên gần nhất; sang ngày mới thì không.
-            conversation = env["hr.timeoff.assistant.conversation"].search([
-                ("user_id", "=", env.uid),
-                ("state", "=", "open"),
-                ("last_activity", ">=", _today_start_utc(env.user)),
-            ], order="last_activity desc, id desc", limit=1)
-            if not conversation:
-                return _ok({"conversation_id": None, "messages": []})
-
-        limit = _as_id(limit) or HISTORY_LIMIT
-        limit = min(limit, HISTORY_LIMIT)
-        messages = env["hr.timeoff.assistant.message"].search(
-            [("conversation_id", "=", conversation.id)], order="create_date desc, id desc", limit=limit)
-        return _ok({
-            "conversation_id": conversation.id,
-            "messages": [{
-                "id": m.id,
-                "role": m.role,
-                "body": m.content,
-                "citations": [],  # HTA-15/16 điền khi có model chunk
-                "intent": m.intent or None,
-                "created_at": fields.Datetime.to_string(m.create_date),
-            } for m in reversed(messages)],
-        })
+    def history(self, conversation_id=None, limit=None, **kwargs):
+        return self._run(lambda chat: chat.history(_conversation_arg(conversation_id), _as_id(limit)))
 
     # --- dùng chung cho các endpoint của trợ lý ---------------------------
 
-    def _own_conversation(self, conversation_id):
-        """Phiên của chính người gọi, hoặc recordset rỗng.
+    def _run(self, use_case):
+        """Chạy một ca sử dụng; lỗi bất ngờ ở bất kỳ đoạn nào cũng không đưa traceback về trình duyệt.
 
-        Lọc thêm ``user_id`` dù đã có record rule: nhóm quản trị có rule đọc toàn bộ hội thoại
-        (HTA-05), nhưng không được gửi tin hay xem lịch sử phiên người khác qua widget."""
-        cid = _as_id(conversation_id)
-        if not cid:
-            return request.env["hr.timeoff.assistant.conversation"]
-        return request.env["hr.timeoff.assistant.conversation"].search(
-            [("id", "=", cid), ("user_id", "=", request.env.uid)], limit=1)
+        Odoo 19 gửi nguyên traceback trong khóa "debug" của JSON-RPC khi controller ném lỗi
+        (``odoo/http.py``, ``serialize_exception``), trái NFR-14. Ca sử dụng chạy trong savepoint:
+        lỗi giữa chừng thì mọi thứ đã ghi trong lượt đó bị hoàn tác, người dùng thấy lỗi thì đúng là
+        chưa có gì được lưu (với ``chat/confirm`` của HTA-24: không có đơn tạo rồi mà tưởng lỗi).
+        ``ChatError`` được bắt BÊN TRONG savepoint: lỗi nhà cung cấp phải giữ tin nhắn người dùng
+        đã lưu (SDS 7.4.2), bắt ở ngoài thì savepoint hoàn tác mất tin nhắn đó. Xung đột ghi đồng
+        thời thì ném lên để Odoo tự chạy lại cả yêu cầu (``odoo/service/model.py``, ``retrying``).
+        """
+        env = request.env
+        try:
+            with env.cr.savepoint():
+                chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry)
+                try:
+                    return _ok(use_case(chat))
+                except ChatError as exc:
+                    if exc.conversation_id is None:
+                        return _error(exc.code, exc.message)
+                    # Không ghi nội dung câu hỏi vào log (BR-11), chỉ mã lỗi và phiên.
+                    _logger.warning("Trợ lý: lỗi nhà cung cấp %s ở phiên %s", exc.code, exc.conversation_id)
+                    return _error(exc.code, exc.message, conversation_id=exc.conversation_id)
+        except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
+            raise
+        except Exception:
+            _logger.exception("Trợ lý: lỗi không lường trước")
+            code, reply = internal_reply()
+            return _error(code, reply)
 
     def _llm_client(self, env):
         """Tạo LlmClient theo cấu hình. Test thay hàm này bằng FakeLlmClient.

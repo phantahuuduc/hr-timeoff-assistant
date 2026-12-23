@@ -13,9 +13,11 @@ from odoo.http import request
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
-from ..services.intent_router import OUT_OF_SCOPE_REPLY
-from ..services.llm_client import FakeLlmClient, LlmAuthError, LlmTimeout
-from ..services.orchestrator import Orchestrator
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.adapters.odoo_conversation import OdooConversationStore
+from ..services.application.intent_router import OUT_OF_SCOPE_REPLY
+from ..services.application.orchestrator import Orchestrator
+from ..services.ports.llm import LlmAuthError, LlmTimeout
 
 SEND = "/hr_timeoff_assistant/chat/send"
 HISTORY = "/hr_timeoff_assistant/chat/history"
@@ -186,7 +188,7 @@ class TestChatController(HttpCase):
         # Góp ý của Đô ở PR #39: lỗi trước khối try của chat/send và trong chat/history cũng lộ traceback.
         self.authenticate("hta_chat_a", "hta_chat_a")
         conversation = self.Conversation.with_user(self.user_a).create({})
-        patcher = patch.object(ChatController, "_own_conversation",
+        patcher = patch.object(OdooConversationStore, "owns",
                                side_effect=RuntimeError("chi tiết nội bộ hr.leave"))
         patcher.start()
         self.addCleanup(patcher.stop)
