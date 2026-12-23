@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.2 — 22/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.3 — 23/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -112,6 +112,7 @@ docker compose up -d                      # Odoo tại http://localhost:8069
 docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init   # cài module
 docker compose run --rm odoo odoo -d hta -u hr_timeoff_assistant --stop-after-init   # cập nhật sau khi sửa mã
 ruff check hr_timeoff_assistant                                                      # kiểm tra mã
+python tools/run_tests.py                                                            # chạy đủ kiểm tra như CI (mục 9.4)
 ```
 
 Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
@@ -162,7 +163,16 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 
 - **Nhánh:** không commit thẳng lên `main`. Đặt tên `feature/HTA-xx-mo-ta-ngan`, `fix/HTA-xx-...`, `docs/...`.
 - **Một ticket, một PR.** Không gộp hai mã HTA vào một PR.
-- **Commit:** nhỏ, có mã Jira ở đầu thông điệp, ví dụ `HTA-19: gọi get_allocation_data cho get_leave_balance`. Mỗi thành viên tự commit phần mình làm. Commit do AI hỗ trợ thì giữ dòng `Co-Authored-By` mà công cụ tự thêm.
+- **Commit:** nhỏ, mỗi commit một ý. Mỗi thành viên tự commit phần mình làm. Commit do AI hỗ trợ thì giữ dòng `Co-Authored-By` mà công cụ tự thêm.
+- **Thông điệp commit phải nói commit đó làm gì** (góp ý mentor 22/12/2026, HTA-60). Áp dụng cho mọi commit đẩy lên, kể cả commit gộp `main` và commit merge PR:
+
+  | Loại commit | Dòng đầu | Thân commit |
+  |---|---|---|
+  | Commit thường | `HTA-xx: <động từ> <cái gì>`, ví dụ `HTA-19: gọi get_allocation_data cho get_leave_balance`. Chỉ sửa tài liệu: `docs: …` | Khi đổi hơn một chỗ: gạch đầu dòng đổi gì, vì sao |
+  | Gộp `main` vào nhánh | `HTA-xx: gộp main vào nhánh <tên việc>` | **Bắt buộc**: xung đột ở tệp nào, giữ phần nào, đã chạy lại test gì |
+  | Merge PR vào `main` (Đức) | Chọn *Squash and merge*, sửa tiêu đề thành `HTA-xx: <việc PR làm> (#số PR)` | 2–5 dòng tóm tắt thay đổi và người soạn, người review. Không để danh sách commit con |
+
+  Không dùng câu mặc định của git (`Merge branch 'main' into …`) hay câu chung chung (`update`, `fix`, `sửa lỗi`). Hook `tools/git-hooks/commit-msg` kiểm tra các điều trên khi commit; bật một lần bằng `python tools/run_tests.py --setup` hoặc `git config core.hooksPath tools/git-hooks`. Sửa thông điệp commit chưa đẩy bằng `git commit --amend`.
 - **Mô tả PR** có đủ năm phần:
   1. Mục đích, kèm chuỗi HTA → REQ → SDS.
   2. Thay đổi theo từng tệp.
@@ -227,6 +237,17 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 
 ### 9.4 Lệnh phải chạy trước khi báo xong
 
+**Cách nhanh, máy nào cũng chạy được** (HTA-60): `tools/run_tests.py` chạy đủ ba phần như CI — `ruff`, test thuần Python, test trong Odoo — rồi báo số ca đạt. Chỉ cần Python 3.10 trở lên (nhóm dùng 3.12) và Docker Desktop cho phần Odoo.
+
+| Máy | Lần đầu | Các lần sau |
+|---|---|---|
+| Windows | `tools\run_tests.cmd --setup` (hoặc bấm đúp `tools\run_tests.cmd` sau khi đã setup) | Bấm đúp `tools\run_tests.cmd` |
+| macOS, Linux | `sh tools/run_tests.sh --setup` | `sh tools/run_tests.sh` |
+
+Thêm `--fast` để bỏ phần Odoo khi chưa mở Docker, `--tags hta_audit` để chỉ chạy một nhóm. Script ghi `run_tests.log` ở thư mục gốc (không commit); chép phần cần vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`. Script báo lỗi nếu Odoo chạy 0 ca, kể cả khi Odoo báo thành công.
+
+Lệnh gốc, khi muốn chạy tay từng phần:
+
 ```bash
 # Kiểm tra mã
 ruff check hr_timeoff_assistant
@@ -242,16 +263,16 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 97 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 101 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 97 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 101 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
-| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 13 |
+| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 17 |
 | Chỉ tài nguyên widget (SCSS, JS, template) | `hta_assets` | 3 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
@@ -339,3 +360,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.0 | 21/12/2026 | Đô (vùng 03) | Viết lại theo yêu cầu mentor buổi 6. Chuyển chủ sở hữu sang vùng 03. Thêm: bốn nguyên tắc bất biến; "làm việc dựa vào đâu" và chuỗi truy vết; gộp với mục 9 của Đức, thêm Definition of Done (9.5) và danh sách "hỏi trước" (9.3); bảng phụ trách; `docs/AGENTS.md` cho tài liệu; `CLAUDE.md` trỏ về tệp này |
 | 2.1 | 22/12/2026 | Đô (vùng 03) | Khớp với `Quy_Trinh_Development.md` (HTA-55): kiểm tra ticket sẵn sàng (9.2 bước 1); lưu log test trước khi mở PR thay vì sau khi merge (9.2 bước 6, 9.5); phần 5 của mô tả PR, gắn reviewer theo vùng, cách gỡ xung đột (8); báo người đang chờ khi xong (9.2 bước 9). Thêm hai lỗi đã gặp vào 9.6. Bỏ hai câu lỗi thời về HTA-51 và HTA-57 |
 | 2.2 | 22/12/2026 | Đô (vùng 03) | DEC-14: viết lại mục 3 theo kiến trúc hexagonal; cập nhật đường dẫn ở mục 2, 4, 9.4. |
+| 2.3 | 23/12/2026 | Đức (vùng 01) | HTA-60, góp ý mentor 22/12: quy ước thông điệp commit cho commit thường, commit gộp `main` và commit merge PR, kèm hook `tools/git-hooks/commit-msg` (8); script `tools/run_tests.py` chạy đủ kiểm tra như CI trên mọi máy (5, 9.4) |
