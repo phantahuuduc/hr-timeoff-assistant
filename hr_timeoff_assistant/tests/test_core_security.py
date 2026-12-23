@@ -200,8 +200,9 @@ class TestSecurity(HtaCommon):
             for f in flags:
                 self.assertIn(r[f], ("0", "1"), f'{r["id"]}: thiếu cờ {f}')
         new_models = self.env["ir.model"].sudo().search([("transient", "=", False)]).filtered(
-            lambda m: C.MODULE in [x.strip() for x in (m.modules or "").split(",")]
+            lambda m: [x.strip() for x in (m.modules or "").split(",")][:1] == [C.MODULE]
         )
+        self.assertTrue(new_models, "Không tìm thấy model mới nào của module")
         for m in new_models:
             key = "model_" + m.model.replace(".", "_")
             self.assertTrue(
