@@ -23,8 +23,10 @@ Ghi chú Odoo 19 (đã đọc mã nguồn nhánh 19.0, ``addons/hr_holidays/mode
 
 from __future__ import annotations
 
+from datetime import datetime, time
+
 from ..domain.leave_request import LeaveCalculatorError, LeaveDuration, validate_leave_type_id
-from ..ports.leave import LeaveBalance, LeavePort
+from ..ports.leave import LeaveBalance, LeavePort, LeaveTypeInfo, PublicHoliday
 
 
 class OdooLeave(LeavePort):
@@ -96,3 +98,43 @@ class OdooLeave(LeavePort):
             request_unit=leave.leave_type_request_unit or "day",
             half_day_applied=bool(leave.request_unit_half),
         )
+
+    def leave_types(self):
+        """HTA-63. Lọc đúng như ô chọn loại phép trên form đơn nghỉ của Odoo 19 (``hr_leave.py``,
+        domain của ``holiday_status_id``): loại không cần cấp phép, hoặc loại đang có phân bổ còn
+        hiệu lực cho chính nhân viên này (``has_valid_allocation`` đọc ``employee_id`` trong
+        context, tính trong năm hiện tại)."""
+        employee = self._employee()
+        leave_types = self.env["hr.leave.type"].with_context(employee_id=employee.id).search([
+            "|", ("requires_allocation", "=", False), ("has_valid_allocation", "=", True),
+        ])
+        # Record rule lọc theo các công ty đang chọn, không theo công ty của nhân viên (như duration).
+        return [
+            LeaveTypeInfo(name=lt.name, request_unit=lt.request_unit or "day",
+                          requires_allocation=bool(lt.requires_allocation))
+            for lt in leave_types if not lt.company_id or lt.company_id == employee.company_id
+        ]
+
+    def public_holidays(self, date_from, date_to):
+        """HTA-63. Dùng chính hàm của Odoo 19, ``hr.employee._get_public_holidays`` (``hr_holidays``):
+        ``resource.calendar.leaves`` chung của công ty, theo lịch làm việc của nhân viên. Nhân viên
+        thường đọc được ngày lễ chung nhờ record rule ``resource_calendar_leaves_rule_group_user_create``
+        của module ``resource``, nên không cần ``sudo()``."""
+        import pytz  # có sẵn trong Odoo
+
+        employee = self._employee()
+        # Ngày lễ lưu theo giờ UTC; quy ranh giới ngày theo múi giờ của nhân viên để 01/01 ở Việt Nam
+        # (17:00 ngày 31/12 theo UTC) không bị rơi ra ngoài khoảng tra.
+        tz = pytz.timezone(employee._get_tz() or "UTC")
+
+        def to_utc(local_naive):
+            return tz.localize(local_naive).astimezone(pytz.utc).replace(tzinfo=None)
+
+        def local_date(utc_naive):
+            return pytz.utc.localize(utc_naive).astimezone(tz).date()
+
+        holidays = employee._get_public_holidays(
+            to_utc(datetime.combine(date_from, time.min)), to_utc(datetime.combine(date_to, time.max)),
+        ).sorted("date_from")
+        return [PublicHoliday(name=h.name, date_from=local_date(h.date_from), date_to=local_date(h.date_to))
+                for h in holidays]

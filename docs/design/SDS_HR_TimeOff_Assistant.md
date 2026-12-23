@@ -131,7 +131,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
-| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ | `OdooLeave`; bản giả `FakeLeave` | Đã có hai phương thức. HTA-20 đến 25 thêm tiếp |
+| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có bốn phương thức (`leave_types`, `public_holidays` thêm ở HTA-63). HTA-20 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` | Lưu, khóa và đổi trạng thái bản nháp | Model `hr.timeoff.assistant.draft` | Thêm ở HTA-23, HTA-24 |
@@ -439,12 +439,13 @@ hr_timeoff_assistant/
 │   │   ├── budget_guard.py         # kiểm soát ngân sách token
 │   │   ├── fallback.py             # câu trả lời dự phòng theo tình huống
 │   │   └── tools/
-│   │       ├── leave_balance.py    # get_leave_balance, get_leave_types
+│   │       ├── leave_balance.py    # get_leave_balance (HTA-19)
+│   │       ├── leave_types.py      # get_leave_types (HTA-63)
 │   │       ├── leave_conflict.py   # check_leave_conflict
 │   │       ├── prepare_request.py  # prepare_leave_request
 │   │       ├── my_requests.py      # get_my_leave_requests
 │   │       ├── cancel_request.py   # cancel_leave_request
-│   │       ├── holidays.py         # get_public_holidays
+│   │       ├── public_holidays.py  # get_public_holidays (HTA-63)
 │   │       ├── team_absences.py    # get_team_absences
 │   │       └── approvals.py        # get_pending_approvals, summarize_leave_request
 │   │
@@ -1435,8 +1436,8 @@ Trường `message` trong khối lỗi luôn là câu tiếng Việt hiển th�
 
 | **Đường dẫn** | **Tham số** | **Kiểm tra phía server** | **Mã lỗi có thể trả** |
 |---|---|---|---|
-| `/chat/send` | `message` (chuỗi, 1–2000 ký tự), `conversation_id?` | Phiên đăng nhập, độ dài, hạn mức, quyền sở hữu phiên | `EMPTY_MESSAGE`, `MESSAGE_TOO_LONG`, `RATE_LIMITED`, `FORBIDDEN`, `PROVIDER_ERROR` |
-| `/chat/history` | `conversation_id`, `limit` (≤ 50) | Quyền sở hữu phiên | `FORBIDDEN`, `NOT_FOUND` |
+| `/chat/send` | `message` (chuỗi, 1–2000 ký tự), `conversation_id?` | Phiên đăng nhập, độ dài, hạn mức, quyền sở hữu phiên | `EMPTY_MESSAGE`, `MESSAGE_TOO_LONG`, `RATE_LIMITED`, `FORBIDDEN`, `PROVIDER_ERROR`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`, `PROVIDER_NOT_CONFIGURED`, `INTERNAL_ERROR` |
+| `/chat/history` | `conversation_id`, `limit` (≤ 50) | Quyền sở hữu phiên | `FORBIDDEN`, `NOT_FOUND`, `INTERNAL_ERROR` |
 | `/chat/confirm` | `draft_id` | Quyền sở hữu bản nháp, trạng thái `pending`, chưa hết hạn | `FORBIDDEN`, `DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED`, `LEAVE_VALIDATION_FAILED` |
 | `/chat/cancel` | `draft_id` | Quyền sở hữu bản nháp | `FORBIDDEN`, `DRAFT_ALREADY_PROCESSED` |
 | `/chat/withdraw` | `leave_id` | Đơn thuộc người gọi (`employee_id.user_id == env.user`), trạng thái `confirm` hoặc `validate1`; xóa bằng `unlink()` dưới quyền người gọi, ghi nhật ký `kind = tool` | `FORBIDDEN`, `NOT_FOUND`, `LEAVE_NOT_WITHDRAWABLE` |
@@ -1526,8 +1527,10 @@ Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. L�
 | Tình huống | Chặng phát hiện | Gửi về | Giao diện làm gì |
 |---|---|---|---|
 | Vượt hạn mức hỏi | Controller, trước khi gọi mô hình | `RATE_LIMITED` kèm giờ được hỏi lại | Hiện thông điệp, khóa ô nhập tới giờ đó |
-| Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_ERROR` | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
-| Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_ERROR` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
+| Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_TIMEOUT` (đã thử lại 1 lần) | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
+| Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_NOT_CONFIGURED` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
+| Khóa API sai hoặc hết tiền | `LlmClient` | `PROVIDER_ERROR`, câu chỉ sang mục Time Off, không mời thử lại; controller ghi nhật ký `provider_error` | Hiện câu dự phòng |
+| Lỗi lập trình bất ngờ ở endpoint của trợ lý, kể cả lỗi SQL | `ChatController._run` | Handler chạy trong savepoint: lỗi giữa chừng thì hoàn tác mọi thứ đã ghi trong lượt đó, trả `INTERNAL_ERROR`, traceback chỉ ghi log server. Riêng xung đột ghi đồng thời (`PG_CONCURRENCY_EXCEPTIONS_TO_RETRY`) ném lên để Odoo tự chạy lại yêu cầu | Hiện câu dự phòng; không có gì được lưu |
 | Truy hồi dưới ngưỡng 0,62 | `RagService`, trước khi sinh văn bản | `status = ok`, `answer` là câu "chưa có căn cứ", `citations` rỗng | Hiện câu trả lời bình thường, không có khối nguồn |
 | Mô hình trả tham số sai lược đồ | Orchestrator | thử lại 1 lần, rồi câu dự phòng | Như trên |
 | Mô hình gọi `submit_leave_request` | Orchestrator | từ chối, ghi nhật ký `TOOL_NOT_ALLOWED` | Người dùng không thấy gì bất thường; đơn không được tạo |
@@ -1647,17 +1650,20 @@ REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người kh�
 
 | **Tình huống** | **Phát hiện ở đâu** | **Hành động hệ thống** | **Điều người dùng nhìn thấy** |
 |---|---|---|---|
-| Chưa cấu hình API key | `LlmClient` khởi tạo | Không gọi mạng, ghi nhật ký | "Trợ lý chưa được cấu hình. Anh/chị vui lòng liên hệ quản trị viên hệ thống." |
-| Nhà cung cấp trả lỗi xác thực | `LlmClient` | Ghi nhật ký `provider_error`, không thử lại | "Trợ lý tạm thời chưa kết nối được. Anh/chị có thể xem phép còn lại tại Nhân sự → Time Off." |
-| Gọi API quá thời gian chờ | `LlmClient` | Thử lại 1 lần, rồi dừng | Như trên |
-| Nhà cung cấp trả 429 (vượt hạn mức) | `LlmClient` | Ghi nhật ký, tạm dừng gọi 10 phút nếu lặp lại | "Trợ lý đang quá tải. Anh/chị thử lại sau ít phút giúp tôi." |
-| ChromaDB không kết nối được | `KnowledgeIndex` | Ghi nhật ký, nhánh tri thức trả dự phòng; nhánh công cụ vẫn chạy bình thường | "Tôi chưa tra cứu được kho quy định lúc này. Anh/chị liên hệ bộ phận nhân sự giúp nhé." |
-| Không truy hồi được đoạn nào | `RagService` | Không gọi mô hình sinh văn bản | "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu hiện có." |
+| Chưa cấu hình API key | `LlmClient` khởi tạo | Không gọi mạng, ghi nhật ký | "Trợ lý chưa được cấu hình. Anh/chị vui lòng liên hệ quản trị viên. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
+| Nhà cung cấp trả lỗi xác thực | `LlmClient` | Ghi nhật ký `provider_error`, không thử lại | "Trợ lý tạm thời không dùng được. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." Không mời thử lại, vì khóa sai thì thử lại cũng vô ích |
+| Gọi API quá thời gian chờ | `LlmClient` | Thử lại 1 lần, rồi dừng | "Trợ lý đang phản hồi chậm. Anh/chị vui lòng thử lại sau ít phút. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
+| Nhà cung cấp trả 429 (vượt hạn mức) | `LlmClient` | Ghi nhật ký, tạm dừng gọi 10 phút nếu lặp lại | "Trợ lý đang quá tải. Anh/chị vui lòng thử lại sau ít phút. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
+| ChromaDB không kết nối được | `KnowledgeIndex` | Ghi nhật ký, nhánh tri thức trả dự phòng; nhánh công cụ vẫn chạy bình thường | "Tôi tạm thời chưa tra được tài liệu quy chế. Anh/chị vui lòng thử lại sau hoặc hỏi bộ phận nhân sự. Các câu hỏi về số dư và đơn nghỉ vẫn dùng bình thường." |
+| Không truy hồi được đoạn nào | `RagService` | Không gọi mô hình sinh văn bản | "Tôi chưa tìm thấy căn cứ trong tài liệu quy chế để trả lời câu này. Anh/chị vui lòng hỏi bộ phận nhân sự để có câu trả lời chính xác." |
 | Mô hình sinh tham số sai lược đồ | `ToolRegistry` | Gửi lại kèm mô tả lỗi, tối đa 1 lần | Nếu vẫn sai: "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?" |
+| Lỗi lập trình bất ngờ ở endpoint | `ChatController._run` | Ghi traceback vào log server, trả `INTERNAL_ERROR` | "Trợ lý tạm thời gặp sự cố. Anh/chị vui lòng thử lại sau. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
 | Tài khoản chưa gắn hồ sơ nhân sự | Công cụ | Trả mã `NO_EMPLOYEE` | "Tài khoản của anh/chị chưa được gắn hồ sơ nhân sự. Anh/chị liên hệ HR giúp nhé." |
 | Bản nháp hết hạn | `LeaveRequestService` | Chuyển trạng thái `expired` | "Thông tin đơn đã quá hạn xác nhận. Anh/chị cho tôi lập lại nhé." |
 | Odoo từ chối tạo đơn | `LeaveRequestService` | Bắt `ValidationError`, giữ bản nháp | Diễn giải nguyên nhân bằng tiếng Việt, kèm gợi ý sửa |
 | Vượt ngân sách token tháng | `BudgetGuard` | Tắt nhánh sinh văn bản, giữ nhánh công cụ | "Trợ lý đang ở chế độ rút gọn, tôi vẫn tra cứu được số liệu cho anh/chị." |
+
+Các câu trên nằm ở `services/application/fallback.py` (HTA-13). Phần cách làm tay ở cuối câu đổi theo nhánh đang chạy: hỏi số liệu thì chỉ nêu mục Time Off, hỏi quy chế thì chỉ nêu bộ phận nhân sự; bảng ghi dạng chưa rõ nhánh (lỗi ngay bước phân loại). Sửa câu chữ thì sửa cả hai nơi.
 
 ## **9.2. Nguyên tắc chung khi xử lý lỗi**
 
@@ -1864,7 +1870,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `DRAFT_ALREADY_PROCESSED` | `LeaveRequestService` | Bản nháp đã gửi hoặc đã hủy | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
 | `ALREADY_RATED` | Controller | Đã đánh giá tin nhắn này | Thông báo nhẹ, không coi là lỗi |
-| `PROVIDER_ERROR` | `LlmClient` | Lỗi mạng hoặc lỗi từ nhà cung cấp | Trả câu dự phòng theo nhánh đang chạy |
+| `PROVIDER_ERROR` | `LlmClient` | Lỗi mạng hoặc lỗi từ nhà cung cấp, kể cả khóa sai | Trả câu dự phòng theo nhánh đang chạy (`services/application/fallback.py`); khóa sai thì không mời thử lại |
+| `INTERNAL_ERROR` | `ChatController._run` | Lỗi lập trình bất ngờ, không phải lỗi nhà cung cấp AI | Câu dự phòng chung; traceback chỉ ghi log server, không bao giờ gửi về trình duyệt |
 | `PROVIDER_TIMEOUT` | `LlmClient` | Quá 20 giây | Như trên |
 | `PROVIDER_RATE_LIMITED` | `LlmClient` | Nhà cung cấp trả 429 | Không thử lại ngay; tạm dừng gọi 10 phút nếu lặp lại (mục 9.1) |
 | `PROVIDER_NOT_CONFIGURED` | `LlmClient` | Chưa chọn nhà cung cấp hoặc chưa có khóa API | Không gọi mạng; trả câu "Trợ lý chưa được cấu hình" (mục 9.1) |
@@ -1900,4 +1907,6 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.7 | 22/12/2026 | Đô (vùng 03) | HTA-18: 5.4.1 hợp đồng cho người viết công cụ, `expose_to_model`, tập con JSON Schema; 5.4.3 `ToolLoop`, dạng lịch sử lượt 2, việc còn mở cho HTA-16; 9.2 ghi nhật ký bằng savepoint thay vì giao dịch riêng; thêm mã `TOOL_FAILED`, `DATES_UNCLEAR` |
 | 1.8 | 22/12/2026 | Đô (vùng 03) | DEC-14: module chuyển sang kiến trúc hexagonal. Viết lại Nguyên tắc 6 và mục 2.1 (tầng, cổng, chiều phụ thuộc, bảng tên cũ và tên mới), thay cho sơ đồ năm lớp và mục 2.1.1 của bản 1.3; bỏ câu chấp nhận cổng ngầm. Cập nhật 2.2, 3.2, 5.1, 5.4.1, 11.2 theo tên mới. Công cụ nhận `ToolContext` thay cho `env`. Bước gửi đơn chuyển từ `draft.action_submit()` sang `LeaveRequestService` (HTA-24). Không đổi hành vi, endpoint hay bảng dữ liệu |
 | 1.9 | 22/12/2026 | Đô (vùng 03) | Sửa sau HTA-18: thêm cờ `exact_dates` cho công cụ chỉ tra cứu (5.4.1), vì câu hỏi ngày lễ kiểu "tháng sau", "cuối tuần này" bị hỏi lại vô lý (phát hiện khi review HTA-63). 5.4.3 nêu phạm vi đối chiếu ngày và cách `prompt_hint()` tách tra cứu với xin nghỉ. Công cụ lập đơn vẫn đối chiếu chặt |
+| 1.10 | 23/12/2026 | Đức (vùng 01) | HTA-13: câu dự phòng nằm ở `services/application/fallback.py` (tầng application theo DEC-14), chọn theo nhánh đang chạy như Phụ lục A đã ghi: hỏi số liệu chỉ sang mục Time Off, hỏi quy chế chỉ sang bộ phận nhân sự. 7.4.2 thêm hai dòng: khóa API sai, lỗi lập trình bất ngờ trong `chat/send`. Sửa theo góp ý của Đô ở PR #39: thêm mã `INTERNAL_ERROR` (7.3, 7.4.2, Phụ lục A), mọi endpoint chạy qua `ChatController._run` trong savepoint, `ChatError` bắt bên trong savepoint để lỗi nhà cung cấp vẫn giữ tin nhắn; `ChatService` ghi `provider_error` qua cổng `CallLog`; 7.4.2 ghi `PROVIDER_TIMEOUT`, `PROVIDER_NOT_CONFIGURED` khớp mã; câu chữ 9.1 khớp `fallback.py` |
+| 1.11 | 23/12/2026 | Đức (vùng 01) | HTA-63, chuyển sang kiến trúc hexagonal theo góp ý của Đô ở PR #38: `LeavePort` thêm `leave_types()` và `public_holidays()` (cài ở `OdooLeave`, lọc loại phép như ô chọn của Odoo, ngày lễ qua `hr.employee._get_public_holidays` và quy múi giờ người hỏi); hai công cụ ở `application/tools/` chỉ gọi `ctx.leave`; `get_public_holidays` khai `exact_dates=False` (#40). Cây thư mục 3.2 ghi `leave_types.py`, `public_holidays.py` |
 | 1.12 | 23/12/2026 | Đức (vùng 01) | HTA-62: mục 5.1 mô tả `OpenAIClient` (Responses API, `json_schema` strict cho phân loại, công cụ `strict=True`, `parallel_tool_calls=False`, `store=False`, đổi lỗi SDK sang `LlmError`, phản hồi bị cắt là lỗi, hạn mức phân loại 2048 token). Theo góp ý của Đô ở PR #36: lớp nằm ở `adapters/openai_llm.py`, khai trong `llm_factory.py`; `CLASSIFY_PROMPT` chuyển sang `ports/llm.py` |
