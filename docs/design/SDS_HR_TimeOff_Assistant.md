@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.10 |
+| Phiên bản hiện hành | 1.11 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -131,7 +131,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
-| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ | `OdooLeave`; bản giả `FakeLeave` | Đã có hai phương thức. HTA-20 đến 25 thêm tiếp |
+| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có bốn phương thức (`leave_types`, `public_holidays` thêm ở HTA-63). HTA-20 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` | Lưu, khóa và đổi trạng thái bản nháp | Model `hr.timeoff.assistant.draft` | Thêm ở HTA-23, HTA-24 |
@@ -439,12 +439,13 @@ hr_timeoff_assistant/
 │   │   ├── budget_guard.py         # kiểm soát ngân sách token
 │   │   ├── fallback.py             # câu trả lời dự phòng theo tình huống
 │   │   └── tools/
-│   │       ├── leave_balance.py    # get_leave_balance, get_leave_types
+│   │       ├── leave_balance.py    # get_leave_balance (HTA-19)
+│   │       ├── leave_types.py      # get_leave_types (HTA-63)
 │   │       ├── leave_conflict.py   # check_leave_conflict
 │   │       ├── prepare_request.py  # prepare_leave_request
 │   │       ├── my_requests.py      # get_my_leave_requests
 │   │       ├── cancel_request.py   # cancel_leave_request
-│   │       ├── holidays.py         # get_public_holidays
+│   │       ├── public_holidays.py  # get_public_holidays (HTA-63)
 │   │       ├── team_absences.py    # get_team_absences
 │   │       └── approvals.py        # get_pending_approvals, summarize_leave_request
 │   │
@@ -1892,3 +1893,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.8 | 22/12/2026 | Đô (vùng 03) | DEC-14: module chuyển sang kiến trúc hexagonal. Viết lại Nguyên tắc 6 và mục 2.1 (tầng, cổng, chiều phụ thuộc, bảng tên cũ và tên mới), thay cho sơ đồ năm lớp và mục 2.1.1 của bản 1.3; bỏ câu chấp nhận cổng ngầm. Cập nhật 2.2, 3.2, 5.1, 5.4.1, 11.2 theo tên mới. Công cụ nhận `ToolContext` thay cho `env`. Bước gửi đơn chuyển từ `draft.action_submit()` sang `LeaveRequestService` (HTA-24). Không đổi hành vi, endpoint hay bảng dữ liệu |
 | 1.9 | 22/12/2026 | Đô (vùng 03) | Sửa sau HTA-18: thêm cờ `exact_dates` cho công cụ chỉ tra cứu (5.4.1), vì câu hỏi ngày lễ kiểu "tháng sau", "cuối tuần này" bị hỏi lại vô lý (phát hiện khi review HTA-63). 5.4.3 nêu phạm vi đối chiếu ngày và cách `prompt_hint()` tách tra cứu với xin nghỉ. Công cụ lập đơn vẫn đối chiếu chặt |
 | 1.10 | 23/12/2026 | Đức (vùng 01) | HTA-13: câu dự phòng nằm ở `services/application/fallback.py` (tầng application theo DEC-14), chọn theo nhánh đang chạy như Phụ lục A đã ghi: hỏi số liệu chỉ sang mục Time Off, hỏi quy chế chỉ sang bộ phận nhân sự. 7.4.2 thêm hai dòng: khóa API sai, lỗi lập trình bất ngờ trong `chat/send`. Sửa theo góp ý của Đô ở PR #39: thêm mã `INTERNAL_ERROR` (7.3, 7.4.2, Phụ lục A), mọi endpoint chạy qua `ChatController._run` trong savepoint, `ChatError` bắt bên trong savepoint để lỗi nhà cung cấp vẫn giữ tin nhắn; `ChatService` ghi `provider_error` qua cổng `CallLog`; 7.4.2 ghi `PROVIDER_TIMEOUT`, `PROVIDER_NOT_CONFIGURED` khớp mã; câu chữ 9.1 khớp `fallback.py` |
+| 1.11 | 23/12/2026 | Đức (vùng 01) | HTA-63, chuyển sang kiến trúc hexagonal theo góp ý của Đô ở PR #38: `LeavePort` thêm `leave_types()` và `public_holidays()` (cài ở `OdooLeave`, lọc loại phép như ô chọn của Odoo, ngày lễ qua `hr.employee._get_public_holidays` và quy múi giờ người hỏi); hai công cụ ở `application/tools/` chỉ gọi `ctx.leave`; `get_public_holidays` khai `exact_dates=False` (#40). Cây thư mục 3.2 ghi `leave_types.py`, `public_holidays.py` |

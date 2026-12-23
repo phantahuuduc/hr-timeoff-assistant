@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.8 — 23/12/2026 (T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
+| Phiên bản | 1.9 — 23/12/2026 (thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -64,7 +64,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 22 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read`, `export_data`, `copy_data`, `name_search` và các hàm nhóm trên trường mang nội dung của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình, mã chạy `sudo()` và nhóm chỉ đếm thì không (HTA-52) |
 | Sổ công cụ và vòng gọi | `hta_tools` | `test_tool_dispatch.py` | 7 | T-FUNC-09, T-FUNC-13: quyền theo nhóm, chạy bằng quyền người hỏi, savepoint, nhật ký, `chat/send` đi trọn vòng qua HTTP (HTA-18). Logic thuần ở `services/tests/test_tool_registry.py`, `test_tool_loop.py` |
 | Cổng số dư phép | `hta_leave_port` | `test_leave_port.py` | 1 | T-ARCH-02, REQ-FUNC-02: `OdooLeave.balances()` đọc đúng số dư từ `hr_holidays`, và chỉ của người đang hỏi (DEC-14) |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **101** | |
+| Công cụ tra loại phép và ngày lễ | `hta_info_tools` | `test_info_tools.py` | 9 | T-FUNC-14: `get_leave_types` lọc như ô chọn loại phép của Odoo, `get_public_holidays` đọc ngày lễ chung và theo lịch của nhân viên, quy ngày theo múi giờ; qua sổ công cụ thật và cổng `OdooLeave` bằng quyền nhân viên thường (HTA-63). Logic công cụ với cổng giả ở `services/tests/test_info_tools.py` |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **110** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -140,6 +141,7 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-FUNC-11 | Không rút đơn đã duyệt | Đơn `validate`; gọi `cancel_leave_request` rồi gọi thẳng `chat/withdraw` | Công cụ trả liên kết mở form đơn, không có thẻ xác nhận; endpoint trả `LEAVE_NOT_WITHDRAWABLE`; đơn vẫn `validate` | REQ-FUNC-07, BR-01, DEC-09 |
 | T-FUNC-12 | Không rút đơn người khác | `nv_b` gọi `chat/withdraw` với đơn của `nv_a` | Trả `FORBIDDEN`; đơn của `nv_a` còn nguyên | REQ-FUNC-07, REQ-SEC-03 |
 | T-FUNC-13 | Mô hình không tự gửi được đơn | Lấy danh sách khai báo gửi mô hình; cho `FakeLlmClient` trả lời gọi `submit_leave_request` | Danh sách không có `submit_leave_request`; Orchestrator từ chối `TOOL_NOT_ALLOWED`; số `hr.leave` không đổi | REQ-FUNC-05, BR-02 |
+| T-FUNC-14 | Tra loại phép và ngày lễ | `nv_a` có phân bổ một loại cần cấp phép; có thêm loại chưa cấp, loại đã lưu trữ, loại của công ty khác; ngày lễ chung, ngày lễ riêng lịch của `nv_a`, ngày lễ của lịch khác. Gọi `get_leave_types`, `get_public_holidays` bằng quyền `nv_a` | `get_leave_types` chỉ trả loại không cần cấp phép và loại `nv_a` đã được cấp, kèm đơn vị tính tiếng Việt; `get_public_holidays` trả ngày lễ chung và của lịch `nv_a`, ngày theo múi giờ của nhân viên; khoảng ngày ngược hoặc quá một năm trả lỗi nghiệp vụ. Hỏi "tuần sau", "tháng sau", "cuối tuần này", "từ nay đến Tết" có ngày lễ không thì công cụ chạy luôn, không hỏi lại khoảng ngày; lập đơn với cùng cụm ngày vẫn hỏi lại (`services/tests/test_tool_loop.py`) | REQ-FUNC-02, REQ-FUNC-08 |
 | T-APPR-01 | Đơn chờ duyệt | `ql` gọi `get_pending_approvals`; `nv_b` gọi cùng công cụ | `ql` thấy đơn của `nv_a`; `nv_b` không có quyền dùng công cụ | REQ-APPR-02 |
 | T-APPR-02 | Tóm tắt ngữ cảnh | Đơn vào `confirm` | Chatter có thông điệp bốn chỉ số; số liệu khớp ORM | REQ-APPR-01 |
 | T-OBS-01 | Nhật ký công cụ | Gọi một công cụ | Có bản ghi `kind = tool`, tên công cụ, kết quả | REQ-OBS-01 |

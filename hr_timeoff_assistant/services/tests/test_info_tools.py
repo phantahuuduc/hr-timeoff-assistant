@@ -1,0 +1,71 @@
+"""Kiểm thử HTA-63 ở tầng application: get_leave_types, get_public_holidays với cổng giả (T-FUNC-14).
+
+Python thuần, không cần Odoo. Phần đọc dữ liệu thật của ``OdooLeave`` kiểm ở
+``tests/test_info_tools.py`` (nhãn ``hta_info_tools``).
+
+Chạy từ thư mục hr_timeoff_assistant:
+    python -m unittest services.tests.test_info_tools
+"""
+
+from __future__ import annotations
+
+import unittest
+from datetime import date
+
+from ..application.tool_registry import ToolError
+from ..application.tools import registry
+from ..domain.leave_request import LeaveCalculatorError
+from ..ports.leave import LeaveTypeInfo, PublicHoliday
+from .fakes import FakeLeave, fake_context
+
+TET = PublicHoliday("Tết Dương lịch", date(2027, 1, 1), date(2027, 1, 1))
+QUOC_KHANH = PublicHoliday("Quốc khánh", date(2026, 9, 1), date(2026, 9, 2))
+
+
+class TestGetLeaveTypes(unittest.TestCase):
+    def test_units_are_vietnamese(self):
+        leave = FakeLeave(leave_types=[LeaveTypeInfo("Phép năm", "half_day", True),
+                                       LeaveTypeInfo("Nghỉ bù", "hour", False)])
+        result = registry.dispatch(fake_context(leave=leave), "get_leave_types", {})
+        self.assertEqual(result, {"leave_types": [
+            {"name": "Phép năm", "unit": "nửa ngày", "requires_allocation": True},
+            {"name": "Nghỉ bù", "unit": "giờ", "requires_allocation": False},
+        ]})
+
+    def test_no_employee_is_a_business_error(self):
+        leave = FakeLeave(error=LeaveCalculatorError("NO_EMPLOYEE"))
+        with self.assertRaises(ToolError) as caught:
+            registry.dispatch(fake_context(leave=leave), "get_leave_types", {})
+        self.assertEqual(caught.exception.code, "NO_EMPLOYEE")
+
+
+class TestGetPublicHolidays(unittest.TestCase):
+    def call(self, leave, **args):
+        return registry.dispatch(fake_context(leave=leave), "get_public_holidays", args)
+
+    def test_returns_holidays_in_range_as_iso_dates(self):
+        leave = FakeLeave(holidays=[QUOC_KHANH, TET])
+        result = self.call(leave, date_from="2026-12-28", date_to="2027-01-03")
+        self.assertEqual(result, {"holidays": [{"name": "Tết Dương lịch", "date_from": "2027-01-01",
+                                                "date_to": "2027-01-01"}]})
+        self.assertEqual(leave.holiday_range, (date(2026, 12, 28), date(2027, 1, 3)))
+
+    def test_range_is_checked_before_asking_odoo(self):
+        leave = FakeLeave(holidays=[TET])
+        with self.assertRaises(ToolError) as caught:
+            self.call(leave, date_from="2026-01-01", date_to="2027-06-30")
+        self.assertEqual(caught.exception.code, "RANGE_TOO_LONG")
+        self.assertIn("cần tra", str(caught.exception.message))
+        with self.assertRaises(ToolError) as caught:
+            self.call(leave, date_from="2027-01-05", date_to="2027-01-01")
+        self.assertEqual(caught.exception.code, "DATE_RANGE_INVERTED")
+        self.assertFalse(hasattr(leave, "holiday_range"))
+
+    def test_lookup_tool_does_not_need_exact_dates(self):
+        # #40: "tuần sau có lễ không" không bị hỏi lại; công cụ lập đơn thì vẫn bị đối chiếu ngày.
+        self.assertFalse(registry.get("get_public_holidays").exact_dates)
+        self.assertTrue(registry.get("get_leave_types").exact_dates)
+
+
+if __name__ == "__main__":
+    unittest.main()
