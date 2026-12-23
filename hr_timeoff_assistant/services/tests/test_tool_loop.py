@@ -10,12 +10,13 @@ import json
 import unittest
 from datetime import date
 
-from ..llm_client import FakeLlmClient, LlmTimeout
-from ..log_service import LogService
-from ..orchestrator import TOOLS_PENDING_REPLY, Orchestrator
-from ..tool_loop import CLARIFY_REPLY, ERROR_REPLIES, ToolLoop
-from ..tool_registry import ToolRegistry
-from .fake_env import FakeEnv
+from ..adapters.fake_llm import FakeLlmClient
+from ..adapters.odoo_call_log import OdooCallLog
+from ..application.orchestrator import TOOLS_PENDING_REPLY, Orchestrator
+from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, ToolLoop
+from ..application.tool_registry import ToolRegistry
+from ..ports.llm import LlmTimeout
+from .fakes import FakeEnv, fake_context
 
 TODAY = date(2026, 12, 22)  # thứ Ba
 DATES = {
@@ -59,7 +60,7 @@ class LoopCase(unittest.TestCase):
 
     def run_loop(self, text, *replies):
         self.llm = FakeLlmClient(replies=replies)
-        loop = ToolLoop(self.llm, self.registry, self.env, LogService(self.env, 3), TODAY)
+        loop = ToolLoop(self.llm, self.registry, fake_context(self.env, TODAY), OdooCallLog(self.env, 3))
         return loop.run(text)
 
     def generate_calls(self):
@@ -110,7 +111,8 @@ class TestCallLimit(LoopCase):
 
     def test_whole_turn_uses_at_most_three_model_calls(self):
         llm = FakeLlmClient(intents=lambda text: ("data_action", 0.95), replies=[call("get_leave_balance")] * 5)
-        Orchestrator(llm, tools=ToolLoop(llm, self.registry, self.env, LogService(self.env), TODAY)).handle("Còn phép?")
+        loop = ToolLoop(llm, self.registry, fake_context(self.env, TODAY), OdooCallLog(self.env))
+        Orchestrator(llm, tools=loop).handle("Còn phép?")
         self.assertEqual([kind for kind, _ in llm.calls], ["classify", "generate", "generate"])
 
 
@@ -202,7 +204,7 @@ class TestLogging(LoopCase):
 
     def test_log_failure_does_not_break_the_answer(self):
         self.env = FakeEnv(log_error=RuntimeError("đầy đĩa"))
-        with self.assertLogs("services.log_service", "WARNING"):
+        with self.assertLogs("services.adapters.odoo_call_log", "WARNING"):
             result = self.run_loop("Còn phép?", call("get_leave_balance"), "Còn 5 ngày.")
         self.assertEqual(result["answer"], "Còn 5 ngày.")
 
@@ -216,7 +218,7 @@ class TestLogging(LoopCase):
 class TestOrchestratorWiring(LoopCase):
     def handle(self, registry, *replies):
         llm = FakeLlmClient(intents=lambda text: ("data_action", 0.95), replies=replies)
-        loop = ToolLoop(llm, registry, self.env, LogService(self.env), TODAY)
+        loop = ToolLoop(llm, registry, fake_context(self.env, TODAY), OdooCallLog(self.env))
         return Orchestrator(llm, tools=loop).handle("Tôi còn mấy ngày phép?"), llm
 
     def test_data_action_uses_the_loop(self):

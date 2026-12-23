@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import unittest
 
-from ..tool_registry import ToolError, ToolRegistry, validate_arguments
-from .fake_env import FakeEnv
+from ..application.tool_registry import ToolError, ToolRegistry
+from ..domain.tool_schema import validate_arguments
+from .fakes import FakeEnv, fake_context
 
 DATES = {
     "type": "object",
@@ -40,7 +41,7 @@ class TestDeclaration(unittest.TestCase):
         def demo(env, date_from, date_to, state=None, limit=None):
             return {}
 
-        [declaration] = registry.declarations(FakeEnv())
+        [declaration] = registry.declarations(fake_context(FakeEnv()))
         self.assertEqual(declaration["name"], "demo")
         self.assertEqual(declaration["description"], "Công cụ thử.")
         self.assertEqual(declaration["parameters"]["required"], ["date_from", "date_to"])
@@ -50,17 +51,17 @@ class TestDeclaration(unittest.TestCase):
 
     def test_declaration_is_a_copy(self):
         registry = registry_with(schema=DATES)
-        registry.declarations(FakeEnv())[0]["parameters"]["properties"].clear()
-        self.assertIn("date_from", registry.declarations(FakeEnv())[0]["parameters"]["properties"])
+        registry.declarations(fake_context(FakeEnv()))[0]["parameters"]["properties"].clear()
+        self.assertIn("date_from", registry.declarations(fake_context(FakeEnv()))[0]["parameters"]["properties"])
 
     def test_hidden_tool_is_not_declared(self):
         registry = registry_with(name="submit_leave_request", writes_data=True, expose_to_model=False)
-        self.assertEqual(registry.declarations(FakeEnv()), [])
+        self.assertEqual(registry.declarations(fake_context(FakeEnv())), [])
 
     def test_group_tool_is_declared_only_to_that_group(self):
         registry = registry_with(group="hr.manager")
-        self.assertEqual(registry.declarations(FakeEnv()), [])
-        self.assertEqual(len(registry.declarations(FakeEnv(groups=["hr.manager"]))), 1)
+        self.assertEqual(registry.declarations(fake_context(FakeEnv())), [])
+        self.assertEqual(len(registry.declarations(fake_context(FakeEnv(groups=["hr.manager"])))), 1)
 
 
 class TestRegistrationRules(unittest.TestCase):
@@ -123,12 +124,12 @@ class TestValidateArguments(unittest.TestCase):
 class TestDispatch(unittest.TestCase):
     def assertCode(self, code, registry, name="demo", arguments=None, env=None, **kwargs):
         with self.assertRaises(ToolError) as ctx:
-            registry.dispatch(env or FakeEnv(), name, arguments or {}, **kwargs)
+            registry.dispatch(fake_context(env or FakeEnv()), name, arguments or {}, **kwargs)
         self.assertEqual(ctx.exception.code, code)
         return ctx.exception
 
     def test_runs_with_the_callers_env(self):
-        env = FakeEnv()
+        env = fake_context()
         seen = []
         registry = registry_with(fn=lambda env: seen.append(env) or {"ok": 1})
         self.assertEqual(registry.dispatch(env, "demo", {}), {"ok": 1})
@@ -136,7 +137,7 @@ class TestDispatch(unittest.TestCase):
 
     def test_null_optional_argument_is_dropped(self):
         registry = registry_with(schema=DATES)
-        data = registry.dispatch(FakeEnv(), "demo", TestValidateArguments.OK | {"state": None})
+        data = registry.dispatch(fake_context(FakeEnv()), "demo", TestValidateArguments.OK | {"state": None})
         self.assertNotIn("state", data["received"])
 
     def test_unknown_tool(self):
@@ -145,12 +146,12 @@ class TestDispatch(unittest.TestCase):
     def test_hidden_tool_only_runs_from_an_endpoint(self):
         registry = registry_with(name="submit_leave_request", writes_data=True, expose_to_model=False)
         self.assertCode("TOOL_NOT_ALLOWED", registry, name="submit_leave_request")
-        registry.dispatch(FakeEnv(), "submit_leave_request", {}, from_model=False)
+        registry.dispatch(fake_context(FakeEnv()), "submit_leave_request", {}, from_model=False)
 
     def test_group_is_checked_even_if_the_model_guesses_the_name(self):
         registry = registry_with(group="hr.manager")
         self.assertCode("TOOL_NOT_ALLOWED", registry)
-        registry.dispatch(FakeEnv(groups=["hr.manager"]), "demo", {})
+        registry.dispatch(fake_context(FakeEnv(groups=["hr.manager"])), "demo", {})
 
     def test_invalid_arguments_do_not_reach_the_function(self):
         calls = []
@@ -169,7 +170,7 @@ class TestDispatch(unittest.TestCase):
         def crash(env):
             raise RuntimeError("hr.leave.type(999,)")
 
-        with self.assertLogs("services.tool_registry", "ERROR"):
+        with self.assertLogs("services.application.tool_registry", "ERROR"):
             error = self.assertCode("TOOL_FAILED", registry_with(fn=crash), env=env)
         self.assertNotIn("hr.leave", error.message or "")
         self.assertEqual(env.cr.rolled_back, 1)
@@ -183,7 +184,7 @@ class TestDispatch(unittest.TestCase):
             raise SerializationFailure()
 
         with self.assertRaises(SerializationFailure):
-            registry_with(fn=crash).dispatch(FakeEnv(), "demo", {})
+            registry_with(fn=crash).dispatch(fake_context(FakeEnv()), "demo", {})
 
     def test_result_must_follow_the_contract(self):
         cases = [
@@ -192,7 +193,7 @@ class TestDispatch(unittest.TestCase):
             {"fn": lambda env: {"pending_action": {"kind": "approve"}}, "requires_confirmation": True},
         ]
         for case in cases:
-            with self.assertLogs("services.tool_registry", "ERROR"):
+            with self.assertLogs("services.application.tool_registry", "ERROR"):
                 self.assertCode("TOOL_FAILED", registry_with(**case))
 
 

@@ -9,9 +9,10 @@ from __future__ import annotations
 import math
 import unittest
 
-from ..llm_client import (
+from ..adapters.fake_llm import FakeLlmClient
+from ..adapters.llm_factory import create_llm_client, register_provider
+from ..ports.llm import (
     INTENT_LABELS,
-    FakeLlmClient,
     LlmAuthError,
     LlmBadResponse,
     LlmClient,
@@ -19,9 +20,7 @@ from ..llm_client import (
     LlmRateLimited,
     LlmTimeout,
     coerce_intent,
-    create_llm_client,
     parse_tool_arguments,
-    register_provider,
 )
 
 USER = [{"role": "user", "content": "Tôi còn mấy ngày phép?"}]

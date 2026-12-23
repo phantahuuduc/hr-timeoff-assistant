@@ -1,0 +1,111 @@
+"""Bản giả của các cổng, dùng cho test Python thuần (NFR-16, DEC-14)."""
+
+from contextlib import contextmanager
+from datetime import date
+
+from ..adapters.odoo_session import OdooSession
+from ..application.tool_registry import ToolContext
+from ..domain.leave_request import LeaveDuration
+from ..ports.conversation import ConversationStore
+from ..ports.leave import LeaveBalance, LeavePort
+
+
+class FakeCursor:
+    def __init__(self):
+        self.rolled_back = 0
+
+    @contextmanager
+    def savepoint(self):
+        try:
+            yield
+        except Exception:
+            self.rolled_back += 1
+            raise
+
+
+class FakeUser:
+    id = 7
+
+    def __init__(self, groups=()):
+        self.groups = set(groups)
+
+    def has_group(self, group):
+        return group in self.groups
+
+
+class FakeLogModel:
+    def __init__(self, fail_with=None):
+        self.rows = []
+        self.fail_with = fail_with
+
+    def sudo(self):
+        return self
+
+    def create(self, values):
+        if self.fail_with:
+            raise self.fail_with
+        self.rows.append(values)
+
+
+class FakeEnv:
+    def __init__(self, groups=(), log_error=None):
+        self.user = FakeUser(groups)
+        self.uid = self.user.id
+        self.cr = FakeCursor()
+        self.log = FakeLogModel(log_error)
+
+    def __getitem__(self, model):
+        if model != "hr.timeoff.assistant.log":
+            raise KeyError(model)
+        return self.log
+
+
+class FakeLeave(LeavePort):
+    """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
+
+    def __init__(self, balances=(), days=1.0, error=None):
+        self._balances, self._days, self._error = list(balances), days, error
+
+    def _fail(self):
+        if self._error:
+            raise self._error
+
+    def balances(self, on):
+        self._fail()
+        return self._balances
+
+    def duration(self, leave_type_id, request):
+        self._fail()
+        return LeaveDuration(self._days, self._days * 8, "day", False)
+
+
+class MemoryConversations(ConversationStore):
+    def __init__(self, owned=()):
+        self.data = {cid: [] for cid in owned}
+
+    def create(self):
+        cid = max(self.data, default=0) + 1
+        self.data[cid] = []
+        return cid
+
+    def owns(self, conversation_id):
+        return conversation_id in self.data
+
+    def latest_open_today(self):
+        return max(self.data, default=None)
+
+    def add_user_message(self, conversation_id, text):
+        self.data[conversation_id].append({"role": "user", "body": text})
+        return len(self.data[conversation_id])
+
+    def add_reply(self, conversation_id, result):
+        self.data[conversation_id].append({"role": "assistant", "body": result["answer"]})
+        return len(self.data[conversation_id])
+
+    def messages(self, conversation_id, limit):
+        return self.data[conversation_id][-limit:]
+
+
+def fake_context(env=None, today=date(2026, 12, 22), leave=None):
+    leave = leave or FakeLeave([LeaveBalance("Phép năm", allocated=12, taken=6, pending=1, remaining=5)])
+    return ToolContext(session=OdooSession(env or FakeEnv(), today=today), leave=leave)
