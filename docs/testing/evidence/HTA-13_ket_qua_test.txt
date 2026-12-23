@@ -54,3 +54,9 @@ Starting TestChatController.test_database_error_is_rolled_back_and_hidden
 Starting TestChatController.test_unexpected_error_never_sends_traceback_to_browser
 Starting TestChatController.test_unexpected_error_outside_the_model_call_is_hidden_too
 Dòng có mức ERROR hoặc CRITICAL: 0
+
+== Sau khi gộp main (#33 kiến trúc hexagonal, #40) — CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51281612095, commit b3cc114 ==
+2026-12-23 08:02:04,396 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 101 tests when loading database 'hta_ci' 
+Số ca TestChatController đã chạy: 17 (khai báo 17)
+Dòng có mức ERROR hoặc CRITICAL: 0
+Máy soạn thảo, python tools/run_tests.py --fast: ruff sạch; leave_rules 26 ca, services/tests 175 ca đạt (có test_architecture).
