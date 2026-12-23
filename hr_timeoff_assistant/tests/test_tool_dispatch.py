@@ -10,9 +10,10 @@ from odoo.tests import HttpCase, new_test_user, tagged
 
 from ..controllers import chat_controller
 from ..controllers.chat_controller import ChatController
-from ..services.llm_client import FakeLlmClient
-from ..services.log_service import LogService
-from ..services.tool_registry import ToolError, ToolRegistry
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.adapters.odoo_call_log import OdooCallLog
+from ..services.application.tool_registry import ToolError, ToolRegistry
+from ..services.bootstrap import tool_context
 from .common import AssistantCase
 
 NO_PARAMS = {"type": "object", "properties": {}}
@@ -32,41 +33,41 @@ class TestToolDispatch(AssistantCase):
 
     def test_tool_runs_as_the_asking_user(self):
         self.registry.tool("whoami", "Người hỏi.", NO_PARAMS)(
-            lambda env: {"uid": env.uid, "su": env.su, "employee": env.user.employee_id.id})
+            lambda ctx: {"uid": ctx.session.user_id, "su": ctx.leave.env.su, "employee": ctx.leave._employee().id})
         env = self.env(user=self.user_a)
-        self.assertEqual(self.registry.dispatch(env, "whoami"),
+        self.assertEqual(self.registry.dispatch(tool_context(env), "whoami"),
                          {"uid": self.user_a.id, "su": False, "employee": self.employee_a.id})
 
     def test_group_is_read_from_odoo(self):
         self.registry.tool("approvals", "Đơn chờ duyệt.", NO_PARAMS, group=MANAGER_GROUP)(lambda env: {"ok": True})
-        self.assertEqual(self.registry.declarations(self.env(user=self.user_a)), [])
+        self.assertEqual(self.registry.declarations(tool_context(self.env(user=self.user_a))), [])
         with self.assertRaises(ToolError) as ctx:
-            self.registry.dispatch(self.env(user=self.user_a), "approvals")
+            self.registry.dispatch(tool_context(self.env(user=self.user_a)), "approvals")
         self.assertEqual(ctx.exception.code, "TOOL_NOT_ALLOWED")
-        self.assertEqual(self.registry.dispatch(self.env(user=self.user_hr), "approvals"), {"ok": True})
+        self.assertEqual(self.registry.dispatch(tool_context(self.env(user=self.user_hr)), "approvals"), {"ok": True})
 
     def test_sql_error_in_a_tool_keeps_the_transaction_usable(self):
         @self.registry.tool("broken", "Công cụ hỏng.", NO_PARAMS)
-        def broken(env):
-            env.cr.execute("SELECT khong_ton_tai FROM res_users")
+        def broken(ctx):
+            ctx.session.env.cr.execute("SELECT khong_ton_tai FROM res_users")
 
         with self.assertLogs(level="ERROR"), self.assertRaises(ToolError) as ctx:
-            self.registry.dispatch(self.env(user=self.user_a), "broken")
+            self.registry.dispatch(tool_context(self.env(user=self.user_a)), "broken")
         self.assertEqual(ctx.exception.code, "TOOL_FAILED")
         self.assertTrue(self.user_a.exists())  # không có savepoint thì câu này ném InFailedSqlTransaction
 
     def test_employee_can_be_logged_without_create_right(self):
-        # SDS 8.1: không nhóm nào có quyền create trên nhật ký, LogService phải tự lo.
+        # SDS 8.1: không nhóm nào có quyền create trên nhật ký, OdooCallLog phải tự lo.
         conversation = self._new_conversation(self.user_a)
-        LogService(self.env(user=self.user_a), conversation.id).record(
+        OdooCallLog(self.env(user=self.user_a), conversation.id).record(
             "tool", "get_leave_balance", arguments={"leave_type_name": "***"}, duration_ms=12)
         row = self.Log.search([("conversation_id", "=", conversation.id)])
         self.assertEqual((row.user_id, row.kind, row.operation, row.success, row.duration_ms),
                          (self.user_a, "tool", "get_leave_balance", True, 12))
 
     def test_log_failure_keeps_the_transaction_usable(self):
-        with self.assertLogs("odoo.addons.hr_timeoff_assistant.services.log_service", "WARNING"):
-            LogService(self.env(user=self.user_a)).record("loai_khong_co", "x")
+        with self.assertLogs("odoo.addons.hr_timeoff_assistant.services.adapters.odoo_call_log", "WARNING"):
+            OdooCallLog(self.env(user=self.user_a)).record("loai_khong_co", "x")
         self.assertTrue(self.user_a.exists())
 
 

@@ -1,0 +1,5 @@
+# HTA-60: giữ kiểu xuống dòng cho tệp chạy được, bất kể cài đặt core.autocrlf trên máy Windows.
+# Hook và script sh gặp CRLF sẽ báo lỗi "\r: not found"; tệp .cmd thì cần CRLF.
+tools/git-hooks/* text eol=lf
+*.sh              text eol=lf
+*.cmd             text eol=crlf

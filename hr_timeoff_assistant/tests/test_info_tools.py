@@ -1,6 +1,7 @@
 """Kiểm thử HTA-63: get_leave_types và get_public_holidays (T-FUNC-14; REQ-FUNC-02, REQ-FUNC-08).
 
-Gọi qua sổ công cụ thật của module (``services.tools.registry``) bằng ``env`` của nhân viên thường,
+Gọi qua sổ công cụ thật của module (``services.application.tools.registry``) với ``ToolContext`` dựng từ
+``env`` của nhân viên thường (``bootstrap.tool_context``), qua cổng ``OdooLeave`` thật,
 đúng đường mô hình sẽ gọi: kiểm tra tham số, quyền, savepoint. Không ``sudo()`` ở đâu trong công cụ,
 nên mọi ca ở đây cũng là kiểm tra quyền đọc của nhân viên thường.
 """
@@ -8,8 +9,9 @@ from datetime import date, datetime
 
 from odoo.tests import new_test_user, tagged
 
-from ..services.tool_registry import ToolError
-from ..services.tools import registry
+from ..services.application.tool_registry import ToolError
+from ..services.application.tools import registry
+from ..services.bootstrap import tool_context
 from .common import AssistantCase
 
 VN_TZ = "Asia/Ho_Chi_Minh"
@@ -59,16 +61,16 @@ class TestInfoTools(AssistantCase):
         return self.env(user=user)
 
     def _call(self, user, name, **arguments):
-        return registry.dispatch(self._as(user), name, arguments)
+        return registry.dispatch(tool_context(self._as(user)), name, arguments)
 
     # --- đăng ký ----------------------------------------------------------------
 
     def test_both_tools_are_offered_to_a_plain_employee(self):
-        names = [d["name"] for d in registry.declarations(self._as(self.user_a))]
+        names = [d["name"] for d in registry.declarations(tool_context(self._as(self.user_a)))]
         self.assertIn("get_leave_types", names)
         self.assertIn("get_public_holidays", names)
         # Tra ngày lễ không hỏi lại người dùng về khoảng ngày (góp ý của Đô ở PR #38).
-        self.assertFalse(registry.get("get_public_holidays").check_dates)
+        self.assertFalse(registry.get("get_public_holidays").exact_dates)
 
     # --- get_leave_types -------------------------------------------------------
 

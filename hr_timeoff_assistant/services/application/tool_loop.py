@@ -6,22 +6,22 @@ Một tin nhắn dùng tối đa ba lượt gọi mô hình: ``IntentRouter`` m�
 (chọn công cụ, rồi diễn đạt kết quả). Nếu tham số sai thì lượt thứ hai dùng để mô hình sửa; khi
 đó không còn lượt diễn đạt và người dùng nhận kết quả thô. Mỗi lượt chỉ chạy một công cụ, tuần tự.
 
-Tệp không ``import odoo``; ``env`` được truyền vào và chỉ chuyển tiếp cho ``ToolRegistry``.
+Tệp chỉ biết các cổng: ``LlmClient``, ``CallLog`` và ``ToolContext``.
 """
 
 from __future__ import annotations
 
 import json
 import time
-from datetime import date
 from typing import Any
 
-from .date_normalizer import NormalizedDates, normalize_dates
-from .llm_client import LlmClient, LlmError
-from .log_service import LogService, mask_arguments
+from ..domain.date_normalizer import NormalizedDates, normalize_dates
+from ..ports.call_log import CallLog
+from ..ports.llm import LlmClient, LlmError
 from .prompt_builder import build_tools_prompt, sanitize
-from .tool_registry import ToolError, ToolRegistry, ToolSpec
+from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
+MASK = "***"
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
@@ -40,22 +40,22 @@ ERROR_REPLIES = {
 
 
 class ToolLoop:
-    def __init__(self, llm: LlmClient, registry: ToolRegistry, env, log: LogService, today: date):
+    def __init__(self, llm: LlmClient, registry: ToolRegistry, ctx: ToolContext, log: CallLog):
         self.llm = llm
         self.registry = registry
-        self.env = env
+        self.ctx = ctx
         self.log = log
-        self.today = today
+        self.today = ctx.session.today
 
     def available(self) -> bool:
         """Có công cụ nào cho người này không. Không có thì đừng gọi mô hình: nó sẽ bịa số liệu."""
-        return bool(self.registry.declarations(self.env))
+        return bool(self.registry.declarations(self.ctx))
 
     def run(self, text: str) -> dict:
         """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token."""
         dates = normalize_dates(text, self.today)
         system = build_tools_prompt(self.today, dates.prompt_hint())
-        declarations = self.registry.declarations(self.env)
+        declarations = self.registry.declarations(self.ctx)
         messages: list[dict] = [{"role": "user", "content": text}]
         out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
         data: dict | None = None
@@ -108,11 +108,11 @@ class ToolLoop:
         started = time.monotonic()
         error_code = None
         try:
-            spec, clean = self.registry.prepare(self.env, name, arguments)
+            spec, clean = self.registry.prepare(self.ctx, name, arguments)
             question = _date_question(spec, clean, dates)
             if question:
                 raise ToolError("DATES_UNCLEAR", question)
-            return self.registry.execute(self.env, spec, clean)
+            return self.registry.execute(self.ctx, spec, clean)
         except ToolError as exc:
             error_code = exc.code
             raise
@@ -131,9 +131,9 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
     """Câu hỏi lại khi ngày chưa chắc đúng ý người dùng; None khi chạy được.
 
     Chỉ áp dụng cho công cụ bắt buộc có khoảng ngày. Công cụ dùng ngày làm bộ lọc tùy chọn
-    (ví dụ xem lại đơn cũ), hoặc khai ``check_dates=False`` vì chỉ tra cứu, không cần khớp từng
-    ngày với câu hỏi."""
-    if not spec.check_dates or not {"date_from", "date_to"} <= set(spec.required):
+    (ví dụ xem lại đơn cũ) và công cụ chỉ tra cứu (``exact_dates=False``, ví dụ ngày lễ) không cần
+    khớp từng ngày với câu hỏi."""
+    if not spec.exact_dates or not {"date_from", "date_to"} <= set(spec.required):
         return None
     if dates.ambiguous:
         phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)
@@ -166,3 +166,24 @@ def _raw_lines(value: Any) -> list[str]:
         return [f"- {'; '.join(f'{k}: {v}' for k, v in item.items())}" if isinstance(item, dict) else f"- {item}"
                 for item in value]
     return [f"- {value}"]
+
+
+def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:
+    """Giữ tham số có dạng cố định (ngày, số, lựa chọn), thay chuỗi tự do bằng ``***``.
+
+    Tham số ngoài lược đồ bị bỏ hẳn: đó là thứ mô hình tự nghĩ ra, có thể chứa bất kỳ điều gì."""
+    if spec is None:
+        return {}
+    masked = {}
+    for key, value in (arguments or {}).items():
+        prop = spec.properties.get(key)
+        if prop is None or value is None:
+            continue
+        safe = (isinstance(value, (bool, int, float))
+                or (isinstance(value, str) and (value in prop.get("enum", ()) or _is_date(prop, value))))
+        masked[key] = value if safe else MASK
+    return masked
+
+
+def _is_date(prop: dict, value: str) -> bool:
+    return prop.get("format") == "date" and len(value) == 10 and value.replace("-", "").isdigit()

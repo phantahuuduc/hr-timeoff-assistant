@@ -2,11 +2,11 @@
 
 Truy vết: HTA-63 → REQ-FUNC-02 (F-07) → SDS 5.4.1, 5.4.2 → T-FUNC-14.
 
-Lọc đúng như ô chọn loại phép trên form đơn nghỉ của Odoo 19 (``hr_leave.py``, trường
-``holiday_status_id``): loại không cần cấp phép, hoặc loại đang có phân bổ còn hiệu lực cho chính
-nhân viên này (``has_valid_allocation``, tính trong năm hiện tại). Chạy bằng ``env`` người hỏi,
-không ``sudo()``: record rule đa công ty của ``hr.leave.type`` vẫn áp dụng.
+Công cụ chỉ hỏi cổng ``ctx.leave`` (DEC-14). Câu ``search`` trên ``hr.leave.type``, lọc như ô chọn
+loại phép trên form đơn nghỉ của Odoo 19, nằm ở ``adapters/odoo_leave.py`` (``leave_types``).
 """
+
+from ...domain.leave_request import LeaveCalculatorError
 from ..tool_registry import tool
 
 # Nhãn tiếng Việt cho ``hr.leave.type.request_unit`` (Odoo 19: day, half_day, hour).
@@ -22,16 +22,11 @@ UNIT_LABELS = {"day": "ngày", "half_day": "nửa ngày", "hour": "giờ"}
     ),
     schema={"type": "object", "properties": {}, "required": []},
 )
-def get_leave_types(env):
-    employee = env.user.employee_id
-    if not employee:
-        return {"error": "NO_EMPLOYEE"}
-    # employee_id trong context: has_valid_allocation tính theo phân bổ của chính nhân viên này.
-    leave_types = env["hr.leave.type"].with_context(employee_id=employee.id).search([
-        "|", ("requires_allocation", "=", False), ("has_valid_allocation", "=", True),
-    ])
-    # Record rule lọc theo các công ty đang chọn, không theo công ty của nhân viên (xem HTA-54).
-    leave_types = leave_types.filtered(lambda lt: not lt.company_id or lt.company_id == employee.company_id)
+def get_leave_types(ctx):
+    try:
+        leave_types = ctx.leave.leave_types()
+    except LeaveCalculatorError as exc:
+        return {"error": exc.code}
     return {"leave_types": [{
         "name": lt.name,
         "unit": UNIT_LABELS.get(lt.request_unit, lt.request_unit),
