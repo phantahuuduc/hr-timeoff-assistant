@@ -11,6 +11,8 @@ KINDS = [
     ("embed", "Sinh embedding"),
     ("rate_limited", "Vượt hạn mức"),
     ("provider_error", "Lỗi nhà cung cấp"),
+    # HTA-52: quản trị đọc dữ liệu hội thoại của người khác (SDS 8.2.1, REQ-SEC-03).
+    ("admin_read", "Quản trị đọc hội thoại"),
 ]
 
 

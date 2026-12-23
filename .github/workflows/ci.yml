@@ -1,0 +1,120 @@
+# HTA-51 — Kiểm tra tự động mỗi Pull Request.
+#
+# Ba việc chạy song song:
+#   1. lint        — ruff, vài giây
+#   2. test-python — test thuần Python, không cần Docker, vài giây
+#   3. test-odoo   — dựng Docker rồi cài module và chạy test trong Odoo, vài phút
+#
+# Việc 3 chạy đúng bộ lệnh ghi trong AGENTS.md mục 5, để ai cũng dựng lại được
+# y hệt ở máy mình. Không việc nào cần khóa API: test dùng FakeLlmClient.
+
+name: CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Đẩy commit mới lên cùng một nhánh thì hủy lượt chạy cũ, đỡ xếp hàng.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Kiểm tra mã (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Ghim phiên bản ruff: mỗi bản ruff mới bật thêm quy tắc mặc định, không
+      # ghim thì CI đỏ vào ngày runner kéo bản mới, trên mã không ai vừa sửa.
+      - name: Cài ruff
+        run: pip install ruff==0.16.9
+
+      - name: Chạy ruff
+        run: ruff check hr_timeoff_assistant
+
+  test-python:
+    name: Test thuần Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Hai bộ này không import odoo nên chạy được không cần Docker. Chúng chạy
+      # trước và nhanh, nên lỗi logic thuần Python lộ ra trong khoảng một phút.
+      - name: Quy tắc nghỉ phép và ngày lễ
+        working-directory: hr_timeoff_assistant/services
+        run: python -m unittest discover -s leave_rules/tests -t .
+
+      # discover thay vì liệt kê từng tệp: thêm tệp test mới (ví dụ test_intent_router
+      # của HTA-12) thì CI tự chạy, không phải nhớ sửa workflow.
+      - name: Chuẩn hóa ngày, lớp gọi mô hình, phân loại ý định
+        working-directory: hr_timeoff_assistant
+        run: python -m unittest discover -s services/tests -t . -v
+
+  test-odoo:
+    name: Test trong Odoo 19
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/compose.ci.yml
+      COMPOSE_PROJECT_NAME: hta-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # docker-compose.yml đọc DB_PASSWORD từ .env, mà .env nằm trong .gitignore
+      # nên runner phải tự dựng. Mật khẩu này chỉ sống trong một lượt chạy CI,
+      # không phải bí mật và không dùng ở đâu khác.
+      - name: Dựng tệp .env cho lượt chạy
+        run: |
+          cp .env.example .env
+          sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=ci_only_not_a_secret/' .env
+
+      - name: Dựng ảnh Odoo của dự án
+        run: docker compose build odoo
+
+      - name: Khởi động PostgreSQL và ChromaDB
+        run: docker compose up -d --wait --wait-timeout 90 db chroma
+
+      # Dùng run --rm chứ không dùng exec: exec bỏ qua entrypoint của ảnh Odoo
+      # nên mất thông tin kết nối PostgreSQL (AGENTS.md mục 5, POC-15).
+      - name: Cài module và chạy test
+        run: |
+          set -o pipefail
+          docker compose run --rm odoo odoo -d hta_ci \
+            -i hr_timeoff_assistant \
+            --test-enable --test-tags /hr_timeoff_assistant \
+            --stop-after-init --log-level=test 2>&1 | tee odoo_test.log
+
+      # HTA-51 / T-OPS-02: sai test-tags có thể trả mã 0 dù không chạy ca nào.
+      - name: Xác nhận Odoo đã chạy test và tất cả đều đạt
+        shell: bash
+        run: |
+          summary=$(grep -F 'odoo.tests.result:' odoo_test.log | tail -n 1)
+          echo "$summary"
+          grep -Eq "odoo[.]tests[.]result: 0 failed, 0 error[(]s[)] of [1-9][0-9]* tests when loading database 'hta_ci'" <<< "$summary"
+
+      - name: Giữ log lại để tải về khi cần
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: odoo-test-log
+          path: odoo_test.log
+          retention-days: 14
+
+      - name: Dọn dịch vụ
+        if: always()
+        run: docker compose down -v

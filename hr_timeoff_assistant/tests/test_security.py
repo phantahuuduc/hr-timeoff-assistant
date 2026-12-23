@@ -13,7 +13,7 @@ MODELS = [
 ]
 
 
-@tagged("post_install", "-at_install", "security")
+@tagged("post_install", "-at_install", "security", "hta_security")
 class TestAssistantSecurity(AssistantCase):
 
     @classmethod

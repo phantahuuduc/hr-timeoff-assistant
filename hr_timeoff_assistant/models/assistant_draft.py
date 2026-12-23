@@ -12,6 +12,10 @@ DRAFT_LIFETIME = timedelta(minutes=15)
 
 class AssistantDraft(models.Model):
     _name = "hr.timeoff.assistant.draft"
+    # HTA-52: quản trị đọc dữ liệu của người khác thì ghi nhật ký (SDS 8.2.1).
+    _inherit = ["hr.timeoff.assistant.admin.read.audit"]
+    # Trường mang nội dung: nhóm theo hoặc gộp trên chúng cũng phải ghi nhật ký.
+    _audit_content_fields = ("reason", "warnings")
     _description = "Bản nháp đơn nghỉ chờ người dùng xác nhận"
     _order = "create_date desc, id desc"
 
@@ -44,3 +48,11 @@ class AssistantDraft(models.Model):
         "UNIQUE(leave_id)",
         "Mỗi bản nháp chỉ được tạo ra tối đa một đơn nghỉ.",
     )
+
+    # --- HTA-52: cho lớp ghi nhật ký biết phiên và chủ của bản ghi ---------------
+
+    def _audit_conversation(self):
+        return self.conversation_id
+
+    def _audit_owner(self):
+        return self.user_id

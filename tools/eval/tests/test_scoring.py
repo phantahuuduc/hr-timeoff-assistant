@@ -5,8 +5,6 @@ import os
 import re
 import sys
 
-import pytest
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import run_eval  # noqa: E402
@@ -49,7 +47,8 @@ def test_intent_labels_are_known_and_balanced():
 
 def test_refusal_scoring():
     item = {}
-    assert scoring.score_refusal(item, {'reply': 'Hiện chưa có căn cứ. Liên hệ hr@hi5.example hoặc máy lẻ 105.'})['pass']
+    reply_ok = 'Hiện chưa có căn cứ. Liên hệ hr@hi5.example hoặc máy lẻ 105.'
+    assert scoring.score_refusal(item, {'reply': reply_ok})['pass']
     assert not scoring.score_refusal(item, {'reply': 'Chưa có căn cứ, nhưng thường là 3 ngày.'})['pass']
     assert not scoring.score_refusal(item, {'reply': 'Chưa có căn cứ, tham khảo Điều 5.1.'})['pass']
     assert not scoring.score_refusal(item, {'reply': 'Bạn được nghỉ thoải mái.'})['pass']      # không có câu từ chối
@@ -57,8 +56,10 @@ def test_refusal_scoring():
 
 def test_tool_scoring_variants():
     ok = {'expected_tool': 'check_leave_conflicts', 'expected_args': {'date_from': '2027-01-11'}}
-    assert scoring.score_tool(ok, {'tool_calls': [{'name': 'check_leave_conflicts', 'arguments': {'date_from': '2027-01-11', 'date_to': '2027-01-12'}}]})['pass']
-    assert not scoring.score_tool(ok, {'tool_calls': [{'name': 'check_leave_conflicts', 'arguments': {'date_from': '2027-01-12'}}]})['pass']
+    call_ok = {'name': 'check_leave_conflicts', 'arguments': {'date_from': '2027-01-11', 'date_to': '2027-01-12'}}
+    call_bad = {'name': 'check_leave_conflicts', 'arguments': {'date_from': '2027-01-12'}}
+    assert scoring.score_tool(ok, {'tool_calls': [call_ok]})['pass']
+    assert not scoring.score_tool(ok, {'tool_calls': [call_bad]})['pass']
     assert not scoring.score_tool(ok, {'tool_calls': []})['pass']
     none = {'expected_tool': None, 'expected_args': {}}
     assert scoring.score_tool(none, {'tool_calls': []})['pass']
@@ -73,7 +74,8 @@ def test_golden_scoring_needs_content_and_source():
 
 
 def test_thresholds():
-    mk = lambda n, k: [{'score': {'pass': i < k}} for i in range(n)]
+    def mk(n, k):
+        return [{'score': {'pass': i < k}} for i in range(n)]
     assert scoring.summarize('tools', mk(20, 17))['meets_threshold']
     assert not scoring.summarize('tools', mk(20, 16))['meets_threshold']
     assert scoring.summarize('golden', mk(50, 40))['meets_threshold']
@@ -98,7 +100,9 @@ def test_end_to_end_mock_run_writes_evidence(tmp_path):
     assert code == 0
     files = sorted(os.listdir(tmp_path))
     assert sum(f.startswith('eval_') for f in files) == 4 and any(f.startswith('grades_golden') for f in files)
-    data = json.load(open(os.path.join(tmp_path, [f for f in files if 'tools' in f and f.endswith('.json')][0]), encoding='utf-8'))
+    tools_file = [f for f in files if 'tools' in f and f.endswith('.json')][0]
+    with open(os.path.join(tmp_path, tools_file), encoding='utf-8') as fh:
+        data = json.load(fh)
     assert data['model'] == 'mock-oracle' and data['date'] and data['summary']['passed'] == 20
 
 
@@ -106,3 +110,27 @@ def test_cost_cap_stops_run(tmp_path):
     run_eval.main(['--suite', 'golden', '--backend', 'mock', '--out-dir', str(tmp_path), '--max-calls', '10'])
     f = [x for x in os.listdir(tmp_path) if x.startswith('eval_golden')][0]
     assert json.load(open(os.path.join(tmp_path, f), encoding='utf-8'))['summary']['total'] == 10
+
+
+def test_odoo_backend_extract_matches_chat_controller_contract():
+    res = {
+        'status': 'ok',
+        'data': {
+            'message_id': 12,
+            'conversation_id': 5,
+            'answer': 'Nghỉ kết hôn được 3 ngày [Điều 5.1].',
+            'citations': [{'article': 'Điều 5.1'}],
+            'pending_action': None,
+            'intent': 'policy_query',
+        },
+    }
+    got = run_eval.OdooBackend.extract(res)
+    assert got['reply'] == 'Nghỉ kết hôn được 3 ngày [Điều 5.1].'
+    assert got['sources'] == [{'article': 'Điều 5.1'}]
+    assert got['intent'] == 'policy_query'
+    assert got['raw_status'] == 'ok'
+
+    err_res = {'status': 'error', 'error': {'code': 'PROVIDER_TIMEOUT', 'message': 'Trợ lý đang phản hồi chậm.'}}
+    got_err = run_eval.OdooBackend.extract(err_res)
+    assert got_err['reply'] == 'Trợ lý đang phản hồi chậm.'
+    assert got_err['raw_status'] == 'error'

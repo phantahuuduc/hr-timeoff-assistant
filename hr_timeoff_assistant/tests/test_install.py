@@ -1,7 +1,7 @@
 from odoo.tests import TransactionCase, tagged
 
 
-@tagged('post_install', '-at_install')
+@tagged('post_install', '-at_install', 'hta_install')
 class TestInstall(TransactionCase):
     """Khung module đã cài được (REQ-CORE-01)."""
 

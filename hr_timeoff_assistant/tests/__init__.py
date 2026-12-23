@@ -2,6 +2,11 @@ from . import test_install
 from . import test_models
 from . import test_security
 from . import test_hr_leave
+from . import test_chat_controller
+from . import test_assets
+from . import test_leave_calculator
+from . import test_admin_read_audit
+from . import test_tool_dispatch
 from . import test_core_security
 from . import test_chat_intent_docs_rag
 from . import test_functions_leave_approval_ops

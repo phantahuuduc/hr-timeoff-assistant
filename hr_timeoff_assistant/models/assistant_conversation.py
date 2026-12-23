@@ -6,6 +6,10 @@ TITLE_LENGTH = 60
 
 class AssistantConversation(models.Model):
     _name = "hr.timeoff.assistant.conversation"
+    # HTA-52: quản trị đọc dữ liệu của người khác thì ghi nhật ký (SDS 8.2.1).
+    _inherit = ["hr.timeoff.assistant.admin.read.audit"]
+    # Trường mang nội dung: nhóm theo hoặc gộp trên chúng cũng phải ghi nhật ký.
+    _audit_content_fields = ("name",)
     _description = "Phiên hội thoại trợ lý nghỉ phép"
     _order = "create_date desc, id desc"
 
@@ -46,3 +50,11 @@ class AssistantConversation(models.Model):
     def _compute_message_count(self):
         for conversation in self:
             conversation.message_count = len(conversation.message_ids)
+
+    # --- HTA-52: cho lớp ghi nhật ký biết phiên và chủ của bản ghi ---------------
+
+    def _audit_conversation(self):
+        return self
+
+    def _audit_owner(self):
+        return self.user_id

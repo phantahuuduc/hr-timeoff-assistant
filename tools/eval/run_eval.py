@@ -61,9 +61,9 @@ class MockBackend:
 class OdooBackend:
     """Gọi endpoint chat/send của Odoo đang chạy.
 
-    GIẢ ĐỊNH hình dạng phản hồi (sửa ở extract() nếu module trả khác):
-      {"result": {"status": "ok", "reply": str, "sources": [...], "tool_calls": [{"name","arguments"}],
-                  "intent": str, "model": str}}
+    Hỗ trợ đúng khuôn phản hồi SDS 7.2 của ChatController.send:
+      {"result": {"status": "ok", "data": {"answer": str, "citations": [...], "intent": str, ...}}}
+    và giữ tương thích ngược với dạng phẳng {"reply": ..., "sources": ...}.
     """
 
     def __init__(self, url, db, login, password, route, model_name):
@@ -81,12 +81,30 @@ class OdooBackend:
             raise RuntimeError(data['error'])
         return data.get('result', {})
 
+    @staticmethod
+    def extract(res):
+        """Chuẩn hóa phản hồi từ chat/send về cùng khóa mà scoring.py dùng."""
+        payload = res.get('data') if isinstance(res.get('data'), dict) else res
+        if res.get('status') == 'error' and isinstance(res.get('error'), dict):
+            reply = res['error'].get('message', '')
+        else:
+            reply = payload.get('answer') if 'answer' in payload else payload.get('reply', '')
+        sources = payload.get('citations') if 'citations' in payload else payload.get('sources')
+        return {
+            'reply': reply or '',
+            'sources': sources or [],
+            'tool_calls': payload.get('tool_calls') or [],
+            'intent': payload.get('intent'),
+            'raw_status': res.get('status'),
+        }
+
     def ask(self, item):
-        # mỗi câu một hội thoại mới để câu trước không ảnh hưởng câu sau
-        res = self._rpc(self.route, {'message': item['question'], 'new_conversation': True})
-        if res.get('model') and not self.model:
-            self.model = res['model']
-        return {k: res.get(k) for k in ('reply', 'sources', 'tool_calls', 'intent')} | {'raw_status': res.get('status')}
+        # Không gửi conversation_id để ChatController tạo phiên mới cho mỗi câu
+        res = self._rpc(self.route, {'message': item['question']})
+        payload = res.get('data') if isinstance(res.get('data'), dict) else res
+        if payload.get('model') and not self.model:
+            self.model = payload['model']
+        return self.extract(res)
 
 
 # ----------------------------- chạy ----------------------------------------
@@ -120,7 +138,8 @@ def export_grades(suite, results, out_dir, stamp):
         w.writerow(['id', 'question', 'reply', 'sources', 'auto_pass', 'grader_a', 'grader_b', 'resolved'])
         for r in results:
             resp = r['response']
-            w.writerow([r['id'], r['question'], resp.get('reply', ''), json.dumps(resp.get('sources', []), ensure_ascii=False),
+            sources_json = json.dumps(resp.get('sources', []), ensure_ascii=False)
+            w.writerow([r['id'], r['question'], resp.get('reply', ''), sources_json,
                         r['score']['pass'], '', '', ''])
     return path
 

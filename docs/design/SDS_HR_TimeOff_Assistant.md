@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.1 |
+| Phiên bản hiện hành | 1.7 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -21,7 +21,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 15/12/2026 |
+| Ngày cập nhật cuối | 22/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -39,12 +39,12 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Chương** | **Nội dung** |
 |---|---|
 | Chương 1 | Giới thiệu và nguyên tắc thiết kế |
-| Chương 2 | Kiến trúc hệ thống — phân lớp, luồng xử lý, thành phần |
+| Chương 2 | Kiến trúc hệ thống — phân lớp, khung hexagon, luồng xử lý, thành phần |
 | Chương 3 | Thiết kế module Odoo — manifest, cấu trúc thư mục, model |
 | Chương 4 | Thiết kế cơ sở dữ liệu — đặc tả từng bảng và từng cột |
 | Chương 5 | Thiết kế pipeline AI — định tuyến ý định, RAG, Function Calling |
 | Chương 6 | Thiết kế giao diện người dùng — component OWL và wireframe |
-| Chương 7 | Thiết kế lớp controller và hợp đồng dữ liệu |
+| Chương 7 | Thiết kế lớp controller và hợp đồng nhận / gửi của từng endpoint |
 | Chương 8 | Thiết kế bảo mật và phân quyền |
 | Chương 9 | Thiết kế xử lý lỗi và khả năng chịu lỗi |
 | Chương 10 | Thiết kế triển khai và vận hành |
@@ -63,7 +63,7 @@ Mỗi mục thiết kế đều tham chiếu ngược về mã yêu cầu trong 
 
 **Nguyên tắc 1 — Odoo là nguồn sự thật duy nhất.** Mọi dữ liệu nghiệp vụ nghỉ phép nằm trong các bảng chuẩn của `hr_holidays`. Module không tạo bảng song song lưu số dư phép hay bản sao đơn nghỉ. Hệ quả: số liệu trợ lý trả về luôn khớp với giao diện Odoo, và gỡ module không làm mất dữ liệu (BR-06, NFR-18).
 
-**Nguyên tắc 2 — AI đề xuất, con người quyết định.** Lớp AI chỉ được phép đọc dữ liệu và lập bản nháp. Mọi lệnh ghi vào `hr.leave` đi qua đúng một điểm vào duy nhất là `chat/confirm`, và điểm đó chỉ chạy khi người dùng bấm nút. Không tồn tại đường dẫn mã nào cho phép mô hình ngôn ngữ trực tiếp tạo hay duyệt đơn (BR-01, BR-02).
+**Nguyên tắc 2 — AI đề xuất, con người quyết định.** Lớp AI chỉ được phép đọc dữ liệu và lập bản nháp. Mọi lệnh ghi vào `hr.leave` chỉ đi qua hai endpoint: `chat/confirm` (tạo đơn từ bản nháp) và `chat/withdraw` (rút đơn chờ duyệt). Cả hai chỉ chạy khi người dùng bấm nút trên thẻ xác nhận; mô hình không có công cụ nào gọi được chúng. Không tồn tại đường dẫn mã nào cho phép mô hình ngôn ngữ trực tiếp tạo hay duyệt đơn (BR-01, BR-02).
 
 **Nguyên tắc 3 — Không có câu trả lời thì nói không có.** Mỗi câu trả lời về quy định phải neo vào một đoạn tài liệu cụ thể. Khi độ tin cậy truy hồi dưới ngưỡng, hệ thống dừng trước bước sinh văn bản thay vì để mô hình tự xoay xở (BR-04, BR-05).
 
@@ -137,6 +137,65 @@ Hệ thống chia thành năm lớp, phụ thuộc luôn hướng xuống: lớp
 └──────────────────────────────────────────────────────────────┘
 ```
 
+## **2.1.1. Diễn đạt theo khung hexagon (ports và adapters)**
+
+Sơ đồ năm lớp ở trên mô tả **thứ tự gọi**. Cùng hệ thống đó, nhìn theo khung hexagon thì câu hỏi đổi thành: phần nào là nghiệp vụ thuần, phần nào chỉ là cách nối ra thế giới bên ngoài. Hai cách nhìn không mâu thuẫn — hexagon chỉ nói rõ hơn phần nào thay được mà không ảnh hưởng nghiệp vụ.
+
+```
+            BỘ CHUYỂN ĐỔI GỌI VÀO                    BỘ CHUYỂN ĐỔI ĐƯỢC GỌI RA
+         (thế giới bên ngoài chủ động)                 (lõi chủ động gọi ra)
+
+   Widget OWL (static/src)  ─┐                   ┌─►  models/  (PostgreSQL qua Odoo ORM)
+                             │                   │
+   ChatController            ─┤                   ├─►  services/tools/*.py  (hr_holidays)
+   (controllers/)             │                   │
+                             │                   ├─►  OpenAIClient · ClaudeClient
+   ir.cron lập chỉ mục       ─┤                   │    (cài đặt của cổng LlmClient)
+                             │                   │
+                             ▼                   ├─►  VectorStore  (ChromaDB)
+            ┌────────────────────────────────┐   │
+            │  TẦNG ỨNG DỤNG                 │   └─►  Chunker  (python-docx)
+            │  Orchestrator · RagService     │
+            │  IntentRouter                  │        Cổng: LlmClient · VectorStore
+            │  ── điều phối, không tính toán │              ToolRegistry
+            │     quy tắc nghỉ phép          │
+            ├────────────────────────────────┤
+            │  LÕI NGHIỆP VỤ                 │
+            │  services/leave_rules/         │
+            │    vn_holidays · lunar_calendar│
+            │    leave_policy                │
+            │    chatbot_contract            │
+            │  services/date_normalizer.py   │
+            │  ── Python thuần, KHÔNG import │
+            │     odoo, không gọi mạng       │
+            └────────────────────────────────┘
+```
+
+**Ba vai trò, ánh xạ vào thư mục có thật trong kho mã:**
+
+| Vai trò | Thư mục / tệp | Dấu hiệu nhận biết |
+|---|---|---|
+| **Lõi nghiệp vụ** | `services/leave_rules/`, `services/date_normalizer.py` | Không `import odoo`, không gọi mạng. Test chạy bằng `python -m unittest`, không cần Docker — 26 + 59 ca hiện tại là bằng chứng |
+| **Tầng ứng dụng** | `services/orchestrator.py`, `rag_service.py`, `intent_router.py` | Điều phối thứ tự các bước, nhưng không tự tính quy tắc nghỉ phép và không tự truy vấn ORM |
+| **Cổng** | `LlmClient`, `VectorStore`, `ToolRegistry` | Khai báo *việc gì cần làm*, không khai báo *làm bằng công nghệ nào* |
+| **Chuyển đổi gọi vào** | `static/src/`, `controllers/`, tác vụ `ir.cron` | Thế giới bên ngoài chủ động gọi vào hệ thống |
+| **Chuyển đổi được gọi ra** | `models/`, `services/tools/*.py`, `OpenAIClient`, `ClaudeClient`, cài đặt ChromaDB, `Chunker` | Hệ thống chủ động gọi ra ngoài |
+
+**Quy tắc chiều phụ thuộc.** Lõi không được import bộ chuyển đổi. Cụ thể trong kho mã này: không tệp nào trong `services/leave_rules/` được phép `import odoo`, và chính dòng đầu `leave_rules/__init__.py` ghi cam kết đó. Vi phạm sẽ lộ ra ngay vì bộ test thuần Python của gói này không dựng Odoo — thêm một dòng `import odoo` là 26 ca chuyển sang lỗi nhập mô-đun.
+
+**Cổng nào đã tường minh, cổng nào còn ngầm.** Đây là phần cần nói thẳng thay vì vẽ cho tròn hình:
+
+| Cổng | Trạng thái | Căn cứ |
+|---|---|---|
+| `LlmClient` | **Tường minh.** Lớp trừu tượng dùng `ABC` và `@abstractmethod`, có ba cài đặt: OpenAI, Claude và `FakeLlmClient` | `services/llm_client.py`. Việc `FakeLlmClient` chạy được toàn bộ test mà không cần mạng chứng minh đây là cổng thật chứ không phải tên gọi cho sang |
+| `VectorStore` | **Nửa vời.** Có lớp bọc ChromaDB và SDS đã ghi "không biết gì về Odoo model", nhưng chưa có lớp trừu tượng và chưa có cài đặt giả lập | `services/vector_store.py` (HTA-15). Hệ quả: test nhánh RAG hiện phải có ChromaDB chạy thật |
+| `ToolRegistry` | **Nửa vời.** Có khai báo bằng decorator và kiểm tra JSON Schema, nhưng bản thân công cụ `import odoo` trực tiếp | `services/tool_registry.py`, `services/tools/*.py` (HTA-18) |
+| Truy cập ORM nghiệp vụ | **Ngầm, chưa có cổng.** Các công cụ gọi thẳng `env['hr.leave']` | Hệ quả thực tế: logic nào cần dữ liệu nghỉ phép thì **không** unit test được nếu thiếu Odoo. Đây là lý do 31 ca test trong Odoo phải dựng cơ sở dữ liệu |
+
+**Nhóm chấp nhận hai cổng nửa vời và một cổng ngầm trong phạm vi MVP.** Lý do: module này sống bên trong Odoo, và việc dựng thêm một lớp trừu tượng trên ORM của Odoo sẽ thêm mã mà không thêm khả năng thay thế thật — nhóm không có ý định chạy module này ngoài Odoo. Đổi lại, phần nghiệp vụ dễ sai nhất (ngày lễ, âm lịch, tích lũy phép, chuẩn hóa ngày tương đối) đã nằm trong lõi thuần Python và test được không cần Docker, đúng chỗ mà hexagon mang lại giá trị cao nhất.
+
+**Không đổi cấu trúc thư mục ở bước này.** Cây thư mục hiện tại đã ánh xạ đúng vào ba vai trò trên, chỉ là trước đây tài liệu chưa gọi tên chúng theo khung hexagon. Giữa sprint mà di chuyển tệp sẽ đụng mã đang làm dở của nhiều người. Nếu sau này muốn tách `VectorStore` thành cổng tường minh có cài đặt giả lập, việc đó mở ticket riêng và làm cùng HTA-15.
+
 ## **2.2. Thành phần và trách nhiệm**
 
 | **Thành phần** | **Tệp** | **Trách nhiệm** | **Không được làm** |
@@ -149,6 +208,7 @@ Hệ thống chia thành năm lớp, phụ thuộc luôn hướng xuống: lớp
 | `EmbeddingService` | `services/embedding_service.py` | Sinh vector theo lô 20, thử lại khi lỗi | Không quyết định nghiệp vụ |
 | `VectorStore` | `services/vector_store.py` | Bọc ChromaDB: tạo collection, nạp, truy vấn, xóa theo `document_id` | Không biết gì về Odoo model |
 | `ToolRegistry` | `services/tool_registry.py` | Đăng ký công cụ bằng decorator, sinh khai báo JSON Schema, kiểm tra tham số, thực thi | Không gọi mô hình |
+| `ToolLoop` | `services/tool_loop.py` | Chạy vòng Function Calling của nhánh công cụ (mục 5.4.3): gọi mô hình, đối chiếu ngày, gọi `ToolRegistry`, ghi nhật ký | Không import odoo, không truy vấn ORM |
 | 11 công cụ nghiệp vụ | `services/tools/*.py` | Mỗi tệp một nhóm công cụ, truy vấn ORM dưới quyền người dùng, trả dict tối giản | Không gọi `sudo()`, không ghi `hr.leave` trực tiếp |
 | `LlmClient` | `services/llm_client.py` | Giao diện trừu tượng `generate()`, `classify()`, `embed()`; cài đặt OpenAI, Claude và cài đặt giả lập | Không chứa logic nghiệp vụ |
 | `PromptBuilder` | `services/prompt_builder.py` | Dựng prompt hệ thống, chèn ngữ cảnh, lọc trường nhạy cảm trước khi gửi ra ngoài | Không gọi mạng |
@@ -369,7 +429,8 @@ hr_timeoff_assistant/
 │   ├── embedding_service.py        # sinh vector
 │   ├── vector_store.py             # bọc ChromaDB
 │   ├── prompt_builder.py           # dựng prompt, lọc trường nhạy cảm
-│   ├── tool_registry.py            # sổ đăng ký công cụ
+│   ├── tool_registry.py            # sổ đăng ký công cụ (HTA-18)
+│   ├── tool_loop.py                # vòng gọi công cụ, tối đa 3 lượt mô hình (HTA-18)
 │   ├── llm_client.py               # giao diện trừu tượng + OpenAI, Claude, Fake
 │   ├── rate_limiter.py             # hạn mức tần suất theo người dùng
 │   ├── budget_guard.py             # kiểm soát ngân sách token
@@ -615,6 +676,43 @@ class HrLeaveType(models.Model):
 
 Việc mở rộng bằng cách **thêm trường** thay vì **ghi đè phương thức** là quyết định có chủ đích. Module không override `create`, `write`, `action_approve`, `_action_validate` hay `_get_durations` của `hr_holidays`; tên trường không dùng tiền tố `x_` vì tiền tố này dành cho trường tạo thủ công (DEC-11); nhờ đó nâng cấp Odoo lên phiên bản vá lỗi không làm hỏng module, và gỡ module không làm thay đổi hành vi nghiệp vụ gốc (NFR-18).
 
+### **3.3.7. Phân loại nguồn tạo đơn và chống trùng dữ liệu**
+
+Hai câu hỏi khác nhau thường bị gộp làm một. Mục này tách bạch: **(a)** làm sao biết đơn nào do trợ lý lập, và **(b)** làm sao chắc một bản nháp không đẻ ra hai đơn.
+
+#### **(a) Phân loại nguồn tạo đơn**
+
+**Dấu nguồn gắn ngay lúc tạo, không suy đoán về sau.** Khi `/chat/confirm` tạo `hr.leave`, nó ghi luôn `assistant_origin = True` và `assistant_conversation_id` trỏ về phiên hội thoại. Hệ thống **không** dùng AI để đoán ngược nguồn gốc của một đơn đã tồn tại. Các hệ thống phiếu lớn (ServiceNow, Zendesk, Workday) cũng theo nguyên tắc này: máy chủ đóng dấu tại thời điểm tạo, không phán đoán sau.
+
+Lý do kỹ thuật buộc phải có trường riêng: trợ lý tạo đơn **bằng chính quyền của nhân viên**, không dùng `sudo()`. Nên `create_uid` của đơn do trợ lý lập giống hệt đơn nhân viên tự bấm trên form Odoo. Không có trường riêng thì không cách nào phân biệt.
+
+**MVP chỉ phân hai nhóm:**
+
+| Giá trị `assistant_origin` | Nghĩa |
+|---|---|
+| `False` | Nhân viên tự lập trên giao diện Odoo, hoặc nhân sự lập hộ |
+| `True` | Trợ lý soạn bản nháp, **nhân viên bấm xác nhận** |
+
+Không có nhóm "trợ lý tự tạo", vì BR-02 bắt buộc mọi thao tác ghi đều phải có cú bấm của con người — nhóm đó không tồn tại được về mặt thiết kế.
+
+Nghiên cứu của vùng 03 có đề xuất bốn nhóm (thêm "lập hộ" và "hệ thống / nhập hàng loạt"). Nhóm **chưa đưa vào MVP** vì hai nhóm thêm đó nằm ngoài phạm vi module: module chỉ xử lý phần tương tác qua hội thoại, không can thiệp luồng nhân sự lập hộ hay nhập dữ liệu hàng loạt. Nếu sau demo cần mở rộng, đổi `Boolean` thành `Selection` là thay đổi cục bộ trong một tệp (DEC-13).
+
+**Giới hạn đã biết, ghi ra để không ai hiểu nhầm:** `readonly=True` chỉ khóa trên giao diện. Người dùng biết gửi lệnh RPC trực tiếp vẫn tự đặt hoặc xóa được `assistant_origin`. Vì vậy trường này là **dấu phục vụ thống kê và truy vết, không phải cơ chế bảo mật**. Mọi quyết định bảo mật dựa vào ACL và record rule ở chương 8, không dựa vào trường này. Nhóm cố ý không ghi đè `create`/`write` để bịt lỗ hổng đó, vì cái giá là phá nguyên tắc "chỉ thêm trường, không ghi đè phương thức" ở ngay trên — đánh đổi không đáng với một dấu thống kê.
+
+#### **(b) Ba lớp chống trùng dữ liệu**
+
+Nguyên tắc 1 đã loại bỏ nguồn trùng lớn nhất: **module không tạo bảng song song lưu bản sao đơn nghỉ**. Bản nháp không phải bản sao của đơn — nó là ý định chưa thành đơn, và khi thành đơn thì chỉ giữ một khóa ngoại trỏ sang `hr.leave`. Số dư phép, số ngày quy đổi, trạng thái đơn đều đọc thẳng từ `hr_holidays` mỗi lần cần, không cache.
+
+Còn lại là rủi ro một bản nháp tạo ra hai đơn — người dùng bấm hai lần, trình duyệt gửi lại yêu cầu, hoặc hai tab cùng mở. Ba lớp chặn, độc lập nhau:
+
+| Lớp | Cơ chế | Chặn được gì | Nơi kiểm |
+|---|---|---|---|
+| 1 | `draft.state` chuyển **một chiều**: `pending` → `submitted` / `cancelled` / `expired`. `/chat/confirm` từ chối mọi bản nháp không còn ở `pending` | Bấm xác nhận lần hai, trả `DRAFT_ALREADY_PROCESSED` | `action_submit()` |
+| 2 | `expires_at` mặc định `now + 15 phút`; quá hạn thì từ chối | Xác nhận một bản nháp cũ mà số dư hoặc lịch đã đổi | `action_submit()` |
+| 3 | Ràng buộc `UNIQUE(leave_id)` ở mức cơ sở dữ liệu, khai bằng `models.Constraint` (Odoo 19 bỏ qua `_sql_constraints` — POC-09) | Hai yêu cầu xác nhận chạy **đồng thời** vượt qua được lớp 1, vì PostgreSQL chỉ cho một giao dịch ghi thành công | Ràng buộc bảng |
+
+Lớp 3 là lớp cuối và là lớp duy nhất đứng vững trước tình huống đồng thời: hai lớp trên kiểm trong mã ứng dụng nên vẫn có khe hở giữa lúc đọc `state` và lúc ghi. Ca kiểm thử T-SEC-07 kiểm đúng điều này: truy vấn `pg_constraint` để xác nhận ràng buộc có thật trong bảng, rồi gọi xác nhận hai lần liên tiếp và khẳng định chỉ một đơn được tạo.
+
 # **CHƯƠNG 4: THIẾT KẾ CƠ SỞ DỮ LIỆU**
 
 ## **4.1. Sơ đồ quan hệ**
@@ -743,7 +841,7 @@ Chỉ mục: `user_id`, `state`, `expires_at`.
 |---|---|---|---|---|
 | `user_id` | INTEGER | NOT NULL, FK → `res_users(id)` | — | Người dùng phát sinh thao tác. |
 | `conversation_id` | INTEGER | FK → conversation ON DELETE SET NULL | — | Phiên liên quan; đặt NULL khi phiên bị xóa để giữ nhật ký. |
-| `kind` | VARCHAR | NOT NULL | — | `tool`, `llm`, `embed`, `rate_limited`, `provider_error`. |
+| `kind` | VARCHAR | NOT NULL | — | `tool`, `llm`, `embed`, `rate_limited`, `provider_error`, `admin_read` (quản trị đọc dữ liệu hội thoại của người khác, mục 8.2.1). |
 | `operation` | VARCHAR | NOT NULL | — | Tên công cụ hoặc tên tác vụ mô hình. |
 | `arguments` | JSONB | — | — | Tham số sau khi đã lọc bỏ thông tin định danh cá nhân. |
 | `success` | BOOLEAN | NOT NULL | TRUE | Kết quả thao tác. |
@@ -926,19 +1024,33 @@ Quy tắc 1 được viết nhấn mạnh có chủ đích. Mô hình ngôn ng�
 ### **5.4.1. Sổ đăng ký công cụ**
 
 ```python
-# services/tool_registry.py (rút gọn)
-_REGISTRY = {}
+# services/tool_registry.py (rút gọn, HTA-18)
+class ToolRegistry:
+    # decorator khai báo công cụ
+    def tool(self, name, description, schema, *,
+             requires_confirmation=False, writes_data=False,
+             group=None, expose_to_model=True): ...
 
-def tool(name, description, schema,
-         requires_confirmation=False, writes_data=False, group=None):
-    def decorator(fn):
-        _REGISTRY[name] = ToolSpec(name=name, description=description,
-                                   schema=schema, fn=fn,
-                                   requires_confirmation=requires_confirmation,
-                                   writes_data=writes_data, group=group)
-        return fn
-    return decorator
+    # chỉ gồm công cụ người gọi được dùng
+    def declarations(self, env): ...
+
+    # prepare() rồi execute()
+    def dispatch(self, env, name, arguments, *, from_model=True): ...
+
+registry = ToolRegistry()      # sổ dùng chung của module
+tool = registry.tool
 ```
+
+**Hợp đồng cho người viết công cụ:**
+
+- Thêm một tệp trong `services/tools/` là đủ; `services/tools/__init__.py` tự nạp mọi tệp trong thư mục, không phải sửa tệp chung nào.
+- Tham số đầu là `env`. Hàm trả dict. Lỗi nghiệp vụ trả `{"error": "MÃ_LỖI", "message": "câu tiếng Việt"}`; `message` bỏ trống được nếu mã đã có câu sẵn trong `tool_loop.ERROR_REPLIES`.
+- Công cụ `requires_confirmation` trả `{"pending_action": {"kind": …}, "answer": "…"}` theo mục 7.4. Khi không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường.
+- `chat/confirm` gọi `submit_leave_request` bằng `dispatch(..., from_model=False)`.
+
+**Khai báo sai thì hỏng ngay lúc nạp module**, không đợi tới lúc người dùng hỏi: trùng tên, thiếu mô tả, `writes_data` mà không có `requires_confirmation` (trừ công cụ `expose_to_model = False`), tham số chỉ định người khác (`employee_id`, `user_id`…), hoặc từ khóa JSON Schema chưa hỗ trợ.
+
+**Tập con JSON Schema được hỗ trợ:** kiểu `string` (`enum`, `format: date`, `minLength`, `maxLength`), `integer` và `number` (`enum`, `minimum`, `maximum`), `boolean`, `array` (`items`). Tham số lạ luôn bị từ chối. Nhóm tự kiểm tra tập con này thay vì thêm thư viện `jsonschema`, để không thêm phụ thuộc và để test Python thuần chạy được trên CI.
 
 Ví dụ một công cụ hoàn chỉnh:
 
@@ -998,15 +1110,17 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: tham số 
 | `get_leave_types` | — | Danh sách loại phép nhân viên được hưởng kèm đơn vị tính | Không | Không | Nhân viên |
 | `check_leave_conflict` | `date_from`, `date_to` | Số ngày làm việc, ngày lễ trong khoảng, đơn trùng của chính mình, số đồng nghiệp nghỉ trùng | Không | Không | Nhân viên |
 | `prepare_leave_request` | `leave_type_name`, `date_from`, `date_to`, `reason?` | `draft_id`, tóm tắt, danh sách cảnh báo | Chỉ bản nháp | Có | Nhân viên |
-| `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Đã xác nhận ở bước trước | Nhân viên |
+| `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Chỉ `chat/confirm` gọi sau khi người dùng bấm; **không khai báo cho mô hình** | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
-| `cancel_leave_request` | `leave_id` | Rút đơn `confirm`/`validate1` của chính mình bằng `unlink()` (POC-11b) | Có | Có | Nhân viên |
+| `cancel_leave_request` | `leave_id` | Kiểm tra đơn thuộc người gọi và đang `confirm`/`validate1`, trả thẻ xác nhận rút đơn (`pending_action.kind = withdraw_leave`). **Không xóa**; xóa (`unlink()`, POC-11b) chỉ xảy ra ở `chat/withdraw` khi người dùng bấm | Không (chỉ đọc) | Có | Nhân viên |
 | `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
 | `get_team_absences` | `date_from`, `date_to` | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt kèm số ngày đã chờ | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
 
 Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull Request: bất kỳ công cụ nào có `writes_data = True` mà `requires_confirmation = False` đều là lỗi thiết kế, trừ `submit_leave_request` vốn chỉ chạy sau khi người dùng đã bấm xác nhận.
+
+**Mô hình gọi được 10 công cụ, không phải 11.** Sổ đăng ký giữ 11 mục, nhưng `submit_leave_request` có cờ `expose_to_model = False`: Orchestrator không đưa nó vào danh sách khai báo gửi mô hình, và nếu mô hình vẫn trả tên này thì Orchestrator từ chối, ghi nhật ký `TOOL_NOT_ALLOWED`. Hai thao tác ghi `hr.leave` (gửi đơn, rút đơn) luôn đi theo cùng một khuôn: **mô hình đề xuất → thẻ xác nhận → người dùng bấm → endpoint ghi dữ liệu bằng quyền người dùng**. Mô hình chỉ đi tới bước đề xuất.
 
 **Tóm tắt: chatbot được phép và không được phép gọi thao tác nào**
 
@@ -1016,8 +1130,9 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 | Đọc danh sách loại phép, ngày lễ, lịch nghỉ nhóm | Tạo `hr.leave` trực tiếp — phải qua `chat/confirm` |
 | Kiểm tra xung đột ngày và số ngày làm việc | Phê duyệt hoặc từ chối đơn (`action_approve`, `action_refuse`) |
 | Lập bản nháp đơn nghỉ (chưa tạo `hr.leave`) | Hủy đơn đã duyệt (`validate`) qua trợ lý |
-| Gửi đơn sau khi người dùng bấm xác nhận (qua `chat/confirm`) | Gọi `sudo()` để đọc dữ liệu nhân sự |
-| Xóa (`unlink`) đơn chờ duyệt (`confirm`/`validate1`) sau xác nhận hai bước | Sửa đơn đã gửi — muốn đổi thì rút rồi lập lại |
+| Đề xuất gửi đơn; đơn chỉ được tạo khi người dùng bấm **Xác nhận gửi** (`chat/confirm`) | Gọi `sudo()` để đọc dữ liệu nhân sự |
+| Đề xuất rút đơn chờ duyệt (`confirm`/`validate1`); đơn chỉ bị xóa khi người dùng bấm **Xác nhận rút** (`chat/withdraw`) | Sửa đơn đã gửi — muốn đổi thì rút rồi lập lại |
+| | Tự gọi `submit_leave_request` hay tự xóa đơn khi người dùng chưa bấm nút |
 | Liệt kê đơn chờ người gọi duyệt (chỉ quản lý) | Phân bổ phép (`hr.leave.allocation`) |
 | Tóm tắt ngữ cảnh đơn cho quản lý | Sửa dữ liệu nhân viên, loại phép hay cấu hình |
 
@@ -1052,9 +1167,15 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 [9] Trả câu trả lời cuối
 ```
 
-Trước bước [2], Orchestrator gọi `normalize_dates(câu hỏi, today)` (`services/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán.
+Vòng này nằm ở `services/tool_loop.py` (HTA-18); `Orchestrator` chỉ gọi `ToolLoop.run()`. Nếu người gọi không có công cụ nào thì trả câu tạm và không gọi mô hình, để mô hình không tự bịa số liệu.
+
+Lịch sử gửi lại ở lượt 2 gồm ba phần tử: `{role: user}`, `{role: assistant, content, tool_call}`, `{role: tool, content, name, call_id}`. `content` của phần tử `tool` là JSON đã qua `sanitize()`. Lớp cài đặt nhà cung cấp tự đổi sang khuôn riêng của OpenAI hoặc Claude.
+
+Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`services/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán. Phép đối chiếu này áp dụng cho mọi công cụ **bắt buộc** có `date_from` và `date_to`; công cụ dùng ngày làm bộ lọc tùy chọn (`get_my_leave_requests`) thì không.
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
+
+Vì vậy vòng công cụ có đúng **hai** lượt. Nếu lượt thứ hai đã dùng để sửa tham số sai thì không còn lượt diễn đạt, người dùng nhận kết quả thô. **Việc còn mở cho HTA-16:** ở chế độ hỗn hợp, nhánh tri thức gọi thêm một lượt sinh văn bản, tổng có thể lên bốn; khi làm HTA-16 phải chốt cách giữ giới hạn này.
 
 ## **5.5. Bộ lọc dữ liệu gửi ra ngoài**
 
@@ -1280,8 +1401,105 @@ Trường `message` trong khối lỗi luôn là câu tiếng Việt hiển th�
 | `/chat/history` | `conversation_id`, `limit` (≤ 50) | Quyền sở hữu phiên | `FORBIDDEN`, `NOT_FOUND` |
 | `/chat/confirm` | `draft_id` | Quyền sở hữu bản nháp, trạng thái `pending`, chưa hết hạn | `FORBIDDEN`, `DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED`, `LEAVE_VALIDATION_FAILED` |
 | `/chat/cancel` | `draft_id` | Quyền sở hữu bản nháp | `FORBIDDEN`, `DRAFT_ALREADY_PROCESSED` |
+| `/chat/withdraw` | `leave_id` | Đơn thuộc người gọi (`employee_id.user_id == env.user`), trạng thái `confirm` hoặc `validate1`; xóa bằng `unlink()` dưới quyền người gọi, ghi nhật ký `kind = tool` | `FORBIDDEN`, `NOT_FOUND`, `LEAVE_NOT_WITHDRAWABLE` |
 | `/chat/feedback` | `message_id`, `rating`, `comment?` | Quyền sở hữu tin nhắn, chưa đánh giá | `FORBIDDEN`, `ALREADY_RATED` |
 | `/config/public` | — | Chỉ phiên đăng nhập | — |
+
+## **7.4. Hợp đồng nhận và gửi của từng endpoint**
+
+Bảng 7.3 nêu tham số vào và mã lỗi. Bảng dưới ghép thêm **hình dạng dữ liệu trả về**, để người viết giao diện và người viết controller cùng nhìn một hợp đồng. Mọi phản hồi đều bọc trong khuôn `{"status": …, "data": …}` ở mục 7.2; cột "Gửi về" chỉ ghi phần bên trong `data`.
+
+| **Endpoint** | **Nhận** | **Gửi về (`data`)** |
+|---|---|---|
+| `/chat/send` | `{message, conversation_id?}` | `{message_id, conversation_id, answer, citations[], pending_action, intent}` |
+| `/chat/history` | `{conversation_id, limit?}` | `{conversation_id, messages[{id, role, body, citations[], created_at}]}` |
+| `/chat/confirm` | `{draft_id}` | `{leave_id, leave_name, url, state}` |
+| `/chat/cancel` | `{draft_id}` | `{draft_id, state}` — `state` luôn là `cancelled` |
+| `/chat/withdraw` | `{leave_id}` | `{leave_id, withdrawn}` — `withdrawn` là `true` khi `unlink()` thành công |
+| `/chat/feedback` | `{message_id, rating, comment?}` | `{message_id, rating}` |
+| `/config/public` | — | `{assistant_enabled, provider_configured, rate_limit_per_hour}` |
+
+`pending_action` là `null` ở mọi lượt không cần xác nhận. Khi khác `null`, trường `kind` nhận đúng một trong hai giá trị: `create_leave` (gửi đơn mới, có `draft_id`) hoặc `withdraw_leave` (rút đơn chờ duyệt, có `leave_id`). Giao diện dựa vào `kind` để biết bấm nút sẽ gọi `chat/confirm` hay `chat/withdraw`.
+
+`/config/public` chỉ trả ba cờ để widget biết có nên hiện ô nhập hay không; endpoint này **không bao giờ** trả khóa API, tên mô hình hay bất kỳ tham số cấu hình nào khác (REQ-SEC-05).
+
+### **7.4.1. Ba lượt đi trọn vòng**
+
+**Lượt 1 — hỏi quy chế.** Không chạm dữ liệu cá nhân, không ghi gì.
+
+```
+Trình duyệt  →  POST /chat/send  {"message": "Nghỉ 5 ngày liên tục có cần báo trước không?"}
+Controller   →  kiểm tra phiên, độ dài, hạn mức  →  lưu tin người dùng
+Orchestrator →  IntentRouter.classify()  →  "policy_query"
+             →  EmbeddingService.embed()  →  VectorStore.query(k=5)
+             →  khoảng cách gần nhất 0,21 (≤ 0,38 nên đạt ngưỡng)
+             →  PromptBuilder.build_rag()  →  LlmClient.generate()
+Controller   ←  {"status":"ok","data":{"message_id":128,"answer":"Theo quy chế…",
+                 "citations":[{"chunk_id":45,"title":"Quy chế nhân sự 2026","page":12}],
+                 "pending_action":null,"intent":"policy_query"}}
+```
+
+**Lượt 2 — tra dữ liệu của chính mình.** Đọc bằng quyền người gọi, không ghi gì.
+
+```
+Trình duyệt  →  POST /chat/send  {"message": "Tôi còn bao nhiêu ngày phép?"}
+Orchestrator →  IntentRouter.classify()  →  "data_action"
+             →  LlmClient.generate(kèm khai báo 10 công cụ)
+             →  mô hình chọn  {"tool":"get_leave_balance","arguments":{}}
+             →  kiểm tra tham số theo JSON Schema  →  đạt
+             →  ToolRegistry.execute() dưới env.user  →  get_allocation_data()
+             →  LogService.record(kind="tool", result="ok")
+             →  công cụ không cần xác nhận  →  đưa kết quả lại cho mô hình diễn đạt
+Controller   ←  {"status":"ok","data":{"message_id":131,"answer":"Anh/chị còn 5 ngày phép năm.",
+                 "citations":[],"pending_action":null,"intent":"data_action"}}
+```
+
+**Lượt 3 — lập đơn.** Đây là lượt duy nhất ghi `hr.leave`, và **luôn tốn hai lượt gọi mạng**: một lượt đề xuất, một lượt người dùng bấm nút.
+
+```
+--- Lượt gọi thứ nhất: mô hình đề xuất, chưa ghi gì ---
+Trình duyệt  →  POST /chat/send  {"message": "Đăng ký nghỉ 20 đến 22/12 giúp tôi"}
+Orchestrator →  mô hình chọn  prepare_leave_request
+             →  công cụ tạo hr.timeoff.assistant.draft (state='pending', hết hạn sau 15 phút)
+             →  KHÔNG tạo hr.leave
+Controller   ←  {"status":"ok","data":{"message_id":132,"answer":"Tôi đã lập sẵn đơn…",
+                 "pending_action":{"draft_id":17,"kind":"create_leave",
+                   "summary":{"leave_type":"Phép năm","date_from":"2026-12-20",
+                              "date_to":"2026-12-22","number_of_days":2,
+                              "balance_before":5,"balance_after":3},
+                   "warnings":[{"code":"TEAM_OVERLAP","text":"Có 1 đồng nghiệp…"}]}}}
+
+--- Giao diện vẽ ConfirmationCard, chờ người dùng. Không tự bấm nút nào ---
+
+--- Lượt gọi thứ hai: người dùng bấm "Xác nhận gửi" ---
+Trình duyệt  →  POST /chat/confirm  {"draft_id": 17}
+Controller   →  draft.action_submit()
+             →  ba lớp kiểm tra: chủ sở hữu, state='pending', chưa hết hạn
+             →  tạo hr.leave (state='confirm', assistant_origin=True)
+             →  draft.state='submitted', ghi leave_id
+Controller   ←  {"status":"ok","data":{"leave_id":88,"leave_name":"Phép năm 20/12–22/12",
+                 "url":"/odoo/time-off/88","state":"confirm"}}
+```
+
+Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. Lượt thứ hai không gọi mô hình, không nhận tham số nào do mô hình sinh ra, và chỉ nhận đúng một con số `draft_id` do chính giao diện gửi lại.
+
+### **7.4.2. Các đường rẽ khi lỗi**
+
+| Tình huống | Chặng phát hiện | Gửi về | Giao diện làm gì |
+|---|---|---|---|
+| Vượt hạn mức hỏi | Controller, trước khi gọi mô hình | `RATE_LIMITED` kèm giờ được hỏi lại | Hiện thông điệp, khóa ô nhập tới giờ đó |
+| Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_ERROR` | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
+| Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_ERROR` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
+| Truy hồi dưới ngưỡng 0,62 | `RagService`, trước khi sinh văn bản | `status = ok`, `answer` là câu "chưa có căn cứ", `citations` rỗng | Hiện câu trả lời bình thường, không có khối nguồn |
+| Mô hình trả tham số sai lược đồ | Orchestrator | thử lại 1 lần, rồi câu dự phòng | Như trên |
+| Mô hình gọi `submit_leave_request` | Orchestrator | từ chối, ghi nhật ký `TOOL_NOT_ALLOWED` | Người dùng không thấy gì bất thường; đơn không được tạo |
+| Bản nháp quá 15 phút | `/chat/confirm` | `DRAFT_EXPIRED` | Mời hỏi lại để lập bản nháp mới |
+| Bấm xác nhận hai lần | `/chat/confirm` | `DRAFT_ALREADY_PROCESSED` | Không tạo đơn thứ hai; trỏ tới đơn đã tạo |
+| Odoo từ chối đơn (trùng lịch, thiếu số dư) | `/chat/confirm` | `LEAVE_VALIDATION_FAILED` kèm lý do đã dịch | Hiện lý do, giữ bản nháp để sửa |
+| Rút đơn đã duyệt | `/chat/withdraw` | `LEAVE_NOT_WITHDRAWABLE` | Hiện liên kết mở form đơn để người dùng tự hủy |
+| Bản nháp hoặc đơn của người khác | mọi endpoint ghi | `FORBIDDEN` | Thông điệp chung, không tiết lộ bản ghi có tồn tại hay không |
+
+Hai dòng cần chú ý khi review Pull Request. Thứ nhất, **truy hồi dưới ngưỡng không phải lỗi**: `status` vẫn là `ok`, vì hệ thống trả lời đúng rằng nó không có căn cứ — đây là nguyên tắc 3, không phải sự cố. Thứ hai, `FORBIDDEN` cố tình không phân biệt "không tồn tại" với "không phải của bạn", để người gọi không dò được bản ghi nào có thật.
 
 # **CHƯƠNG 8: THIẾT KẾ BẢO MẬT VÀ PHÂN QUYỀN**
 
@@ -1327,6 +1545,50 @@ Hai điểm đáng chú ý. Thứ nhất, nhân viên **không** có quyền tr�
 
 Record rule là lớp bảo vệ quan trọng nhất vì nó hoạt động ở tầng ORM, áp dụng cho mọi đường truy cập: controller của module, RPC từ bên ngoài, và cả mã nguồn do chính nhóm viết sau này. Kiểm tra quyền ở tầng controller là lớp bổ sung, không thay thế được record rule.
 
+### **8.2.1. Nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (HTA-52)**
+
+REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người khác để hỗ trợ, với điều kiện **mỗi lần đọc ghi một bản ghi nhật ký**. Ba rule `rule_*_system_read` ở trên mở quyền đọc; mục này mô tả phần ghi nhật ký.
+
+**Ghi ở tầng model, không ở controller.** Controller `chat/send` và `chat/history` (HTA-10) lọc thêm `user_id = env.uid`, nên quản trị viên **không** xem được phiên người khác qua widget — gọi với `conversation_id` của người khác thì nhận `FORBIDDEN`. Đường đọc còn lại của quản trị là ORM: giao diện backend và RPC `call_kw`. Nhật ký đặt ở các hàm trả nội dung:
+
+- `read()` — giao diện backend đi qua đây: `web_search_read` gọi `web_read`, và `web_read` gọi `read()` (`addons/web/models/models.py`, dòng 66–117).
+- `search_read()` — **phải ghi đè riêng**, vì ở Odoo 19 hàm này không gọi `read()` mà gọi `search_fetch` rồi `_read_format` (`odoo/orm/models.py`, khoảng dòng 5806).
+- `export_data()` — nút Xuất dữ liệu; `/web/export/csv` và `/web/export/xlsx` gọi hàm này (`addons/web/controllers/export.py`), không đi qua `read()`.
+- `copy_data()` — trả nguyên giá trị mọi trường; `copy()` cũng đi qua đây.
+- `name_search()` — trả `(id, tên hiển thị)`. Tên phiên là 60 ký tự đầu của tin nhắn người dùng đầu tiên (mục 4.2), nên đây cũng là nội dung.
+- Các hàm nhóm `read_group` (đã lỗi thời từ 19.0), `formatted_read_group`, `formatted_read_grouping_sets`, `web_read_group` — **chỉ khi** nhóm theo hoặc gộp trên một trường mang nội dung. Mỗi model khai các trường đó trong `_audit_content_fields`: phiên `name`; tin nhắn `content`, `tool_calls`; bản nháp `reason`, `warnings`. Nhóm theo một many2one trỏ tới phiên (ví dụ tin nhắn nhóm theo `conversation_id`) cũng tính, vì nhãn nhóm là tên phiên. Hàm nhóm không trả danh sách bản ghi, nên lớp ghi nhật ký tìm lại các bản ghi khớp `domain` rồi ghi như khi đọc. `web_read_group` gọi lại `formatted_read_group` bên trong; một khóa đếm tầng trong `env.cr.cache` giữ cho cả yêu cầu chỉ ghi một lượt. Nhóm theo `role`, `state`, `user_id`… chỉ trả số đếm, không ghi.
+
+**Cách làm.** Một lớp trừu tượng `hr.timeoff.assistant.admin.read.audit` được ba model `conversation`, `message`, `draft` kế thừa. Trong mỗi hàm trên:
+
+1. Gọi hàm gốc trước. Đọc thất bại (thiếu quyền) thì không có gì để ghi.
+2. Bỏ qua khi `env.su` đúng: đó là mã của chính module chạy bằng quyền hệ thống, không phải người đọc.
+3. Bỏ qua khi người gọi không thuộc `base.group_system`. Người dùng thường chỉ đọc được của mình nhờ record rule, nên không có gì cần ghi.
+4. Với các bản ghi còn lại, gom theo **phiên hội thoại**. Mỗi phiên có chủ khác người đọc sinh **một** dòng `hr.timeoff.assistant.log`.
+
+| Cột nhật ký | Giá trị |
+|---|---|
+| `user_id` | Người đọc (quản trị viên) |
+| `conversation_id` | Phiên bị đọc. Bản nháp không gắn phiên thì để trống |
+| `kind` | `admin_read` |
+| `operation` | Model bị đọc, ví dụ `hr.timeoff.assistant.message` |
+| `arguments` | `{"owner_id": <id người dùng chủ phiên>, "record_ids": [...]}` — chỉ định danh, **không** nội dung tin nhắn (BR-11) |
+| `create_date` | Thời điểm đọc |
+
+Đọc phiên của chính mình, dù là quản trị viên, không sinh dòng nào.
+
+**Vì sao phải gắn `read._readonly = False`.** Odoo 19 chạy các hàm có `@api.readonly` (`read`, `search_read`, `web_read`, `web_search_read`, `name_search`, `web_name_search`, `read_group`, `formatted_read_group`, `formatted_read_grouping_sets`, `web_read_group`) trên con trỏ chỉ-đọc. Nếu trong đó lỡ ghi, `odoo/http.py` (`_serve_db`, dòng 2380) bắt `ReadOnlySqlTransaction`, in một cảnh báo kèm traceback, rồi **chạy lại cả yêu cầu** bằng con trỏ ghi được. Nhật ký vẫn ghi được, nhưng mỗi lần quản trị xem sẽ để một traceback rác trong log máy chủ và tốn hai lần xử lý.
+
+`addons/web/controllers/dataset.py` (`_call_kw_readonly`, dòng 15–26) quyết định chỉ-đọc bằng cách đi theo thứ tự kế thừa và lấy cờ `_readonly` của lớp đầu tiên có cờ đó. Lớp trừu tượng ghi đè mười hàm trên và gắn rõ `_readonly = False`, nên Odoo mở con trỏ ghi được ngay từ đầu cho riêng ba model này. Các model khác không bị ảnh hưởng.
+
+**Ghi nhật ký bằng `sudo()`.** Theo ma trận 8.1, không nhóm nào có quyền `create` trên `hr.timeoff.assistant.log` — kể cả quản trị. Nhật ký là hệ thống ghi về người dùng, không phải người dùng tự ghi, nên dùng `sudo()` khi tạo dòng nhật ký. Đây không phải dùng `sudo()` để **đọc** dữ liệu cá nhân, điều AGENTS.md mục 7 cấm.
+
+**Giới hạn đã biết — ghi ra để không ai hiểu nhầm:**
+
+- Cơ chế này làm việc đọc **minh bạch**, không **ngăn** được quản trị viên cố tình lách. Người thuộc `base.group_system` có thể chạy SQL, cài module khác, hoặc gọi `search_fetch` / `fetch` qua RPC — hai hàm này lấy dữ liệu mà không đi qua `read()`. Chặn hết các đường đó thì phải ghi đè sâu vào ORM, làm luôn cả việc đọc nội bộ của module bị ghi nhật ký. Nhóm chấp nhận giới hạn này cho MVP.
+- Câu ở bản 1.4 "`read_group` / `formatted_read_group` chỉ trả số đếm và tổng" là **sai**: Đô kiểm tra và thấy `formatted_read_group(domain, ["content"], ["__count"])`, `formatted_read_group(domain, [], ["content:array_agg"])` và `web_read_group(domain, ["content"], ["__count"])` trả nguyên văn tin nhắn. Từ bản 1.6 các hàm này được ghi nhật ký như mô tả ở trên.
+- `search` / `search_count` với điều kiện trên `content` (ví dụ `[("content", "ilike", "lương")]`) không trả nội dung nhưng cho biết có hay không. Đường này không ghi nhật ký; nhóm chấp nhận cho MVP, cùng lý do với `search_fetch` / `fetch`.
+- Danh sách hội thoại trên backend (nếu sau này có view) đọc nhiều phiên một lúc, nên sinh nhiều dòng nhật ký — mỗi phiên của người khác một dòng. Đó là đúng yêu cầu "mỗi lần đọc một bản ghi", không phải lỗi.
+
 ## **8.3. Mô hình đe dọa và biện pháp**
 
 | **Đe dọa** | **Kịch bản** | **Biện pháp thiết kế** |
@@ -1363,7 +1625,7 @@ Record rule là lớp bảo vệ quan trọng nhất vì nó hoạt động ở 
 
 Mỗi câu trả lời dự phòng phải trả lời được ba câu hỏi của người dùng: chuyện gì xảy ra, điều đó có nghĩa gì với tôi, và bây giờ tôi làm gì. Một thông điệp chỉ nói "đã xảy ra lỗi" thỏa mãn cả ba câu hỏi ở mức bằng không, nên không được dùng.
 
-Lỗi của dịch vụ ngoài không bao giờ được phép làm hỏng giao dịch Odoo. Việc ghi nhật ký được thực hiện trong giao dịch riêng, và thất bại khi ghi nhật ký chỉ sinh cảnh báo trong log server chứ không rollback lượt hội thoại.
+Lỗi của dịch vụ ngoài không bao giờ được phép làm hỏng giao dịch Odoo. Việc ghi nhật ký được bọc trong **savepoint**, và thất bại khi ghi nhật ký chỉ sinh cảnh báo trong log server chứ không rollback lượt hội thoại. Bản trước ghi "giao dịch riêng"; HTA-18 đổi lại vì ở tin nhắn đầu tiên phiên hội thoại chưa commit, giao dịch riêng không thấy phiên đó và khóa ngoại `conversation_id` sẽ bị từ chối. Đánh đổi: nếu cả yêu cầu bị rollback thì dòng nhật ký cũng mất.
 
 ## **9.3. Chính sách lưu trữ dữ liệu**
 
@@ -1506,6 +1768,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 |---|---|---|
 | `test_security.py` | Người dùng A gọi `chat/history` với phiên của B | Trả `FORBIDDEN`, không trả tin nhắn nào |
 | | A gọi `chat/confirm` với `draft_id` của B | Trả `FORBIDDEN`, không tạo `hr.leave` |
+| | A gọi `chat/withdraw` với đơn của B | Trả `FORBIDDEN`, đơn của B còn nguyên |
+| | Danh sách khai báo gửi mô hình | Không có `submit_leave_request`; mô hình trả tên này thì bị từ chối `TOOL_NOT_ALLOWED` |
 | | A đọc model `conversation` qua ORM với `user_id` của B | Record rule trả về recordset rỗng |
 | | Nhân viên thường gọi `get_pending_approvals` | Trả thông điệp không đủ quyền |
 | | Kết quả công cụ chứa khóa cấm | Prompt sinh ra không chứa khóa nào trong `FORBIDDEN_KEYS` |
@@ -1552,8 +1816,11 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
+| `INVALID_LEAVE_TYPE` | `leave_calculator` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
+| `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
+| `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ | Không chạy công cụ, hỏi lại ngày cụ thể |
 | `DRAFT_EXPIRED` | `draft.action_submit` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
 | `DRAFT_ALREADY_PROCESSED` | `draft.action_submit` | Bản nháp đã gửi hoặc đã hủy | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
@@ -1586,3 +1853,9 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 |---|---|---|---|
 | 1.0 | 09/12/2026 | Nhóm Hi5 | Bản thiết kế đầu tiên, đồng bộ với SRS V1.0 |
 | 1.1 | 10/12/2026 | Nhóm Hi5 | Chuyển sang Odoo 19.0; sửa 11 điểm đã kiểm chứng ở Odoo Technical Research mục 7 (`models.Constraint`, `type='jsonrpc'`, `get_allocation_data`, `hr.leave.report.calendar`, rút đơn bằng `unlink`, tên trường không tiền tố `x_`…); `LlmClient` hỗ trợ OpenAI và Claude; bỏ LangChain; Compose ghim phiên bản |
+| 1.2 | 20/12/2026 | Đô (vùng 03) | Theo góp ý mentor: Nguyên tắc 2 nêu rõ hai endpoint ghi `hr.leave` (`chat/confirm`, `chat/withdraw`); `submit_leave_request` có `expose_to_model = False` nên mô hình chỉ gọi được 10 công cụ; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm `chat/withdraw` vào bảng endpoint 7.3 và ca kiểm thử 11.2 |
+| 1.3 | 20/12/2026 | Đức (vùng 01) | Theo góp ý mentor buổi 6: thêm 2.1.1 diễn đạt kiến trúc theo khung hexagon (lõi, cổng, bộ chuyển đổi; nêu rõ cổng nào còn ngầm và vì sao chấp nhận trong MVP); thêm 3.3.7 phân loại nguồn tạo đơn và ba lớp chống trùng dữ liệu; thêm 7.4 hợp đồng nhận và gửi của từng endpoint, ba lượt đi trọn vòng và bảng đường rẽ khi lỗi. Không đổi cấu trúc thư mục, không đổi mã |
+| 1.4 | 22/12/2026 | Đức (vùng 01) | HTA-52: thêm 8.2.1 ghi nhật ký khi quản trị đọc dữ liệu hội thoại của người khác (móc vào `read` và `search_read`, gắn `_readonly = False` cho bốn hàm đọc, nêu giới hạn `search_fetch`/`fetch`); thêm giá trị `admin_read` vào cột `kind` ở 4.7 |
+| 1.5 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-54 theo góp ý của Đô: thêm mã `INVALID_LEAVE_TYPE` vào Phụ lục A. `leave_calculator` kiểm tra loại phép trước khi dựng bản ghi ảo |
+| 1.6 | 22/12/2026 | Đức (vùng 01) | Sửa sau HTA-52 theo góp ý của Đô: 8.2.1 móc thêm `export_data`, `copy_data`, `name_search` và các hàm nhóm khi nhóm hoặc gộp trên trường mang nội dung; sửa câu sai "`read_group` chỉ trả số đếm"; ghi thêm giới hạn `search` theo nội dung |
+| 1.7 | 22/12/2026 | Đô (vùng 03) | HTA-18: 5.4.1 hợp đồng cho người viết công cụ, `expose_to_model`, tập con JSON Schema; 5.4.3 `ToolLoop`, dạng lịch sử lượt 2, việc còn mở cho HTA-16; 9.2 ghi nhật ký bằng savepoint thay vì giao dịch riêng; thêm mã `TOOL_FAILED`, `DATES_UNCLEAR` |
