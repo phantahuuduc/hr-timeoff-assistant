@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from typing import Callable
 
+from ..ports.llm import LlmClient
 from .intent_router import (
     BRANCH_KNOWLEDGE,
     BRANCH_REFUSE,
@@ -29,7 +30,6 @@ from .intent_router import (
     IntentResult,
     IntentRouter,
 )
-from .llm_client import LlmClient
 from .tool_loop import ToolLoop
 
 KNOWLEDGE_PENDING_REPLY = (

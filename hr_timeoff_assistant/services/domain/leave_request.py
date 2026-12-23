@@ -1,0 +1,90 @@
+"""Luật kiểm tra một khoảng ngày xin nghỉ. Python thuần, không biết gì về Odoo.
+
+Truy vết: HTA-54 → REQ-LEAVE-03 (F-08) → SDS 2.1, 4.6 → T-LEAVE-02.
+
+Tách từ ``services/leave_calculator.py`` theo DEC-14. Chặn đầu vào sai trước khi hỏi Odoo, vì
+ngày tháng ở đây thường đến từ mô hình ngôn ngữ, là dữ liệu không tin cậy. Phần hỏi Odoo nằm
+ở ``adapters/odoo_leave.py``, đứng sau cổng ``ports/leave.py``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+PERIODS = ("am", "pm")
+# Một đơn hơn một năm gần như chắc chắn là mô hình đọc nhầm năm. Chặn sớm thay vì
+# bắt Odoo tính lịch làm việc cho cả năm rồi mới phát hiện.
+MAX_SPAN_DAYS = 366
+
+ERROR_MESSAGES = {
+    "INVALID_DATE": "Ngày nghỉ không hợp lệ. Anh/chị vui lòng nêu rõ ngày, tháng, năm.",
+    "DATE_RANGE_INVERTED": "Ngày kết thúc đang trước ngày bắt đầu. Anh/chị kiểm tra lại giúp.",
+    "RANGE_TOO_LONG": "Khoảng nghỉ dài hơn một năm. Anh/chị kiểm tra lại năm của ngày kết thúc.",
+    "INVALID_PERIOD": "Buổi nghỉ chỉ nhận buổi sáng hoặc buổi chiều.",
+    "PERIOD_INVERTED": "Trong cùng một ngày, không thể bắt đầu từ buổi chiều và kết thúc vào buổi sáng.",
+    "NO_EMPLOYEE": "Tài khoản của anh/chị chưa gắn với hồ sơ nhân viên. Anh/chị liên hệ phòng Nhân sự.",
+    "INVALID_LEAVE_TYPE": "Loại nghỉ phép này không dùng được cho anh/chị. Anh/chị chọn lại loại nghỉ phép giúp.",
+}
+
+
+class LeaveCalculatorError(ValueError):
+    """Đầu vào không hợp lệ. ``code`` là mã ổn định để controller và test so khớp."""
+
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(ERROR_MESSAGES[code])
+
+
+@dataclass(frozen=True)
+class LeaveRequest:
+    """Đầu vào đã kiểm tra và chuẩn hóa."""
+
+    date_from: date
+    date_to: date
+    date_from_period: str
+    date_to_period: str
+
+
+@dataclass(frozen=True)
+class LeaveDuration:
+    """Kết quả Odoo tính trên bản ghi ảo."""
+
+    number_of_days: float
+    number_of_hours: float
+    request_unit: str        # đơn vị của loại phép: 'day', 'half_day' hoặc 'hour'
+    half_day_applied: bool   # True khi Odoo thật sự tính theo buổi sáng / chiều
+
+
+def _as_date(value) -> date:
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value.strip())
+        except ValueError:
+            pass
+    raise LeaveCalculatorError("INVALID_DATE")
+
+
+def validate_request(date_from, date_to, date_from_period: str = "am",
+                     date_to_period: str = "pm") -> LeaveRequest:
+    """Kiểm tra đầu vào, không chạm Odoo. Nhận ``date`` hoặc chuỗi ISO ``YYYY-MM-DD``."""
+    start = _as_date(date_from)
+    end = _as_date(date_to)
+    if end < start:
+        raise LeaveCalculatorError("DATE_RANGE_INVERTED")
+    if (end - start).days + 1 > MAX_SPAN_DAYS:
+        raise LeaveCalculatorError("RANGE_TOO_LONG")
+    if date_from_period not in PERIODS or date_to_period not in PERIODS:
+        raise LeaveCalculatorError("INVALID_PERIOD")
+    if start == end and date_from_period == "pm" and date_to_period == "am":
+        raise LeaveCalculatorError("PERIOD_INVERTED")
+    return LeaveRequest(start, end, date_from_period, date_to_period)
+
+
+def validate_leave_type_id(leave_type_id) -> int:
+    """Chỉ nhận số nguyên dương. ``bool`` bị loại vì ``True`` cũng là ``int`` trong Python."""
+    if isinstance(leave_type_id, bool) or not isinstance(leave_type_id, int) or leave_type_id <= 0:
+        raise LeaveCalculatorError("INVALID_LEAVE_TYPE")
+    return leave_type_id

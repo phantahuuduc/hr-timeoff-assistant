@@ -10,12 +10,13 @@ import json
 import unittest
 from datetime import date
 
-from ..llm_client import FakeLlmClient, LlmTimeout
-from ..log_service import LogService
-from ..orchestrator import TOOLS_PENDING_REPLY, Orchestrator
-from ..tool_loop import CLARIFY_REPLY, ERROR_REPLIES, ToolLoop
-from ..tool_registry import ToolRegistry
-from .fake_env import FakeEnv
+from ..adapters.fake_llm import FakeLlmClient
+from ..adapters.odoo_call_log import OdooCallLog
+from ..application.orchestrator import TOOLS_PENDING_REPLY, Orchestrator
+from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, ToolLoop
+from ..application.tool_registry import ToolRegistry
+from ..ports.llm import LlmTimeout
+from .fakes import FakeEnv, fake_context
 
 TODAY = date(2026, 12, 22)  # thứ Ba
 DATES = {
@@ -51,6 +52,11 @@ class LoopCase(unittest.TestCase):
             self.executed.append("prepare_leave_request")
             return {"answer": "Tôi đã lập sẵn đơn.", "pending_action": {"kind": "create_leave", "draft_id": 17}}
 
+        @self.registry.tool(name="get_public_holidays", description="Ngày lễ.", schema=DATES, exact_dates=False)
+        def holidays(env, date_from, date_to, reason=None):
+            self.executed.append(("get_public_holidays", date_from, date_to))
+            return {"holidays": [{"name": "Tết Dương lịch", "date_from": "2027-01-01"}]}
+
         @self.registry.tool(name="submit_leave_request", description="Gửi đơn.", writes_data=True,
                             expose_to_model=False, schema={"type": "object", "properties": {}})
         def submit(env):
@@ -59,7 +65,7 @@ class LoopCase(unittest.TestCase):
 
     def run_loop(self, text, *replies):
         self.llm = FakeLlmClient(replies=replies)
-        loop = ToolLoop(self.llm, self.registry, self.env, LogService(self.env, 3), TODAY)
+        loop = ToolLoop(self.llm, self.registry, fake_context(self.env, TODAY), OdooCallLog(self.env, 3))
         return loop.run(text)
 
     def generate_calls(self):
@@ -110,7 +116,8 @@ class TestCallLimit(LoopCase):
 
     def test_whole_turn_uses_at_most_three_model_calls(self):
         llm = FakeLlmClient(intents=lambda text: ("data_action", 0.95), replies=[call("get_leave_balance")] * 5)
-        Orchestrator(llm, tools=ToolLoop(llm, self.registry, self.env, LogService(self.env), TODAY)).handle("Còn phép?")
+        loop = ToolLoop(llm, self.registry, fake_context(self.env, TODAY), OdooCallLog(self.env))
+        Orchestrator(llm, tools=loop).handle("Còn phép?")
         self.assertEqual([kind for kind, _ in llm.calls], ["classify", "generate", "generate"])
 
 
@@ -176,6 +183,37 @@ class TestDates(LoopCase):
         self.assertEqual(self.executed, ["get_leave_balance"])
 
 
+    def test_lookup_tool_is_not_asked_back(self):  # "có ngày lễ không" không cần đúng từng ngày
+        for text, start, end in (
+            ("Tuần sau có ngày lễ không?", "2026-12-28", "2027-01-03"),
+            ("Tháng sau có nghỉ lễ không?", "2027-01-01", "2027-01-31"),
+            ("Cuối tuần này có phải ngày lễ không?", "2026-12-26", "2026-12-27"),
+            ("Từ hôm nay đến cuối năm còn ngày lễ nào?", "2026-12-22", "2026-12-31"),
+            ("Từ nay đến Tết có ngày lễ nào?", "2026-12-22", "2027-02-10"),
+        ):
+            with self.subTest(text=text):
+                self.executed.clear()
+                result = self.run_loop(text, call("get_public_holidays", date_from=start, date_to=end), "Có 1 ngày.")
+                self.assertEqual(result["answer"], "Có 1 ngày.")
+                self.assertEqual(self.executed, [("get_public_holidays", start, end)])
+
+    def test_same_phrases_are_still_checked_when_preparing_a_request(self):
+        for text, start, end in (("Tuần sau tôi nghỉ", "2026-12-28", "2027-01-03"),
+                                 ("Tháng sau tôi nghỉ", "2027-01-01", "2027-01-31")):
+            with self.subTest(text=text):
+                self.env.log.rows.clear()
+                self.run_loop(text, call("prepare_leave_request", date_from=start, date_to=end))
+                self.assertEqual(self.executed, [])
+                self.assertEqual(self.tool_logs()[0]["error_code"], "DATES_UNCLEAR")
+
+    def test_hint_separates_requests_from_lookups(self):
+        self.run_loop("Tháng sau có nghỉ lễ không?", "ok")
+        system = self.generate_calls()[0]["system"]
+        self.assertIn("Tháng sau", system)
+        self.assertIn("phải hỏi lại", system)
+        self.assertIn("chỉ để tra cứu", system)
+
+
 class TestLogging(LoopCase):
     def test_every_call_is_logged_without_free_text(self):
         self.run_loop("Xin nghỉ 28/12 vì đi khám bệnh",
@@ -202,7 +240,7 @@ class TestLogging(LoopCase):
 
     def test_log_failure_does_not_break_the_answer(self):
         self.env = FakeEnv(log_error=RuntimeError("đầy đĩa"))
-        with self.assertLogs("services.log_service", "WARNING"):
+        with self.assertLogs("services.adapters.odoo_call_log", "WARNING"):
             result = self.run_loop("Còn phép?", call("get_leave_balance"), "Còn 5 ngày.")
         self.assertEqual(result["answer"], "Còn 5 ngày.")
 
@@ -216,7 +254,7 @@ class TestLogging(LoopCase):
 class TestOrchestratorWiring(LoopCase):
     def handle(self, registry, *replies):
         llm = FakeLlmClient(intents=lambda text: ("data_action", 0.95), replies=replies)
-        loop = ToolLoop(llm, registry, self.env, LogService(self.env), TODAY)
+        loop = ToolLoop(llm, registry, fake_context(self.env, TODAY), OdooCallLog(self.env))
         return Orchestrator(llm, tools=loop).handle("Tôi còn mấy ngày phép?"), llm
 
     def test_data_action_uses_the_loop(self):

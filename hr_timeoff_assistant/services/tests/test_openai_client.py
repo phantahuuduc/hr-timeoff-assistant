@@ -16,8 +16,13 @@ from datetime import date
 from types import SimpleNamespace
 from unittest import mock
 
-from services.intent_router import CLASSIFY_PROMPT
-from services.llm_client import (
+from services.adapters.llm_factory import create_llm_client
+from services.adapters.openai_llm import OpenAIClient, to_openai_input, translate_openai_error
+from services.application.tool_loop import ToolLoop
+from services.application.tool_registry import ToolRegistry
+from services.ports.call_log import CallLog
+from services.ports.llm import (
+    CLASSIFY_PROMPT,
     INTENT_LABELS,
     LlmAuthError,
     LlmBadResponse,
@@ -25,14 +30,8 @@ from services.llm_client import (
     LlmNotConfigured,
     LlmRateLimited,
     LlmTimeout,
-    OpenAIClient,
-    create_llm_client,
-    to_openai_input,
-    translate_openai_error,
 )
-from services.log_service import LogService
-from services.tool_loop import ToolLoop
-from services.tool_registry import ToolRegistry
+from services.tests.fakes import fake_context
 
 FAKE_KEY = "khoa-gia-cho-test"
 
@@ -297,14 +296,16 @@ class TestOpenAIWithToolLoop(unittest.TestCase):
     tham số tùy chọn không dùng thì điền null; công cụ phải nhận như khi không truyền."""
 
     def test_null_optional_argument_reaches_tool_as_missing(self):
-        from services.tests.fake_env import FakeEnv
+        class NullLog(CallLog):
+            def record(self, *args, **kwargs):
+                pass
 
         registry = ToolRegistry()
         received = []
 
         @registry.tool(name="get_leave_balance", description="Số dư phép của chính người hỏi.",
                        schema={"type": "object", "properties": {"leave_type_name": {"type": "string"}}})
-        def get_leave_balance(env, leave_type_name=None):
+        def get_leave_balance(ctx, leave_type_name=None):
             received.append(leave_type_name)
             return {"remaining": 5}
 
@@ -312,8 +313,7 @@ class TestOpenAIWithToolLoop(unittest.TestCase):
             _response(calls=[_function_call("get_leave_balance", '{"leave_type_name": null}', "call_1")]),
             _response("Anh/chị còn 5 ngày phép."),
         )
-        env = FakeEnv()
-        loop = ToolLoop(client, registry, env, LogService(env, 3), date(2027, 1, 4))
+        loop = ToolLoop(client, registry, fake_context(today=date(2027, 1, 4)), NullLog())
         out = loop.run("Tôi còn mấy ngày phép?")
         self.assertEqual(received, [None])
         self.assertEqual(out["answer"], "Anh/chị còn 5 ngày phép.")

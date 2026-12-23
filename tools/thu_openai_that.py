@@ -24,7 +24,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hr_timeoff_assistant"))
 
-from services.llm_client import LlmError, create_llm_client  # noqa: E402
+from services.adapters.llm_factory import create_llm_client  # noqa: E402
+from services.ports.llm import LlmError  # noqa: E402
 
 TOOL = {
     "name": "get_leave_balance",

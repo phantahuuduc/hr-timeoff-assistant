@@ -5,7 +5,7 @@
 | Nhóm | Hi5 |
 | Chủ sở hữu | Đức — vùng 01, Điều phối & tiến độ (ticket HTA-55) |
 | Người soạn | Đô — vùng 03, Kiến trúc |
-| Phiên bản | 1.0 — 21/12/2026 |
+| Phiên bản | 1.1 — 22/12/2026 |
 | Áp dụng cho | Cả 5 thành viên và công cụ AI mà thành viên dùng |
 | Liên quan | `AGENTS.md` mục 8 và 9, `docs/testing/Testing_Strategy.md`, yêu cầu của mentor sau buổi 6 |
 | Trạng thái | **Chờ cả 5 thành viên xác nhận** (mục 13) |
@@ -56,10 +56,29 @@ Bước 1 và bước 9 diễn ra trên Jira, bước 2 đến 6 ở máy cá nh
 
 ### 4.2. Thông điệp commit
 
-- Bắt đầu bằng mã ticket, sau đó là việc đã làm. Ví dụ: `HTA-10: controller chat/send và chat/history`.
-- Dòng sau ghi chi tiết theo gạch đầu dòng: đổi gì, vì sao.
+Mentor góp ý ngày 22/12/2026: khi merge hay đẩy lên, commit nào cũng phải nói rõ nó làm gì. Người đọc lịch sử Git không phải mở từng tệp mới biết một commit đổi gì.
+
+| Loại commit | Dòng đầu | Thân commit |
+|---|---|---|
+| Commit thường | `HTA-xx: <động từ> <cái gì>`. Chỉ sửa tài liệu: `docs: …` | Đổi hơn một chỗ thì gạch đầu dòng: đổi gì, vì sao |
+| Gộp `main` vào nhánh | `HTA-xx: gộp main vào nhánh <tên việc>` | **Bắt buộc**: xung đột ở tệp nào, giữ phần nào, đã chạy lại test gì |
+| Merge PR vào `main` | Đức chọn *Squash and merge*, sửa tiêu đề thành `HTA-xx: <việc PR làm> (#số PR)` | 2–5 dòng tóm tắt thay đổi, người soạn, người review |
+
+Ví dụ đúng và sai:
+
+| Sai | Đúng |
+|---|---|
+| `update` | `HTA-19: gọi get_allocation_data cho get_leave_balance` |
+| `HTA-19: fix` | `HTA-19: sửa số dư âm khi phân bổ đã hết hạn` |
+| `Merge branch 'main' into feature/HTA-18` | `HTA-18: gộp main vào nhánh sổ công cụ`, thân ghi "AGENTS.md 9.4: giữ dòng hta_tools, lấy số ca mới từ main" |
+| `Merge PR #31` (thân là danh sách commit con) | `HTA-52: ghi nhật ký cả export_data, copy_data, name_search (#31)`, thân 3 dòng tóm tắt |
+
+Quy tắc chung:
+
 - Commit nhỏ, mỗi commit một ý. Không gộp việc của hai ticket.
+- Dòng đầu không quá 100 ký tự; chi tiết để xuống thân commit, cách dòng đầu một dòng trống.
 - Chỉ `git add` đúng tệp mình sửa. **Không dùng `git add .`** để tránh lọt `.env` hay tệp tạm.
+- Hook `tools/git-hooks/commit-msg` chặn thông điệp sai mẫu ngay lúc commit. Bật một lần bằng `python tools/run_tests.py --setup`, hoặc `git config core.hooksPath tools/git-hooks`. Bị chặn thì sửa bằng `git commit --amend`.
 
 ### 4.3. Mẫu mô tả Pull Request
 
@@ -91,11 +110,24 @@ PR mở mà chưa merge thì ticket vẫn ở In Progress. Không chuyển Done 
 
 ## 5. Lệnh kiểm tra ở bước 6
 
+Mentor góp ý ngày 22/12/2026: unit test phải chạy được trên máy của **mọi thành viên**, không chỉ trên CI. Vì vậy repo có sẵn script `tools/run_tests.py` chạy đủ ba phần như CI và báo số ca đạt. Script chỉ dùng thư viện chuẩn của Python nên chạy được trên Windows, macOS và Linux.
+
+| Máy | Lần đầu (tạo `.venv`, cài `ruff`, bật hook commit) | Các lần sau |
+|---|---|---|
+| Windows | Mở PowerShell ở thư mục repo: `tools\run_tests.cmd --setup` | Bấm đúp `tools\run_tests.cmd` |
+| macOS, Linux | `sh tools/run_tests.sh --setup` | `sh tools/run_tests.sh` |
+
+Cần có: Python 3.10 trở lên (nhóm dùng 3.12), Git, và Docker Desktop đang chạy cho phần test Odoo. Chưa mở Docker thì thêm `--fast` để chạy hai phần đầu. Chỉ chạy một nhóm test Odoo: `--tags hta_audit`. Kết quả ghi ở `run_tests.log`; khi mở PR, chép phần cần vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`.
+
+Script tự tạo `.env` nếu chưa có (mật khẩu ngẫu nhiên, khóa API để trống vì test dùng `FakeLlmClient`), dùng cơ sở dữ liệu riêng `hta_test` và xóa nó sau khi chạy, và báo lỗi nếu Odoo chạy 0 ca.
+
+Lệnh gốc, khi muốn chạy tay từng phần:
+
 | Muốn kiểm tra | Lệnh | Cần Docker |
 |---|---|---|
 | Lỗi mã | `ruff check hr_timeoff_assistant` | Không |
 | Test Python thuần (ngày, ý định, gọi mô hình) | `cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .` | Không |
-| Luật ngày lễ và phép năm | `cd hr_timeoff_assistant/services && python -m unittest discover -s leave_rules/tests -t .` | Không |
+| Luật ngày lễ và phép năm | `cd hr_timeoff_assistant/services/domain && python -m unittest discover -s leave_rules/tests -t .` | Không |
 | Toàn bộ test Odoo | `docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init` | Có |
 | Một nhóm test Odoo | như trên, đổi `--test-tags` thành nhãn: `hta_models`, `hta_security`, `hta_leave`, `hta_chat`… | Có |
 
@@ -144,6 +176,9 @@ Một PR cần ít nhất một người review ngoài người làm. PR chạm 
 | Task mình cần chưa merge | Tạo nhánh nối tiếp từ nhánh của task đó. Ghi trong PR "merge PR #… trước". Ví dụ: HTA-10 nối tiếp HTA-12 |
 | PR bị xung đột với `main` | Gộp `main` mới nhất vào nhánh của mình, giữ phần của cả hai bên, chạy lại test rồi push. Ví dụ: PR #19 gộp với mục 9 Đức viết ở PR #17 |
 | Test đỏ trên CI nhưng xanh ở máy | Đọc log CI, so phiên bản (ảnh `odoo:19.0`, `ruff` 0.16.9). Lỗi môi trường thì báo Tín |
+| Máy mình không chạy được test | Chạy `tools/run_tests.py` và đọc dòng `CHƯA ĐẠT` cuối cùng: thiếu Python, Docker chưa chạy, thiếu `ruff` (chạy `--setup`). Gửi `run_tests.log` cho Tín nếu vẫn lỗi |
+| Pip báo "conflicting dependencies" | Thường do mạng rớt giữa chừng, không phải xung đột thật. Chạy lại `--setup` khi mạng ổn |
+| Hook chặn commit | Đọc lý do hook in ra, sửa thông điệp bằng `git commit --amend` theo mục 4.2 |
 | Docker Desktop báo lỗi khi bật | **Không bấm "Reset to factory defaults"**, vì Reset xóa sạch dữ liệu Docker. Tắt Docker, xóa tệp socket cũ trong `%LOCALAPPDATA%\Docker\run`, bật lại |
 | Reviewer yêu cầu sửa | Sửa trên cùng nhánh, push thêm commit. Không mở PR mới |
 | Lỡ commit khóa API | Báo ngay cho Đức; đổi khóa ở nhà cung cấp. Xóa khỏi lịch sử Git không đủ, vì khóa đã lộ |
@@ -203,10 +238,11 @@ Phát hiện trong lúc làm, được báo cho người liên quan:
 - [ ] Ticket ở In Progress, đúng người được giao
 - [ ] Đã đọc AC, REQ, mục SDS, ca T-…
 - [ ] Nhánh mới tạo từ `main` mới nhất
+- [ ] Đã bật hook commit (`python tools/run_tests.py --setup`, làm một lần)
 
 **Trước khi mở PR**
 
-- [ ] Có test cho hành vi mới, toàn bộ test xanh
+- [ ] Có test cho hành vi mới; `tools/run_tests.py` báo **ĐẠT** trên máy mình
 - [ ] `ruff check` sạch
 - [ ] `git add` đúng từng tệp, không có `sk-`, không có `.env`
 - [ ] Log test đã lưu vào `docs/testing/evidence/`
@@ -234,3 +270,4 @@ Theo HTA-55, quy trình chỉ có hiệu lực khi cả 5 thành viên đọc v�
 | Phiên bản | Ngày | Người | Nội dung |
 |---|---|---|---|
 | 1.0 | 21/12/2026 | Đô | Bản đầu, dựa trên 9 bước ở `AGENTS.md` 9.2 (Đức viết) |
+| 1.1 | 22/12/2026 | Đức | HTA-60, góp ý mentor 22/12: quy ước thông điệp commit cho commit thường, commit gộp `main`, commit merge PR, kèm ví dụ đúng sai và hook kiểm tra (4.2); script `tools/run_tests.py` để ai cũng chạy được test trên máy mình (5); thêm ba tình huống vào mục 8 và checklist |

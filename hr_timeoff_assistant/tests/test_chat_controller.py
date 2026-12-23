@@ -12,8 +12,9 @@ from odoo import fields
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
-from ..services.intent_router import OUT_OF_SCOPE_REPLY
-from ..services.llm_client import FakeLlmClient, LlmTimeout
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.application.intent_router import OUT_OF_SCOPE_REPLY
+from ..services.ports.llm import LlmTimeout
 
 SEND = "/hr_timeoff_assistant/chat/send"
 HISTORY = "/hr_timeoff_assistant/chat/history"

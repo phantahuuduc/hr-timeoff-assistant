@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.1 — 22/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.3 — 23/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -43,30 +43,45 @@ Bốn nguyên tắc dưới đây là **bất biến**. Mã hay tài liệu nào
 | Python | 3.12 trong ảnh Docker; Odoo 19 chấp nhận 3.10–3.14 |
 | PostgreSQL | 16 |
 | Kho vector | ChromaDB 1.5.9 (dịch vụ riêng), client `chromadb-client` 1.5.9 |
-| AI | OpenAI hoặc Claude, chỉ qua `services/llm_client.py` (DEC-02) |
+| AI | OpenAI hoặc Claude, chỉ qua cổng `services/ports/llm.py` (DEC-02) |
 | Đọc tài liệu | `python-docx` (DOCX). PDF: dùng `odoo.tools.pdf.PdfReader`, **không** `import pypdf` — `requirements.txt` của Odoo 19 chỉ cài `pypdf` khi Python ≥ 3.13, còn ảnh `odoo:19.0` chạy Python 3.12 nên chỉ có `PyPDF2` |
 | Kiểm tra mã | `ruff` (cài bằng `pip install ruff` nếu máy chưa có) |
 
 ## 3. Kiến trúc và ranh giới
 
+Module theo **kiến trúc hexagonal** (DEC-14). Một luật duy nhất: **lõi không được biết thế giới bên ngoài**. Trước khi viết mã trong `services/`, đọc `docs/design/Huong_Dan_Hexagonal.md` mục 1–4.
+
 ```
-Widget OWL ──jsonrpc──► controllers/  ──► services/orchestrator.py
-                                              ├─ intent_router.py   (gọi LLM nhỏ)
-                                              ├─ rag_service.py     (Chroma + LLM)
-                                              └─ tools/*.py         (ORM, quyền người dùng)
-                                                       │
-                                              Odoo ORM + ACL + record rule
+Widget OWL ──jsonrpc──► controllers/ ──► services/bootstrap.py   (lắp cổng với cài đặt)
+                                               │
+                                               ▼
+                       services/application/ ──► services/domain/
+                         các bước, công cụ          luật nghiệp vụ
+                                               │
+                                               ▼
+                       services/ports/        lõi cần gì từ bên ngoài
+                                               ▲
+                       services/adapters/ ────┘ ──► Odoo ORM, OpenAI, Claude, ChromaDB
 ```
 
-Quy tắc chiều phụ thuộc. Vi phạm bất kỳ dòng nào là lỗi kiến trúc, reviewer sẽ trả PR:
+| Tầng | Được import | Đặt gì ở đây |
+|---|---|---|
+| `domain/` | Chỉ `domain` | Luật nghiệp vụ, Python thuần: `leave_rules/`, `date_normalizer.py`, `leave_request.py`, `tool_schema.py` |
+| `ports/` | `domain` | Lớp trừu tượng: `LlmClient`, `Session`, `LeavePort`, `ConversationStore`, `CallLog` |
+| `application/` | `ports`, `domain` | `ChatService`, `Orchestrator`, `ToolLoop`, `ToolRegistry`, công cụ ở `tools/` |
+| `adapters/` | `ports`, `domain` | Mọi câu lệnh ORM của trợ lý, SDK của nhà cung cấp AI, ChromaDB, bản giả |
 
-- **`controllers/`** chỉ xác thực, kiểm tra kiểu dữ liệu rồi gọi `Orchestrator`. Không truy vấn `hr.leave`, không gọi LLM. Chỉ `chat/confirm` và `chat/withdraw` được ghi `hr.leave`, và chỉ khi người dùng đã bấm nút.
-- **`services/tools/`** là nơi duy nhất mô hình dùng để đọc dữ liệu nghiệp vụ. Luôn dùng `env` của người dùng hiện tại, không dùng `sudo()`.
-- **`services/llm_client.py`** là nơi duy nhất gọi API AI. Không import SDK `openai` hay `anthropic` ở chỗ khác. Test dùng `FakeLlmClient`.
-- **`services/leave_rules/` và `services/date_normalizer.py`** là lõi nghiệp vụ Python thuần. **Không được `import odoo`**, nhờ vậy test chạy không cần Docker. Giữ nguyên tính chất này khi thêm mã vào đây.
+Quy tắc ranh giới. Vi phạm bất kỳ dòng nào là lỗi kiến trúc, reviewer sẽ trả PR. `services/tests/test_architecture.py` tự chặn phần lớn; test đỏ thì sửa mã, không sửa test:
+
+- **Lõi (`domain`, `ports`, `application`)** không `import odoo`, không nhận `env`, không `sudo()`. Cần dữ liệu mới thì thêm phương thức vào cổng và cài đặt ở `adapters/`.
+- **Công cụ** nhận `ctx` (`ToolContext`), không nhận `env`. Đây là nơi duy nhất mô hình dùng để đọc dữ liệu nghiệp vụ.
+- **`adapters/`** luôn dùng `env` của người dùng hiện tại, không `sudo()`, trừ `odoo_call_log.py` ghi nhật ký. Không cổng nào nhận `employee_id` hay `user_id`.
+- **SDK `openai`, `anthropic`, `chromadb`** chỉ import trong `adapters/`. Test dùng `FakeLlmClient`.
+- **`controllers/`** chỉ xác thực, kiểm tra kiểu dữ liệu rồi gọi ca sử dụng qua `bootstrap`. Không truy vấn `hr.leave`, không gọi LLM. Chỉ `chat/confirm` và `chat/withdraw` dẫn tới lệnh ghi `hr.leave`, và chỉ khi người dùng đã bấm nút.
+- **`models/`, `controllers/`, `security/`, `views/`, `static/`** giữ ở gốc module vì Odoo bắt buộc. Không chuyển vào `services/`.
 - **Đầu ra của LLM là dữ liệu không tin cậy.** Luôn kiểm tra theo JSON Schema trước khi chạy công cụ. Tên công cụ không có trong danh sách cho phép thì từ chối (`TOOL_NOT_ALLOWED`).
 
-Thiết kế đầy đủ ở SDS chương 2–5 và 7. Cách diễn đạt theo khung hexagon (ports và adapters) ở SDS 2.1.1.
+Thiết kế đầy đủ ở SDS chương 2–5 và 7. Tìm tệp theo tên cũ: SDS 2.1.4.
 
 ## 4. Làm việc dựa vào đâu
 
@@ -77,6 +92,7 @@ Thiết kế đầy đủ ở SDS chương 2–5 và 7. Cách diễn đạt theo
 | Ticket này phải làm gì, khi nào là xong | Ticket Jira HTA-xx (mục *Acceptance Criteria*) và `docs/planning/Backlog_Plan.md` |
 | Người dùng cần gì (cái gì) | `docs/requirements/SRS_HR_TimeOff_Assistant.md`: mã `REQ-…`, `UC-…`, `BR-…` |
 | Làm như thế nào (model, trường, endpoint, quyền) | `docs/design/SDS_HR_TimeOff_Assistant.md` |
+| Đặt mã ở tầng nào, thêm công cụ ra sao | `docs/design/Huong_Dan_Hexagonal.md` |
 | Vì sao chọn cách này, điều gì đã chốt | `docs/design/Decision_Log.md`: mã `DEC-…` |
 | Odoo 19 thực sự cho phép gì | `docs/research/Odoo_Technical_Research.md` mục 7, `docs/research/Feasibility_POC.md`: mã `POC-…` |
 | Phải kiểm thử ca nào | `docs/testing/Testing_Strategy.md`: mã `T-…` |
@@ -96,6 +112,7 @@ docker compose up -d                      # Odoo tại http://localhost:8069
 docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init   # cài module
 docker compose run --rm odoo odoo -d hta -u hr_timeoff_assistant --stop-after-init   # cập nhật sau khi sửa mã
 ruff check hr_timeoff_assistant                                                      # kiểm tra mã
+python tools/run_tests.py                                                            # chạy đủ kiểm tra như CI (mục 9.4)
 ```
 
 Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
@@ -146,7 +163,16 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 
 - **Nhánh:** không commit thẳng lên `main`. Đặt tên `feature/HTA-xx-mo-ta-ngan`, `fix/HTA-xx-...`, `docs/...`.
 - **Một ticket, một PR.** Không gộp hai mã HTA vào một PR.
-- **Commit:** nhỏ, có mã Jira ở đầu thông điệp, ví dụ `HTA-19: gọi get_allocation_data cho get_leave_balance`. Mỗi thành viên tự commit phần mình làm. Commit do AI hỗ trợ thì giữ dòng `Co-Authored-By` mà công cụ tự thêm.
+- **Commit:** nhỏ, mỗi commit một ý. Mỗi thành viên tự commit phần mình làm. Commit do AI hỗ trợ thì giữ dòng `Co-Authored-By` mà công cụ tự thêm.
+- **Thông điệp commit phải nói commit đó làm gì** (góp ý mentor 22/12/2026, HTA-60). Áp dụng cho mọi commit đẩy lên, kể cả commit gộp `main` và commit merge PR:
+
+  | Loại commit | Dòng đầu | Thân commit |
+  |---|---|---|
+  | Commit thường | `HTA-xx: <động từ> <cái gì>`, ví dụ `HTA-19: gọi get_allocation_data cho get_leave_balance`. Chỉ sửa tài liệu: `docs: …` | Khi đổi hơn một chỗ: gạch đầu dòng đổi gì, vì sao |
+  | Gộp `main` vào nhánh | `HTA-xx: gộp main vào nhánh <tên việc>` | **Bắt buộc**: xung đột ở tệp nào, giữ phần nào, đã chạy lại test gì |
+  | Merge PR vào `main` (Đức) | Chọn *Squash and merge*, sửa tiêu đề thành `HTA-xx: <việc PR làm> (#số PR)` | 2–5 dòng tóm tắt thay đổi và người soạn, người review. Không để danh sách commit con |
+
+  Không dùng câu mặc định của git (`Merge branch 'main' into …`) hay câu chung chung (`update`, `fix`, `sửa lỗi`). Hook `tools/git-hooks/commit-msg` kiểm tra các điều trên khi commit; bật một lần bằng `python tools/run_tests.py --setup` hoặc `git config core.hooksPath tools/git-hooks`. Sửa thông điệp commit chưa đẩy bằng `git commit --amend`.
 - **Mô tả PR** có đủ năm phần:
   1. Mục đích, kèm chuỗi HTA → REQ → SDS.
   2. Thay đổi theo từng tệp.
@@ -211,13 +237,24 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 
 ### 9.4 Lệnh phải chạy trước khi báo xong
 
+**Cách nhanh, máy nào cũng chạy được** (HTA-60): `tools/run_tests.py` chạy đủ ba phần như CI — `ruff`, test thuần Python, test trong Odoo — rồi báo số ca đạt. Chỉ cần Python 3.10 trở lên (nhóm dùng 3.12) và Docker Desktop cho phần Odoo.
+
+| Máy | Lần đầu | Các lần sau |
+|---|---|---|
+| Windows | `tools\run_tests.cmd --setup` (hoặc bấm đúp `tools\run_tests.cmd` sau khi đã setup) | Bấm đúp `tools\run_tests.cmd` |
+| macOS, Linux | `sh tools/run_tests.sh --setup` | `sh tools/run_tests.sh` |
+
+Thêm `--fast` để bỏ phần Odoo khi chưa mở Docker, `--tags hta_audit` để chỉ chạy một nhóm. Script ghi `run_tests.log` ở thư mục gốc (không commit); chép phần cần vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`. Script báo lỗi nếu Odoo chạy 0 ca, kể cả khi Odoo báo thành công.
+
+Lệnh gốc, khi muốn chạy tay từng phần:
+
 ```bash
 # Kiểm tra mã
 ruff check hr_timeoff_assistant
 
 # Test thuần Python, không cần Docker
-cd hr_timeoff_assistant/services && python -m unittest discover -s leave_rules/tests -t .
-cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .   # mọi tệp test trong services/tests, giống CI
+cd hr_timeoff_assistant/services/domain && python -m unittest discover -s leave_rules/tests -t .
+cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .   # gồm cả test kiến trúc, giống CI
 
 # Test trong Odoo (cần Docker). Dùng run --rm, KHÔNG dùng exec — xem lý do ở mục 5
 docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable \
@@ -226,20 +263,21 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 96 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 97 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 96 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 97 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
 | Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 13 |
 | Chỉ tài nguyên widget (SCSS, JS, template) | `hta_assets` | 3 |
-| Chỉ quy đổi số ngày nghỉ (`leave_calculator`) | `hta_leave_calc` | 20 |
+| Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
+| Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
 
@@ -321,3 +359,5 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 1.1 | 20/12/2026 | Đức (vùng 01) | PR #17: mục 9 quy trình 9 bước, nhãn test theo tính năng (9.4), lỗi nhóm đã mắc (9.6); sửa dòng `pypdf` |
 | 2.0 | 21/12/2026 | Đô (vùng 03) | Viết lại theo yêu cầu mentor buổi 6. Chuyển chủ sở hữu sang vùng 03. Thêm: bốn nguyên tắc bất biến; "làm việc dựa vào đâu" và chuỗi truy vết; gộp với mục 9 của Đức, thêm Definition of Done (9.5) và danh sách "hỏi trước" (9.3); bảng phụ trách; `docs/AGENTS.md` cho tài liệu; `CLAUDE.md` trỏ về tệp này |
 | 2.1 | 22/12/2026 | Đô (vùng 03) | Khớp với `Quy_Trinh_Development.md` (HTA-55): kiểm tra ticket sẵn sàng (9.2 bước 1); lưu log test trước khi mở PR thay vì sau khi merge (9.2 bước 6, 9.5); phần 5 của mô tả PR, gắn reviewer theo vùng, cách gỡ xung đột (8); báo người đang chờ khi xong (9.2 bước 9). Thêm hai lỗi đã gặp vào 9.6. Bỏ hai câu lỗi thời về HTA-51 và HTA-57 |
+| 2.2 | 22/12/2026 | Đô (vùng 03) | DEC-14: viết lại mục 3 theo kiến trúc hexagonal; cập nhật đường dẫn ở mục 2, 4, 9.4. |
+| 2.3 | 23/12/2026 | Đức (vùng 01) | HTA-60, góp ý mentor 22/12: quy ước thông điệp commit cho commit thường, commit gộp `main` và commit merge PR, kèm hook `tools/git-hooks/commit-msg` (8); script `tools/run_tests.py` chạy đủ kiểm tra như CI trên mọi máy (5, 9.4) |
