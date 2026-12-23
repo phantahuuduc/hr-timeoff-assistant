@@ -13,22 +13,21 @@ from unittest.mock import patch
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from ..controllers.chat_controller import ChatController
-from ..services.intent_router import OUT_OF_SCOPE_REPLY
-from ..services.llm_client import (
-    FakeLlmClient,
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.application.intent_router import OUT_OF_SCOPE_REPLY
+from ..services.ports.llm import (
     LlmAuthError,
     LlmBadResponse,
     LlmRateLimited,
     LlmTimeout,
 )
-from ..services.orchestrator import TOOLS_PENDING_REPLY
 
 SEND = "/hr_timeoff_assistant/chat/send"
 TECH_LEAK_RE = re.compile(r"Traceback|LlmAuthError|LlmTimeout|LlmRateLimited|401|403|429|sk-|api_key", re.I)
 
 
 def _has_rag_service():
-    return find_spec("odoo.addons.hr_timeoff_assistant.services.rag_service") is not None
+    return find_spec("odoo.addons.hr_timeoff_assistant.services.application.rag_service") is not None
 
 
 @tagged("post_install", "-at_install", "hta_error_paths")
@@ -43,11 +42,14 @@ class TestErrorPathsHttp(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.llm = FakeLlmClient(intents={
-            "Lương tháng này bao nhiêu?": ("out_of_scope", 0.96),
-            "Tôi còn mấy ngày phép năm?": ("data_action", 0.95),
-            "Nghỉ cưới được mấy ngày?": ("policy_query", 0.95),
-        })
+        self.llm = FakeLlmClient(
+            intents={
+                "Lương tháng này bao nhiêu?": ("out_of_scope", 0.96),
+                "Tôi còn mấy ngày phép năm?": ("data_action", 0.95),
+                "Nghỉ cưới được mấy ngày?": ("policy_query", 0.95),
+            },
+            default_text="Anh/chị còn 5 ngày phép năm.",
+        )
         patcher = patch.object(ChatController, "_llm_client", lambda controller, env: self.llm)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -104,7 +106,7 @@ class TestErrorPathsHttp(HttpCase):
                 self.assertNotRegex(json.dumps(result, ensure_ascii=False), TECH_LEAK_RE)
 
     def test_chroma_down_non_rag_branches_still_run(self):
-        """Tắt Chroma (cổng không mở): nhánh ngoài phạm vi và nhánh công cụ vẫn chạy bình thường."""
+        """Tắt Chroma (cổng không mở): nhánh ngoài phạm vi và nhánh công cụ vẫn chạy, không lộ lỗi kỹ thuật."""
         with patch.dict(os.environ, {"CHROMA_HOST": "127.0.0.1", "CHROMA_PORT": "1"}):
             refuse = self._send("Lương tháng này bao nhiêu?")
             self.assertEqual(refuse["status"], "ok")
@@ -112,7 +114,8 @@ class TestErrorPathsHttp(HttpCase):
 
             tools = self._send("Tôi còn mấy ngày phép năm?")
             self.assertEqual(tools["status"], "ok")
-            self.assertEqual(tools["data"]["answer"], TOOLS_PENDING_REPLY)
+            self.assertTrue(tools["data"]["answer"])
+            self.assertNotRegex(json.dumps(tools, ensure_ascii=False), TECH_LEAK_RE)
 
     @unittest.skipUnless(_has_rag_service(), "Chờ HTA-15/HTA-16 (RAG/Chroma) merge vào main")
     def test_chroma_down_rag_query_returns_fallback(self):

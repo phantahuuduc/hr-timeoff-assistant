@@ -1,0 +1,4 @@
+# Thư viện cho máy cá nhân khi viết mã và chạy kiểm tra ngoài Docker (HTA-60).
+# Test thuần Python chỉ cần thư viện chuẩn; ruff ghim cùng phiên bản với CI (.github/workflows/ci.yml).
+# Cài bằng: python tools/run_tests.py --setup
+ruff==0.16.9

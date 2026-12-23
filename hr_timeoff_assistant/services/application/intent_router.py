@@ -10,7 +10,7 @@ Tệp này là lõi Python thuần: KHÔNG import odoo, chỉ nói chuyện vớ
 ``LlmClient`` (AGENTS.md mục 3), nên test chạy không cần Docker.
 
 Lớp cài đặt nhà cung cấp thật (OpenAI, Claude) dùng ``CLASSIFY_PROMPT`` làm system
-prompt trong ``_classify``. Kết quả thô đi qua ``coerce_intent`` của ``llm_client``:
+prompt trong ``_classify``. Kết quả thô đi qua ``coerce_intent`` của ``ports/llm.py``:
 JSON hỏng hoặc nhãn lạ đều thành ``out_of_scope`` — chọn phương án an toàn thay vì đoán.
 """
 
@@ -20,7 +20,7 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Callable, Iterable
 
-from .llm_client import FALLBACK_INTENT, INTENT_LABELS, LlmClient
+from ..ports.llm import FALLBACK_INTENT, INTENT_LABELS, LlmClient
 
 # Câu dài hơn mức này bị cắt trước khi gửi đi phân loại: controller đã chặn ở 2.000 ký tự
 # (SDS 7.3), cắt thêm ở đây để chi phí phân loại không phụ thuộc người dùng gõ dài hay ngắn.

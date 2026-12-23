@@ -1,0 +1,178 @@
+HTA-60 — Kết quả kiểm thử: script chạy test trên máy cá nhân và hook thông điệp commit
+Góp ý mentor 22/12/2026. Truy vết: HTA-60 → AGENTS.md mục 5, 8, 9.4 → Quy_Trinh_Development mục 4.2, 5.
+
+===================================================================
+1. tools/run_tests.py chạy thật trên máy Windows của Đức (22/12/2026)
+===================================================================
+Máy: Windows, Python 3.12.10, Docker Desktop 29.4.3, Docker Compose v5.1.3.
+Mã: nhánh feature/HTA-60-commit-ro-rang-va-test-tren-may, commit 0731d5c (trước khi gộp #29,
+nên test Odoo là 89 ca; sau khi gộp #29 CI chạy 96 ca).
+Cách chạy: bấm đúp tools\run_tests.cmd với --setup (lần đầu) từ File Explorer, không gõ lệnh.
+Bản chép kiểm thử nằm ở thư mục riêng, dùng chung dự án Docker với repo chính (COMPOSE_PROJECT_NAME)
+để không trùng cổng ChromaDB 8000; test chạy trên cơ sở dữ liệu riêng hta_test, xóa sau khi chạy.
+
+--- Phần đầu run_tests.log (chuẩn bị máy, ruff, test thuần Python) ---
+Bắt đầu 2026-12-22 16:34:25 — Python 3.12.10 — win32
+=== Chuẩn bị máy (chỉ cần làm một lần) ===
+> C:\Users\dell\AppData\Local\Programs\Python\Python312\python.exe -m venv C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\.venv
+> C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\.venv\Scripts\python.exe -m pip install --quiet --retries 10 --timeout 60 -r C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\requirements-dev.txt
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\.venv\Scripts\python.exe -m pip install --upgrade pip
+Thư mục này không phải repo git, bỏ qua bước bật hook commit.
+
+=== 1/3  Kiểm tra mã (ruff) ===
+> C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\.venv\Scripts\python.exe -m ruff check hr_timeoff_assistant
+All checks passed!
+
+=== 2/3  Test thuần Python (không cần Docker) ===
+> C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\.venv\Scripts\python.exe -m unittest discover -s leave_rules/tests -t .
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.016s
+
+OK
+> C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\.venv\Scripts\python.exe -m unittest discover -s services/tests -t .
+.....................................................................................................
+----------------------------------------------------------------------
+Ran 101 tests in 0.051s
+
+OK
+Bộ leave_rules: 26 ca đạt.
+Bộ services/tests: 101 ca đạt.
+
+=== 3/3  Test trong Odoo 19 (Docker) ===
+...
+--- Phần Odoo: các ca đã chạy (89 dòng 'Starting', bỏ phần dựng ảnh) ---
+Starting TestAdminReadAudit.test_admin_reading_own_conversation
+Starting TestAdminReadAudit.test_array_agg_of_content_is_logged
+Starting TestAdminReadAudit.test_copy_data_is_logged
+Starting TestAdminReadAudit.test_deprecated_read_group_is_logged
+Starting TestAdminReadAudit.test_draft_is_logged
+Starting TestAdminReadAudit.test_export_data_is_logged
+Starting TestAdminReadAudit.test_group_by_content_is_logged
+Starting TestAdminReadAudit.test_group_by_conversation_label_is_logged
+Starting TestAdminReadAudit.test_group_methods_are_not_readonly
+Starting TestAdminReadAudit.test_group_without_content_is_not_logged
+Starting TestAdminReadAudit.test_log_holds_no_message_content
+Starting TestAdminReadAudit.test_messages_of_one_conversation_give_one_row
+Starting TestAdminReadAudit.test_module_code_running_as_superuser
+Starting TestAdminReadAudit.test_name_search_is_logged
+Starting TestAdminReadAudit.test_other_models_keep_readonly
+Starting TestAdminReadAudit.test_plain_user_reading_own_conversation
+Starting TestAdminReadAudit.test_read_conversation_of_other_user
+Starting TestAdminReadAudit.test_read_methods_are_not_readonly
+Starting TestAdminReadAudit.test_search_read_is_logged
+Starting TestAdminReadAudit.test_web_read_group_is_logged_once
+Starting TestAdminReadAudit.test_web_read_is_logged
+Starting TestAdminReadAudit.test_web_search_read_is_logged_once_per_conversation
+Starting TestAssistantAssets.test_files_are_in_backend_bundle
+Starting TestAssistantAssets.test_js_bundle_registers_widget
+Starting TestAssistantAssets.test_scss_compiles_without_error
+Starting TestChatController.test_anonymous_request_is_refused
+Starting TestChatController.test_cannot_send_into_someone_elses_conversation
+Starting TestChatController.test_empty_and_too_long_messages_are_rejected
+Starting TestChatController.test_history_limit_is_capped_at_
+Starting TestChatController.test_history_of_someone_elses_conversation_is_forbidden
+Starting TestChatController.test_history_returns_messages_in_order
+Starting TestChatController.test_history_without_id_restores_todays_conversation
+Starting TestChatController.test_missing_configuration_gives_not_configured
+Starting TestChatController.test_out_of_scope_question_is_refused
+Starting TestChatController.test_provider_timeout_returns_vietnamese_message_and_keeps_question
+Starting TestChatController.test_send_continues_own_conversation
+Starting TestChatController.test_send_creates_conversation_and_two_messages
+Starting TestChatController.test_unknown_or_bad_conversation_id_is_forbidden
+Starting TestHrLeaveExtension.test_core_methods_not_overridden
+Starting TestHrLeaveExtension.test_fields_are_readonly_and_not_copied
+Starting TestHrLeaveExtension.test_form_view_shows_readonly_field
+Starting TestHrLeaveExtension.test_leave_created_by_assistant_is_marked
+Starting TestHrLeaveExtension.test_leave_created_by_hand_is_not_assistant
+Starting TestHrLeaveExtension.test_leave_type_min_notice_days
+Starting TestInstall.test_module_installed
+Starting TestLeaveCalculator.test_about_one_month
+Starting TestLeaveCalculator.test_accepts_date_objects
+Starting TestLeaveCalculator.test_archived_leave_type
+Starting TestLeaveCalculator.test_does_not_create_leave
+Starting TestLeaveCalculator.test_half_day_across_several_days
+Starting TestLeaveCalculator.test_half_day_afternoon
+Starting TestLeaveCalculator.test_half_day_morning
+Starting TestLeaveCalculator.test_invalid_input_raises_before_orm
+Starting TestLeaveCalculator.test_leave_type_of_company_user_cannot_see
+Starting TestLeaveCalculator.test_leave_type_of_other_company_even_when_allowed
+Starting TestLeaveCalculator.test_leave_type_of_own_company
+Starting TestLeaveCalculator.test_missing_leave_type
+Starting TestLeaveCalculator.test_periods_ignored_for_day_based_type
+Starting TestLeaveCalculator.test_public_holiday_is_not_counted
+Starting TestLeaveCalculator.test_runs_as_plain_employee
+Starting TestLeaveCalculator.test_spanning_weekend
+Starting TestLeaveCalculator.test_unknown_leave_type_id
+Starting TestLeaveCalculator.test_user_without_employee
+Starting TestLeaveCalculator.test_weekdays_only
+Starting TestLeaveCalculator.test_weekend_only_gives_zero
+Starting TestAssistantModels.test_conversation_defaults_and_computed_fields
+Starting TestAssistantModels.test_conversation_title_is_first_user_message_truncated
+Starting TestAssistantModels.test_conversation_without_message_has_default_title
+Starting TestAssistantModels.test_delete_conversation_cascades_but_keeps_log
+Starting TestAssistantModels.test_draft_defaults
+Starting TestAssistantModels.test_log_accepts_all_kinds
+Starting TestAssistantModels.test_message_intent_labels_match_srs
+Starting TestAssistantModels.test_message_keeps_when_draft_deleted
+Starting TestAssistantModels.test_new_message_refreshes_last_activity
+Starting TestAssistantModels.test_tables_created
+Starting TestAssistantModels.test_unique_leave_blocks_second_draft
+Starting TestAssistantModels.test_unique_leave_constraint_in_pg_constraint
+Starting TestAssistantModels.test_uses_models_constraint_not_sql_constraints
+Starting TestAssistantSecurity.test_admin_reads_all_but_cannot_edit_others
+Starting TestAssistantSecurity.test_employee_cannot_delete
+Starting TestAssistantSecurity.test_employee_cannot_read_log
+Starting TestAssistantSecurity.test_every_model_has_acl
+Starting TestAssistantSecurity.test_hr_officer_reads_log_but_cannot_write
+Starting TestAssistantSecurity.test_owner_creates_with_own_rights
+Starting TestAssistantSecurity.test_owner_reads_and_updates_own_data
+Starting TestAssistantSecurity.test_user_b_cannot_post_into_conversation_of_a
+Starting TestAssistantSecurity.test_user_b_cannot_read_or_change_draft_of_a
+Starting TestAssistantSecurity.test_user_b_cannot_see_conversations_of_a
+Starting TestAssistantSecurity.test_user_b_cannot_see_messages_of_a
+--- Phần cuối run_tests.log ---
+2026-12-22 09:36:23,786 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-22 09:36:23,787 1 INFO hta_test odoo.service.server: 89 post-tests in 31.26s, 6099 queries 
+2026-12-22 09:36:23,788 1 INFO hta_test odoo.tests.stats: hr_timeoff_assistant: 105 tests 8.55s 5686 queries 
+2026-12-22 09:36:23,788 1 INFO hta_test odoo.tests.result: 0 failed, 0 error(s) of 89 tests when loading database 'hta_test' 
+2026-12-22 09:36:23,788 1 INFO hta_test odoo.service.server: Initiating shutdown 
+2026-12-22 09:36:23,790 1 INFO hta_test odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-22 09:36:23,947 1 INFO hta_test odoo.sql_db: ConnectionPool(read/write;used=0/count=0/max=64): Closed 1 connections  
+> docker compose exec -T db dropdb -U odoo --if-exists hta_test
+dropdb: error: database removal failed: ERROR:  database "hta_test" is being accessed by other users
+DETAIL:  There are 3 other sessions using the database.
+Test Odoo: 89 ca đạt trong 81 giây.
+
+ĐẠT: mọi phần kiểm tra đều xanh.
+Nhật ký: C:\Users\dell\source\repos\hta_kiem_thu_HTA-60\run_tests.log — chép vào docs/testing/evidence/HTA-xx_ket_qua_test.txt khi mở PR.
+
+Không có dòng ERROR hay CRITICAL trong log: 0 dòng.
+
+===================================================================
+2. Hook tools/git-hooks/commit-msg
+===================================================================
+Chạy bằng sh (dash) trên Linux; mỗi dòng là một thông điệp thử và kết quả.
+QUA : HTA-19: gọi get_allocation_data cho get_leave_balance
+QUA : docs: sửa bảng nhãn test trong AGENTS.md 9.4
+CHẶN: update -> dòng đầu phải bắt đầu bằng mã ticket (HTA-xx:) hoặc docs:, ci:, chore:.
+CHẶN: HTA-19: fix -> phần mô tả sau dấu hai chấm quá ngắn, ghi rõ đã đổi gì.
+CHẶN: HTA-19: cập nhật code -> mô tả chung chung, ghi cụ thể đã đổi gì.
+CHẶN: Merge branch 'main' into feature/HTA-18 -> commit gộp phải nói gộp gì vào đâu và gỡ xung đột thế nào, không để câu mặc định của git.
+CHẶN: HTA-18: gộp main vào nhánh sổ công cụ -> commit gộp main cần thân commit: xung đột ở tệp nào, giữ phần nào.
+QUA : HTA-18: gộp main vào nhánh sổ công cụ
+CHẶN: Sửa lỗi đăng nhập trang chủ -> dòng đầu phải bắt đầu bằng mã ticket (HTA-xx:) hoặc docs:, ci:, chore:.
+QUA : fixup! HTA-19: abc
+QUA : Revert "HTA-19: gọi get_allocation_data cho get_leave_balance"
+
+Hook cũng đã chạy thật cho mọi commit của nhánh này (core.hooksPath=tools/git-hooks) và chặn
+thử một commit có thông điệp "update". Chưa chạy hook bằng Git for Windows; Git for Windows
+dùng bash đi kèm, có sẵn grep, sed, tr mà hook cần.
+
+===================================================================
+3. Kiểm tra ở máy soạn thảo
+===================================================================
+ruff check hr_timeoff_assistant tools/run_tests.py: All checks passed!
+Test thuần Python sau khi gộp main: Ran 148 tests in 0.018s

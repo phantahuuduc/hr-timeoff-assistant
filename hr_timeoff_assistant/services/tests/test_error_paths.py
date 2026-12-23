@@ -8,17 +8,17 @@ from __future__ import annotations
 
 import unittest
 
-from ..intent_router import BRANCH_KNOWLEDGE, OUT_OF_SCOPE_REPLY
-from ..llm_client import (
-    FakeLlmClient,
+from ..adapters.fake_llm import FakeLlmClient
+from ..adapters.llm_factory import create_llm_client
+from ..application.intent_router import BRANCH_KNOWLEDGE, OUT_OF_SCOPE_REPLY
+from ..application.orchestrator import KNOWLEDGE_PENDING_REPLY, TOOLS_PENDING_REPLY, Orchestrator
+from ..ports.llm import (
     LlmAuthError,
     LlmBadResponse,
     LlmNotConfigured,
     LlmRateLimited,
     LlmTimeout,
-    create_llm_client,
 )
-from ..orchestrator import KNOWLEDGE_PENDING_REPLY, TOOLS_PENDING_REPLY, Orchestrator
 
 
 class TestLlmErrorPaths(unittest.TestCase):
