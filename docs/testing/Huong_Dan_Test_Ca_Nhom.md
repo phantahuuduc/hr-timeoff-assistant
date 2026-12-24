@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.0 — 24/12/2026 |
+| Phiên bản | 1.1 — 24/12/2026 (thêm T-CHAT-04, T-CHAT-05, HTA-72) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -61,6 +61,7 @@ Trạng thái:
 | T-SEC-09 | Quản trị đọc hội thoại thì ghi nhật ký | `tests/test_admin_read_audit.py` | `hta_audit` | HTA-52, Đức |
 | T-CHAT-01 | Gửi, nhận tin nhắn | `tests/test_chat_controller.py` | `hta_chat` | HTA-10, Đô |
 | T-CHAT-02 | Câu dự phòng | `tests/test_chat_controller.py`, `services/tests/test_fallback.py` | `hta_chat` | HTA-13, Đức |
+| T-CHAT-04, T-CHAT-05 | Câu hỏi nối tiếp, lọc lịch sử | `services/tests/test_follow_up.py`, `tests/test_chat_controller.py` | `hta_chat` | HTA-72, Đô |
 | T-INT-01 | Phân loại ý định (với nhãn giả) | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
 | T-INT-02 | Từ chối ngoài phạm vi | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
 | T-FUNC-09 | Sổ đăng ký công cụ | `services/tests/test_tool_registry.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |

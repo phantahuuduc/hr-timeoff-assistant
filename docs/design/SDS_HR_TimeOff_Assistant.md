@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.17 |
+| Phiên bản hiện hành | 1.18 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -132,7 +132,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
 | `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có bốn phương thức (`leave_types`, `public_holidays` thêm ở HTA-63). HTA-20 đến 25 thêm tiếp |
-| `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
+| `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` | Lưu, khóa và đổi trạng thái bản nháp | Model `hr.timeoff.assistant.draft` | Thêm ở HTA-23, HTA-24 |
 | `ApprovalPort` | Đơn đang chờ người hỏi duyệt, chỉ đọc | `hr_holidays` | Thêm ở HTA-26 |
@@ -210,10 +210,11 @@ Người dùng gõ câu hỏi
 [1] ChatController.send  ──►  ChatService.send
     ├─ kiểm tra phiên đăng nhập (auth='user')
     ├─ kiểm tra hạn mức tần suất  ──► vượt: trả thông điệp, dừng
+    ├─ đọc các lượt trước của phiên (tối đa 50 tin)
     └─ lưu tin nhắn người dùng (cổng ConversationStore)
         │
         ▼
-[2] Orchestrator.handle
+[2] Orchestrator.handle  ──► build_context (mục 5.6)
         │
         ▼
 [3] IntentRouter.classify  ──► gọi mô hình nhỏ (prompt phân loại)
@@ -441,6 +442,7 @@ hr_timeoff_assistant/
 │   │   ├── rag_service.py          # truy hồi và sinh câu trả lời (HTA-16)
 │   │   ├── embedding_service.py    # sinh vector theo lô (HTA-15)
 │   │   ├── indexing_service.py     # đưa một tài liệu vào kho tri thức (HTA-15)
+│   │   ├── context_builder.py      # bối cảnh các lượt trước (HTA-72)
 │   │   ├── prompt_builder.py       # dựng prompt, lọc trường nhạy cảm
 │   │   ├── tool_registry.py        # sổ đăng ký công cụ (HTA-18)
 │   │   ├── tool_loop.py            # vòng gọi công cụ, tối đa 3 lượt mô hình (HTA-18)
@@ -1018,6 +1020,11 @@ Ba nhãn hợp lệ:
 
 Nếu câu hỏi chứa cả yếu tố quy định và yếu tố dữ liệu cá nhân, trả về
 data_action và đặt confidence dưới 0.8 để hệ thống chạy thêm nhánh tri thức.
+Có thể có phần "Hội thoại trước đó:". Chỉ dùng phần đó để hiểu câu nối tiếp, và chỉ phân loại câu nằm sau
+dòng "Câu cần phân loại:". Câu trả lời ngắn cho điều trợ lý vừa hỏi ("phép năm", "thứ hai", "đúng rồi")
+hoặc câu hỏi tiếp ("thế còn tháng sau?") nhận nhãn của việc đang nói tới. Câu chỉ xin nghỉ, chọn loại
+phép hay nêu ngày thì không có yếu tố quy định, confidence từ 0.8 trở lên. Câu mới chuyển sang chủ đề
+khác thì phân loại theo chủ đề mới.
 Không giải thích. Không thêm chữ nào ngoài JSON.
 ```
 
@@ -1264,7 +1271,7 @@ Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`se
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
-Vì vậy vòng công cụ có đúng **hai** lượt. Nếu lượt thứ hai đã dùng để sửa tham số sai thì không còn lượt diễn đạt, người dùng nhận kết quả thô. **Việc còn mở cho HTA-16:** ở chế độ hỗn hợp, nhánh tri thức gọi thêm một lượt sinh văn bản, tổng có thể lên bốn; khi làm HTA-16 phải chốt cách giữ giới hạn này.
+Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượt đầu mà lượt hai mô hình gọi công cụ hiện thẻ thì vẫn chạy: thẻ trả thẳng cho người dùng nên không thêm lượt gọi nào (HTA-72). Mô hình hay làm vậy khi được nhờ lập đơn: kiểm tra trùng lịch trước, rồi lập thẻ. Đòi tra cứu thêm lần nữa thì không chạy. Nếu lượt thứ hai đã dùng để sửa tham số sai thì không còn lượt diễn đạt, người dùng nhận kết quả thô. **Việc còn mở cho HTA-16:** ở chế độ hỗn hợp, nhánh tri thức gọi thêm một lượt sinh văn bản, tổng có thể lên bốn; khi làm HTA-16 phải chốt cách giữ giới hạn này.
 
 ## **5.5. Bộ lọc dữ liệu gửi ra ngoài**
 
@@ -1288,6 +1295,39 @@ So khóa không phân biệt cách viết: `workEmail`, `Work Email`, `employee_
 **Ngoài phạm vi bộ lọc.** Câu hỏi do người dùng tự gõ vẫn gửi nguyên văn, đúng như REQ-SEC-05 cho phép. **Việc còn mở cho HTA-26 và HTA-64:** hai tính năng này cần hiện tên đồng nghiệp cho người dùng, nhưng tên không được gửi cho mô hình. Khi làm phải chốt cách hiện tên, ví dụ để giao diện tự ghép.
 
 Kiểm thử T-SEC-04 soi toàn bộ nội dung gửi cho mô hình trong một lượt hỏi, và đối chiếu danh sách khóa với trường thật của Odoo: mọi trường của `hr.employee` mà Odoo giới hạn cho nhóm nhân sự đều phải bị lọc, trừ các trường kỹ thuật đã liệt kê trong test.
+
+## **5.6. Câu hỏi nối tiếp**
+
+HTA-72, REQ-CHAT-04. Mã ở `services/application/context_builder.py` và `continue_dates()` trong `services/domain/date_normalizer.py`. Không có phần này thì trợ lý hỏi "loại phép nào?" rồi không nhớ mình đang hỏi về đơn nào.
+
+**Gửi gì cho mô hình.** Một lượt là một câu của người dùng cùng câu trả lời.
+
+| **Phần** | **Nội dung** | **Gửi ở đâu** |
+|---|---|---|
+| Sáu lượt gần nhất | Nguyên văn, mỗi tin tối đa 800 ký tự | `messages` của nhánh công cụ |
+| Lượt cũ hơn | Một dòng liệt kê tối đa 10 câu người dùng đã hỏi. Không nhắc lại câu trả lời, vì số liệu có thể đã cũ | System prompt |
+| Hai lượt gần nhất | Mỗi tin tối đa 250 ký tự, đặt sau dòng "Hội thoại trước đó:" | Bước phân loại ý định |
+
+Việc rút gọn do Python làm. Gọi mô hình để tóm tắt thì mỗi tin nhắn tốn thêm một lượt gọi, vượt giới hạn ba lượt ở 5.4.3.
+
+**Dữ liệu cá nhân.** Mọi chữ lấy từ lịch sử đều qua `sanitize()`. Câu trả lời của công cụ khai `direct_answer` (có họ tên đồng nghiệp, HTA-64) được thay bằng một câu báo nội dung không gửi lại; nhận ra bằng tên công cụ trong `message.tool_calls`. Công cụ không còn trong sổ thì cũng coi là riêng tư.
+
+**Ngày qua nhiều câu.** Mô hình không phải nhớ ngày. `continue_dates()` ghép ngày của các câu người dùng, rồi `matches()` đối chiếu như ở 5.4.3. Nếu chỉ xét câu cuối thì câu "phép năm" không có ngày nào, và ngày mô hình điền sai sẽ lọt vào bản nháp.
+
+| **Câu trước** | **Câu sau** | **Ngày dùng để đối chiếu** |
+|---|---|---|
+| "nghỉ thứ hai tuần sau" | "phép năm" | Thứ Hai tuần sau |
+| "nghỉ thứ hai tuần sau" | "đến thứ tư" | Thứ Hai đến thứ Tư tuần sau |
+| "nghỉ thứ hai tuần sau" | "2 ngày" | Thứ Hai và thứ Ba tuần sau |
+| "nghỉ 2 ngày" | "từ thứ hai tuần sau" | Thứ Hai và thứ Ba tuần sau |
+| "nghỉ thứ hai tuần sau" | "đổi sang thứ tư tuần sau" | Thứ Tư tuần sau |
+| "nghỉ đầu tuần sau" | "phép năm" | Vẫn chưa rõ, trợ lý hỏi lại |
+
+- Cụm tương đối tính theo ngày câu đó được gửi: "mai" nói hôm qua là hôm nay.
+- Con số đi sau "còn", "được", "đã", "mấy" là số dư hay quy định, không phải số ngày muốn nghỉ.
+- Chỉ ghép khi chắc ý. Các trường hợp khác lấy ngày của câu mới; mô hình điền khác thì trợ lý hỏi lại.
+
+**Việc còn mở.** HTA-16: nhánh tri thức nhận `context` nhưng chưa dùng; câu hỏi nối tiếp về quy chế ("còn nghỉ tang thì sao?") cần thêm bối cảnh trước khi truy hồi. HTA-24, HTA-67: đổi ngày hay loại phép thì trợ lý lập bản nháp mới, bản cũ vẫn chờ xác nhận tới khi hết hạn; phải chốt cách khóa thẻ cũ để không gửi hai đơn.
 
 # **CHƯƠNG 6: THIẾT KẾ GIAO DIỆN NGƯỜI DÙNG**
 
@@ -1971,3 +2011,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.15 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2). Settings có DeepSeek và lưu khóa riêng cho từng nhà cung cấp (`api_key_<nhà cung cấp>`), thay quy tắc một khóa chung của bản 1.14, theo góp ý của Đức ở PR #49 (10.3) |
 | 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |
 | 1.17 | 24/12/2026 | Đức (vùng 01) | HTA-71: 5.4.3 thêm cách dựng system prompt theo danh sách công cụ đang có, để trợ lý không tự nhận đã lập thẻ khi chưa có công cụ |
+| 1.18 | 24/12/2026 | Đô (vùng 03) | HTA-72: thêm 5.6 về câu hỏi nối tiếp; 5.2 thêm phần hội thoại trước vào prompt phân loại; 5.4.3 cho công cụ hiện thẻ chạy sau một lần tra cứu; `ConversationStore.recent()` (2.1.2, 2.3) |
