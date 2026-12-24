@@ -1,0 +1,137 @@
+# Hướng dẫn kiểm thử cho cả nhóm — test ở đâu, ai viết, chạy thế nào
+
+| | |
+|---|---|
+| Nhóm | Hi5 |
+| Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
+| Phiên bản | 1.0 — 24/12/2026 |
+| Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
+| Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
+
+Tài liệu này không đặt ra ca kiểm thử mới. Định nghĩa từng ca (đầu vào, kết quả mong đợi) vẫn nằm ở Testing_Strategy mục 4. Ở đây chỉ chỉ đường và chia người.
+
+## 1. Ba điều cần nhớ
+
+1. **Ai làm ticket tính năng thì viết test của tính năng đó, trong cùng Pull Request** (`AGENTS.md` 9.2 bước 4). Không chờ người kiểm thử viết hộ. Bảng mục 4 ghi rõ ca `T-…` nào thuộc ticket nào, của ai.
+2. **Trước khi mở Pull Request, chạy đủ bộ test như CI** bằng `tools/run_tests.py` (mục 3). Đỏ thì chưa xong.
+3. **Ca chạy tay** (kịch bản đầu cuối, đánh giá AI thật) có người phụ trách riêng ở mục 5. Người kiểm thử vắng thì người thay ở cột "Khi vắng" chạy.
+
+## 2. Test nằm ở đâu
+
+| Loại | Thư mục | Cần Docker không | Viết bằng | Ghi chú |
+|---|---|---|---|---|
+| Định nghĩa ca kiểm thử (mã `T-…`) | `docs/testing/Testing_Strategy.md` mục 4 | — | — | Đọc trước khi viết test |
+| Unit test luật nghiệp vụ | `hr_timeoff_assistant/services/domain/leave_rules/tests/` | Không | `unittest` | Ngày lễ, luật phép năm |
+| Unit test lõi hexagonal | `hr_timeoff_assistant/services/tests/` | Không | `unittest`, cổng giả trong `fakes.py` | Mọi thứ trong `services/`: công cụ, vòng gọi, phân loại ý định, chuẩn hóa ngày, kiến trúc |
+| Test trong Odoo | `hr_timeoff_assistant/tests/` | Có | `TransactionCase`, `HttpCase`, mỗi lớp một nhãn `hta_…` | Model, quyền, endpoint, adapter Odoo. Dữ liệu dùng chung ở `tests/common.py` |
+| Đánh giá chất lượng AI | `tools/eval/` (chờ PR #41) | Không, nhưng cần khóa API | Script Python | Chạy tay, có giới hạn chi phí |
+| Kịch bản đầu cuối | Testing_Strategy mục 6 | Có | Làm tay, chụp ảnh | E2E-01 đến E2E-04 |
+| Bằng chứng | `docs/testing/evidence/HTA-xx_ket_qua_test.txt` | — | Chép từ `run_tests.log` | Mỗi ticket một tệp, nằm trong PR |
+
+Số ca trên `main` ngày 24/12/2026: 26 ca luật nghiệp vụ, 207 ca lõi, 110 ca trong Odoo.
+
+## 3. Chạy test
+
+| Muốn làm | Lệnh (Windows) | Lệnh (macOS, Linux) |
+|---|---|---|
+| Lần đầu trên máy | `tools\run_tests.cmd --setup` | `sh tools/run_tests.sh --setup` |
+| Chạy đủ như CI | Bấm đúp `tools\run_tests.cmd` | `sh tools/run_tests.sh` |
+| Chưa mở Docker | `tools\run_tests.cmd --fast` | `sh tools/run_tests.sh --fast` |
+| Chỉ một nhóm test Odoo | `tools\run_tests.cmd --tags hta_security` | `sh tools/run_tests.sh --tags hta_security` |
+| Chỉ một ca thuần Python | `cd hr_timeoff_assistant` rồi `python -m unittest services.tests.test_fallback` | như Windows |
+
+Danh sách nhãn `hta_…` và số ca của từng nhãn: `AGENTS.md` mục 9.4. Luôn so số ca đã chạy với bảng đó. Odoo chạy 0 ca mà vẫn báo thành công là lỗi môi trường (xem `AGENTS.md` 9.6), không phải test đạt.
+
+## 4. Từng ca kiểm thử: đã có chưa, ở đâu, ai viết
+
+Trạng thái:
+
+- **Có**: test tự động đã nằm trên `main`.
+- **Một phần**: đã kiểm một phần kết quả mong đợi; phần còn lại thuộc ticket ở cột cuối.
+- **Chưa**: tính năng chưa làm. Người làm ticket viết test cùng lúc với mã.
+- **Tay**: kiểm bằng kịch bản tay, không có test tự động.
+
+### 4.1 Đã có test tự động
+
+| Mã | Nội dung | Tệp test | Nhãn | Ticket, người viết |
+|---|---|---|---|---|
+| T-SEC-01 | Không `sudo()` khi đọc dữ liệu cá nhân | `services/tests/test_architecture.py` (`test_only_the_call_log_uses_sudo`) | thuần Python | DEC-14, Đô |
+| T-SEC-02 | Hội thoại riêng tư | `tests/test_security.py` | `hta_security` | HTA-05, Đô |
+| T-SEC-06 | Không có công cụ duyệt | `services/tests/test_architecture.py` (`test_nothing_approves_or_refuses`) | thuần Python | DEC-14, Đô |
+| T-SEC-09 | Quản trị đọc hội thoại thì ghi nhật ký | `tests/test_admin_read_audit.py` | `hta_audit` | HTA-52, Đức |
+| T-CHAT-01 | Gửi, nhận tin nhắn | `tests/test_chat_controller.py` | `hta_chat` | HTA-10, Đô |
+| T-CHAT-02 | Câu dự phòng | `tests/test_chat_controller.py`, `services/tests/test_fallback.py` | `hta_chat` | HTA-13, Đức |
+| T-INT-01 | Phân loại ý định (với nhãn giả) | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
+| T-INT-02 | Từ chối ngoài phạm vi | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
+| T-FUNC-09 | Sổ đăng ký công cụ | `services/tests/test_tool_registry.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
+| T-FUNC-13 | Mô hình không tự gửi được đơn | `services/tests/test_tool_loop.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
+| T-FUNC-14 | Tra loại phép và ngày lễ | `services/tests/test_info_tools.py`, `tests/test_info_tools.py` | `hta_info_tools` | HTA-63, Đức |
+| T-LEAVE-01 | Đánh dấu đơn từ trợ lý | `tests/test_hr_leave.py` | `hta_leave` | HTA-06, Đô |
+| T-LEAVE-02 | Tính số ngày theo lịch | `tests/test_leave_calculator.py`, `services/tests/test_leave_calculator_validation.py` | `hta_leave_calc` | HTA-54, Đức |
+| T-ARCH-01 | Chiều phụ thuộc hexagonal | `services/tests/test_architecture.py` | thuần Python | DEC-14, Đô |
+| T-ARCH-02 | Cổng giữ luật bảo mật | `services/tests/test_architecture.py` | thuần Python | DEC-14, Đô |
+| T-OPS-02 | Bộ test tự động chạy xanh | CI `.github/workflows/`, `tools/run_tests.py` | — | HTA-51, Tín; HTA-60, Đức |
+
+### 4.2 Đã có một phần
+
+| Mã | Đã kiểm | Còn thiếu | Ticket, người viết phần còn thiếu |
+|---|---|---|---|
+| T-CORE-01 | Module cài được (`tests/test_install.py`, `hta_install`) | Gỡ module, đếm `hr.leave` trước và sau. Script ở PR #41 | HTA-03, Tín (script: HTA-31, Hiếu) |
+| T-SEC-07 | Có `UNIQUE(leave_id)` trong `pg_constraint`, bản nháp thứ hai bị chặn (`tests/test_models.py`) | Gọi `chat/confirm` hai lần liên tiếp chỉ ra 1 đơn | HTA-24, Tín |
+| T-SEC-08 | ACL bốn model, nhân viên không xóa, không đọc nhật ký (`tests/test_security.py`) | Model cấu hình chỉ `base.group_system` truy cập | HTA-07, Tín |
+| T-CHAT-03 | Tệp widget nằm trong `web.assets_backend` (`tests/test_assets.py`) | Kịch bản tay qua ba menu | Tay, xem mục 5 |
+| T-FUNC-01 | `OdooLeave.balances()` đọc đúng số dư (`tests/test_leave_port.py`, `hta_leave_port`) | Công cụ `get_leave_balance` khớp màn hình Time Off trên 30 ca | HTA-19, Khiêm |
+| T-FUNC-08 | Lịch ngày lễ Việt Nam (`services/domain/leave_rules/tests/`) | So `evaluate_leave_request` với `hr.leave.new()` và `get_allocation_data` | HTA-19, Khiêm |
+| T-OBS-01 | Nhật ký công cụ được ghi khi nhân viên gọi (`tests/test_tool_dispatch.py`) | Màn hình danh sách nhật ký | HTA-53, Đô |
+| T-INT-01 | Định tuyến với nhãn giả | ≥ 90% với mô hình thật | HTA-31, Hiếu; chạy thật HTA-70, Khiêm |
+
+### 4.3 Chưa có — viết cùng ticket tính năng
+
+| Mã | Nội dung | Ticket | Người viết | Ghi chú |
+|---|---|---|---|---|
+| T-CORE-02 | Khóa API không hiện lại dạng rõ | HTA-07 | Tín | Trang Settings chưa có trên nhánh nào |
+| T-SEC-03 | Không đọc số dư người khác | HTA-19 | Khiêm | |
+| T-SEC-04 | Lọc dữ liệu gửi ra ngoài | HTA-28 | Đô | Đang ở PR #45 |
+| T-SEC-05 | Nhật ký không chứa định danh | HTA-29 | Đô | |
+| T-DOC-01, 02, 03 | Nạp DOCX, thay bản cũ, trạng thái tài liệu | HTA-14 | Khiêm | |
+| T-RAG-01, 02 | Có trích dẫn, ngưỡng từ chối | HTA-16 | Khiêm | |
+| T-RAG-03, 04 | Tách đoạn, embedding và kho vector | HTA-15 | Đô | |
+| T-FUNC-02 | Xung đột lịch | HTA-20 | Khiêm | |
+| T-FUNC-03 | Lập bản nháp không tạo đơn | HTA-23 | Đức | |
+| T-FUNC-04, 05, 06 | Xác nhận tạo đơn, bản nháp hết hạn, Odoo từ chối | HTA-24 | Tín | |
+| T-FUNC-07 | Xem đơn của mình | HTA-21 | Tín | |
+| T-FUNC-10, 11, 12 | Rút đơn chờ duyệt, không rút đơn đã duyệt, không rút đơn người khác | HTA-25 | Tín | |
+| T-APPR-01 | Đơn chờ duyệt | HTA-26 | Đô | |
+| T-APPR-02 | Tóm tắt ngữ cảnh trên chatter | HTA-27 | Khiêm | |
+| T-OPS-01 | Cài trên máy sạch | HTA-34 | Tín | Làm tay theo README |
+
+PR #16 của Hiếu đã viết sẵn khung cho nhiều ca ở bảng này, gắn `unittest.skipUnless` để tự chạy khi tính năng vào `main`. PR đó chưa merge. Khi merge, người làm ticket chỉ cần bỏ phần bỏ qua và chỉnh cho khớp mã thật, không viết lại từ đầu.
+
+## 5. Ca chạy tay và đánh giá AI
+
+| Việc | Khi nào | Người phụ trách | Khi vắng | Bằng chứng |
+|---|---|---|---|---|
+| T-CHAT-03 mở trợ lý qua ba menu | Khi sửa widget (HTA-11, HTA-67, HTA-68) | Người sửa widget | Đức | Ảnh chụp trong PR |
+| E2E-01 hỏi quy chế | Mốc buổi 10, 13, 15 | Khiêm | Đức | Ảnh chụp |
+| E2E-02 xin nghỉ | Mốc buổi 13, 15 | Tín | Đức | Ảnh chụp, id đơn |
+| E2E-03 quản lý duyệt | Mốc buổi 15 | Đô | Đức | Ảnh chụp |
+| E2E-04 sự cố, tắt Chroma | Mốc buổi 10, 15 | Hiếu (HTA-32) | Tín | Ảnh chụp |
+| Đánh giá AI: 50 câu vàng, 20 câu từ chối, 20 câu gọi công cụ, 30 câu ý định | Buổi 10, 13, 16 | Khiêm (HTA-70), dùng script của Hiếu (HTA-31) | Đô | JSON trong `docs/testing/evidence/`, hai người chấm |
+
+Kịch bản tay dùng Odoo của dự án ở `http://localhost:8070`, cơ sở dữ liệu `hta` (hoặc `hta_demo`). Không dùng cơ sở dữ liệu khác.
+
+## 6. Viết test mới: năm bước
+
+1. Tìm mã `T-…` của tính năng trong Testing_Strategy mục 4. Không có mã thì hỏi Hiếu (vắng thì hỏi Đức) trước khi tự đặt.
+2. Logic không cần Odoo thì viết ở `services/tests/`, dùng cổng giả trong `services/tests/fakes.py`. Phần cần ORM, quyền hay HTTP thì viết ở `hr_timeoff_assistant/tests/`, dùng dữ liệu `nv_a`, `nv_b`, `ql`, `hr`.
+3. Gắn `@tagged("post_install", "-at_install", "hta_<nhóm>")`. Nhãn mới thì thêm vào `tests/__init__.py`, bảng ở `AGENTS.md` 9.4 và Testing_Strategy 2.1.
+4. Ghi mã `T-…` trong docstring lớp test, để `grep T-FUNC-04` ra được tệp.
+5. Chạy `tools/run_tests.py`, chép kết quả vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`, gắn Hiếu review (vắng thì Đức).
+
+Không gọi API AI thật trong test tự động. Không gọi `patch.stopall()` trong `HttpCase`. Test cho tính năng chưa có thì dùng `unittest.skipUnless`.
+
+## 7. Lịch sử phiên bản
+
+| Phiên bản | Ngày | Người sửa | Nội dung |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Đức (vùng 01) | Bản đầu: vị trí test, cách chạy, trạng thái 46 ca `T-…` trên `main`, người viết theo ticket Jira, người thay khi vắng |
