@@ -18,6 +18,7 @@ from .adapters.llm_factory import create_llm_client
 from .adapters.odoo_approvals import OdooApprovals
 from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
+from .adapters.odoo_drafts import OdooDraftStore
 from .adapters.odoo_leave import OdooLeave
 from .adapters.odoo_session import OdooSession
 from .adapters.odoo_usage import OdooUsageMeter
@@ -50,8 +51,9 @@ __all__ = [
 ]
 
 
-def tool_context(env) -> ToolContext:
-    return ToolContext(session=OdooSession(env), leave=OdooLeave(env), approvals=OdooApprovals(env))
+def tool_context(env, conversation_id: int | None = None) -> ToolContext:
+    return ToolContext(session=OdooSession(env), leave=OdooLeave(env), approvals=OdooApprovals(env),
+                       drafts=OdooDraftStore(env, conversation_id))
 
 
 def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegistry = default_registry,
@@ -62,7 +64,7 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
     def assistant_for(conversation_id: int) -> Orchestrator:
         llm = llm_factory()
         return Orchestrator(llm, tools=ToolLoop(
-            llm, registry, tool_context(env), OdooCallLog(env, conversation_id), forbidden))
+            llm, registry, tool_context(env, conversation_id), OdooCallLog(env, conversation_id), forbidden))
 
     def call_log_for(conversation_id: int | None) -> OdooCallLog:
         return OdooCallLog(env, conversation_id)

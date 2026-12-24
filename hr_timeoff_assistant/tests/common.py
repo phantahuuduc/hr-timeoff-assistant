@@ -143,7 +143,21 @@ def has_tool(name):
 def call_tool(env, name, **arguments):
     """Gọi công cụ qua sổ đăng ký với tool_context(env) bằng quyền người hỏi (không sudo)."""
     ctx = mod(PATH_BOOTSTRAP).tool_context(env)
-    return tool_registry().dispatch(ctx, name, arguments)
+    # Công cụ chưa đưa cho mô hình (expose_to_model=False) vẫn cần kiểm được phần nghiệp vụ (HTA-23).
+    spec = tool_registry()._tools.get(name)
+    return tool_registry().dispatch(ctx, name, arguments, from_model=spec is None or spec.expose_to_model)
+
+
+def can_confirm_draft():
+    """HTA-24 đã có phần xác nhận bản nháp chưa. Có công cụ lập nháp (HTA-23) thì chưa đủ."""
+    return hasattr(mod(f"odoo.addons.{MODULE}.models.assistant_draft").AssistantDraft, "action_confirm")
+
+
+def has_confirm_route():
+    """HTA-24 đã khai endpoint chat/confirm chưa."""
+    controller = mod(PATH_CHAT_CONTROLLER).ChatController
+    return any(ROUTE_CONFIRM in (getattr(member, "original_routing", None) or {}).get("routes", ())
+               for member in vars(controller).values())
 
 
 def tool_declarations(env):
