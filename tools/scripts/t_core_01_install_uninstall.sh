@@ -31,6 +31,6 @@ PY
   [ "$before" = "$after" ] || { echo "KHÔNG ĐẠT: số hr.leave thay đổi"; exit 1; }
 }
 
-run_case t_core_01_empty no
-run_case t_core_01_data yes
+run_case hta_t_core_01_empty no
+run_case hta_t_core_01_data yes
 echo "ĐẠT: T-CORE-01"
