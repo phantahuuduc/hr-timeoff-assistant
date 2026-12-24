@@ -43,7 +43,9 @@ _logger = logging.getLogger(__name__)
 # HTA-28: khóa cấm gửi cho AI, khai thêm ngoài danh sách mặc định, cách nhau bằng dấu phẩy.
 PARAM_FORBIDDEN_KEYS = "hr_timeoff_assistant.forbidden_keys"
 # Biến môi trường (tệp .env) được ưu tiên hơn Settings, như .env.example đã ghi.
-PROVIDER_KEY_ENV = {"openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY"}
+PROVIDER_KEY_ENV = {"openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY", "deepseek": "DEEPSEEK_API_KEY"}
+# DeepSeek không có embedding nên phần này luôn dùng khóa OpenAI (DEC-15).
+EMBED_KEY_ENV = "OPENAI_API_KEY"
 
 ERROR_MESSAGES = {
     "EMPTY_MESSAGE": "Anh/chị chưa nhập nội dung câu hỏi.",
@@ -153,9 +155,15 @@ class ChatController(http.Controller):
         """Tạo LlmClient theo cấu hình. Test thay hàm này bằng FakeLlmClient.
 
         ``sudo()`` chỉ để đọc ``ir.config_parameter`` — cấu hình chung, không phải dữ liệu
-        cá nhân (SDS 7.1). Thiếu cấu hình thì ``create_llm_client`` ném LlmNotConfigured."""
+        cá nhân (SDS 7.1). Thiếu cấu hình thì ``create_llm_client`` ném LlmNotConfigured.
+
+        Settings chỉ lưu một khóa, đi cặp với nhà cung cấp chọn ở đó. ``AI_PROVIDER`` đổi sang bên khác
+        thì không dùng khóa này, để khóa OpenAI không bị gửi sang DeepSeek (góp ý của Tín ở PR #48)."""
         params = env["ir.config_parameter"].sudo()
-        provider = (os.environ.get("AI_PROVIDER") or params.get_param(PARAM_PROVIDER) or "").strip().lower()
+        saved_provider = (params.get_param(PARAM_PROVIDER) or "").strip().lower()
+        provider = (os.environ.get("AI_PROVIDER") or "").strip().lower() or saved_provider
         key_env = PROVIDER_KEY_ENV.get(provider)
-        api_key = (os.environ.get(key_env) if key_env else None) or params.get_param(PARAM_API_KEY) or None
-        return create_llm_client(provider, api_key=api_key)
+        api_key = os.environ.get(key_env) if key_env else None
+        if not api_key and provider == saved_provider:
+            api_key = params.get_param(PARAM_API_KEY)
+        return create_llm_client(provider, api_key=api_key or None, embed_api_key=os.environ.get(EMBED_KEY_ENV) or None)
