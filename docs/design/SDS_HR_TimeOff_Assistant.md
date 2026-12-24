@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.16 |
+| Phiên bản hiện hành | 1.17 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1256,6 +1256,8 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 
 Vòng này nằm ở `services/application/tool_loop.py` (HTA-18); `Orchestrator` chỉ gọi `ToolLoop.run()`. Nếu người gọi không có công cụ nào thì trả câu tạm và không gọi mô hình, để mô hình không tự bịa số liệu.
 
+System prompt liệt kê đúng những việc có trong danh sách khai báo gửi cho mô hình (HTA-71). Chỉ khi danh sách có công cụ `requires_confirmation` thì prompt mới nói tới thẻ xác nhận; chưa có thì prompt cấm viết thẻ bằng chữ, và lời gọi công cụ không tồn tại trả câu `NOT_SUPPORTED` mời người dùng làm ở mục Time Off. Thêm công cụ mới thì prompt tự đổi theo, không phải sửa tay.
+
 Lịch sử gửi lại ở lượt 2 gồm ba phần tử: `{role: user}`, `{role: assistant, content, tool_call}`, `{role: tool, content, name, call_id}`. `content` của phần tử `tool` là JSON đã qua `sanitize()`. Lớp cài đặt nhà cung cấp tự đổi sang khuôn riêng của OpenAI hoặc Claude.
 
 Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`services/domain/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán. Phép đối chiếu này áp dụng cho mọi công cụ **bắt buộc** có `date_from` và `date_to`; công cụ dùng ngày làm bộ lọc tùy chọn (`get_my_leave_requests`) và công cụ chỉ tra cứu khai `exact_dates=False` thì không. Lý do: "Tháng sau có nghỉ lễ không?" không cần ngày chính xác, hỏi lại chỉ làm phiền người dùng. `prompt_hint()` cũng tách hai trường hợp: tra cứu thì mô hình chọn khoảng bao trùm và nói rõ khoảng đã tra; xin nghỉ thì phải hỏi lại.
@@ -1968,3 +1970,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.14 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: chat chuyển sang DeepSeek, embedding giữ OpenAI. 5.1 thêm `DeepSeekClient`; 5.2 mở rộng nhãn `data_action` cho đơn chờ duyệt, lịch nghỉ đồng nghiệp, loại phép và ngày lễ (trước đó mô hình thật xếp hai loại câu cuối vào `policy_query` nên công cụ của HTA-63 không được gọi); 10.1, 10.3 thêm `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, đổi mặc định `AI_PROVIDER`; khóa trong Settings chỉ dùng cho đúng nhà cung cấp đã chọn ở đó, theo góp ý của Tín ở PR #48 |
 | 1.15 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2). Settings có DeepSeek và lưu khóa riêng cho từng nhà cung cấp (`api_key_<nhà cung cấp>`), thay quy tắc một khóa chung của bản 1.14, theo góp ý của Đức ở PR #49 (10.3) |
 | 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |
+| 1.17 | 24/12/2026 | Đức (vùng 01) | HTA-71: 5.4.3 thêm cách dựng system prompt theo danh sách công cụ đang có, để trợ lý không tự nhận đã lập thẻ khi chưa có công cụ |
