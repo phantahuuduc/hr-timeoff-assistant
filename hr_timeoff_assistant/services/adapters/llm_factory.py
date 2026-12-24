@@ -6,8 +6,11 @@ from typing import Any
 
 from ..ports.llm import LlmClient, LlmNotConfigured
 from .fake_llm import FakeLlmClient
+from .openai_llm import OpenAIClient
 
-_PROVIDERS: dict[str, type[LlmClient]] = {}
+# Khai thẳng ở đây (một chiều: llm_factory → openai_llm) để không vòng import, và để lớp chắc
+# chắn được nạp: chỉ tạo tệp mà không ai import thì trợ lý luôn báo "chưa được cấu hình" (HTA-62).
+_PROVIDERS: dict[str, type[LlmClient]] = {"openai": OpenAIClient}
 
 
 def register_provider(name: str, cls: type[LlmClient]) -> None:
