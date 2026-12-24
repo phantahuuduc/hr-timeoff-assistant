@@ -152,12 +152,17 @@ class ResConfigSettings(models.TransientModel):
             or (os.environ.get(key_env) if key_env else None)
             or (params.get_param(KEY_PARAMS[provider]) if provider in KEY_PARAMS else None)
         )
-        result = test_connection(
-            provider,
-            api_key=api_key or None,
-            model_name=model_name,
-            llm_factory=self._test_connection_llm_factory(),
-        )
+        try:
+            result = test_connection(
+                provider,
+                api_key=api_key or None,
+                model_name=model_name,
+                llm_factory=self._test_connection_llm_factory(),
+            )
+        finally:
+            # Bản ghi tạm còn nằm trong cơ sở dữ liệu tới khi Odoo dọn, không để khóa sót ở đó.
+            if self.hta_api_key_input:
+                self.hta_api_key_input = False
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",

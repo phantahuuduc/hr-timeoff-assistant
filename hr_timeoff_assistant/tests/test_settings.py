@@ -154,3 +154,17 @@ class TestAssistantSettings(TransactionCase):
             action = settings.action_test_connection()
         self.assertEqual(action["params"]["type"], "danger")
         self.assertIn("Chưa cấu hình", action["params"]["message"])
+
+    def test_action_test_connection_clears_unsaved_api_key_input(self):
+        self.params.set_param(KEY_PARAMS["deepseek"], "")
+        for fake in (FakeLlmClient(replies=["OK"]), FakeLlmClient(fail_with=LlmAuthError("bad key"))):
+            with self.subTest(fail=bool(fake.fail_with)):
+                settings = self.Settings.create(
+                    {"hta_provider": "deepseek", "hta_model": "deepseek-flash", "hta_api_key_input": KEY}
+                )
+                with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                    settings.action_test_connection()
+                self.assertFalse(settings.hta_api_key_input)
+                settings.invalidate_recordset()
+                self.assertFalse(settings.hta_api_key_input)
+                self.assertFalse(self.params.get_param(KEY_PARAMS["deepseek"]))
