@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.8 — 24/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.9 — 24/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 211 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 220 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 211 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 220 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -281,6 +281,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 9 |
 | Chỉ kiểm tra trùng lịch | `hta_leave_conflict` | 11 |
 | Chỉ lịch nghỉ của đồng nghiệp | `hta_team_absences` | 6 |
+| Chỉ đơn chờ người hỏi duyệt | `hta_approvals` | 9 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Chỉ trang cài đặt | `hta_settings` | 11 |
 | Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
@@ -375,3 +376,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.6 | 24/12/2026 | Đô (vùng 03) | HTA-15: nhãn `hta_knowledge` (16 ca), tổng 189 ca gồm 32 ca vùng 04 của PR #16 (9.4) |
 | 2.7 | 24/12/2026 | Đô (vùng 03) | HTA-20: nhãn `hta_leave_conflict` (11 ca), tổng 205 ca, gồm 5 ca `hta_error_paths` của HTA-32 (9.4) |
 | 2.8 | 24/12/2026 | Đô (vùng 03) | HTA-64: công cụ cần hiện họ tên thì khai `direct_answer=True` (7, DEC-16); nhãn `hta_team_absences` (6 ca), tổng 211 ca (9.4) |
+| 2.9 | 24/12/2026 | Đô (vùng 03) | HTA-26: nhãn `hta_approvals` (9 ca), tổng 220 ca (9.4) |

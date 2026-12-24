@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.18 |
+| Phiên bản hiện hành | 1.19 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -135,7 +135,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` | Lưu, khóa và đổi trạng thái bản nháp | Model `hr.timeoff.assistant.draft` | Thêm ở HTA-23, HTA-24 |
-| `ApprovalPort` | Đơn đang chờ người hỏi duyệt, chỉ đọc | `hr_holidays` | Thêm ở HTA-26 |
+| `ApprovalPort` (`ports/approvals.py`) | Đơn đang chờ người hỏi duyệt, chỉ đọc | `OdooApprovals`; bản giả `FakeApprovals` | Đã có `pending()` (HTA-26). HTA-27 thêm bốn chỉ số ngữ cảnh vào đây |
 | `KnowledgeIndex` | Nạp, tìm, xóa đoạn văn bản | `ChromaKnowledgeIndex`; bản giả `FakeKnowledgeIndex` | Đã có |
 
 Cổng nào chưa có ticket cần thì chưa viết.
@@ -462,6 +462,7 @@ hr_timeoff_assistant/
 │   ├── adapters/                   # cài đặt cổng
 │   │   ├── odoo_session.py         # Session
 │   │   ├── odoo_leave.py           # LeavePort, dùng hr_holidays
+│   │   ├── odoo_approvals.py       # ApprovalPort, dùng hr_holidays (HTA-26)
 │   │   ├── odoo_conversation.py    # ConversationStore
 │   │   ├── odoo_call_log.py        # CallLog, che PII
 │   │   ├── odoo_usage.py           # UsageMeter, đếm tin nhắn của người hỏi (HTA-07)
@@ -503,6 +504,7 @@ hr_timeoff_assistant/
 │   │   ├── assistant_systray.js
 │   │   ├── chat_panel.js
 │   │   ├── message_list.js
+│   │   ├── message_links.js        # liên kết nội bộ trong câu trả lời (HTA-26)
 │   │   ├── confirmation_card.js
 │   │   └── citation_block.js
 │   ├── xml/
@@ -1109,6 +1111,7 @@ Quy tắc 1 được viết nhấn mạnh có chủ đích. Mô hình ngôn ng�
 class ToolContext:          # mọi thứ một công cụ được chạm tới
     session: Session
     leave: LeavePort
+    approvals: ApprovalPort
 
 class ToolRegistry:
     # decorator khai báo công cụ
@@ -1203,7 +1206,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 | `cancel_leave_request` | `leave_id` | Kiểm tra đơn thuộc người gọi và đang `confirm`/`validate1`, trả thẻ xác nhận rút đơn (`pending_action.kind = withdraw_leave`). **Không xóa**; xóa (`unlink()`, POC-11b) chỉ xảy ra ở `chat/withdraw` khi người dùng bấm | Không (chỉ đọc) | Có | Nhân viên |
 | `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
 | `get_team_absences` | `date_from?`, `date_to?` (mặc định 7 ngày từ hôm nay) | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
-| `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt kèm số ngày đã chờ | Không | Không | Quản lý nghỉ phép |
+| `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt: họ tên, loại phép, khoảng ngày, số ngày, số ngày đã chờ, liên kết mở đơn | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
 
 **Quy tắc của `get_team_absences` (HTA-64):**
@@ -1211,6 +1214,15 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 - Không nêu ngày thì tra từ hôm nay đến hết sáu ngày sau; nêu một ngày thì tra đúng ngày đó. Câu trả lời luôn ghi rõ khoảng đã tra.
 - Chỉ xét đơn `confirm`, `validate1`, `validate` của đồng nghiệp cùng phòng. Câu trả lời ghi chung là "đã duyệt hoặc đang chờ duyệt", không nêu trạng thái, loại phép hay lý do của từng người (BR-08), kể cả khi người hỏi là cán bộ nhân sự.
 - Tối đa 20 dòng, nhiều hơn thì báo còn bao nhiêu đơn. Người hỏi chưa có phòng ban thì trả `NO_DEPARTMENT`.
+
+**Quy tắc của `get_pending_approvals` (HTA-26):**
+
+- Người gọi phải thuộc `hr_holidays.group_hr_holidays_responsible`. Odoo tự thêm nhóm này khi một người được đặt làm `leave_manager_id`. Người khác không thấy công cụ trong danh sách gửi mô hình; mô hình vẫn gọi thì trả `TOOL_NOT_ALLOWED` và ghi nhật ký.
+- Ai duyệt được đơn nào do Odoo quyết định, qua `can_approve` và `can_validate`. Vì vậy loại phép do nhân sự duyệt không hiện cho quản lý, và đơn hai cấp chuyển từ danh sách của quản lý sang danh sách của nhân sự sau lần duyệt đầu.
+- Đơn của chính người hỏi không tính, trừ khi họ được đặt làm người duyệt của chính mình.
+- Số ngày đã chờ tính từ ngày tạo đơn, theo múi giờ người hỏi. Đơn sắp theo ngày bắt đầu nghỉ, tối đa 10 đơn, nhiều hơn thì báo còn bao nhiêu.
+- Không nêu lý do nghỉ. Người duyệt đọc lý do trên form đơn.
+- Nhờ duyệt hay từ chối giúp thì công cụ này cũng được gọi: trợ lý nói rõ không làm thay và đưa liên kết `/odoo/time-off-approval/<id>` (REQ-APPR-03, BR-01).
 
 **Quy tắc của `check_leave_conflict` (HTA-20):**
 
@@ -1407,6 +1419,7 @@ Thiết kế thẻ tuân thủ ba quy tắc: không nút nào được đặt l�
 | Chiều rộng panel | 400 px trên màn hình ≥ 1024 px; toàn màn hình trên thiết bị ≤ 480 px. |
 | Chiều cao panel | 70% chiều cao khung nhìn, tối đa 640 px. |
 | Màu sắc | Kế thừa biến SCSS của Odoo (`$o-brand-primary`, `$o-gray-*`) thay vì mã màu cố định, để module hòa với giao diện khi doanh nghiệp đổi chủ đề. |
+| Liên kết trong câu trả lời | Chỉ ở tin nhắn của trợ lý. `[chữ](/odoo/<màn hình>/<số>)` hiện thành liên kết bấm được, mở trong cùng tab và giữ nguyên khung chat. Địa chỉ ngoài, `javascript:` và mọi dạng khác giữ nguyên là chữ, vì câu trả lời có thể do mô hình viết (HTA-26). |
 | Trạng thái chờ | Chỉ báo ba chấm, không dùng vòng xoay toàn màn hình. |
 | Thông điệp lỗi | Hiển thị trong panel dưới dạng tin nhắn trợ lý, không dùng hộp thoại cảnh báo của trình duyệt. |
 | Bàn phím | Enter gửi tin nhắn; Shift+Enter xuống dòng; Esc thu nhỏ panel. |
@@ -1991,3 +2004,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |
 | 1.17 | 24/12/2026 | Đô (vùng 03) | HTA-20: 5.4.2 chốt kết quả và quy tắc của `check_leave_conflict`; `LeavePort` thêm `working_days()`, `own_leaves()`, `colleagues_off()` (2.1.2); 11.2 thêm ca đơn đã duyệt nằm trong khoảng; `duration()` không còn bị đơn đã duyệt trừ bớt ngày |
 | 1.18 | 24/12/2026 | Đô (vùng 03) | HTA-64, DEC-16: công cụ `get_team_absences` và cờ `direct_answer` (5.4.1, 5.4.2, 5.4.3); 5.5 chốt cách hiện họ tên cho người dùng mà không gửi ra mô hình, kèm lưu ý cho HTA-72; `LeavePort` thêm `team_absences()` (2.1.2); mã `NO_DEPARTMENT` (Phụ lục A) |
+| 1.19 | 24/12/2026 | Đô (vùng 03) | HTA-26: công cụ `get_pending_approvals` (5.4.2), cổng `ApprovalPort` (2.1.2, 5.4.1), liên kết nội bộ trong khung chat (6.4) |
