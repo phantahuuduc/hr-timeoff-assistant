@@ -158,7 +158,7 @@ class TestSecurity(HtaCommon):
         defs = " ".join(r[0] for r in self.env.cr.fetchall())
         self.assertIn("leave_id", defs, "Thiếu UNIQUE(leave_id)")
 
-        if not C.has_tool(C.TOOL_PREPARE):
+        if not C.can_confirm_draft():  # nửa sau chờ HTA-24
             return
         d = C.future_monday(14)
         env_a = self.as_user(self.u_a)
