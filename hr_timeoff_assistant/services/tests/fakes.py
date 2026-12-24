@@ -1,12 +1,14 @@
 """Bản giả của các cổng, dùng cho test Python thuần (NFR-16, DEC-14)."""
 
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
 
 from ..adapters.odoo_session import OdooSession
 from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveDuration
+from ..ports.approvals import ApprovalPort
 from ..ports.conversation import ConversationStore
+from ..ports.drafts import DraftStore
 from ..ports.leave import LeaveBalance, LeavePort
 
 
@@ -63,9 +65,12 @@ class FakeEnv:
 class FakeLeave(LeavePort):
     """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
 
-    def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=()):
+    def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=(),
+                 own_leaves=(), colleagues=0, absences=()):
         self._balances, self._days, self._error = list(balances), days, error
         self._leave_types, self._holidays = list(leave_types), list(holidays)
+        self._own_leaves, self._colleagues = list(own_leaves), colleagues
+        self._absences = list(absences)
 
     def _fail(self):
         if self._error:
@@ -77,7 +82,9 @@ class FakeLeave(LeavePort):
 
     def duration(self, leave_type_id, request):
         self._fail()
-        return LeaveDuration(self._days, self._days * 8, "day", False)
+        self.asked = (leave_type_id, request)
+        return LeaveDuration(self._days, self._days * 8, "day", False,
+                             starts_at=datetime(2026, 12, 28, 1), ends_at=datetime(2026, 12, 28, 10))
 
     def leave_types(self):
         self._fail()
@@ -87,6 +94,41 @@ class FakeLeave(LeavePort):
         self._fail()
         self.holiday_range = (date_from, date_to)
         return [h for h in self._holidays if h.date_to >= date_from and h.date_from <= date_to]
+
+    def working_days(self, date_from, date_to):
+        self._fail()
+        self.conflict_range = (date_from, date_to)
+        return self._days
+
+    def own_leaves(self, date_from, date_to):
+        self._fail()
+        return [lv for lv in self._own_leaves if lv.date_to >= date_from and lv.date_from <= date_to]
+
+    def colleagues_off(self, date_from, date_to):
+        self._fail()
+        return self._colleagues
+
+    def team_absences(self, date_from, date_to):
+        self._fail()
+        self.team_range = (date_from, date_to)
+        return self._absences
+
+
+class FakeApprovals(ApprovalPort):
+    def __init__(self, approvals=()):
+        self._approvals = list(approvals)
+
+    def pending(self):
+        return self._approvals
+
+
+class MemoryDrafts(DraftStore):
+    def __init__(self):
+        self.rows = []
+
+    def create(self, draft):
+        self.rows.append(draft)
+        return len(self.rows)
 
 
 class MemoryConversations(ConversationStore):
@@ -116,6 +158,7 @@ class MemoryConversations(ConversationStore):
         return self.data[conversation_id][-limit:]
 
 
-def fake_context(env=None, today=date(2026, 12, 22), leave=None):
+def fake_context(env=None, today=date(2026, 12, 22), leave=None, approvals=(), drafts=None):
     leave = leave or FakeLeave([LeaveBalance("Phép năm", allocated=12, taken=6, pending=1, remaining=5)])
-    return ToolContext(session=OdooSession(env or FakeEnv(), today=today), leave=leave)
+    return ToolContext(session=OdooSession(env or FakeEnv(), today=today), leave=leave,
+                       approvals=FakeApprovals(approvals), drafts=drafts or MemoryDrafts())

@@ -13,6 +13,7 @@ from datetime import date
 from ..adapters.fake_llm import FakeLlmClient
 from ..adapters.odoo_call_log import OdooCallLog
 from ..application.orchestrator import TOOLS_PENDING_REPLY, Orchestrator
+from ..application.prompt_builder import CAN_PROPOSE_RULE, CANNOT_PROPOSE_RULE
 from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..ports.llm import LlmTimeout
@@ -156,6 +157,55 @@ class TestConfirmation(LoopCase):
         self.assertEqual(self.executed, [])
         self.assertEqual(result["answer"], ERROR_REPLIES["TOOL_NOT_ALLOWED"])
         self.assertEqual(self.tool_logs()[0]["error_code"], "TOOL_NOT_ALLOWED")
+
+
+class TestAbilities(LoopCase):
+    """HTA-71: lời dặn và câu trả lời chỉ nói về việc trợ lý đang làm được (BR-02, BR-05)."""
+
+    def lookup_only(self):
+        self.registry = ToolRegistry()
+
+        @self.registry.tool(name="get_leave_types", description="Liệt kê loại phép.",
+                            schema={"type": "object", "properties": {}})
+        def types(ctx):
+            return {"leave_types": []}
+
+    def system(self):
+        self.run_loop("Tạo đơn nghỉ ngày 11/01/2027", "ok")
+        return self.generate_calls()[0]["system"]
+
+    def test_without_a_request_tool_the_prompt_forbids_writing_a_card(self):
+        self.lookup_only()
+        system = self.system()
+        self.assertIn("  + Liệt kê loại phép.", system)
+        self.assertIn(CANNOT_PROPOSE_RULE, system)
+        self.assertNotIn(CAN_PROPOSE_RULE, system)
+        self.assertNotIn("Số dư phép.", system)
+
+    def test_with_a_request_tool_the_prompt_allows_the_card(self):
+        system = self.system()
+        for description in ("Số dư phép.", "Lập bản nháp.", "Ngày lễ."):
+            self.assertIn(f"  + {description}", system)
+        self.assertNotIn("Gửi đơn.", system)  # submit_leave_request không khai cho mô hình
+        self.assertIn(CAN_PROPOSE_RULE, system)
+        self.assertNotIn(CANNOT_PROPOSE_RULE, system)
+
+    def test_calling_a_missing_tool_does_not_promise_to_prepare_a_request(self):
+        self.lookup_only()
+        result = self.run_loop("Tạo đơn nghỉ ngày 11/01/2027",
+                               call("prepare_leave_request", date_from="2027-01-11", date_to="2027-01-11"))
+        self.assertEqual(result["answer"], ERROR_REPLIES["NOT_SUPPORTED"])
+        self.assertIsNone(result["pending_action"])
+
+    def test_request_tool_reserved_for_another_group_does_not_count(self):
+        self.lookup_only()
+
+        @self.registry.tool(name="prepare_for_team", description="Lập đơn cho nhóm.", schema=DATES,
+                            requires_confirmation=True, group="hr_holidays.group_khong_co")
+        def prepare(ctx, date_from, date_to, reason=None):
+            return {}
+
+        self.assertIn(CANNOT_PROPOSE_RULE, self.system())
 
 
 class TestDates(LoopCase):

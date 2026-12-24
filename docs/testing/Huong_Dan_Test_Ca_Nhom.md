@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.0 — 24/12/2026 |
+| Phiên bản | 1.3 — 24/12/2026 (T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -63,9 +63,12 @@ Trạng thái:
 | T-CHAT-02 | Câu dự phòng | `tests/test_chat_controller.py`, `services/tests/test_fallback.py` | `hta_chat` | HTA-13, Đức |
 | T-INT-01 | Phân loại ý định (với nhãn giả) | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
 | T-INT-02 | Từ chối ngoài phạm vi | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
+| T-FUNC-02 | Xung đột lịch | `services/tests/test_leave_conflict.py`, `tests/test_leave_conflict.py` | `hta_leave_conflict` | HTA-20, Đô |
 | T-FUNC-09 | Sổ đăng ký công cụ | `services/tests/test_tool_registry.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-13 | Mô hình không tự gửi được đơn | `services/tests/test_tool_loop.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-14 | Tra loại phép và ngày lễ | `services/tests/test_info_tools.py`, `tests/test_info_tools.py` | `hta_info_tools` | HTA-63, Đức |
+| T-FUNC-15 | Đồng nghiệp đang nghỉ | `services/tests/test_team_absences.py`, `tests/test_team_absences.py` | `hta_team_absences` | HTA-64, Đô |
+| T-APPR-01 | Đơn chờ duyệt | `services/tests/test_approvals.py`, `tests/test_approvals.py` | `hta_approvals` | HTA-26, Đô |
 | T-LEAVE-01 | Đánh dấu đơn từ trợ lý | `tests/test_hr_leave.py` | `hta_leave` | HTA-06, Đô |
 | T-LEAVE-02 | Tính số ngày theo lịch | `tests/test_leave_calculator.py`, `services/tests/test_leave_calculator_validation.py` | `hta_leave_calc` | HTA-54, Đức |
 | T-ARCH-01 | Chiều phụ thuộc hexagonal | `services/tests/test_architecture.py` | thuần Python | DEC-14, Đô |
@@ -96,12 +99,10 @@ Trạng thái:
 | T-DOC-01, 02, 03 | Nạp DOCX, thay bản cũ, trạng thái tài liệu | HTA-14 | Khiêm | |
 | T-RAG-01, 02 | Có trích dẫn, ngưỡng từ chối | HTA-16 | Khiêm | |
 | T-RAG-03, 04 | Tách đoạn, embedding và kho vector | HTA-15 | Đô | |
-| T-FUNC-02 | Xung đột lịch | HTA-20 | Khiêm | |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | HTA-23 | Đức | |
 | T-FUNC-04, 05, 06 | Xác nhận tạo đơn, bản nháp hết hạn, Odoo từ chối | HTA-24 | Tín | |
 | T-FUNC-07 | Xem đơn của mình | HTA-21 | Tín | |
 | T-FUNC-10, 11, 12 | Rút đơn chờ duyệt, không rút đơn đã duyệt, không rút đơn người khác | HTA-25 | Tín | |
-| T-APPR-01 | Đơn chờ duyệt | HTA-26 | Đô | |
 | T-APPR-02 | Tóm tắt ngữ cảnh trên chatter | HTA-27 | Khiêm | |
 | T-OPS-01 | Cài trên máy sạch | HTA-34 | Tín | Làm tay theo README |
 

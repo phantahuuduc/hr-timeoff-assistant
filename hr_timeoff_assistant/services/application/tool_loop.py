@@ -31,6 +31,9 @@ ERROR_REPLIES = {
     "TOOL_NOT_ALLOWED": (
         "Tôi không tự thực hiện được thao tác này. Anh/chị cho tôi biết loại phép và ngày nghỉ, "
         "tôi sẽ chuẩn bị sẵn để anh/chị tự bấm xác nhận."),
+    # Dùng thay câu trên khi chưa có công cụ lập đơn: không được hứa "tôi sẽ chuẩn bị sẵn" (HTA-71).
+    "NOT_SUPPORTED": (
+        "Trợ lý chưa hỗ trợ thao tác này. Anh/chị vui lòng làm trực tiếp ở mục Time Off của Odoo."),
     "TOOL_FAILED": (
         "Tôi chưa lấy được dữ liệu nghỉ phép lúc này. Anh/chị xem trực tiếp ở mục Time Off của Odoo, "
         "hoặc thử lại sau ít phút."),
@@ -56,8 +59,10 @@ class ToolLoop:
     def run(self, text: str) -> dict:
         """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token."""
         dates = normalize_dates(text, self.today)
-        system = build_tools_prompt(self.today, dates.prompt_hint())
         declarations = self.registry.declarations(self.ctx)
+        can_propose = self.registry.can_propose(self.ctx)
+        system = build_tools_prompt(self.today, dates.prompt_hint(), declarations=declarations,
+                                    can_propose=can_propose)
         messages: list[dict] = [{"role": "user", "content": text}]
         out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
         data: dict | None = None
@@ -71,10 +76,14 @@ class ToolLoop:
                 return out
             try:
                 data = self._call_tool(call, dates, out)
+                if self.registry.get(call["name"]).direct_answer:
+                    out["answer"] = data["answer"]  # có thể có họ tên: không đưa vào messages (DEC-16)
+                    return out
                 content = json.dumps(sanitize(data, self.forbidden_keys), ensure_ascii=False, default=str)
             except ToolError as exc:
                 if exc.code != "INVALID_ARGUMENTS":
-                    out["answer"] = exc.message or ERROR_REPLIES.get(exc.code, ERROR_REPLIES["TOOL_FAILED"])
+                    code = "NOT_SUPPORTED" if exc.code == "TOOL_NOT_ALLOWED" and not can_propose else exc.code
+                    out["answer"] = exc.message or ERROR_REPLIES.get(code, ERROR_REPLIES["TOOL_FAILED"])
                     return out
                 content = json.dumps({"error": exc.code, "detail": exc.detail}, ensure_ascii=False)
             if data and data.get("pending_action"):
