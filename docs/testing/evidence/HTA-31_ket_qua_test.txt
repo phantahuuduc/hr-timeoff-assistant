@@ -1,0 +1,33 @@
+HTA-31 — Kết quả kiểm thử bộ đánh giá chất lượng trả lời (tools/eval), 23/12/2026
+
+== 1. Kiểm thử script chấm điểm, dataset và bộ chuyển đổi phản hồi Odoo (unittest chuẩn) ==
+Lệnh: python -m unittest discover -s tools/eval/tests -v
+
+test_cost_cap_stops_run ... ok
+test_dataset_sizes_match_strategy ... ok
+test_end_to_end_mock_run_writes_evidence ... ok
+test_golden_scoring_needs_content_and_source ... ok
+test_golden_sources_exist_in_sample_regulation ... ok
+test_grade_agreement ... ok
+test_intent_labels_match_classifier ... ok
+test_odoo_backend_extract_matches_chat_controller_contract ... ok
+test_refusal_questions_not_answerable_from_regulation ... ok
+test_refusal_scoring ... ok
+test_thresholds ... ok
+test_tool_items_use_known_tools ... ok
+test_tool_scoring_variants ... ok
+
+Ran 13 tests — OK
+
+== 2. Kiểm tra mã (ruff) ==
+Lệnh: ruff check hr_timeoff_assistant tools/eval
+All checks passed!
+
+== 3. Ghi chú về ngưỡng điểm và lượt chạy thật với RAG ==
+- Ngưỡng chấm trong scoring.py giữ theo SRS và Testing_Strategy.md (80% câu vàng, 95% câu từ chối, >= 17/20 gọi công cụ, >= 90% phân loại ý định).
+- Nhãn trong intent_labeled.jsonl khớp 3 nhãn của INTENT_LABELS (policy_query, data_action, out_of_scope).
+- Tên công cụ trong tool_calling.jsonl khớp SDS 5.4.2 (check_leave_conflict).
+- Không commit kết quả --backend mock vào docs/testing/evidence/ (theo docs/testing/evidence/README.md).
+- Khi HTA-16 và HTA-17 merge vào main và có khóa API thật, chạy:
+    python tools/eval/run_eval.py --suite all --backend odoo --model-name <tên_mô_hình> --max-calls 130 --max-cost-usd 5
+  để ghi eval_<suite>_<model>_<stamp>.json và grades_golden_<stamp>.csv vào thư mục này.
