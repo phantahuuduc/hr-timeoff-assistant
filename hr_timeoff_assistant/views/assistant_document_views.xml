@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Danh sách tài liệu chính sách (dùng <list> theo quy ước Odoo 19) -->
+    <record id="view_assistant_document_list" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.document.list</field>
+        <field name="model">hr.timeoff.assistant.document</field>
+        <field name="arch" type="xml">
+            <list string="Tài liệu chính sách">
+                <field name="name"/>
+                <field name="category"/>
+                <field name="version"/>
+                <field name="effective_date"/>
+                <field name="file_type"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-warning="state == 'processing'"
+                       decoration-success="state == 'indexed'"
+                       decoration-danger="state == 'failed'"/>
+                <field name="chunk_count"/>
+                <field name="indexed_at"/>
+                <field name="active" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Biểu mẫu tài liệu chính sách (REQ-DOC-01..03, SDS mục 9.1) -->
+    <record id="view_assistant_document_form" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.document.form</field>
+        <field name="model">hr.timeoff.assistant.document</field>
+        <field name="arch" type="xml">
+            <form string="Tài liệu chính sách">
+                <header>
+                    <button name="action_index"
+                            string="Lập chỉ mục"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state == 'processing'"/>
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,processing,indexed,failed"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="state != 'failed' or not error_message">
+                        <field name="error_message" readonly="1"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Ví dụ: Quy chế nghỉ phép năm 2026"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin tài liệu">
+                            <field name="category"/>
+                            <field name="version"/>
+                            <field name="effective_date"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Tệp và trạng thái xử lý">
+                            <field name="attachment_id"/>
+                            <field name="file_type" readonly="1"/>
+                            <field name="chunk_count" readonly="1"/>
+                            <field name="indexed_at" readonly="1"/>
+                            <field name="retry_count" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Đoạn văn bản" name="chunks">
+                            <field name="chunk_ids" readonly="1">
+                                <list string="Các đoạn đã tách">
+                                    <field name="chunk_index"/>
+                                    <field name="section_title"/>
+                                    <field name="page_number"/>
+                                    <field name="token_count"/>
+                                    <field name="content"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Bộ lọc tìm kiếm -->
+    <record id="view_assistant_document_search" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.document.search</field>
+        <field name="model">hr.timeoff.assistant.document</field>
+        <field name="arch" type="xml">
+            <search string="Tìm tài liệu chính sách">
+                <field name="name"/>
+                <field name="category"/>
+                <field name="version"/>
+                <filter string="Đã lập chỉ mục" name="indexed"
+                        domain="[('state', '=', 'indexed')]"/>
+                <filter string="Chờ xử lý" name="draft"
+                        domain="[('state', '=', 'draft')]"/>
+                <filter string="Lỗi" name="failed"
+                        domain="[('state', '=', 'failed')]"/>
+                <separator/>
+                <filter string="Bản cũ đã lưu trữ" name="archived"
+                        domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Danh mục" name="group_category"
+                            context="{'group_by': 'category'}"/>
+                    <filter string="Trạng thái" name="group_state"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action mở màn hình Tài liệu chính sách -->
+    <record id="action_assistant_document" model="ir.actions.act_window">
+        <field name="name">Tài liệu chính sách</field>
+        <field name="res_model">hr.timeoff.assistant.document</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_assistant_document_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Tải lên tài liệu quy chế định dạng DOCX (tối đa 20 MB) để trợ lý tra cứu.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu dẫn tới màn hình Tài liệu chính sách (dành cho HR Officer và Admin) -->
+    <menuitem id="menu_assistant_root"
+              name="Trợ lý nghỉ phép"
+              parent="hr_holidays.menu_hr_holidays_root"
+              groups="hr_holidays.group_hr_holidays_user,base.group_system"
+              sequence="90"/>
+
+    <menuitem id="menu_assistant_document"
+              name="Tài liệu chính sách"
+              parent="menu_assistant_root"
+              action="action_assistant_document"
+              groups="hr_holidays.group_hr_holidays_user,base.group_system"
+              sequence="10"/>
+</odoo>

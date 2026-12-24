@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.13 — 24/12/2026 (thêm T-CORE-03, T-CORE-04, nhóm `hta_settings` 11 ca, nhóm `hta_chat` thành 23 ca, HTA-07; bản 1.12 T-CHAT-02 và T-INT-01 thêm phần DeepSeek, nhóm `hta_chat` thành 19 ca, HTA-62, DEC-15; bản 1.11 T-SEC-04 viết đủ cách thực hiện và thêm nhóm `hta_privacy` 8 ca, HTA-28; bản 1.10 T-CHAT-02 thêm kiểm tra lỗi của SDK openai và phản hồi bị cắt, HTA-62; bản 1.9 thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
+| Phiên bản | 1.13 — 24/12/2026 (thêm T-CORE-03, T-CORE-04, nhóm `hta_settings` 11 ca, nhóm `hta_chat` thành 23 ca, HTA-07, bổ sung dòng nhóm `hta_documents` của HTA-14; bản 1.12 T-CHAT-02 và T-INT-01 thêm phần DeepSeek, nhóm `hta_chat` thành 19 ca, HTA-62, DEC-15; bản 1.11 T-SEC-04 viết đủ cách thực hiện và thêm nhóm `hta_privacy` 8 ca, HTA-28; bản 1.10 T-CHAT-02 thêm kiểm tra lỗi của SDK openai và phản hồi bị cắt, HTA-62; bản 1.9 thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -67,7 +67,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Công cụ tra loại phép và ngày lễ | `hta_info_tools` | `test_info_tools.py` | 9 | T-FUNC-14: `get_leave_types` lọc như ô chọn loại phép của Odoo, `get_public_holidays` đọc ngày lễ chung và theo lịch của nhân viên, quy ngày theo múi giờ; qua sổ công cụ thật và cổng `OdooLeave` bằng quyền nhân viên thường (HTA-63). Logic công cụ với cổng giả ở `services/tests/test_info_tools.py` |
 | Lọc dữ liệu gửi ra ngoài | `hta_privacy` | `test_outbound_filter.py` | 8 | T-SEC-04: danh sách khóa cấm khớp trường thật của Odoo 19, mọi trường riêng tư của `hr.employee` đều bị lọc, hồ sơ và đơn nghỉ thật đọc ra không còn định danh, khóa khai thêm trong cấu hình có hiệu lực qua `chat/send` (HTA-28). Logic thuần ở `services/tests/test_prompt_builder.py` |
 | Trang cài đặt | `hta_settings` | `test_settings.py` | 11 | T-CORE-02, T-CORE-03, T-CORE-04: lưu tham số đúng tiền tố, khóa API không hiện lại và lưu riêng từng nhà cung cấp, công tắc giữ trạng thái tắt, giá trị sai bị từ chối (HTA-07) |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **135** | |
+| Tài liệu quy chế | `hta_documents` | `test_policy_document.py` | 6 | Nạp DOCX, vòng đời trạng thái, thay bản cũ, quyền trên tài liệu và đoạn (HTA-14) |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **141** | |
 
 ```bash
 # Chỉ nhóm phân quyền
