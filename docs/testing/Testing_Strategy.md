@@ -70,7 +70,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Tài liệu quy chế | `hta_documents` | `test_policy_document.py` | 6 | T-DOC-01, T-DOC-02, T-DOC-03: nạp DOCX, vòng đời trạng thái, thay bản cũ, ACL (HTA-14) |
 | Kho tri thức | `hta_knowledge` | `test_knowledge.py` | 16 | T-RAG-04: lập chỉ mục tệp Word thật vào ChromaDB thật bằng quyền HR và quyền quản trị hệ thống, lô 20, thử lại rồi `failed`, thay bản cũ, hai cơ sở dữ liệu không lẫn, lỗi giữa chừng thì hoàn tác và dọn kho, lập chỉ mục lại bị lỗi thì giữ đoạn cũ, khóa OpenAI đọc từ trang cài đặt (HTA-15). Cần dịch vụ `chroma` đang chạy. Logic thuần ở `services/tests/test_chunker.py`, `test_indexing_service.py` |
 | Bộ kiểm thử vùng 04 | chưa có nhãn riêng | `test_core_security.py`, `test_chat_intent_docs_rag.py`, `test_functions_leave_approval_ops.py` | 32 | Bảo mật, hội thoại, nghiệp vụ nghỉ phép (HTA-08, PR #16); ca chờ tính năng chưa làm thì tự bỏ qua |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **189** | |
+| Kiểm thử đường lỗi | `hta_error_paths` | `test_error_paths.py` | 5 | HTA-32, T-CHAT-02, E2E-04: khóa API sai, quá thời gian chờ (thử lại 1 lần), quá tải/phản hồi hỏng và tắt Chroma (nhánh không dùng RAG vẫn chạy, không lộ lỗi kỹ thuật) |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **194** | |
 
 ```bash
 # Chỉ nhóm phân quyền
