@@ -1,6 +1,8 @@
-"""T-CHAT-01..03, T-INT-01..02, T-DOC-01..03, T-RAG-01..04."""
-import base64
-import os
+"""T-CHAT-01..03, T-INT-01..02, T-RAG-01..02.
+
+Ghi chú: T-DOC-01..03 đã có ở test_policy_document.py (HTA-14);
+T-RAG-03..04 nằm ở PR #50 (HTA-15).
+"""
 import unittest
 from unittest.mock import patch
 
@@ -12,8 +14,6 @@ from ..services.application.orchestrator import KNOWLEDGE_PENDING_REPLY, Orchest
 from ..services.ports.llm import LlmNotConfigured, LlmRateLimited, LlmTimeout
 from . import common as C
 from .common import HtaCommon, HtaHttpCommon
-
-FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
 
 # Câu dự phòng tiếng Việt theo ChatController.ERROR_MESSAGES (SDS 9.1).
 FALLBACKS = {
@@ -97,63 +97,7 @@ class TestIntent(HtaCommon):
                 self.assertEqual(len(fake.calls), 1, "Chỉ gọi phân loại ý định, không gọi sinh câu trả lời")
 
 
-@unittest.skipUnless(C.has_module(C.PATH_VECTOR), "Chờ HTA-14/HTA-15 (tài liệu quy chế & vector store)")
-@tagged("post_install", "-at_install")
-class TestDocuments(HtaCommon):
-
-    def _upload(self, name, raw, user=None):
-        Doc = self.env[C.M_DOCUMENT].with_user(user or self.u_hr)
-        return Doc.create({"name": name, "category": "nghi_phep", "file": base64.b64encode(raw), "filename": name})
-
-    def _sample_docx(self):
-        with open(os.path.join(FIXTURES, "quy_che_mau.docx"), "rb") as fh:
-            return fh.read()
-
-    def test_doc_01_ingest_docx_vietnamese_with_table(self):
-        """REQ-DOC-01, POC-13: DOCX tiếng Việt có bảng -> indexed, đoạn giữ nguyên dấu."""
-        doc = self._upload("quy_che_mau.docx", self._sample_docx())
-        doc.action_index()
-        self.assertEqual(doc.state, "indexed")
-        chunks = C.mod(C.PATH_VECTOR).get_chunks(self.env, doc.id)
-        joined = " ".join(chunks)
-        for phrase in ("Nghỉ phép năm", "thử việc", "Quốc khánh"):
-            self.assertIn(phrase, joined, "Mất dấu tiếng Việt hoặc mất nội dung bảng")
-
-    def test_doc_02_replace_old_version(self):
-        """REQ-DOC-03, BR-10: nạp bản mới cùng danh mục -> bản cũ inactive, đoạn bị gỡ khỏi Chroma."""
-        old = self._upload("quy_che_v1.docx", self._sample_docx())
-        old.action_index()
-        new = self._upload("quy_che_v2.docx", self._sample_docx())
-        new.action_index()
-        self.assertFalse(old.active)
-        self.assertTrue(new.active)
-        self.assertEqual(C.mod(C.PATH_VECTOR).get_chunks(self.env, old.id), [])
-
-    def test_doc_03_state_machine(self):
-        """REQ-DOC-02: draft -> processing -> indexed; tệp hỏng -> failed; chỉ indexed được truy hồi."""
-        good = self._upload("ok.docx", self._sample_docx())
-        self.assertEqual(good.state, "draft")
-        self.assertFalse(C.mod(C.PATH_VECTOR).is_retrievable(self.env, good.id), "draft không được truy hồi")
-        good.action_index()
-        self.assertEqual(good.state, "indexed")
-        self.assertTrue(C.mod(C.PATH_VECTOR).is_retrievable(self.env, good.id))
-        self.assertGreater(good.chunk_count, 0)
-        self.assertTrue(good.indexed_at)
-        self.assertFalse(good.error_message)
-
-        bad = self._upload("hong.docx", b"khong phai docx")
-        bad.action_index()
-        self.assertEqual(bad.state, "failed")
-        self.assertTrue(bad.error_message)
-        self.assertFalse(C.mod(C.PATH_VECTOR).is_retrievable(self.env, bad.id))
-        for f in ("chunk_count", "indexed_at", "error_message"):
-            self.assertTrue(good._fields[f].readonly, f"{f} phải chỉ-đọc")
-
-
-@unittest.skipUnless(
-    C.has_module(C.PATH_RAG) and C.has_module(C.PATH_CHUNKER) and C.has_module(C.PATH_VECTOR),
-    "Chờ HTA-15/HTA-16 (RAG, chunker, vector store)",
-)
+@unittest.skipUnless(C.has_module(C.PATH_RAG), "Chờ HTA-16 (rag_service)")
 @tagged("post_install", "-at_install")
 class TestRag(HtaCommon):
 
@@ -175,46 +119,3 @@ class TestRag(HtaCommon):
             res = Orchestrator(fake).handle("Nghỉ cưới được mấy ngày?")
         self.assertEqual(len(fake.calls), 1)
         self.assertIn("chưa có căn cứ", res["answer"])
-
-    def test_rag_03_chunker(self):
-        """REQ-RAG-01: 400 token, chồng lấn 60, tiêu đề mục ở đầu mỗi đoạn, đủ metadata."""
-        chunker = C.mod(C.PATH_CHUNKER)
-        body = " ".join(f"từ{i}" for i in range(1500))
-        doc = {
-            "document_id": 7,
-            "title": "Quy chế",
-            "category": "nghi_phep",
-            "sections": [
-                {"heading": "Điều 2. Nghỉ phép năm", "page": 1, "text": body},
-                {"heading": "Điều 3. Đăng ký nghỉ", "page": 2, "text": "Ngắn."},
-            ],
-        }
-        chunks = chunker.split_document(doc, size=400, overlap=60)
-        self.assertGreater(len(chunks), 3)
-        for i, ch in enumerate(chunks):
-            self.assertTrue(ch["text"].startswith(("Điều 2. Nghỉ phép năm", "Điều 3. Đăng ký nghỉ")))
-            self.assertTrue(set(ch["metadata"]) >= {"document_id", "title", "category", "page", "chunk_index"})
-            self.assertEqual(ch["metadata"]["chunk_index"], i)
-
-    def test_rag_04_embedding_and_vector_store(self):
-        """REQ-RAG-02: collection theo database; sinh theo lô 20; lô lỗi thử lại tối đa 2 lần rồi failed."""
-        vs = C.mod(C.PATH_VECTOR)
-        self.assertNotEqual(vs.collection_name("db_one"), vs.collection_name("db_two"))
-        self.assertIn("db_one", vs.collection_name("db_one"))
-        batches = []
-        attempts = {"n": 0}
-
-        def fake_embed(texts):
-            batches.append(len(texts))
-            return [[0.1] * 8 for _ in texts]
-
-        def flaky_embed(texts):
-            attempts["n"] += 1
-            raise RuntimeError("lô lỗi giả lập")
-
-        embedded = vs.embed_in_batches([f"đoạn {i}" for i in range(45)], embed=fake_embed, batch_size=20)
-        self.assertEqual(batches, [20, 20, 5])
-        self.assertEqual(len(embedded), 45)
-        with self.assertRaises(RuntimeError):
-            vs.embed_in_batches(["a"] * 5, embed=flaky_embed, batch_size=20, max_retries=2)
-        self.assertEqual(attempts["n"], 3, "1 lần đầu + tối đa 2 lần thử lại")

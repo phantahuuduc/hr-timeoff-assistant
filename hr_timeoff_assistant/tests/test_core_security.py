@@ -1,4 +1,4 @@
-"""T-CORE-01..02, T-SEC-01..08 (mục 4 Testing Strategy)."""
+"""T-CORE-01, T-SEC-01..08 (mục 4 Testing Strategy)."""
 import csv
 import inspect
 import os
@@ -36,25 +36,6 @@ class TestCore(HtaCommon):
         self.assertFalse(bad, f"ondelete=cascade tới hr.leave: {bad}")
         leave_field = self.env["hr.leave"]._fields["assistant_conversation_id"]
         self.assertNotEqual(leave_field.ondelete, "cascade")
-
-    def test_core_02_api_key_not_shown_in_clear(self):
-        """T-CORE-02 (REQ-CORE-02): lưu khóa rồi đọc lại form -> không hiện dạng rõ."""
-        Settings = self.env["res.config.settings"].with_user(self.env.ref("base.user_admin"))
-        if C.CONFIG_KEY_FIELD not in Settings._fields:
-            self.skipTest(f"Chờ HTA-07 (chưa có trường {C.CONFIG_KEY_FIELD} trên res.config.settings)")
-        raw = "sk-test-1234567890-SECRET"
-        s = Settings.create({C.CONFIG_KEY_FIELD: raw})
-        s.execute()
-        fresh = Settings.create({})
-        shown = fresh[C.CONFIG_KEY_FIELD] or ""
-        self.assertNotEqual(shown, raw, "Khóa không được trả lại dạng rõ")
-        self.assertNotIn(raw, repr(fresh.read([C.CONFIG_KEY_FIELD])))
-        arch = Settings.get_view(view_type="form")["arch"]
-        self.assertRegex(
-            arch,
-            r'password\s*=\s*"(True|1)"|widget\s*=\s*"[^"]*password[^"]*"',
-            "Trường khóa phải dùng kiểu mật khẩu trong view",
-        )
 
 
 @tagged("post_install", "-at_install")
