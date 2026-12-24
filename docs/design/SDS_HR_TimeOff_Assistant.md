@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.18 |
+| Phiên bản hiện hành | 1.20 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -134,7 +134,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
-| `DraftStore` | Lưu, khóa và đổi trạng thái bản nháp | Model `hr.timeoff.assistant.draft` | Thêm ở HTA-23, HTA-24 |
+| `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23). Khóa và đổi trạng thái thêm ở HTA-24 |
 | `ApprovalPort` | Đơn đang chờ người hỏi duyệt, chỉ đọc | `hr_holidays` | Thêm ở HTA-26 |
 | `KnowledgeIndex` | Nạp, tìm, xóa đoạn văn bản | `ChromaKnowledgeIndex`; bản giả `FakeKnowledgeIndex` | Đã có |
 
@@ -166,7 +166,7 @@ Tài liệu, ticket và PR viết trước bản 1.8 dùng tên cũ. Tra ở b�
 | `services/llm_client.py` | `ports/llm.py`, `adapters/llm_factory.py`, `adapters/fake_llm.py` |
 | `services/log_service.py`, lớp `LogService` | `adapters/odoo_call_log.py`, lớp `OdooCallLog`, sau cổng `CallLog` |
 | `services/tool_registry.py`, `tool_loop.py`, `orchestrator.py`, `intent_router.py`, `prompt_builder.py`, `tools/` | `services/application/`; phần kiểm tra tham số tách ra `domain/tool_schema.py` |
-| Tham số `env` của công cụ | `ctx` kiểu `ToolContext`, gồm `ctx.session` và `ctx.leave` |
+| Tham số `env` của công cụ | `ctx` kiểu `ToolContext`, gồm `ctx.session`, `ctx.leave` và `ctx.drafts` |
 | `draft.action_submit()` (chưa viết) | `LeaveRequestService.submit(draft_id)` ở `application/`, làm ở HTA-24 |
 
 ### **2.1.5. Được gì, mất gì**
@@ -1109,6 +1109,7 @@ Quy tắc 1 được viết nhấn mạnh có chủ đích. Mô hình ngôn ng�
 class ToolContext:          # mọi thứ một công cụ được chạm tới
     session: Session
     leave: LeavePort
+    drafts: DraftStore
 
 class ToolRegistry:
     # decorator khai báo công cụ
@@ -1223,6 +1224,15 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 
 **Mô hình gọi được 10 công cụ, không phải 11.** Sổ đăng ký giữ 11 mục, nhưng `submit_leave_request` có cờ `expose_to_model = False`: Orchestrator không đưa nó vào danh sách khai báo gửi mô hình, và nếu mô hình vẫn trả tên này thì Orchestrator từ chối, ghi nhật ký `TOOL_NOT_ALLOWED`. Hai thao tác ghi `hr.leave` (gửi đơn, rút đơn) luôn đi theo cùng một khuôn: **mô hình đề xuất → thẻ xác nhận → người dùng bấm → endpoint ghi dữ liệu bằng quyền người dùng**. Mô hình chỉ đi tới bước đề xuất.
 
+**`prepare_leave_request` (HTA-23)** làm lần lượt:
+
+1. Kiểm tra khoảng ngày, rồi khớp `leave_type_name` với danh sách loại phép người hỏi được dùng, không phân biệt dấu và hoa thường. Khớp cả tên trước, sau đó mới tới một phần tên. Không khớp hoặc khớp nhiều loại thì trả `INVALID_LEAVE_TYPE` kèm danh sách để người dùng chọn, không tự đoán.
+2. Hỏi Odoo số ngày, giờ bắt đầu và giờ kết thúc (`LeavePort.duration()`). Ra 0 ngày thì trả `NO_WORKING_DAY`, không lập bản nháp.
+3. Lấy số dư tại **ngày bắt đầu nghỉ**, không phải hôm nay, vì phép năm nay có thể hết hạn trước ngày đó.
+4. Lưu bản nháp qua `DraftStore.create()`, trả `draft_id` và `pending_action` theo mục 7.4. Danh sách `warnings` để rỗng cho tới HTA-73.
+
+Công cụ tạm để `expose_to_model = False` cho tới khi có thẻ xác nhận (HTA-67) và `chat/confirm` (HTA-24), để trợ lý không mời người dùng bấm một nút chưa có.
+
 **Tóm tắt: chatbot được phép và không được phép gọi thao tác nào**
 
 | Chatbot **được phép** | Chatbot **không được phép** |
@@ -1270,6 +1280,8 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 ```
 
 Vòng này nằm ở `services/application/tool_loop.py` (HTA-18); `Orchestrator` chỉ gọi `ToolLoop.run()`. Nếu người gọi không có công cụ nào thì trả câu tạm và không gọi mô hình, để mô hình không tự bịa số liệu.
+
+System prompt liệt kê đúng những việc có trong danh sách khai báo gửi cho mô hình (HTA-71). Chỉ khi danh sách có công cụ `requires_confirmation` thì prompt mới nói tới thẻ xác nhận; chưa có thì prompt cấm viết thẻ bằng chữ, và lời gọi công cụ không tồn tại trả câu `NOT_SUPPORTED` mời người dùng làm ở mục Time Off. Thêm công cụ mới thì prompt tự đổi theo, không phải sửa tay.
 
 Lịch sử gửi lại ở lượt 2 gồm ba phần tử: `{role: user}`, `{role: assistant, content, tool_call}`, `{role: tool, content, name, call_id}`. `content` của phần tử `tool` là JSON đã qua `sanitize()`. Lớp cài đặt nhà cung cấp tự đổi sang khuôn riêng của OpenAI hoặc Claude.
 
@@ -1523,6 +1535,8 @@ Bảng 7.3 nêu tham số vào và mã lỗi. Bảng dưới ghép thêm **hình
 | `/chat/withdraw` | `{leave_id}` | `{leave_id, withdrawn}` — `withdrawn` là `true` khi `unlink()` thành công |
 | `/chat/feedback` | `{message_id, rating, comment?}` | `{message_id, rating}` |
 | `/config/public` | — | `{assistant_enabled, provider_configured, rate_limit_per_hour}` |
+
+Trong `summary` của `create_leave`: `reason` chỉ có khi người dùng nêu lý do; `balance_before` và `balance_after` là số dư tại ngày bắt đầu nghỉ, bằng `null` khi loại phép không cần cấp phép, và có thể âm khi vượt số dư; `balance_unit` là `day` hoặc `hour`, chỉ có khi số dư khác `null`, vì Odoo tính số dư theo giờ với loại phép đơn vị giờ (HTA-23).
 
 `pending_action` là `null` ở mọi lượt không cần xác nhận. Khi khác `null`, trường `kind` nhận đúng một trong hai giá trị: `create_leave` (gửi đơn mới, có `draft_id`) hoặc `withdraw_leave` (rút đơn chờ duyệt, có `leave_id`). Giao diện dựa vào `kind` để biết bấm nút sẽ gọi `chat/confirm` hay `chat/withdraw`.
 
@@ -1937,6 +1951,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NO_DEPARTMENT` | `OdooLeave.team_absences` | Hồ sơ người hỏi chưa có phòng ban | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
 | `INVALID_LEAVE_TYPE` | `OdooLeave.duration` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
+| `NO_WORKING_DAY` | `prepare_leave_request` | Khoảng ngày chỉ có ngày nghỉ hoặc ngày lễ, Odoo tính ra 0 ngày | Không lập bản nháp, đề nghị kiểm tra lại ngày |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
@@ -1989,5 +2004,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.14 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: chat chuyển sang DeepSeek, embedding giữ OpenAI. 5.1 thêm `DeepSeekClient`; 5.2 mở rộng nhãn `data_action` cho đơn chờ duyệt, lịch nghỉ đồng nghiệp, loại phép và ngày lễ (trước đó mô hình thật xếp hai loại câu cuối vào `policy_query` nên công cụ của HTA-63 không được gọi); 10.1, 10.3 thêm `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, đổi mặc định `AI_PROVIDER`; khóa trong Settings chỉ dùng cho đúng nhà cung cấp đã chọn ở đó, theo góp ý của Tín ở PR #48 |
 | 1.15 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2). Settings có DeepSeek và lưu khóa riêng cho từng nhà cung cấp (`api_key_<nhà cung cấp>`), thay quy tắc một khóa chung của bản 1.14, theo góp ý của Đức ở PR #49 (10.3) |
 | 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |
-| 1.17 | 24/12/2026 | Đô (vùng 03) | HTA-20: 5.4.2 chốt kết quả và quy tắc của `check_leave_conflict`; `LeavePort` thêm `working_days()`, `own_leaves()`, `colleagues_off()` (2.1.2); 11.2 thêm ca đơn đã duyệt nằm trong khoảng; `duration()` không còn bị đơn đã duyệt trừ bớt ngày |
-| 1.18 | 24/12/2026 | Đô (vùng 03) | HTA-64, DEC-16: công cụ `get_team_absences` và cờ `direct_answer` (5.4.1, 5.4.2, 5.4.3); 5.5 chốt cách hiện họ tên cho người dùng mà không gửi ra mô hình, kèm lưu ý cho HTA-72; `LeavePort` thêm `team_absences()` (2.1.2); mã `NO_DEPARTMENT` (Phụ lục A) |
+| 1.17 | 24/12/2026 | Đức (vùng 01) | HTA-71: 5.4.3 thêm cách dựng system prompt theo danh sách công cụ đang có, để trợ lý không tự nhận đã lập thẻ khi chưa có công cụ |
+| 1.18 | 24/12/2026 | Đức (vùng 01) | HTA-23: cổng `DraftStore` có `create`; 5.4.2 thêm cách `prepare_leave_request` chọn loại phép, tính số dư và khi nào không lập bản nháp; 7.4 nêu `reason`, `balance_unit` và số dư `null` trong `summary`; thêm mã `NO_WORKING_DAY`. |
+| 1.19 | 24/12/2026 | Đô (vùng 03) | HTA-20: 5.4.2 chốt kết quả và quy tắc của `check_leave_conflict`; `LeavePort` thêm `working_days()`, `own_leaves()`, `colleagues_off()` (2.1.2); 11.2 thêm ca đơn đã duyệt nằm trong khoảng; `duration()` không còn bị đơn đã duyệt trừ bớt ngày |
+| 1.20 | 24/12/2026 | Đô (vùng 03) | HTA-64, DEC-16: công cụ `get_team_absences` và cờ `direct_answer` (5.4.1, 5.4.2, 5.4.3); 5.5 chốt cách hiện họ tên cho người dùng mà không gửi ra mô hình, kèm lưu ý cho HTA-72; `LeavePort` thêm `team_absences()` (2.1.2); mã `NO_DEPARTMENT` (Phụ lục A) |

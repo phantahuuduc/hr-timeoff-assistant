@@ -103,6 +103,8 @@ class OdooLeave(LeavePort):
             number_of_hours=float(hours),
             request_unit=leave.leave_type_request_unit or "day",
             half_day_applied=bool(leave.request_unit_half),
+            starts_at=leave.date_from or None,
+            ends_at=leave.date_to or None,
         )
 
     def leave_types(self):
@@ -117,7 +119,7 @@ class OdooLeave(LeavePort):
         # Record rule lọc theo các công ty đang chọn, không theo công ty của nhân viên (như duration).
         return [
             LeaveTypeInfo(name=lt.name, request_unit=lt.request_unit or "day",
-                          requires_allocation=bool(lt.requires_allocation))
+                          requires_allocation=bool(lt.requires_allocation), id=lt.id)
             for lt in leave_types if not lt.company_id or lt.company_id == employee.company_id
         ]
 
