@@ -5,13 +5,14 @@ sẽ gọi. Phần ghép kết quả và cảnh báo kiểm ở ``services/tests
 """
 from datetime import date, datetime, timedelta
 
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import new_test_user, tagged
 
 from ..services.adapters.odoo_leave import OdooLeave
 from ..services.application.tool_registry import ToolError
 from ..services.application.tools import registry
 from ..services.bootstrap import tool_context
+from ..services.domain.leave_request import validate_request
 from .common import AssistantCase
 
 VN_TZ = "Asia/Ho_Chi_Minh"
@@ -94,12 +95,14 @@ class TestLeaveConflict(AssistantCase):
 
     def test_own_approved_leave_does_not_shrink_working_days(self):
         self._leave(self.employee_a, MON, TUE, state="validate")
-        self.assertEqual(self._port().working_days(MON, WED), 3.0)
-        # Đơn có loại phép thật vẫn tính như Odoo: ngày đã nghỉ không bị trừ phép lần hai.
-        virtual = self.env["hr.leave"].new({
-            "employee_id": self.employee_a.id, "holiday_status_id": self.leave_type.id,
-            "request_date_from": MON, "request_date_to": WED})
-        self.assertEqual(virtual.number_of_days, 1.0)
+        port = self._port()
+        self.assertEqual(port.working_days(MON, WED), 3.0)
+        # Thẻ xác nhận dùng duration(): phải cùng số, không ra 1 (hay 0 khi trùng trọn).
+        self.assertEqual(port.duration(self.leave_type.id, validate_request(MON, WED)).number_of_days, 3.0)
+        self.assertEqual(port.duration(self.leave_type.id, validate_request(MON, TUE)).number_of_days, 2.0)
+        # Odoo từ chối đơn trùng chứ không trừ phần còn lại, nên 3 mới là con số đúng để báo.
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self._leave(self.employee_a, MON, WED)
 
     def test_working_days_match_a_real_request(self):
         for start, end in ((MON, WED), (FRI, NEXT_MON)):

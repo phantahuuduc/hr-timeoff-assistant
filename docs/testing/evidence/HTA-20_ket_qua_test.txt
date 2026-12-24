@@ -18,6 +18,9 @@ Mã nguồn: main 9b5e0c5 (đã có #50, #42) + thay đổi của HTA-20.
    đếm cả nhân viên đã lưu trữ; bỏ quy đổi múi giờ; lấy đơn của mọi người làm đơn của mình; đếm cả đơn bị từ chối
    (của đồng nghiệp và của mình); đếm số đơn thay vì số người; đếm cả chính người hỏi. Cả 9 chỗ đều có test đỏ.
 
+   Bổ sung khi review #53: duration() cũng bị đơn đã duyệt trừ bớt ngày, đã sửa. So với việc tạo đơn thật trên 6 trường hợp:
+   Odoo nhận đơn (không trùng; nghỉ chiều khi sáng đã nghỉ) thì số ngày bằng nhau; đơn trùng ngày thì Odoo từ chối.
+
 4. Hỏi thử bằng DeepSeek thật, dữ liệu giả, 8 câu (gọi thẳng ToolLoop, chưa qua bước phân loại ý định)
    Mô hình chọn đúng công cụ và điền đúng ngày cả 8 câu, mỗi câu 1,2 đến 2,9 giây.
    Hỏi "là ai và vì sao" thì trợ lý trả lời chỉ có con số, không có tên hay lý do.

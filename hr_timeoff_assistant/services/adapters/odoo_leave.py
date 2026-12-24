@@ -97,9 +97,10 @@ class OdooLeave(LeavePort):
             "request_date_from_period": request.date_from_period,
             "request_date_to_period": request.date_to_period,
         })
+        days, hours = self._working_time(employee, leave)
         return LeaveDuration(
-            number_of_days=float(leave.number_of_days),
-            number_of_hours=float(leave.number_of_hours),
+            number_of_days=float(days),
+            number_of_hours=float(hours),
             request_unit=leave.leave_type_request_unit or "day",
             half_day_applied=bool(leave.request_unit_half),
         )
@@ -147,6 +148,16 @@ class OdooLeave(LeavePort):
         return tuple(tz.localize(datetime.combine(day, at)).astimezone(pytz.utc).replace(tzinfo=None)
                      for day, at in ((date_from, time.min), (date_to, time.max)))
 
+    def _working_time(self, employee, virtual):
+        """Số ngày và số giờ làm việc của một đơn nghỉ ảo, tính cả những ngày đã có đơn khác.
+
+        Đơn đã duyệt của chính người hỏi cũng nằm trong lịch vắng mặt, nên ``number_of_days`` của bản
+        ghi ảo trừ luôn những ngày đó: hỏi ba ngày mà đã có đơn duyệt hai ngày thì ra 1.
+        ``_get_durations`` bỏ qua lịch vắng mặt của các đơn nằm trong tập bản ghi đang tính, nên đưa
+        các đơn đó vào cùng tập để có đúng số ngày. Trùng lịch là việc của ``own_leaves``."""
+        own = self._own_active_leaves(employee, virtual.request_date_from, virtual.request_date_to)
+        return (virtual + own)._get_durations()[virtual.id]
+
     def _own_active_leaves(self, employee, date_from, date_to):
         return self.env["hr.leave"].search([
             ("employee_id", "=", employee.id),
@@ -157,12 +168,7 @@ class OdooLeave(LeavePort):
 
     def working_days(self, date_from, date_to):
         """HTA-20. Bản ghi ảo như ``duration``, với loại phép ảo tính theo ngày vì lúc này người dùng
-        chưa chọn loại phép.
-
-        Đơn đã duyệt của chính người hỏi cũng nằm trong lịch vắng mặt, nên ``number_of_days`` của bản
-        ghi ảo trừ luôn những ngày đó: hỏi ba ngày mà đã có đơn duyệt hai ngày thì ra 1.
-        ``_get_durations`` bỏ qua lịch vắng mặt của các đơn nằm trong tập bản ghi đang tính, nên đưa
-        các đơn đó vào cùng tập để có đúng số ngày làm việc."""
+        chưa chọn loại phép."""
         employee = self._employee()
         virtual = self.env["hr.leave"].new({
             "employee_id": employee.id,
@@ -170,8 +176,7 @@ class OdooLeave(LeavePort):
             "request_date_from": date_from,
             "request_date_to": date_to,
         })
-        own = self._own_active_leaves(employee, date_from, date_to)
-        days, _hours = (virtual + own)._get_durations()[virtual.id]
+        days, _hours = self._working_time(employee, virtual)
         return float(days)
 
     def own_leaves(self, date_from, date_to):
