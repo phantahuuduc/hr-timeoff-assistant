@@ -58,7 +58,7 @@ def main() -> int:
         vectors = client.embed(["Nghỉ phép năm", "Nghỉ cưới được mấy ngày"])
         print(f"3. Embedding: {len(vectors)} vector, mỗi vector {len(vectors[0])} chiều")
     except LlmError as exc:
-        # Câu lỗi đã được lọc, không chứa khóa (services/llm_client.py, translate_openai_error).
+        # Câu lỗi đã được lọc, không chứa khóa (services/adapters/openai_llm.py, translate_openai_error).
         print(f"CHƯA ĐẠT: {exc.code} — {exc}")
         return 1
     print("ĐẠT: gọi OpenAI thật thành công qua OpenAIClient.")

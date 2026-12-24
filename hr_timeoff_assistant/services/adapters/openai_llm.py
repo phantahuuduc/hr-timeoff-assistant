@@ -234,7 +234,7 @@ def ensure_complete(response: Any, step: str) -> None:
     """Ném ``LlmBadResponse`` khi Responses API báo ``status == "incomplete"``.
 
     Lý do (``incomplete_details.reason``, ví dụ ``max_output_tokens``) đưa vào câu lỗi để ghi log;
-    câu này không tới người dùng (``services/fallback.py`` chọn câu tiếng Việt riêng).
+    câu này không tới người dùng (``services/application/fallback.py`` chọn câu tiếng Việt riêng).
     """
     if getattr(response, "status", None) != "incomplete":
         return
