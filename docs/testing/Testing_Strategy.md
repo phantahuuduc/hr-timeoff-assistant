@@ -4,13 +4,13 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.11 — 23/12/2026 (T-SEC-04 viết đủ cách thực hiện và thêm nhóm `hta_privacy` 8 ca, HTA-28, bản 1.10 T-CHAT-02 thêm kiểm tra lỗi của SDK openai và phản hồi bị cắt, HTA-62; bản 1.9 thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
+| Phiên bản | 1.14 — 24/12/2026 (thêm nhóm `hta_documents` 6 ca của HTA-14 và `hta_knowledge` 12 ca của HTA-15, T-RAG-03 và T-RAG-04 ghi chỗ đặt test; số 1.12 dành cho PR #48, 1.13 cho PR #49; bản 1.11 T-SEC-04 viết đủ cách thực hiện và thêm nhóm `hta_privacy` 8 ca, HTA-28, bản 1.10 T-CHAT-02 thêm kiểm tra lỗi của SDK openai và phản hồi bị cắt, HTA-62; bản 1.9 thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 23/12/2026 |
+| Ngày cập nhật | 24/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -66,7 +66,9 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Cổng số dư phép | `hta_leave_port` | `test_leave_port.py` | 1 | T-ARCH-02, REQ-FUNC-02: `OdooLeave.balances()` đọc đúng số dư từ `hr_holidays`, và chỉ của người đang hỏi (DEC-14) |
 | Công cụ tra loại phép và ngày lễ | `hta_info_tools` | `test_info_tools.py` | 9 | T-FUNC-14: `get_leave_types` lọc như ô chọn loại phép của Odoo, `get_public_holidays` đọc ngày lễ chung và theo lịch của nhân viên, quy ngày theo múi giờ; qua sổ công cụ thật và cổng `OdooLeave` bằng quyền nhân viên thường (HTA-63). Logic công cụ với cổng giả ở `services/tests/test_info_tools.py` |
 | Lọc dữ liệu gửi ra ngoài | `hta_privacy` | `test_outbound_filter.py` | 8 | T-SEC-04: danh sách khóa cấm khớp trường thật của Odoo 19, mọi trường riêng tư của `hr.employee` đều bị lọc, hồ sơ và đơn nghỉ thật đọc ra không còn định danh, khóa khai thêm trong cấu hình có hiệu lực qua `chat/send` (HTA-28). Logic thuần ở `services/tests/test_prompt_builder.py` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **118** | |
+| Tài liệu quy chế | `hta_documents` | `test_policy_document.py` | 6 | T-DOC-01, T-DOC-02, T-DOC-03: nạp DOCX, vòng đời trạng thái, thay bản cũ, ACL (HTA-14) |
+| Kho tri thức | `hta_knowledge` | `test_knowledge.py` | 12 | T-RAG-04: lập chỉ mục tệp Word thật vào ChromaDB thật bằng quyền HR, lô 20, thử lại rồi `failed`, thay bản cũ, hai cơ sở dữ liệu không lẫn, lỗi giữa chừng thì hoàn tác và dọn kho (HTA-15). Cần dịch vụ `chroma` đang chạy. Logic thuần ở `services/tests/test_chunker.py`, `test_indexing_service.py` |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **136** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -125,8 +127,8 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-DOC-03 | Trạng thái tài liệu | Nạp tài liệu hợp lệ; nạp tệp hỏng để gây lỗi; truy hồi trước và sau khi `indexed` | Trạng thái đi `draft` → `processing` → `indexed`, tệp hỏng ra `failed`; trường chỉ-đọc hiện số đoạn, thời điểm lập chỉ mục, thông điệp lỗi; chỉ tài liệu `indexed` được truy hồi | REQ-DOC-02 |
 | T-RAG-01 | Có trích dẫn | `FakeLlmClient` + Chroma thật với 3 đoạn | Câu trả lời có nguồn; thiếu nguồn thì bị thay bằng câu "chưa có căn cứ" | REQ-RAG-03 |
 | T-RAG-02 | Ngưỡng từ chối | Truy vấn có khoảng cách > 0,38 | Không gọi mô hình sinh câu trả lời; trả câu từ chối | REQ-RAG-04 |
-| T-RAG-03 | Tách đoạn | Tài liệu mẫu có tiêu đề mục và bảng; chạy bộ tách (Python thuần) | Đoạn có kích thước mục tiêu 400 token, chồng lấn 60 token; tiêu đề mục gắn ở đầu mỗi đoạn; metadata đủ `document_id`, `title`, `category`, `page`, `chunk_index` | REQ-RAG-01 |
-| T-RAG-04 | Embedding và kho vector | Embedding giả lập, Chroma thật; hai cơ sở dữ liệu cùng chạy; một lô lỗi giả lập | Tên collection theo cơ sở dữ liệu, hai database không lẫn dữ liệu; sinh theo lô 20 đoạn; lô lỗi được thử lại tối đa 2 lần rồi tài liệu thành `failed` | REQ-RAG-02 |
+| T-RAG-03 | Tách đoạn | Tài liệu mẫu có tiêu đề mục và bảng; chạy bộ tách (Python thuần, `services/tests/test_chunker.py`) | Đoạn có kích thước mục tiêu 400 token, chồng lấn 60 token; tiêu đề mục gắn ở đầu mỗi đoạn; metadata đủ `document_id`, `title`, `category`, `page`, `chunk_index` | REQ-RAG-01 |
+| T-RAG-04 | Embedding và kho vector | Embedding giả lập, Chroma thật; hai cơ sở dữ liệu cùng chạy; một lô lỗi giả lập (`tests/test_knowledge.py`) | Tên collection theo cơ sở dữ liệu, hai database không lẫn dữ liệu; sinh theo lô 20 đoạn; lô lỗi được thử lại tối đa 2 lần rồi tài liệu thành `failed` | REQ-RAG-02 |
 | T-FUNC-01 | Số dư đúng | So kết quả công cụ với `get_allocation_data` và màn hình Time Off trên 30 ca | Khớp 100% | REQ-FUNC-02, NFR-05 |
 | T-FUNC-08 | Ngày lễ và phép năm khớp hai phía | Với cùng nhân viên và khoảng ngày, so `leave_rules.evaluate_leave_request` với số ngày Odoo tính (`hr.leave.new()`) và số dư `get_allocation_data` sau khi đã nạp ngày lễ và accrual plan; ví dụ 30/8–06/9/2027 | Hai phía bằng nhau (4 ngày trừ phép); lệch là lỗi cấu hình | BR-13, BR-14, DEC-12 |
 | T-FUNC-09 | Sổ đăng ký công cụ | Đăng ký một công cụ giả bằng decorator, không sửa file điều phối | Công cụ xuất hiện trong danh sách khai báo gửi mô hình, có tên, mô tả tiếng Việt, lược đồ JSON Schema và cờ `requires_confirmation` | REQ-FUNC-01 |

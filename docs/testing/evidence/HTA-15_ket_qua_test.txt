@@ -1,0 +1,33 @@
+HTA-15: tách đoạn, embedding, nạp ChromaDB. Kết quả test ngày 24/12/2026
+Người chạy: Đô (vùng 03). Môi trường: Odoo 19 trong Docker, PostgreSQL và ChromaDB 1.5.9 của docker-compose.
+Mã nguồn: main c7df0f4 + PR #47 (HTA-14, dd789f1) + thay đổi của HTA-15.
+
+1. Test Odoo, chia hai nửa chạy song song, mỗi nửa một cơ sở dữ liệu mới
+0 failed, 0 error(s) of 75 tests
+0 failed, 0 error(s) of 61 tests
+   Tổng 136 ca: 118 ca của main, 6 ca hta_documents (HTA-14), 12 ca hta_knowledge (HTA-15).
+
+2. Test Python thuần
+   services/tests, không cài python-docx (giống CI): 261 ca, đạt hết. Trong đó HTA-15 thêm test_chunker.py và test_indexing_service.py.
+   services/tests, có cài python-docx: 260/261. Ca đỏ là test_extracts_heading_paragraph_and_table_in_order của HTA-14:
+   tệp mẫu trong test thiếu styles.xml nên python-docx không nhận ra kiểu Heading. Tệp Word thật thì đọc đúng.
+   leave_rules: 26 ca, đạt hết.
+   ruff check hr_timeoff_assistant: sạch.
+
+3. Thử test có bắt được lỗi không
+   Cố ý phá 11 chỗ trong mã (bỏ tiêu đề đầu đoạn, chồng lấn lấy từ bảng, không mở mục mới ở "Điều N.", vượt 400 token,
+   bỏ dòng tiêu đề bảng, bỏ chuẩn hóa dấu, sai số lần thử lại, sai cỡ lô, không dọn khi lỗi, không xóa đoạn cũ,
+   gọi kho khi không có tài liệu nào được phép): 11/11 lần có test đỏ.
+
+4. Chạy bộ tách trên tệp Word thật, đếm token bằng tiktoken cl100k_base
+   docs/business/rule-ngay-le-va-phep-nam.docx   31 khối ->  11 đoạn, trung bình 275 token, lớn nhất 422, chồng lấn trung bình 55
+   docs/business/Business_Analysis.docx          34 khối ->  18 đoạn, trung bình 227 token, lớn nhất 415
+   docs/requirements/SRS_HR_TimeOff_Assistant.docx 568 khối -> 254 đoạn, trung bình 294 token, lớn nhất 434, chồng lấn trung bình 48
+   Mốc 400 token tính bằng ước lượng 2,2 ký tự một token, nên số thật có thể vượt vài phần trăm. Mô hình nhận tới 8.191 token.
+
+5. Tốc độ ChromaDB, 2.000 đoạn, vector ngẫu nhiên 1.536 chiều
+   Nạp theo lô 20: 6,9 giây. Tìm k=5 có lọc document_id: giữa 6 ms, p95 8 ms, chậm nhất 10 ms (40 lần).
+
+6. Chưa kiểm
+   Embedding thật của OpenAI: nhóm chưa có khóa, mọi test dùng FakeLlmClient.
+   Ngưỡng 0,62: phải có embedding thật mới hiệu chỉnh được (HTA-16).

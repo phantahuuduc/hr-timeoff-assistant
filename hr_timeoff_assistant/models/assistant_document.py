@@ -5,6 +5,7 @@
 - REQ-DOC-02: vòng đời trạng thái ``draft`` → ``processing`` → ``indexed`` / ``failed``.
 - REQ-DOC-03 & BR-10: khi bản mới cùng danh mục được lập chỉ mục, bản cũ chuyển
   ``active = False`` và toàn bộ chunk/vector cũ bị gỡ bỏ.
+- REQ-RAG-01, REQ-RAG-02 (HTA-15): nút **Lập chỉ mục** tách đoạn, tạo embedding và nạp ChromaDB.
 """
 
 from __future__ import annotations
@@ -19,8 +20,13 @@ from odoo.exceptions import ValidationError
 from ..services.bootstrap import (
     DocumentExtractionError,
     DocumentValidationError,
+    IndexingError,
+    KnowledgeError,
+    PolicySource,
     extract_docx_blocks,
     extract_docx_text,
+    indexing_service,
+    knowledge_index,
     validate_policy_file,
 )
 
@@ -204,28 +210,69 @@ class AssistantDocument(models.Model):
             )
 
     def action_index(self, indexer=None, vector_store=None):
-        """Nạp và lập chỉ mục tài liệu quy chế (điểm ghép nối với HTA-15).
+        """Trích DOCX, tách đoạn, tạo embedding, nạp ChromaDB, rồi vô hiệu hóa bản cũ cùng danh mục.
 
-        Khi ``indexer`` (HTA-15) được truyền vào, hàm gọi ``indexer(rec, blocks)``
-        để tách đoạn, sinh embedding và nạp vector store. Khi chưa có ``indexer``,
-        tài liệu vẫn kiểm tra và trích xuất DOCX để xác nhận dữ liệu hợp lệ rồi
-        chuyển trạng thái theo đúng vòng đời REQ-DOC-02 / REQ-DOC-03.
+        Nút trên form gọi không tham số. Test truyền ``indexer(rec, blocks)`` và ``vector_store`` riêng.
+        Chạy trong savepoint: lỗi giữa chừng thì không còn đoạn nào của lần này trong PostgreSQL, kho
+        vector được dọn theo, tài liệu thành ``failed`` kèm lý do (SDS 2.5).
         """
         for rec in self:
+            store = vector_store or (knowledge_index(rec.env) if indexer is None else None)
+            touched = bool(rec.chunk_ids)
             rec.action_mark_processing()
             try:
-                blocks = rec.extract_docx_blocks()
-                if indexer is not None:
-                    indexer(rec, blocks)
-            except (DocumentValidationError, DocumentExtractionError) as exc:
+                with rec.env.cr.savepoint():
+                    blocks = rec.extract_docx_blocks()
+                    touched = True
+                    (indexer or type(rec)._index_blocks)(rec, blocks)
+                    rec.action_mark_indexed(vector_store=store)
+            except (DocumentValidationError, DocumentExtractionError, IndexingError, KnowledgeError) as exc:
                 _logger.warning("Lỗi nạp tài liệu quy chế #%s: %s", rec.id, exc)
-                rec.action_mark_failed(str(exc))
-                continue
+                message = str(exc)
             except Exception:  # noqa: BLE001
                 _logger.exception("Lỗi không xác định khi lập chỉ mục tài liệu #%s", rec.id)
-                rec.action_mark_failed(
-                    "Không thể lập chỉ mục tài liệu do lỗi hệ thống. "
-                    "Vui lòng thử lại hoặc liên hệ quản trị viên."
-                )
+                message = ("Không thể lập chỉ mục tài liệu do lỗi hệ thống. "
+                           "Vui lòng thử lại hoặc liên hệ quản trị viên.")
+            else:
                 continue
-            rec.action_mark_indexed(vector_store=vector_store)
+            if touched:
+                rec.chunk_ids.unlink()
+                _forget(store, rec.ids)
+            rec.action_mark_failed(message)
+
+    def _index_blocks(self, blocks):
+        """Lưu đoạn vào PostgreSQL để HR xem lại, rồi nạp vector (HTA-15)."""
+        self.ensure_one()
+        service = indexing_service(self.env)
+        chunks = service.split(blocks)
+        self.chunk_ids.unlink()
+        rows = self.env["hr.timeoff.assistant.chunk"].create([{
+            "document_id": self.id,
+            "chunk_index": chunk.index,
+            "content": chunk.content,
+            "section_title": chunk.section_title,
+            "page_number": chunk.page,
+            "token_count": chunk.token_count,
+        } for chunk in chunks])
+        source = PolicySource(self.id, self.name, self.category, fields.Date.to_string(self.effective_date))
+        for row, vector_id in zip(rows, service.index(source, chunks), strict=True):
+            row.vector_id = vector_id
+
+    def unlink(self):
+        """Xóa tài liệu thì gỡ luôn nội dung của nó khỏi ChromaDB, sau khi Odoo đã ghi việc xóa."""
+        indexed = self.filtered("chunk_ids").ids
+        store = knowledge_index(self.env)
+        result = super().unlink()
+        if indexed:
+            self.env.cr.postcommit.add(lambda: _forget(store, indexed))
+        return result
+
+
+def _forget(store, document_ids):
+    """Kho vector đang hỏng thì chỉ cảnh báo: đoạn sót lại không tới được câu trả lời, vì tìm kiếm chỉ
+    chạy trong danh sách tài liệu lấy từ Odoo (``KnowledgeIndex.search``)."""
+    for document_id in document_ids if store else ():
+        try:
+            store.delete_by_document(document_id)
+        except KnowledgeError:
+            _logger.warning("Chưa gỡ được tài liệu #%s khỏi kho vector", document_id)
