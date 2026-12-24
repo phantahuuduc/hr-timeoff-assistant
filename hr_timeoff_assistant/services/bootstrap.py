@@ -21,6 +21,7 @@ from .adapters.odoo_leave import OdooLeave
 from .adapters.odoo_session import OdooSession
 from .adapters.odoo_usage import OdooUsageMeter
 from .application.chat_service import ChatService
+from .application.connection_test import ConnectionTestResult, test_llm_connection
 from .application.embedding_service import EmbeddingService
 from .application.indexing_service import IndexingError, IndexingService, explain
 from .application.orchestrator import Orchestrator
@@ -33,6 +34,7 @@ from .ports.knowledge import KnowledgeError, KnowledgeIndex, PolicySource
 from .ports.llm import LlmClient, LlmNotConfigured
 
 __all__ = [
+    "ConnectionTestResult",
     "DocumentExtractionError",
     "DocumentValidationError",
     "IndexingError",
@@ -44,6 +46,7 @@ __all__ = [
     "extract_docx_text",
     "indexing_service",
     "knowledge_index",
+    "test_connection",
     "tool_context",
     "validate_policy_file",
 ]
@@ -95,3 +98,29 @@ def indexing_service(env) -> IndexingService:
         return IndexingService(embedding_service(env), knowledge_index(env))
     except LlmNotConfigured as exc:
         raise IndexingError(explain(exc), store_untouched=True) from exc
+
+
+# --- kiểm tra kết nối từ trang cài đặt (HTA-79) -----------------------------
+
+
+def test_connection(
+    provider: str | None,
+    *,
+    api_key: str | None = None,
+    model_name: str = "",
+    llm_factory: Callable[[], LlmClient] | None = None,
+) -> ConnectionTestResult:
+    """Chạy kiểm tra kết nối qua ``LlmClient``. Test có thể truyền ``llm_factory`` trả ``FakeLlmClient``."""
+    if llm_factory is not None:
+        return test_llm_connection(llm_factory, model_name=model_name)
+
+    def _build_client() -> LlmClient:
+        name = (provider or "").strip().lower()
+        options: dict = {}
+        if name == "deepseek" and model_name:
+            options["model"] = model_name
+        elif name == "openai" and model_name:
+            options["models"] = {"generate": model_name}
+        return create_llm_client(name, api_key=api_key or None, **options)
+
+    return test_llm_connection(_build_client, model_name=model_name)

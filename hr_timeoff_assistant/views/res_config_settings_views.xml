@@ -37,6 +37,13 @@
                                 <label for="hta_api_key_set" class="col-lg-5 o_light_label"/>
                                 <field name="hta_api_key_set"/>
                             </div>
+                            <div class="mt8">
+                                <button name="action_test_connection"
+                                        type="object"
+                                        string="Kiểm tra kết nối"
+                                        class="btn-secondary"
+                                        icon="fa-plug"/>
+                            </div>
                         </div>
                         <div class="text-warning mt8">Mô hình chọn ở đây mới được lưu, chưa áp dụng vào câu trả lời.</div>
                     </setting>

@@ -1,8 +1,13 @@
-"""Kiểm thử trang cài đặt trợ lý (HTA-07, REQ-CORE-02, REQ-CORE-05, T-CORE-02, T-CORE-03, T-CORE-04)."""
+"""Kiểm thử trang cài đặt trợ lý (HTA-07, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05; T-CORE-02..04)."""
+import os
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
 from ..models.res_config_settings import KEY_PARAMS, PARAM_ENABLED, PARAM_MODEL, PARAM_PROVIDER, PREFIX
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.ports.llm import LlmAuthError, LlmTimeout
 
 KEY = "khoa-thu-khong-that"
 
@@ -108,3 +113,44 @@ class TestAssistantSettings(TransactionCase):
         user = new_test_user(self.env, login="hta_settings_nv", groups="base.group_user")
         with self.assertRaises(AccessError):
             self.Settings.with_user(user).create({})
+
+    def test_action_test_connection_success_with_fake_llm(self):
+        fake = FakeLlmClient(replies=["OK"])
+        settings = self.Settings.create({"hta_provider": "deepseek", "hta_model": "deepseek-flash"})
+        with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+            action = settings.action_test_connection()
+        self.assertEqual(action["type"], "ir.actions.client")
+        self.assertEqual(action["tag"], "display_notification")
+        self.assertEqual(action["params"]["type"], "success")
+        self.assertIn("deepseek-flash", action["params"]["message"])
+        self.assertIn("ms", action["params"]["message"])
+        self.assertEqual(len(fake.calls), 1)
+        self.assertEqual(fake.calls[0][0], "generate")
+
+    def test_action_test_connection_failure_does_not_leak_api_key(self):
+        for exc, snippet in (
+            (LlmAuthError(f"401 unauthorized {KEY}"), "không hợp lệ"),
+            (LlmTimeout(f"timeout {KEY}"), "Quá thời gian chờ"),
+        ):
+            with self.subTest(exc=type(exc).__name__):
+                fake = FakeLlmClient(fail_with=exc)
+                settings = self.Settings.create(
+                    {"hta_provider": "deepseek", "hta_model": "deepseek-flash", "hta_api_key_input": KEY}
+                )
+                with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                    action = settings.action_test_connection()
+                self.assertEqual(action["type"], "ir.actions.client")
+                self.assertEqual(action["tag"], "display_notification")
+                self.assertEqual(action["params"]["type"], "danger")
+                self.assertIn("Kết nối thất bại", action["params"]["message"])
+                self.assertIn(snippet, action["params"]["message"])
+                self.assertNotIn(KEY, action["params"]["message"])
+
+    def test_action_test_connection_without_key_reports_not_configured(self):
+        self.params.set_param(KEY_PARAMS["deepseek"], "")
+        settings = self.Settings.create({"hta_provider": "deepseek", "hta_model": "deepseek-flash"})
+        env_clean = {k: v for k, v in os.environ.items() if k != "DEEPSEEK_API_KEY"}
+        with patch.dict(os.environ, env_clean, clear=True):
+            action = settings.action_test_connection()
+        self.assertEqual(action["params"]["type"], "danger")
+        self.assertIn("Chưa cấu hình", action["params"]["message"])
