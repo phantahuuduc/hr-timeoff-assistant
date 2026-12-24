@@ -155,7 +155,7 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 - Trước mỗi commit, chạy `git diff --cached` và xác nhận không có chuỗi bắt đầu bằng `sk-`.
 - Chỉ `git add` đúng các tệp mình sửa. **Không dùng `git add .`** hay `git add -A`.
 - Không dùng `sudo()` để đọc dữ liệu cá nhân. Không dùng `sudo()` để lách record rule.
-- Mọi kết quả công cụ đi qua `sanitize()` trước khi vào prompt. Danh sách khóa cấm dùng đúng tên trường Odoo 19: `identification_id`, `ssnid`, `passport_id`, `bank_account_ids`, `primary_bank_account_id`, `wage`, `private_name`…
+- Mọi kết quả công cụ đi qua `sanitize()` trước khi vào prompt. Danh sách khóa cấm dùng đúng tên trường Odoo 19: `identification_id`, `ssnid`, `passport_id`, `bank_account_ids`, `primary_bank_account_id`, `wage`, `private_name`… Công cụ trả tên người thì đặt dưới khóa `employee_name`: bộ lọc không nhận ra tên người nằm dưới một khóa lạ (SDS 5.5).
 - Nhật ký không lưu nguyên văn câu hỏi của người dùng (BR-11).
 - Quyền của 4 model trợ lý theo đúng SDS 8.1 và `security/ir.model.access.csv`. Không nhóm nào có quyền xóa nhật ký.
 
@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 111 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 119 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 111 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 119 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -279,6 +279,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 9 |
+| Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
 
@@ -362,4 +363,5 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.1 | 22/12/2026 | Đô (vùng 03) | Khớp với `Quy_Trinh_Development.md` (HTA-55): kiểm tra ticket sẵn sàng (9.2 bước 1); lưu log test trước khi mở PR thay vì sau khi merge (9.2 bước 6, 9.5); phần 5 của mô tả PR, gắn reviewer theo vùng, cách gỡ xung đột (8); báo người đang chờ khi xong (9.2 bước 9). Thêm hai lỗi đã gặp vào 9.6. Bỏ hai câu lỗi thời về HTA-51 và HTA-57 |
 | 2.2 | 22/12/2026 | Đô (vùng 03) | DEC-14: viết lại mục 3 theo kiến trúc hexagonal; cập nhật đường dẫn ở mục 2, 4, 9.4. |
 | 2.3 | 23/12/2026 | Đức (vùng 01) | HTA-60, góp ý mentor 22/12: quy ước thông điệp commit cho commit thường, commit gộp `main` và commit merge PR, kèm hook `tools/git-hooks/commit-msg` (8); script `tools/run_tests.py` chạy đủ kiểm tra như CI trên mọi máy (5, 9.4) |
-| 2.5 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: cập nhật số ca `hta_chat` (18) và tổng (111) ở 9.4. Số 2.4 dành cho HTA-28 (PR #45). |
+| 2.4 | 23/12/2026 | Đô (vùng 03) | HTA-28: quy tắc đặt khóa cho tên người (7); nhãn `hta_privacy`, tổng 118 ca (9.4) |
+| 2.5 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: cập nhật số ca `hta_chat` (18) và tổng (119) ở 9.4 |

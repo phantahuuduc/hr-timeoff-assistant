@@ -1,21 +1,87 @@
-"""HTA-18: dựng prompt cho nhánh công cụ và lọc dữ liệu trước khi gửi ra ngoài (SDS 5.4.3, 5.5).
+"""Dựng prompt cho nhánh công cụ và lọc dữ liệu trước khi gửi ra ngoài (HTA-18, HTA-28; SDS 5.4.3, 5.5).
 
-Truy vết: HTA-18 → REQ-FUNC-01, REQ-SEC-05, NFR-10 → SDS 5.5.
+Truy vết: HTA-28 → REQ-SEC-05, NFR-10 → SDS 5.5 → T-SEC-04.
 
-``sanitize`` là bản theo mẫu SDS 5.5, đặt ở đây vì vòng gọi công cụ không được chạy khi chưa có
-lớp lọc. HTA-28 (Hiếu) rà lại danh sách khóa và viết bộ test riêng.
+``sanitize`` là lớp chặn cuối trước khi kết quả công cụ rời hệ thống. Nó nghiêng về phía lọc thừa:
+thiếu một trường thì người dùng nhận câu trả lời kém chi tiết, còn lọt một trường thì không thu
+lại được. Giới hạn: tên người nằm trong một khóa lạ (``{"nguoi_nghi": "Lê Chi"}``) thì không nhận
+ra được, nên công cụ phải trả tên người dưới một khóa có trong ``FORBIDDEN_KEYS`` (SDS 5.5).
 """
 
 from __future__ import annotations
 
-from datetime import date
+import dataclasses
+import re
+from collections.abc import Mapping
+from datetime import date, time, timedelta
+from decimal import Decimal
 
-FORBIDDEN_KEYS = frozenset({
-    "employee_name", "full_name", "work_email", "private_email", "mobile_phone",
-    "identification_id", "passport_id", "ssnid",
-    "bank_account_ids", "primary_bank_account_id", "wage", "salary",
-    "private_name",  # lý do nghỉ trên hr.leave
+from ..domain.tool_schema import IDENTITY_PARAMS
+
+# Tên trường thật của Odoo 19 (hr.employee, hr.version, hr.leave). ``tests/test_outbound_filter.py``
+# đối chiếu với Odoo đang chạy: trường bị đổi tên, hoặc Odoo thêm trường riêng tư mới, thì test đỏ.
+ODOO_PRIVATE_FIELDS = frozenset({
+    # Họ tên. display_name của hr.leave ghép sẵn tên nhân viên nên luôn bị bỏ.
+    "display_name", "legal_name",
+    # Mã nhân viên: barcode là "Badge ID", pin là mã chấm công.
+    "barcode", "pin",
+    # Người liên quan. Đọc qua ORM ra dạng [7, "Nguyễn Văn A"].
+    "employee_id", "user_id", "user_partner_id", "resource_id", "work_contact_id", "address_id",
+    "parent_id", "coach_id", "child_ids", "leave_manager_id", "hr_responsible_id",
+    "first_approver_id", "second_approver_id",
+    # Liên lạc
+    "email", "phone", "work_email", "work_phone", "mobile_phone", "private_email", "private_phone",
+    "private_street", "private_street2", "private_city", "private_zip", "private_state_id",
+    "private_country_id", "emergency_contact", "emergency_phone",
+    # Giấy tờ
+    "identification_id", "passport_id", "passport_expiration_date", "ssnid", "id_card",
+    "driving_license", "permit_no", "visa_no", "visa_expire", "has_work_permit", "work_permit_name",
+    "work_permit_expiration_date", "private_car_plate",
+    # Lương, hợp đồng, ngân hàng
+    "wage", "contract_wage", "salary_distribution", "structure_type_id", "bank_account_ids",
+    "primary_bank_account_id", "has_multiple_bank_accounts", "contract_type_id", "contract_template_id",
+    "contract_date_start", "contract_date_end", "trial_date_end", "employee_type",
+    # Đời tư
+    "birthday", "birthday_public_display_string", "place_of_birth", "country_of_birth", "country_id",
+    "sex", "marital", "children", "spouse_complete_name", "spouse_birthdate", "certificate",
+    "study_field", "study_school", "distance_home_work", "km_home_work", "departure_reason_id",
+    "departure_description", "departure_date", "additional_note", "employee_properties",
+    # Lý do nghỉ có thể là tình trạng sức khỏe.
+    "private_name", "notes",
 })
+
+# Tên không có trong Odoo nhưng công cụ hay đặt cho cùng loại dữ liệu.
+ALIASES = IDENTITY_PARAMS | {
+    "full_name", "employee", "employee_code", "employee_number", "badge_id", "manager", "manager_name",
+    "approver", "approver_name", "user_name", "mobile", "salary", "bank_account",
+    "bank_account_id", "reason", "leave_reason",
+}
+
+FORBIDDEN_KEYS = ODOO_PRIVATE_FIELDS | ALIASES
+# Luật theo mẫu tên, bắt cả trường Odoo thêm về sau và tên ghép như ``manager_email``.
+_FORBIDDEN_PATTERN = re.compile(
+    r"(?:private|emergency|spouse|bank|image|avatar)_.*"
+    r"|(?:.+_)?(?:email|phone|wage|salary)"
+    r"|(?:.+_)?(?:employee|user|manager|approver|colleague|coworker|person|staff)(?:_(?:full_)?names?)?"
+)
+# Danh sách người. ``{"colleagues": 3}`` chỉ là số đếm nên giữ, còn danh sách thì bỏ cả.
+_PEOPLE = re.compile(r"(?:.+_)?(?:employees|users|managers|approvers|colleagues|coworkers|people|members|staffs)")
+
+# ``name`` là tên loại phép, tên ngày lễ, nhưng trong bản ghi về một người thì là họ tên hoặc lý do
+# nghỉ. Vì vậy chỉ bỏ khi nằm cạnh một khóa cấm.
+AMBIGUOUS_KEYS = frozenset({"name", "description"})
+
+HIDDEN = "[đã ẩn]"
+# Dữ liệu định danh lẫn trong chữ tự do. Dãy số liền từ 9 chữ số: điện thoại, căn cước, số tài khoản.
+# Ngày giờ không khớp vì luôn có dấu ngăn, còn điện thoại viết rời phải đúng cách chia nhóm.
+_PERSONAL_TEXT = re.compile(
+    r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    r"|(?<![\d.,])\+?\d{9,19}(?!\d)"
+    r"|(?<![\d.,])(?:\+?84[ .-]?|0)\d{2,3}[ .-]\d{3,4}[ .-]?\d{3,4}(?!\d)"
+    r"|\b[A-Z]\d{7}\b"  # hộ chiếu Việt Nam
+)
+_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+_SAFE_TYPES = (int, float, Decimal, date, time, timedelta)  # bool là int, datetime là date
 
 TOOLS_PROMPT = """\
 Bạn là trợ lý nghỉ phép của công ty, trả lời bằng tiếng Việt, xưng "tôi", gọi người dùng là "anh/chị".
@@ -37,10 +103,49 @@ def build_tools_prompt(today: date, date_hint: str = "") -> str:
     return f"{prompt}\n\n{date_hint}" if date_hint else prompt
 
 
-def sanitize(payload):
-    """Bỏ mọi khóa nhạy cảm, ở mọi độ sâu, trước khi đưa vào prompt."""
-    if isinstance(payload, dict):
-        return {k: sanitize(v) for k, v in payload.items() if k not in FORBIDDEN_KEYS}
-    if isinstance(payload, (list, tuple)):
-        return [sanitize(v) for v in payload]
-    return payload
+def forbidden_keys(extra: str | None = None) -> frozenset[str]:
+    """Danh sách khóa cấm, cộng thêm các khóa quản trị khai trong cấu hình (cách nhau bằng dấu phẩy).
+
+    Chỉ thêm được, không gỡ được khóa mặc định: cấu hình gõ nhầm không thể làm lộ dữ liệu."""
+    added = {_normalize(key.strip()) for key in re.split(r"[,;\n]", extra or "")}
+    return FORBIDDEN_KEYS | (added - {""})
+
+
+def sanitize(payload, forbidden: frozenset[str] = FORBIDDEN_KEYS):
+    """Bỏ mọi khóa nhạy cảm ở mọi độ sâu, ẩn email và dãy số định danh trong chữ tự do.
+
+    Đối tượng lạ (bản ghi Odoo, tệp nhị phân…) bị ẩn hẳn, vì bước đổi sang JSON sau đó sẽ in cả
+    nội dung của nó ra chữ."""
+    if dataclasses.is_dataclass(payload) and not isinstance(payload, type):
+        payload = {f.name: getattr(payload, f.name) for f in dataclasses.fields(payload)}
+    elif isinstance(payload, tuple) and hasattr(payload, "_asdict"):
+        payload = payload._asdict()
+    if isinstance(payload, Mapping):
+        dropped = {key for key, value in payload.items() if _is_forbidden(key, value, forbidden)}
+        if dropped:
+            dropped |= {key for key in payload if _normalize(key) in AMBIGUOUS_KEYS}
+        return {_clean_key(k): sanitize(v, forbidden) for k, v in payload.items() if k not in dropped}
+    if isinstance(payload, (list, tuple, set, frozenset)):
+        return [sanitize(v, forbidden) for v in payload]
+    if isinstance(payload, str):
+        return _PERSONAL_TEXT.sub(HIDDEN, payload)
+    if payload is None or isinstance(payload, _SAFE_TYPES):
+        return payload
+    return HIDDEN
+
+
+def _normalize(key) -> str:
+    """``workEmail``, ``Work Email``, ``work-email`` đều là ``work_email``."""
+    return _CAMEL.sub("_", str(key)).lower().replace("-", "_").replace(" ", "_")
+
+
+def _is_forbidden(key, value, forbidden: frozenset[str]) -> bool:
+    parts = re.split(r"[./]", _normalize(key))
+    # "employee_id.name", "employee_id/name": đường dẫn đi qua một trường cấm thì cũng bị cấm.
+    if any(part in forbidden or _FORBIDDEN_PATTERN.fullmatch(part) for part in parts):
+        return True
+    return bool(_PEOPLE.fullmatch(parts[-1])) and not isinstance(value, (int, float))
+
+
+def _clean_key(key) -> str:
+    return _PERSONAL_TEXT.sub(HIDDEN, str(key))
