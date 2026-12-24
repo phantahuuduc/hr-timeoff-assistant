@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.1 — 24/12/2026 (T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.2 — 24/12/2026 (thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -67,6 +67,7 @@ Trạng thái:
 | T-FUNC-09 | Sổ đăng ký công cụ | `services/tests/test_tool_registry.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-13 | Mô hình không tự gửi được đơn | `services/tests/test_tool_loop.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-14 | Tra loại phép và ngày lễ | `services/tests/test_info_tools.py`, `tests/test_info_tools.py` | `hta_info_tools` | HTA-63, Đức |
+| T-FUNC-15 | Đồng nghiệp đang nghỉ | `services/tests/test_team_absences.py`, `tests/test_team_absences.py` | `hta_team_absences` | HTA-64, Đô |
 | T-LEAVE-01 | Đánh dấu đơn từ trợ lý | `tests/test_hr_leave.py` | `hta_leave` | HTA-06, Đô |
 | T-LEAVE-02 | Tính số ngày theo lịch | `tests/test_leave_calculator.py`, `services/tests/test_leave_calculator_validation.py` | `hta_leave_calc` | HTA-54, Đức |
 | T-ARCH-01 | Chiều phụ thuộc hexagonal | `services/tests/test_architecture.py` | thuần Python | DEC-14, Đô |

@@ -71,6 +71,9 @@ class ToolLoop:
                 return out
             try:
                 data = self._call_tool(call, dates, out)
+                if self.registry.get(call["name"]).direct_answer:
+                    out["answer"] = data["answer"]  # có thể có họ tên: không đưa vào messages (DEC-16)
+                    return out
                 content = json.dumps(sanitize(data, self.forbidden_keys), ensure_ascii=False, default=str)
             except ToolError as exc:
                 if exc.code != "INVALID_ARGUMENTS":

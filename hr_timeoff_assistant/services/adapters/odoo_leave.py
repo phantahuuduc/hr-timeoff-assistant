@@ -31,7 +31,7 @@ from ..domain.leave_request import (
     LeaveDuration,
     validate_leave_type_id,
 )
-from ..ports.leave import LeaveBalance, LeavePort, LeaveTypeInfo, OwnLeave, PublicHoliday
+from ..ports.leave import LeaveBalance, LeavePort, LeaveTypeInfo, OwnLeave, PublicHoliday, TeamAbsence
 
 
 class OdooLeave(LeavePort):
@@ -166,6 +166,20 @@ class OdooLeave(LeavePort):
             ("request_date_to", ">=", date_from),
         ], order="request_date_from, id")
 
+    def _colleagues_domain(self, employee, date_from, date_to):
+        """Đơn của đồng nghiệp cùng phòng trong ``hr.leave.report.calendar``: nhân viên không đọc được
+        ``hr.leave`` của người khác (DEC-08). Báo cáo này có cả đơn bị từ chối nên phải tự lọc trạng thái.
+        Nơi gọi phải chặn trước trường hợp chưa có phòng ban: so với ``False`` sẽ khớp mọi người như vậy."""
+        start, end = self._utc_bounds(employee, date_from, date_to)
+        return [
+            ("department_id", "=", employee.department_id.id),
+            ("employee_id", "!=", employee.id),
+            ("employee_id.active", "=", True),
+            ("state", "in", ACTIVE_LEAVE_STATES),
+            ("start_datetime", "<", end),
+            ("stop_datetime", ">", start),
+        ]
+
     def working_days(self, date_from, date_to):
         """HTA-20. Bản ghi ảo như ``duration``, với loại phép ảo tính theo ngày vì lúc này người dùng
         chưa chọn loại phép."""
@@ -189,20 +203,27 @@ class OdooLeave(LeavePort):
         ]
 
     def colleagues_off(self, date_from, date_to):
-        """HTA-20. Đọc ``hr.leave.report.calendar`` vì nhân viên không đọc được ``hr.leave`` của người
-        khác (DEC-08). Để cơ sở dữ liệu đếm, không kéo tên ai lên bộ nhớ. Báo cáo này có cả đơn bị từ
-        chối nên phải tự lọc trạng thái."""
+        """HTA-20. Để cơ sở dữ liệu đếm, không kéo tên ai lên bộ nhớ."""
         employee = self._employee()
-        department = employee.department_id
-        if not department:  # so với False sẽ khớp mọi người chưa có phòng ban
+        if not employee.department_id:
             return 0
-        start, end = self._utc_bounds(employee, date_from, date_to)
-        [(count,)] = self.env["hr.leave.report.calendar"]._read_group([
-            ("department_id", "=", department.id),
-            ("employee_id", "!=", employee.id),
-            ("employee_id.active", "=", True),
-            ("state", "in", ACTIVE_LEAVE_STATES),
-            ("start_datetime", "<", end),
-            ("stop_datetime", ">", start),
-        ], aggregates=["employee_id:count_distinct"])
+        [(count,)] = self.env["hr.leave.report.calendar"]._read_group(
+            self._colleagues_domain(employee, date_from, date_to), aggregates=["employee_id:count_distinct"])
         return count
+
+    def team_absences(self, date_from, date_to):
+        """HTA-64. Chỉ đọc tên và hai mốc giờ của báo cáo; loại phép và lý do đã bị Odoo giới hạn cho
+        nhóm nhân sự, ở đây cán bộ nhân sự hỏi cũng không trả (BR-08)."""
+        import pytz  # có sẵn trong Odoo
+
+        employee = self._employee()
+        if not employee.department_id:
+            raise LeaveCalculatorError("NO_DEPARTMENT")
+        tz = pytz.timezone(employee._get_tz() or "UTC")
+
+        def day(moment):
+            return pytz.utc.localize(moment).astimezone(tz).date()
+
+        rows = self.env["hr.leave.report.calendar"].search(self._colleagues_domain(employee, date_from, date_to))
+        absences = [TeamAbsence(row.employee_id.name, day(row.start_datetime), day(row.stop_datetime)) for row in rows]
+        return sorted(absences, key=lambda a: (a.date_from, a.employee_name, a.date_to))

@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.17 |
+| Phiên bản hiện hành | 1.18 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -131,7 +131,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
-| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có bảy phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20). HTA-21 đến 25 thêm tiếp |
+| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` | Lưu, khóa và đổi trạng thái bản nháp | Model `hr.timeoff.assistant.draft` | Thêm ở HTA-23, HTA-24 |
@@ -1115,7 +1115,7 @@ class ToolRegistry:
     def tool(self, name, description, schema, *,
              requires_confirmation=False, writes_data=False,
              group=None, expose_to_model=True,
-             exact_dates=True): ...
+             exact_dates=True, direct_answer=False): ...
 
     # chỉ gồm công cụ người gọi được dùng
     def declarations(self, ctx): ...
@@ -1133,9 +1133,10 @@ tool = registry.tool
 - Tham số đầu là `ctx` kiểu `ToolContext`: chỉ có cổng, không có `env`. Hàm trả dict. Cổng ném `LeaveCalculatorError` thì sổ đăng ký tự đổi thành mã lỗi và câu tiếng Việt. Lỗi nghiệp vụ khác trả `{"error": "MÃ_LỖI", "message": "câu tiếng Việt"}`; `message` bỏ trống được nếu mã đã có câu sẵn trong `tool_loop.ERROR_REPLIES`.
 - Công cụ `requires_confirmation` trả `{"pending_action": {"kind": …}, "answer": "…"}` theo mục 7.4. Khi không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường.
 - Công cụ bắt buộc có `date_from`, `date_to` chỉ chạy khi ngày khớp câu hỏi (mục 5.4.3). Công cụ chỉ tra cứu, như `get_public_holidays`, `get_team_absences`, khai `exact_dates=False` để không bị hỏi lại.
+- Kết quả có dữ liệu người hỏi được xem nhưng không được gửi ra ngoài (họ tên đồng nghiệp) thì khai `direct_answer=True` và trả `answer` là câu hoàn chỉnh bằng tiếng Việt. Vòng công cụ trả thẳng câu đó, không gửi kết quả cho mô hình (mục 5.5, DEC-16).
 - `chat/confirm` gọi `submit_leave_request` bằng `dispatch(..., from_model=False)`.
 
-**Khai báo sai thì hỏng ngay lúc nạp module**, không đợi tới lúc người dùng hỏi: trùng tên, thiếu mô tả, `writes_data` mà không có `requires_confirmation` (trừ công cụ `expose_to_model = False`), `exact_dates = False` ở công cụ có `requires_confirmation` hoặc `writes_data`, tham số chỉ định người khác (`employee_id`, `user_id`…), hoặc từ khóa JSON Schema chưa hỗ trợ.
+**Khai báo sai thì hỏng ngay lúc nạp module**, không đợi tới lúc người dùng hỏi: trùng tên, thiếu mô tả, `writes_data` mà không có `requires_confirmation` (trừ công cụ `expose_to_model = False`), `exact_dates = False` ở công cụ có `requires_confirmation` hoặc `writes_data`, `direct_answer` đi cùng `requires_confirmation`, tham số chỉ định người khác (`employee_id`, `user_id`…), hoặc từ khóa JSON Schema chưa hỗ trợ.
 
 **Tập con JSON Schema được hỗ trợ:** kiểu `string` (`enum`, `format: date`, `minLength`, `maxLength`), `integer` và `number` (`enum`, `minimum`, `maximum`), `boolean`, `array` (`items`). Tham số lạ luôn bị từ chối. Nhóm tự kiểm tra tập con này thay vì thêm thư viện `jsonschema`, để không thêm phụ thuộc và để test Python thuần chạy được trên CI.
 
@@ -1201,9 +1202,15 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
 | `cancel_leave_request` | `leave_id` | Kiểm tra đơn thuộc người gọi và đang `confirm`/`validate1`, trả thẻ xác nhận rút đơn (`pending_action.kind = withdraw_leave`). **Không xóa**; xóa (`unlink()`, POC-11b) chỉ xảy ra ở `chat/withdraw` khi người dùng bấm | Không (chỉ đọc) | Có | Nhân viên |
 | `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
-| `get_team_absences` | `date_from`, `date_to` | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
+| `get_team_absences` | `date_from?`, `date_to?` (mặc định 7 ngày từ hôm nay) | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt kèm số ngày đã chờ | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
+
+**Quy tắc của `get_team_absences` (HTA-64):**
+
+- Không nêu ngày thì tra từ hôm nay đến hết sáu ngày sau; nêu một ngày thì tra đúng ngày đó. Câu trả lời luôn ghi rõ khoảng đã tra.
+- Chỉ xét đơn `confirm`, `validate1`, `validate` của đồng nghiệp cùng phòng. Câu trả lời ghi chung là "đã duyệt hoặc đang chờ duyệt", không nêu trạng thái, loại phép hay lý do của từng người (BR-08), kể cả khi người hỏi là cán bộ nhân sự.
+- Tối đa 20 dòng, nhiều hơn thì báo còn bao nhiêu đơn. Người hỏi chưa có phòng ban thì trả `NO_DEPARTMENT`.
 
 **Quy tắc của `check_leave_conflict` (HTA-20):**
 
@@ -1256,6 +1263,7 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
         │
 [8] Công cụ requires_confirmation?
     ├─ Có  ──► trả pending_action, KHÔNG gọi lại mô hình
+    ├─ Công cụ direct_answer ──► trả thẳng answer, KHÔNG gọi lại mô hình
     └─ Không ──► đưa kết quả về cho mô hình diễn đạt (lượt 2)
         │
 [9] Trả câu trả lời cuối
@@ -1290,7 +1298,11 @@ So khóa không phân biệt cách viết: `workEmail`, `Work Email`, `employee_
 
 **Quy tắc cho người viết công cụ.** Tên người phải nằm dưới một khóa có trong `FORBIDDEN_KEYS`, ví dụ `employee_name`. Bộ lọc không nhận ra được tên người nằm dưới một khóa lạ như `{"nguoi_nghi": "Lê Chi"}`.
 
-**Ngoài phạm vi bộ lọc.** Câu hỏi do người dùng tự gõ vẫn gửi nguyên văn, đúng như REQ-SEC-05 cho phép. **Việc còn mở cho HTA-26 và HTA-64:** hai tính năng này cần hiện tên đồng nghiệp cho người dùng, nhưng tên không được gửi cho mô hình. Khi làm phải chốt cách hiện tên, ví dụ để giao diện tự ghép.
+**Ngoài phạm vi bộ lọc.** Câu hỏi do người dùng tự gõ vẫn gửi nguyên văn, đúng như REQ-SEC-05 cho phép.
+
+**Hiện họ tên mà không gửi ra ngoài (DEC-16).** `get_team_absences` (HTA-64) và `get_pending_approvals` (HTA-26) cần cho người hỏi biết tên. Hai công cụ này khai `direct_answer=True`: mô hình chỉ chọn công cụ, câu trả lời do công cụ tự soạn và đi thẳng tới người dùng. Họ tên không vào lượt gọi mô hình nào, cũng không vào nhật ký, vì nhật ký chỉ ghi tham số.
+
+Câu trả lời vẫn được lưu trong hội thoại của người hỏi. Vì vậy khi gửi kèm các lượt trước cho mô hình (HTA-72), phải bỏ nội dung của câu trả lời từ công cụ `direct_answer`; nhận ra bằng tên công cụ trong `message.tool_calls`.
 
 Kiểm thử T-SEC-04 soi toàn bộ nội dung gửi cho mô hình trong một lượt hỏi, và đối chiếu danh sách khóa với trường thật của Odoo: mọi trường của `hr.employee` mà Odoo giới hạn cho nhóm nhân sự đều phải bị lọc, trừ các trường kỹ thuật đã liệt kê trong test.
 
@@ -1882,7 +1894,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | | `check_leave_conflict` cho khoảng vắt qua cuối tuần | Số ngày làm việc đúng theo `resource.calendar` |
 | | `check_leave_conflict` cho khoảng chứa ngày lễ | Ngày lễ bị loại khỏi số ngày tính |
 | | `check_leave_conflict` khi đã có đơn được duyệt trong khoảng | Số ngày làm việc không bị trừ thêm; đơn đó nằm trong `conflicts` |
-| | `get_team_absences` | Kết quả không chứa tên loại phép của đồng nghiệp |
+| | `get_team_absences` | Kết quả không chứa tên loại phép của đồng nghiệp; họ tên không có trong lượt gọi mô hình nào |
 | `test_draft_flow.py` | Gọi `confirm` hai lần cùng `draft_id` | Lần hai trả `DRAFT_ALREADY_PROCESSED`, chỉ một `hr.leave` tồn tại |
 | | Xác nhận bản nháp đã quá 15 phút | Trả `DRAFT_EXPIRED`, không tạo đơn |
 | | Hủy bản nháp rồi xác nhận | Trả lỗi, không tạo đơn |
@@ -1922,6 +1934,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `FORBIDDEN` | Controller, ORM | Truy cập tài nguyên không thuộc về mình | Ghi nhật ký cảnh báo, trả thông điệp chung |
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
+| `NO_DEPARTMENT` | `OdooLeave.team_absences` | Hồ sơ người hỏi chưa có phòng ban | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
 | `INVALID_LEAVE_TYPE` | `OdooLeave.duration` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
@@ -1977,3 +1990,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.15 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2). Settings có DeepSeek và lưu khóa riêng cho từng nhà cung cấp (`api_key_<nhà cung cấp>`), thay quy tắc một khóa chung của bản 1.14, theo góp ý của Đức ở PR #49 (10.3) |
 | 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |
 | 1.17 | 24/12/2026 | Đô (vùng 03) | HTA-20: 5.4.2 chốt kết quả và quy tắc của `check_leave_conflict`; `LeavePort` thêm `working_days()`, `own_leaves()`, `colleagues_off()` (2.1.2); 11.2 thêm ca đơn đã duyệt nằm trong khoảng; `duration()` không còn bị đơn đã duyệt trừ bớt ngày |
+| 1.18 | 24/12/2026 | Đô (vùng 03) | HTA-64, DEC-16: công cụ `get_team_absences` và cờ `direct_answer` (5.4.1, 5.4.2, 5.4.3); 5.5 chốt cách hiện họ tên cho người dùng mà không gửi ra mô hình, kèm lưu ý cho HTA-72; `LeavePort` thêm `team_absences()` (2.1.2); mã `NO_DEPARTMENT` (Phụ lục A) |

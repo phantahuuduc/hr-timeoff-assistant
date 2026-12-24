@@ -75,6 +75,9 @@ class ToolSpec:
     group: str | None = None  # xmlid nhóm quyền; None là mọi nhân viên
     expose_to_model: bool = True
     exact_dates: bool = True  # False: chỉ tra cứu, ngày mô hình chọn không phải khớp câu hỏi
+    # True: công cụ tự soạn ``answer`` cho người dùng và kết quả không gửi lại mô hình. Dành cho kết quả
+    # có dữ liệu người hỏi được xem nhưng không được gửi ra ngoài, như họ tên đồng nghiệp (DEC-16).
+    direct_answer: bool = False
 
     @property
     def properties(self) -> dict:
@@ -93,11 +96,12 @@ class ToolRegistry:
 
     def tool(self, name: str, description: str, schema: dict, *, requires_confirmation: bool = False,
              writes_data: bool = False, group: str | None = None, expose_to_model: bool = True,
-             exact_dates: bool = True):
+             exact_dates: bool = True, direct_answer: bool = False):
         """Decorator đăng ký. Khai báo sai thì ném ``ValueError`` ngay khi nạp module."""
         def decorator(fn):
             spec = ToolSpec(name, (description or "").strip(), copy.deepcopy(schema), fn,
-                            requires_confirmation, writes_data, group, expose_to_model, exact_dates)
+                            requires_confirmation, writes_data, group, expose_to_model, exact_dates,
+                            direct_answer)
             self._check_spec(spec)
             self._tools[name] = spec
             return fn
@@ -116,6 +120,8 @@ class ToolRegistry:
         # Đơn nghỉ sai ngày là lỗi nặng: công cụ dẫn tới ghi dữ liệu luôn phải đối chiếu ngày.
         if not spec.exact_dates and (spec.writes_data or spec.requires_confirmation):
             raise ValueError(f"Công cụ {spec.name} lập đơn hoặc ghi dữ liệu thì không được tắt exact_dates.")
+        if spec.direct_answer and spec.requires_confirmation:
+            raise ValueError(f"Công cụ {spec.name} có thẻ xác nhận thì không khai direct_answer.")
         check_schema(spec.name, spec.schema)
 
     def get(self, name: str) -> ToolSpec | None:
@@ -187,6 +193,8 @@ def _allowed(ctx: ToolContext, spec: ToolSpec) -> bool:
 def _check_result(spec: ToolSpec, data: Any) -> None:
     if not isinstance(data, dict):
         raise TypeError(f"{spec.name} phải trả dict.")
+    if spec.direct_answer and not data.get("error") and not data.get("answer"):
+        raise TypeError(f"{spec.name} khai direct_answer thì phải trả answer.")
     pending = data.get("pending_action")
     if pending is None:
         return
