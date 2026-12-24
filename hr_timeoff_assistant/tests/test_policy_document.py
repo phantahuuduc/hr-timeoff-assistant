@@ -212,9 +212,10 @@ class TestPolicyDocuments(AssistantCase):
         doc = self._new_document(name="Quy chế ACL", category="general")
         chunk = self.Chunk.create({"document_id": doc.id, "chunk_index": 0, "content": "Nội dung"})
 
-        # Nhân viên chỉ đọc được, không ghi/tạo/xóa
+        # Nhân viên chỉ đọc được tài liệu, không đọc chunk và không ghi/tạo/xóa
         self.assertEqual(doc.with_user(self.user_a).read(["name"])[0]["name"], "Quy chế ACL")
-        self.assertEqual(chunk.with_user(self.user_a).read(["content"])[0]["content"], "Nội dung")
+        with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
+            chunk.with_user(self.user_a).read(["content"])
         with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
             doc.with_user(self.user_a).write({"name": "Sửa trái phép"})
         with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
