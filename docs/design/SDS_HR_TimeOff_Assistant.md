@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.15 |
+| Phiên bản hiện hành | 1.16 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -136,7 +136,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` | Lưu, khóa và đổi trạng thái bản nháp | Model `hr.timeoff.assistant.draft` | Thêm ở HTA-23, HTA-24 |
 | `ApprovalPort` | Đơn đang chờ người hỏi duyệt, chỉ đọc | `hr_holidays` | Thêm ở HTA-26 |
-| `KnowledgeIndex` | Nạp, tìm, xóa đoạn văn bản | `ChromaKnowledgeIndex` và một bản giả | Thêm ở HTA-15 |
+| `KnowledgeIndex` | Nạp, tìm, xóa đoạn văn bản | `ChromaKnowledgeIndex`; bản giả `FakeKnowledgeIndex` | Đã có |
 
 Cổng nào chưa có ticket cần thì chưa viết.
 
@@ -186,9 +186,10 @@ Hướng dẫn từng bước cho thành viên: `docs/design/Huong_Dan_Hexagonal
 | `Orchestrator` | `services/application/orchestrator.py` | Điều phối toàn bộ một lượt hội thoại: phân loại ý định, chọn nhánh, ghép kết quả, ghi nhật ký | Không tự truy vấn ORM nghiệp vụ, không dựng prompt |
 | `IntentRouter` | `services/application/intent_router.py` | Gọi mô hình với prompt phân loại, trả về một trong ba nhãn kèm độ tin cậy | Không trả lời câu hỏi |
 | `RagService` | `services/application/rag_service.py` | Sinh embedding câu hỏi, truy hồi k đoạn, kiểm tra ngưỡng, dựng prompt, gọi mô hình, gom trích dẫn | Không ghi dữ liệu nghiệp vụ |
-| `Chunker` | `services/domain/chunker.py` | Chuẩn hóa, cắt chunk 400 token chồng lấn 60, gắn tiêu đề mục | Không đọc tệp, không gọi mạng |
-| `DocxReader` | `services/adapters/docx_reader.py` | Trích văn bản từ DOCX (PDF ở mức Should, POC-13) | Không cắt đoạn |
+| `chunker` | `services/domain/chunker.py` | Chuẩn hóa, cắt chunk 400 token chồng lấn 60, gắn tiêu đề mục | Không đọc tệp, không gọi mạng |
+| `docx_ingestion` | `services/adapters/docx_ingestion.py` | Trích văn bản từ DOCX (PDF ở mức Should, POC-13) | Không cắt đoạn |
 | `EmbeddingService` | `services/application/embedding_service.py` | Sinh vector theo lô 20 qua `LlmClient`, thử lại khi lỗi | Không quyết định nghiệp vụ |
+| `IndexingService` | `services/application/indexing_service.py` | Tách đoạn, tạo embedding, nạp kho; lỗi thì dọn và đổi thành câu báo cho HR | Không biết Odoo hay ChromaDB |
 | `KnowledgeIndex` | `services/ports/knowledge.py`; cài đặt ở `adapters/chroma_index.py` | Nạp, truy vấn, xóa đoạn theo `document_id` | Không biết gì về Odoo model |
 | `ToolRegistry` | `services/application/tool_registry.py` | Đăng ký công cụ bằng decorator, sinh khai báo JSON Schema, kiểm tra tham số, thực thi | Không gọi mô hình |
 | `ToolLoop` | `services/application/tool_loop.py` | Chạy vòng Function Calling của nhánh công cụ (mục 5.4.3): gọi mô hình, đối chiếu ngày, gọi `ToolRegistry`, ghi nhật ký | Không dùng ORM |
@@ -221,7 +222,7 @@ Người dùng gõ câu hỏi
         │
         ├── policy_query ──► [4b] NHÁNH TRI THỨC
         │                     ├─ EmbeddingService.embed(câu hỏi)
-        │                     ├─ KnowledgeIndex.query(k=5, active=True)
+        │                     ├─ KnowledgeIndex.search(k=5, tài liệu còn hiệu lực)
         │                     ├─ điểm cao nhất < 0,62 ──► trả "chưa có
         │                     │                            căn cứ", dừng
         │                     ├─ PromptBuilder.build_rag()
@@ -299,41 +300,48 @@ HR tải tệp lên và bấm "Lập chỉ mục"
 [1] document.state = 'processing'
         │
         ▼
-[2] DocxReader.extract(attachment)
+[2] docx_ingestion.extract_docx_blocks(tệp)
     ├─ DOCX ──► python-docx, trích theo paragraph và bảng (MVP)
     └─ PDF  ──► odoo.tools.pdf.PdfReader (lớp bọc của Odoo), theo trang (Should; bắt buộc xem trước, POC-13)
         │
         ▼
-[3] Chunker.normalize() — gộp khoảng trắng, bỏ header/footer lặp
+[3] chunker.normalize() — gộp khoảng trắng, đưa dấu tiếng Việt về NFC
         │
         ▼
-[4] Chunker.split() — 400 token, chồng lấn 60, gắn tiêu đề mục
+[4] chunker.split() — 400 token, chồng lấn 60, gắn tiêu đề mục
         │
         ▼
 [5] Lưu các bản ghi chunk vào PostgreSQL (giữ bản gốc để HR xem lại)
         │
         ▼
-[6] EmbeddingService.embed_batch(20 đoạn mỗi lô)
+[6] EmbeddingService.embed() — 20 đoạn mỗi lô
     └─ lô lỗi ──► thử lại tối đa 2 lần
         │
         ▼
-[7] KnowledgeIndex.upsert(vector + metadata)
+[7] Xóa đoạn cũ của tài liệu này, KnowledgeIndex.upsert() theo lô 20
         │
         ▼
 [8] Nếu cùng category đã có bản active:
     ├─ bản cũ: active = False
-    └─ KnowledgeIndex.delete(document_id của bản cũ)
+    └─ KnowledgeIndex.delete_by_document(bản cũ)
         │
         ▼
 [9] document.state = 'indexed', ghi chunk_count và indexed_at
 
-Mọi lỗi ở bước 2–7:
-    ├─ dọn các chunk đã nạp của tài liệu này (tránh chỉ mục dở dang)
+Lỗi ở bước 2–6 khi tài liệu này đang dùng (đã `indexed` từ lần trước):
+    └─ giữ nguyên đoạn cũ và trạng thái 'indexed', ghi error_message, tăng retry_count
+
+Lỗi ở bước 7–8, hoặc bước 2–6 của tài liệu chưa từng `indexed`:
+    ├─ dọn chunk của tài liệu này ở cả PostgreSQL và ChromaDB; bản cũ giữ nguyên
     ├─ document.state = 'failed', ghi error_message, tăng retry_count
     └─ retry_count >= 3 ──► thông báo HR qua chatter, dừng thử lại
 ```
 
-Quyết định quan trọng ở bước [8]: hệ thống **xóa sạch rồi nạp lại** chứ không cập nhật từng chunk. Cập nhật từng phần nghe hiệu quả hơn nhưng rất dễ để sót chunk mồ côi của bản cũ, dẫn tới trợ lý trích dẫn quy định đã hết hiệu lực — một lỗi khó phát hiện và hậu quả nặng.
+Quyết định quan trọng ở bước [7]: hệ thống **xóa sạch rồi nạp lại** chứ không cập nhật từng chunk. Cập nhật từng phần nghe hiệu quả hơn nhưng rất dễ để sót chunk mồ côi của bản cũ, dẫn tới trợ lý trích dẫn quy định đã hết hiệu lực — một lỗi khó phát hiện và hậu quả nặng.
+
+**Lập chỉ mục lại bị lỗi thì không mất tài liệu đang dùng.** Có đủ vector mới rồi hệ thống mới xóa đoạn cũ. Vì vậy tệp mới bị hỏng, OpenAI quá tải hay thiếu khóa đều không làm trợ lý mất quy chế: đoạn cũ còn nguyên, form hiện cảnh báo kèm lý do. Khi kho đã bị đụng tới (bước 7) mà lỗi thì tài liệu phải thành `failed`, vì không chắc kho còn đủ đoạn.
+
+**ChromaDB nằm ngoài giao dịch của Odoo.** Odoo hoàn tác thì vector đã nạp không tự mất, nên kho có thể còn sót đoạn của tài liệu đã xóa, đã lưu trữ hoặc nạp dở. Vì vậy lúc tìm kiếm, `KnowledgeIndex.search` bắt buộc nhận danh sách `document_id` do Odoo đưa (`get_retrievable_documents()`: còn hiệu lực và đã `indexed`). Đoạn sót không bao giờ tới được câu trả lời, kể cả khi việc dọn bị lỗi (REQ-DOC-03).
 # **CHƯƠNG 3: THIẾT KẾ MODULE ODOO**
 
 ## **3.1. Tệp khai báo module**
@@ -412,7 +420,7 @@ hr_timeoff_assistant/
 │   │   ├── date_normalizer.py      # chuẩn hóa ngày tương đối tiếng Việt (HTA-22)
 │   │   ├── leave_request.py        # kiểm tra khoảng ngày xin nghỉ (HTA-54)
 │   │   ├── tool_schema.py          # kiểm tra tham số công cụ (HTA-18)
-│   │   ├── chunker.py              # chuẩn hóa và cắt văn bản (HTA-15)
+│   │   ├── chunker.py              # chuẩn hóa và cắt văn bản thành đoạn (HTA-15)
 │   │   └── approval_summary.py     # bốn chỉ số ngữ cảnh cho người duyệt (HTA-27)
 │   │
 │   ├── ports/                      # lõi cần gì từ bên ngoài
@@ -432,6 +440,7 @@ hr_timeoff_assistant/
 │   │   ├── intent_router.py        # phân loại ý định
 │   │   ├── rag_service.py          # truy hồi và sinh câu trả lời (HTA-16)
 │   │   ├── embedding_service.py    # sinh vector theo lô (HTA-15)
+│   │   ├── indexing_service.py     # đưa một tài liệu vào kho tri thức (HTA-15)
 │   │   ├── prompt_builder.py       # dựng prompt, lọc trường nhạy cảm
 │   │   ├── tool_registry.py        # sổ đăng ký công cụ (HTA-18)
 │   │   ├── tool_loop.py            # vòng gọi công cụ, tối đa 3 lượt mô hình (HTA-18)
@@ -461,7 +470,8 @@ hr_timeoff_assistant/
 │   │   ├── deepseek_llm.py         # chat (DEC-15)
 │   │   ├── openai_llm.py           # embedding, hoặc cả chat khi AI_PROVIDER=openai
 │   │   ├── claude_llm.py           # HTA-66
-│   │   ├── docx_reader.py          # đọc DOCX (HTA-14)
+│   │   ├── docx_ingestion.py       # kiểm tra và đọc DOCX (HTA-14)
+│   │   ├── fake_knowledge.py       # bản giả của KnowledgeIndex (HTA-15)
 │   │   └── chroma_index.py         # KnowledgeIndex, dùng ChromaDB (HTA-15)
 │   │
 │   └── tests/                      # test Python thuần, gồm test_architecture.py
@@ -883,16 +893,17 @@ ChromaDB không phải cơ sở dữ liệu quan hệ nên không có lược đ
 |---|---|---|
 | Tên collection | chuỗi | `hr_timeoff_policy_<tên_database_odoo>` — tách biệt nhiều cơ sở dữ liệu trên cùng một máy chủ ChromaDB. |
 | `id` | chuỗi | `doc<document_id>_c<chunk_index>` — trùng với `vector_id` lưu trong PostgreSQL. |
-| `embedding` | vector 1536 chiều | Sinh bằng `text-embedding-3-small` (theo DEC-02, DEC-15). |
+| `embedding` | vector 1536 chiều | Sinh bằng `text-embedding-3-small` (theo DEC-02, DEC-15). Đổi mô hình embedding thì phải xóa collection và lập chỉ mục lại mọi tài liệu. |
 | `document` | chuỗi | Nội dung đoạn đã gắn tiêu đề mục. |
-| `metadata.document_id` | số nguyên | Dùng để xóa toàn bộ chunk của một tài liệu bằng một lệnh. |
+| `metadata.document_id` | số nguyên | Điều kiện lọc bắt buộc trong mọi truy vấn; cũng dùng để xóa toàn bộ chunk của một tài liệu bằng một lệnh. |
+| `metadata.chunk_index` | số nguyên | Thứ tự đoạn trong tài liệu. |
+| `metadata.section_title` | chuỗi | Điều, mục chứa đoạn, hiển thị trong trích dẫn. |
 | `metadata.title` | chuỗi | Hiển thị trong khối trích dẫn. |
 | `metadata.category` | chuỗi | Cho phép lọc theo danh mục khi cần thu hẹp phạm vi. |
-| `metadata.page` | số nguyên | Số trang hiển thị trong trích dẫn. |
+| `metadata.page` | số nguyên | Số trang hiển thị trong trích dẫn. Tệp DOCX không lưu số trang nên ghi 0; giao diện gặp 0 thì hiện `section_title` thay cho số trang. |
 | `metadata.effective_date` | chuỗi ISO | Hiển thị để người đọc biết quy định thuộc thời kỳ nào. |
-| `metadata.active` | boolean | Điều kiện lọc bắt buộc trong mọi truy vấn. |
 
-Độ đo tương đồng dùng cosine. Truy vấn mặc định `k = 5`, kèm điều kiện lọc `active = True`.
+Độ đo tương đồng dùng cosine. Truy vấn mặc định `k = 5`, chỉ trong những `document_id` Odoo cho phép (mục 2.5). Bản trước lưu cờ `active` trong metadata; đã bỏ vì cờ đó là bản sao, có thể lệch với Odoo. Tên cơ sở dữ liệu có ký tự Chroma không nhận thì được thay bằng `_` kèm mã băm.
 # **CHƯƠNG 5: THIẾT KẾ PIPELINE AI**
 
 ## **5.1. Lớp trừu tượng gọi mô hình**
@@ -1020,12 +1031,15 @@ Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ 
 
 | **Bước** | **Thành phần** | **Tham số** | **Lý do chọn tham số** |
 |---|---|---|---|
-| Trích văn bản | `DocxReader.extract` | `odoo.tools.pdf.PdfReader` theo trang, `python-docx` theo paragraph và bảng | Giữ được số trang để trích dẫn chính xác. Ảnh `odoo:19.0` có PyPDF2 2.12.1, **không có** `pypdf` (`import pypdf` lỗi); `odoo.tools.pdf` tự chọn thư viện PDF có sẵn nên không cần cài thêm. Kiểm tra trên Odoo 19.0-20261203 ngày 14/12/2026. |
-| Chuẩn hóa | `Chunker.normalize` | Gộp khoảng trắng, bỏ header/footer lặp lại trên mọi trang | Header lặp làm nhiễu embedding và chiếm chỗ trong chunk. |
-| Cắt đoạn | `Chunker.split` | 400 token, chồng lấn 60 token, ưu tiên ranh giới đoạn văn | 400 token đủ chứa một điều khoản trọn vẹn mà không pha loãng ngữ nghĩa; chồng lấn 60 tránh cắt đứt câu ở ranh giới. |
-| Gắn ngữ cảnh | `Chunker.split` | Thêm `section_title` vào đầu mỗi chunk | Một đoạn viết "được nghỉ 03 ngày" không có nghĩa nếu tách khỏi tiêu đề "Nghỉ việc riêng hưởng nguyên lương". |
-| Sinh vector | `EmbeddingService` | Lô 20 đoạn, thử lại 2 lần | Cân bằng giữa số lượt gọi mạng và rủi ro mất cả lô khi lỗi. |
-| Nạp kho | `KnowledgeIndex.upsert` | Kèm metadata đầy đủ | Metadata là cơ sở để lọc bản hết hiệu lực và để dựng khối trích dẫn. |
+| Trích văn bản | `docx_ingestion` | `odoo.tools.pdf.PdfReader` theo trang, `python-docx` theo paragraph và bảng | Giữ được số trang để trích dẫn chính xác. Ảnh `odoo:19.0` có PyPDF2 2.12.1, **không có** `pypdf` (`import pypdf` lỗi); `odoo.tools.pdf` tự chọn thư viện PDF có sẵn nên không cần cài thêm. Kiểm tra trên Odoo 19.0-20261203 ngày 14/12/2026. |
+| Chuẩn hóa | `chunker.normalize` | Gộp khoảng trắng, đưa dấu tiếng Việt về dạng dựng sẵn (NFC) | Cùng một chữ gõ bằng hai kiểu dấu cho ra embedding khác nhau. Header và footer của DOCX nằm ngoài phần thân nên không bị đọc; khi mở PDF mới cần bước lọc. |
+| Chia mục | `chunker.split` | Tiêu đề kiểu Heading, hoặc đoạn văn mở đầu bằng "Điều 5." | Một đoạn không chứa hai điều khoản, để trích dẫn luôn đúng. Nhiều quy chế gõ "Điều 5." bằng chữ đậm chứ không dùng Heading. |
+| Cắt đoạn | `chunker.split` | 400 token, chồng lấn 60 token, ưu tiên ranh giới đoạn văn rồi tới câu | 400 token đủ chứa một điều khoản trọn vẹn mà không pha loãng ngữ nghĩa; chồng lấn 60 tránh cắt đứt câu ở ranh giới. |
+| Cắt bảng | `chunker.split` | Cắt theo dòng, lặp lại dòng tiêu đề bảng, không chồng lấn | "Nghỉ cưới \| 3" đứng một mình thì không biết 3 là gì. |
+| Ước lượng token | `chunker.estimate_tokens` | 2,2 ký tự một token | Đo bằng bộ mã hóa thật trên 634 đoạn tiếng Việt: 90% lệch dưới 18%. Không phải cài thêm `tiktoken` vào ảnh Odoo. |
+| Gắn ngữ cảnh | `chunker.split` | Thêm `section_title` vào đầu mỗi chunk | Một đoạn viết "được nghỉ 03 ngày" không có nghĩa nếu tách khỏi tiêu đề "Nghỉ việc riêng hưởng nguyên lương". |
+| Sinh vector | `EmbeddingService` | Lô 20 đoạn, thử lại tối đa 2 lần, chờ 1 rồi 2 giây | Cân bằng giữa số lượt gọi mạng và rủi ro mất cả lô khi lỗi. Khóa sai thì không thử lại. Quá thời gian chờ thì chỉ thử lại một lần (đã có trong `LlmClient`), để nút bấm không treo quá lâu. |
+| Nạp kho | `KnowledgeIndex.upsert` | Kèm metadata đầy đủ | Metadata là cơ sở để lọc theo tài liệu và để dựng khối trích dẫn. |
 
 ### **5.3.2. Giai đoạn truy hồi và sinh câu trả lời**
 
@@ -1036,9 +1050,10 @@ TOP_K = 5
 # ChromaKnowledgeIndex đổi khoảng cách cosine của Chroma thành điểm: score = 1 - distance
 # (Chroma trả khoảng cách, không trả độ tương đồng — POC-12)
 
-def answer(self, question, history):
+def answer(self, question, history, document_ids):
     vector = self.embedding.embed([question])[0]
-    hits = self.index.query(vector, k=TOP_K, where={"active": True})
+    # document_ids: get_retrievable_documents().ids, lấy từ Odoo ở mỗi lượt hỏi
+    hits = self.index.search(vector, document_ids, k=TOP_K)
 
     if not hits or hits[0].score < SIMILARITY_THRESHOLD:
         return self.fallback.no_grounding()        # REQ-RAG-04
@@ -1047,8 +1062,10 @@ def answer(self, question, history):
     result = self.llm.generate(system=prompt.system,
                                messages=prompt.messages)
     return Answer(text=result["text"],
-                  citations=[h.chunk_id for h in hits if h.used])
+                  citations=[h.item.vector_id for h in hits])
 ```
+
+HTA-15 đã có sẵn cho bước này: `bootstrap.embedding_service(env)`, `bootstrap.knowledge_index(env)`, và `FakeKnowledgeIndex` để test không cần ChromaDB. Mỗi kết quả là `KnowledgeHit(item, score)`; `item` có tên tài liệu, tiêu đề mục, ngày hiệu lực, nội dung. Từ `item.vector_id` tìm được bản ghi đoạn trong Odoo để ghi vào `citation_ids` của tin nhắn.
 
 Prompt hệ thống cho nhánh tri thức:
 
@@ -1500,7 +1517,7 @@ Bảng 7.3 nêu tham số vào và mã lỗi. Bảng dưới ghép thêm **hình
 Trình duyệt  →  POST /chat/send  {"message": "Nghỉ 5 ngày liên tục có cần báo trước không?"}
 Controller   →  kiểm tra phiên, độ dài, hạn mức  →  lưu tin người dùng
 Orchestrator →  IntentRouter.classify()  →  "policy_query"
-             →  EmbeddingService.embed()  →  KnowledgeIndex.query(k=5)
+             →  EmbeddingService.embed()  →  KnowledgeIndex.search(k=5)
              →  khoảng cách gần nhất 0,21 (≤ 0,38 nên đạt ngưỡng)
              →  PromptBuilder.build_rag()  →  LlmClient.generate()
 Controller   ←  {"status":"ok","data":{"message_id":128,"answer":"Theo quy chế…",
@@ -1584,11 +1601,11 @@ Hai dòng cần chú ý khi review Pull Request. Thứ nhất, **truy hồi dư�
 | `...draft` | đọc, tạo, sửa (của mình) | như nhân viên | như nhân viên | đọc toàn bộ |
 | `...feedback` | đọc, tạo (của mình) | như nhân viên | đọc toàn bộ | đọc toàn bộ |
 | `...document` | đọc | đọc | toàn quyền | toàn quyền |
-| `...chunk` | — | — | đọc | đọc |
+| `...chunk` | — | — | toàn quyền | toàn quyền |
 | `...log` | — | — | đọc | đọc |
 | `...tool` | — | — | đọc | toàn quyền |
 
-Hai điểm đáng chú ý. Thứ nhất, nhân viên **không** có quyền trên bảng `chunk` — họ nhìn thấy trích dẫn qua dữ liệu do controller trả về chứ không truy vấn trực tiếp model, nên không thể duyệt toàn bộ kho tri thức bằng cách gọi ORM qua RPC. Thứ hai, không nhóm nào có quyền `unlink` trên bảng `log`; nhật ký chỉ bị dọn bởi tác vụ định kỳ theo chính sách lưu trữ, không ai xóa được dấu vết bằng tay.
+Hai điểm đáng chú ý. Thứ nhất, nhân viên **không** có quyền trên bảng `chunk` — họ nhìn thấy trích dẫn qua dữ liệu do controller trả về chứ không truy vấn trực tiếp model, nên không thể duyệt toàn bộ kho tri thức bằng cách gọi ORM qua RPC. Cán bộ nhân sự và quản trị hệ thống có toàn quyền trên `chunk` vì nút Lập chỉ mục tạo và xóa đoạn bằng chính quyền của người bấm, không dùng `sudo()`; hai nhóm này vốn đã xóa được cả tài liệu. Thứ hai, không nhóm nào có quyền `unlink` trên bảng `log`; nhật ký chỉ bị dọn bởi tác vụ định kỳ theo chính sách lưu trữ, không ai xóa được dấu vết bằng tay.
 
 ## **8.2. Record Rule**
 
@@ -1785,7 +1802,7 @@ volumes:
 | `AI_PROVIDER` | Không | `deepseek` | `deepseek` (DEC-15) hoặc `openai` (DEC-02). `claude` chờ HTA-66. |
 | `DEEPSEEK_API_KEY` | Không | — | Khóa cho phần chat; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings. Settings lưu khóa riêng cho từng nhà cung cấp ở `hr_timeoff_assistant.api_key_deepseek`, `api_key_openai`, `api_key_claude`; trợ lý chỉ đọc khóa của bên đang dùng, để khóa của bên này không bị gửi sang bên kia. |
 | `DEEPSEEK_MODEL` | Không | `deepseek-flash` | Đổi mô hình chat mà không sửa mã. |
-| `OPENAI_API_KEY` | Không | — | Khóa cho embedding (nhánh tra quy chế), và cho cả chat khi `AI_PROVIDER=openai`. |
+| `OPENAI_API_KEY` | Không | — | Khóa cho embedding (nhánh tra quy chế), và cho cả chat khi `AI_PROVIDER=openai`. Để trống thì embedding đọc khóa OpenAI lưu ở Settings (`hr_timeoff_assistant.api_key_openai`), kể cả khi chat đang dùng nhà cung cấp khác. |
 | `ANTHROPIC_API_KEY` | Không | — | Chỉ cần khi dùng Claude. |
 
 ## **10.4. Tích hợp liên tục**
@@ -1865,7 +1882,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | | Rà soát sổ đăng ký công cụ | Không công cụ nào gọi `action_approve`, `action_refuse` hay `_action_validate` |
 | `test_rag.py` | Điểm tương đồng cao nhất 0,50 | Không gọi `generate`, trả thông điệp chưa có căn cứ |
 | | Điểm tương đồng 0,85 | Câu trả lời có ít nhất một phần tử trong `citations` |
-| | Lập chỉ mục bản mới cùng danh mục | Bản cũ `active is False`, `KnowledgeIndex.delete` được gọi đúng một lần |
+| | Lập chỉ mục bản mới cùng danh mục | Bản cũ `active is False`, `KnowledgeIndex.delete_by_document` được gọi đúng một lần |
 | | ChromaDB ném ngoại lệ | Nhánh công cụ vẫn chạy bình thường |
 | `test_intent.py` | Bộ 60 câu có nhãn chuẩn | Độ chính xác tổng ≥ 90% với client giả lập theo kịch bản |
 | | Mô hình trả chuỗi không phải JSON | Nhãn rơi về `out_of_scope`, không ném ngoại lệ |
@@ -1950,3 +1967,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.13 | 23/12/2026 | Đô (vùng 03) | HTA-28: viết lại 5.5 theo bộ lọc mới (mã nhân viên, trường lương hợp đồng, người liên quan, mẫu tên khóa, định danh trong chữ tự do, đối tượng Python), thêm tham số `hr_timeoff_assistant.forbidden_keys` và quy tắc đặt tên khóa cho người viết công cụ. |
 | 1.14 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: chat chuyển sang DeepSeek, embedding giữ OpenAI. 5.1 thêm `DeepSeekClient`; 5.2 mở rộng nhãn `data_action` cho đơn chờ duyệt, lịch nghỉ đồng nghiệp, loại phép và ngày lễ (trước đó mô hình thật xếp hai loại câu cuối vào `policy_query` nên công cụ của HTA-63 không được gọi); 10.1, 10.3 thêm `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, đổi mặc định `AI_PROVIDER`; khóa trong Settings chỉ dùng cho đúng nhà cung cấp đã chọn ở đó, theo góp ý của Tín ở PR #48 |
 | 1.15 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2). Settings có DeepSeek và lưu khóa riêng cho từng nhà cung cấp (`api_key_<nhà cung cấp>`), thay quy tắc một khóa chung của bản 1.14, theo góp ý của Đức ở PR #49 (10.3) |
+| 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |

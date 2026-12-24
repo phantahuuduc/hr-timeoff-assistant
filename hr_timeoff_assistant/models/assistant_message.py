@@ -1,7 +1,6 @@
 """Tin nhắn trong một phiên hội thoại (HTA-04, SDS 3.3.2, 4.3).
 
-Trường ``citation_ids`` (quan hệ tới đoạn văn bản đã trích dẫn) sẽ thêm ở HTA-15,
-cùng lúc với model ``hr.timeoff.assistant.chunk`` của kho tri thức.
+Trường ``citation_ids`` thêm ở HTA-15, HTA-16 ghi giá trị khi trả lời có trích dẫn.
 """
 from odoo import api, fields, models
 
@@ -30,6 +29,9 @@ class AssistantMessage(models.Model):
     content = fields.Text(string="Nội dung", required=True)
     intent = fields.Selection(INTENTS, string="Ý định", index=True)
     confidence = fields.Float(string="Độ tin cậy phân loại", digits=(3, 2))
+    citation_ids = fields.Many2many(
+        "hr.timeoff.assistant.chunk", "hr_timeoff_assistant_message_chunk_rel", "message_id", "chunk_id",
+        string="Đoạn trích dẫn")
     tool_calls = fields.Json(string="Công cụ đã gọi")
     draft_id = fields.Many2one(
         "hr.timeoff.assistant.draft", string="Bản nháp đính kèm", ondelete="set null")

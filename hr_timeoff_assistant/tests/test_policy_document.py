@@ -205,14 +205,14 @@ class TestPolicyDocuments(AssistantCase):
         self.assertFalse(valid_doc.is_retrievable())
         self.assertNotIn(valid_doc, self.Document.get_retrievable_documents())
 
-        bad_doc.action_index()
+        bad_doc.action_index(indexer=lambda rec, blocks: None)
         self.assertEqual(bad_doc.state, "failed")
         self.assertEqual(bad_doc.retry_count, 1)
         self.assertIn("không có nội dung", bad_doc.error_message)
         self.assertFalse(bad_doc.is_retrievable())
         self.assertNotIn(bad_doc, self.Document.get_retrievable_documents())
 
-        valid_doc.action_index()
+        valid_doc.action_index(indexer=lambda rec, blocks: None)  # tách đoạn thật: test_knowledge.py
         self.assertEqual(valid_doc.state, "indexed")
         self.assertTrue(valid_doc.is_retrievable())
         self.assertIn(valid_doc, self.Document.get_retrievable_documents())

@@ -44,6 +44,10 @@
                          invisible="state != 'failed' or not error_message">
                         <field name="error_message" readonly="1"/>
                     </div>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="state != 'indexed' or not error_message">
+                        <field name="error_message" readonly="1"/>
+                    </div>
                     <div class="oe_title">
                         <label for="name"/>
                         <h1>

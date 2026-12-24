@@ -11,6 +11,7 @@ from . import test_leave_port
 from . import test_info_tools
 from . import test_policy_document
 from . import test_outbound_filter
+from . import test_knowledge
 from . import test_core_security
 from . import test_chat_intent_docs_rag
 from . import test_functions_leave_approval_ops
