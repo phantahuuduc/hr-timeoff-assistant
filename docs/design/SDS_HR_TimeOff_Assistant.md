@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.16 |
+| Phiên bản hiện hành | 1.17 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -569,8 +569,7 @@ class AssistantMessage(models.Model):
                                ("data_action", "Thao tác dữ liệu"),
                                ("out_of_scope", "Ngoài phạm vi")], index=True)
     confidence = fields.Float(string="Độ tin cậy phân loại", digits=(3, 2))
-    citation_ids = fields.Many2many("hr.timeoff.assistant.chunk",
-                                    string="Đoạn trích dẫn")
+    citations = fields.Json(string="Nguồn trích dẫn")   # bản chụp, DEC-17
     tool_calls = fields.Json(string="Công cụ đã gọi")
     draft_id = fields.Many2one("hr.timeoff.assistant.draft",
                                string="Bản nháp đính kèm")
@@ -579,7 +578,11 @@ class AssistantMessage(models.Model):
     latency_ms = fields.Integer(string="Thời lượng (ms)")
 ```
 
-Trường `citation_ids` là quan hệ nhiều-nhiều tới bảng chunk chứ không phải một chuỗi văn bản. Nhờ vậy, khi HR muốn biết đoạn nào được trích dẫn nhiều nhất (REQ-RAG-06), hệ thống chỉ cần một truy vấn nhóm thay vì phân tích chuỗi.
+**Trường `citations` là bản chụp nguồn tại lúc trả lời (DEC-17).** Mỗi phần tử có `document_id`, `chunk_index`, `vector_id`, `title`, `section_title`, `page`, `url`, đúng danh sách đã trả cho người dùng ở `/chat/send`; `/chat/history` đọc lại từ đây. HTA-16 thêm trường này và bỏ `citation_ids`.
+
+Không dùng quan hệ tới bảng chunk vì hai lý do: nhân viên không có quyền đọc chunk nên tải lại trang là mất nguồn, và lập chỉ mục lại tài liệu xóa các đoạn cũ nên lịch sử của cả nhân sự cũng mất nguồn.
+
+**Thống kê REQ-RAG-06** vẫn làm được mà không cần `sudo()`: một model báo cáo `_auto = False` dựng bằng SQL view, tách mảng JSON bằng `jsonb_array_elements`, nhóm theo `document_id` và `chunk_index`, chỉ trả số lần. Báo cáo này không có nội dung hội thoại hay người hỏi, và chỉ cấp quyền đọc cho nhóm nhân sự. Đây là yêu cầu mức Could, chưa làm trong MVP.
 
 ### **3.3.3. `hr.timeoff.assistant.document` — Tài liệu chính sách**
 
@@ -753,7 +756,7 @@ Lớp 3 là lớp cuối và là lớp duy nhất đứng vững trước tình 
                  │ 1
                  │
                  ▼ N  conversation_id
-       hr_timeoff_assistant_message ──N──M──► hr_timeoff_assistant_chunk
+       hr_timeoff_assistant_message             hr_timeoff_assistant_chunk
                  │ 0..1                                    │ N
                  │ draft_id                                │ document_id
                  ▼                                         ▼ 1
@@ -805,7 +808,7 @@ Chỉ mục: `user_id`, `state`, `last_activity`.
 | `token_out` | INTEGER | — | 0 | Token đầu ra. |
 | `latency_ms` | INTEGER | — | 0 | Thời lượng xử lý toàn lượt, phục vụ đo NFR-01 và NFR-02. |
 
-Bảng nối `hr_timeoff_assistant_message_chunk_rel` lưu quan hệ nhiều-nhiều giữa tin nhắn và chunk được trích dẫn, gồm hai cột khóa ngoại và một chỉ mục ghép.
+Nguồn trích dẫn nằm ở cột `citations` (JSONB) của bảng này, không có bảng nối tới chunk (DEC-17, mục 3.3.2).
 
 Chỉ mục: `conversation_id`, `intent`, `create_date`.
 
@@ -839,7 +842,7 @@ Chỉ mục: `category`, `state`, `active`.
 | `page_number` | INTEGER | — | — | Số trang trong tài liệu gốc, hiển thị trong khối trích dẫn. |
 | `token_count` | INTEGER | — | — | Số token ước tính, dùng để kiểm tra bộ tách hoạt động đúng. |
 | `vector_id` | VARCHAR | — | — | Định danh của vector tương ứng trong ChromaDB. |
-| `citation_count` | INTEGER | — | 0 | Số lần đoạn này được trích dẫn, phục vụ báo cáo REQ-RAG-06. |
+| `citation_count` | INTEGER | — | 0 | Không dùng nữa từ DEC-17: nhân viên không có quyền ghi bảng này. REQ-RAG-06 đếm từ `message.citations`. |
 
 Ràng buộc duy nhất: `UNIQUE(document_id, chunk_index)` — bảo đảm không có đoạn trùng số thứ tự khi lập chỉ mục lại.
 Chỉ mục: `document_id`, `vector_id`.
@@ -1062,7 +1065,7 @@ def answer(self, question, history, document_ids):
     result = self.llm.generate(system=prompt.system,
                                messages=prompt.messages)
     return Answer(text=result["text"],
-                  citations=[h.item.vector_id for h in hits])
+                  citations=[_format_citation(h) for h in hits])   # khuôn ở 7.4
 ```
 
 HTA-15 đã có sẵn cho bước này: `bootstrap.embedding_service(env)`, `bootstrap.knowledge_index(env)`, và `FakeKnowledgeIndex` để test không cần ChromaDB. Mỗi kết quả là `KnowledgeHit(item, score)`; `item` có tên tài liệu, tiêu đề mục, ngày hiệu lực, nội dung. Từ `item.vector_id` tìm được bản ghi đoạn trong Odoo để ghi vào `citation_ids` của tin nhắn.
@@ -1435,7 +1438,9 @@ Lưu ý về `sudo()` ở dòng đọc tham số cấu hình: đây là trườn
     "message_id": 128,
     "answer": "Theo quy chế nhân sự…",
     "citations": [
-      {"chunk_id": 45, "title": "Quy chế nhân sự 2026", "page": 12}
+      {"document_id": 7, "chunk_index": 4, "vector_id": "doc7_c4",
+       "title": "Quy chế nhân sự 2026", "section_title": "Điều 12",
+       "page": 12, "url": "/odoo/hr.timeoff.assistant.document/7"}
     ],
     "pending_action": null
   }
@@ -1521,7 +1526,7 @@ Orchestrator →  IntentRouter.classify()  →  "policy_query"
              →  khoảng cách gần nhất 0,21 (≤ 0,38 nên đạt ngưỡng)
              →  PromptBuilder.build_rag()  →  LlmClient.generate()
 Controller   ←  {"status":"ok","data":{"message_id":128,"answer":"Theo quy chế…",
-                 "citations":[{"chunk_id":45,"title":"Quy chế nhân sự 2026","page":12}],
+                 "citations":[{"document_id":7,"chunk_index":4,"title":"Quy chế nhân sự 2026","page":12, …}],
                  "pending_action":null,"intent":"policy_query"}}
 ```
 
@@ -1968,3 +1973,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.14 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: chat chuyển sang DeepSeek, embedding giữ OpenAI. 5.1 thêm `DeepSeekClient`; 5.2 mở rộng nhãn `data_action` cho đơn chờ duyệt, lịch nghỉ đồng nghiệp, loại phép và ngày lễ (trước đó mô hình thật xếp hai loại câu cuối vào `policy_query` nên công cụ của HTA-63 không được gọi); 10.1, 10.3 thêm `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, đổi mặc định `AI_PROVIDER`; khóa trong Settings chỉ dùng cho đúng nhà cung cấp đã chọn ở đó, theo góp ý của Tín ở PR #48 |
 | 1.15 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2). Settings có DeepSeek và lưu khóa riêng cho từng nhà cung cấp (`api_key_<nhà cung cấp>`), thay quy tắc một khóa chung của bản 1.14, theo góp ý của Đức ở PR #49 (10.3) |
 | 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |
+| 1.17 | 24/12/2026 | Đô (vùng 03) | DEC-17: `message.citations` là bản chụp JSON thay cho `citation_ids`, kèm cách thống kê REQ-RAG-06 (3.3.2, chương 4); khuôn `citations` ở 7.4 dùng `document_id`, `chunk_index` thay cho `chunk_id` |
