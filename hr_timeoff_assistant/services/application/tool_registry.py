@@ -139,6 +139,11 @@ class ToolRegistry:
             },
         } for spec in self._tools.values() if spec.expose_to_model and _allowed(ctx, spec)]
 
+    def can_propose(self, ctx: ToolContext) -> bool:
+        """Mô hình có công cụ nào hiện thẻ xác nhận cho người này không (HTA-71)."""
+        return any(spec.requires_confirmation and spec.expose_to_model and _allowed(ctx, spec)
+                   for spec in self._tools.values())
+
     # --- thực thi ------------------------------------------------------------
 
     def dispatch(self, ctx: ToolContext, name: str, arguments: dict | None = None, *, from_model: bool = True) -> dict:
