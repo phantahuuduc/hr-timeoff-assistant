@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import Callable
 
+from ..ports.knowledge import KnowledgeError
 from ..ports.llm import LlmClient, LlmError
 from .intent_router import (
     BRANCH_KNOWLEDGE,
@@ -32,6 +33,7 @@ from .intent_router import (
     IntentResult,
     IntentRouter,
 )
+from .rag_service import RagService
 from .tool_loop import ToolLoop
 
 KNOWLEDGE_PENDING_REPLY = (
@@ -52,9 +54,17 @@ class Orchestrator:
     """``handle(text)`` trả dict theo hợp đồng ``/chat/send`` (SDS 7.4), trừ các trường
     do controller điền (``message_id``, ``conversation_id``)."""
 
-    def __init__(self, llm: LlmClient, *, router: IntentRouter | None = None, tools: ToolLoop | None = None):
+    def __init__(
+        self,
+        llm: LlmClient,
+        *,
+        router: IntentRouter | None = None,
+        tools: ToolLoop | None = None,
+        rag: RagService | None = None,
+    ):
         self.llm = llm
         self.tools = tools
+        self.rag = rag
         self.router = router or IntentRouter(llm)
         self._branches: dict[str, Branch] = {
             BRANCH_REFUSE: self._refuse,
@@ -90,8 +100,12 @@ class Orchestrator:
         return {"answer": OUT_OF_SCOPE_REPLY}
 
     def _knowledge(self, text: str, intent: IntentResult) -> dict:
-        # HTA-16: thay bằng RagService (truy hồi, ngưỡng, trích dẫn).
-        return {"answer": KNOWLEDGE_PENDING_REPLY}
+        if self.rag is None:
+            return {"answer": KNOWLEDGE_PENDING_REPLY}
+        try:
+            return self.rag.answer(text)
+        except KnowledgeError as exc:
+            return {"answer": str(exc), "citations": []}
 
     def _tools(self, text: str, intent: IntentResult) -> dict:
         if self.tools is None or not self.tools.available():

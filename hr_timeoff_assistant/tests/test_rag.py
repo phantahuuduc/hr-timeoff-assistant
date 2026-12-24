@@ -1,0 +1,137 @@
+"""Kiểm thử HTA-16 — hỏi đáp quy chế có trích dẫn và kiểm tra ngưỡng trong Odoo 19.
+
+Truy vết: HTA-16 → REQ-RAG-03, REQ-RAG-04, REQ-RAG-05, BR-04, BR-05 → SDS 5.2, 7.4 → T-RAG-01, T-RAG-02.
+"""
+
+from odoo.tests import tagged
+
+from ..services.adapters.fake_knowledge import FakeKnowledgeIndex
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.adapters.odoo_conversation import OdooConversationStore
+from ..services.application.chat_service import ChatService
+from ..services.application.embedding_service import EmbeddingService
+from ..services.application.orchestrator import Orchestrator
+from ..services.application.rag_service import NO_GROUNDING_REPLY, RagService
+from ..services.ports.knowledge import KnowledgeItem, PolicySource
+from ..services.ports.llm import LlmNotConfigured
+from .common import AssistantCase
+from .test_knowledge import docx_bytes
+
+
+@tagged("post_install", "-at_install", "hta_rag")
+class TestRagIntegration(AssistantCase):
+    def setUp(self):
+        super().setUp()
+        attachment = self.env["ir.attachment"].create({"name": "quy_che.docx", "raw": docx_bytes()})
+        self.doc = self.env["hr.timeoff.assistant.document"].create({
+            "name": "Quy chế nghỉ phép 2027",
+            "category": "leave",
+            "effective_date": "2027-01-01",
+            "attachment_id": attachment.id,
+            "state": "indexed",
+            "chunk_count": 1,
+        })
+        self.chunk = self.env["hr.timeoff.assistant.chunk"].create({
+            "document_id": self.doc.id,
+            "chunk_index": 0,
+            "section_title": "Điều 5. Nghỉ kết hôn",
+            "content": "Người lao động kết hôn được nghỉ 03 ngày hưởng nguyên lương.",
+            "token_count": 15,
+            "vector_id": f"doc{self.doc.id}_c0",
+        })
+        self.index = FakeKnowledgeIndex()
+        self.source = PolicySource(self.doc.id, self.doc.name, "leave", "2027-01-01")
+        self.item = KnowledgeItem(
+            source=self.source,
+            chunk_index=0,
+            section_title=self.chunk.section_title,
+            text=f"{self.chunk.section_title}\n{self.chunk.content}",
+            page=0,
+        )
+
+    def _chat(self, user, llm, index, embedding_factory=None):
+        env = self.env(user=user)
+        store = OdooConversationStore(env)
+        emb = embedding_factory if embedding_factory is not None else EmbeddingService(llm, sleep=lambda _: None)
+        rag = RagService(llm, emb, index, lambda: [self.doc.id])
+        orch = Orchestrator(llm, rag=rag)
+        return ChatService(store, lambda conversation_id: orch), store
+
+    def test_hr_gets_citations_persisted_and_returned_in_history(self):
+        """T-RAG-01: HR hỏi câu khớp quy chế → lưu citation_ids và trả URL mở tài liệu."""
+        question = "Nghỉ kết hôn được mấy ngày?"
+        llm = FakeLlmClient(
+            intents={question: ("policy_query", 0.95)},
+            replies=["Người lao động kết hôn được nghỉ 03 ngày hưởng nguyên lương [1]."],
+        )
+        # Đặt cùng vector với câu hỏi để cosine = 1.0 (>= 0.62).
+        self.index.upsert([self.item], llm.embed([question]))
+        service, store = self._chat(self.user_hr, llm, self.index)
+
+        result = service.send(question)
+
+        self.assertIn("03 ngày", result["answer"])
+        self.assertEqual(len(result["citations"]), 1)
+        self.assertEqual(result["citations"][0]["url"], f"/odoo/hr.timeoff.assistant.document/{self.doc.id}")
+        self.assertEqual(result["citations"][0]["title"], "Quy chế nghỉ phép 2027")
+
+        message = self.env["hr.timeoff.assistant.message"].browse(result["message_id"])
+        self.assertEqual(message.citation_ids, self.chunk)
+
+        history = store.messages(result["conversation_id"], 50)
+        assistant_msg = history[-1]
+        self.assertEqual(len(assistant_msg["citations"]), 1)
+        self.assertEqual(assistant_msg["citations"][0]["vector_id"], self.chunk.vector_id)
+
+    def test_employee_gets_citations_without_access_error(self):
+        """Nhân viên thường không có quyền đọc bảng chunk vẫn nhận citations trong chat/send không lỗi ACL."""
+        question = "Nghỉ kết hôn được mấy ngày?"
+        llm = FakeLlmClient(
+            intents={question: ("policy_query", 0.95)},
+            replies=["Được nghỉ 03 ngày [1]."],
+        )
+        self.index.upsert([self.item], llm.embed([question]))
+        service, store = self._chat(self.user_a, llm, self.index)
+
+        result = service.send(question)
+
+        self.assertIn("03 ngày", result["answer"])
+        self.assertEqual(len(result["citations"]), 1)
+        self.assertEqual(result["citations"][0]["document_id"], self.doc.id)
+        # Khi đọc lại lịch sử, không ném AccessError dù quyền đọc bảng chunk được bật hay tắt.
+        history = store.messages(result["conversation_id"], 50)
+        can_read_chunks = self.env(user=self.user_a)["hr.timeoff.assistant.chunk"].has_access("read")
+        expected_len = 1 if can_read_chunks else 0
+        self.assertEqual(len(history[-1]["citations"]), expected_len)
+
+    def test_below_threshold_refuses_without_calling_generate(self):
+        """T-RAG-02: câu hỏi không liên quan (điểm < 0.62) → từ chối, không gọi llm.generate."""
+        question = "Quy định cấp cổ phiếu ưu đãi năm 2030?"
+        llm = FakeLlmClient(
+            intents={question: ("policy_query", 0.95)},
+            replies=["Không được phép sinh câu này"],
+        )
+        # Vector trực giao để cosine = 0.0 (< 0.62).
+        q_vec = llm.embed([question])[0]
+        llm.calls.clear()
+        ortho = [-q_vec[1], q_vec[0]] + [0.0] * (len(q_vec) - 2)
+        self.index.upsert([self.item], [ortho])
+        service, _ = self._chat(self.user_hr, llm, self.index)
+
+        result = service.send(question)
+
+        self.assertEqual(result["answer"], NO_GROUNDING_REPLY)
+        self.assertEqual(result["citations"], [])
+        self.assertEqual([kind for kind, _ in llm.calls], ["classify", "embed"])
+
+    def test_missing_openai_key_does_not_break_non_rag_chat(self):
+        """Thiếu OPENAI_API_KEY vẫn cho phép nhánh out_of_scope hoạt động nhờ khởi tạo lazy."""
+        def missing():
+            raise LlmNotConfigured("Chưa cấu hình OPENAI_API_KEY.")
+
+        llm = FakeLlmClient(intents={"Lương tháng này?": ("out_of_scope", 0.95)})
+        service, _ = self._chat(self.user_a, llm, self.index, embedding_factory=missing)
+
+        result = service.send("Lương tháng này?")
+        self.assertEqual(result["intent"], "out_of_scope")
+        self.assertIn("ngoài phạm vi", result["answer"])

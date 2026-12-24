@@ -99,7 +99,11 @@
             <ul>
                 <t t-foreach="props.citations" t-as="citation" t-key="citation_index">
                     <li>
-                        <t t-esc="citation.title"/>
+                        <a t-if="citation.url" t-att-href="citation.url" target="_blank" rel="noopener">
+                            <t t-esc="citation.title"/>
+                        </a>
+                        <t t-else="" t-esc="citation.title"/>
+                        <t t-if="citation.section_title"> — <t t-esc="citation.section_title"/></t>
                         <t t-if="citation.page">, trang <t t-esc="citation.page"/></t>
                     </li>
                 </t>

@@ -24,6 +24,7 @@ from .application.embedding_service import EmbeddingService
 from .application.indexing_service import IndexingError, IndexingService, explain
 from .application.orchestrator import Orchestrator
 from .application.prompt_builder import forbidden_keys
+from .application.rag_service import RagService
 from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
 from .application.tools import registry as default_registry
@@ -58,8 +59,17 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
 
     def assistant_for(conversation_id: int) -> Orchestrator:
         llm = llm_factory()
-        return Orchestrator(llm, tools=ToolLoop(
-            llm, registry, tool_context(env), OdooCallLog(env, conversation_id), forbidden))
+        rag = RagService(
+            llm,
+            lambda: embedding_service(env),
+            knowledge_index(env),
+            lambda: env["hr.timeoff.assistant.document"].get_retrievable_documents().ids,
+        )
+        return Orchestrator(
+            llm,
+            tools=ToolLoop(llm, registry, tool_context(env), OdooCallLog(env, conversation_id), forbidden),
+            rag=rag,
+        )
 
     def call_log_for(conversation_id: int) -> OdooCallLog:
         return OdooCallLog(env, conversation_id)
