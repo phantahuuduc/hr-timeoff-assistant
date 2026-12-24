@@ -218,7 +218,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 - Module `hr_timeoff_assistant` phiên bản `19.0.1.0.0`, phụ thuộc `base`, `hr`, `hr_holidays`, `mail`, `web`; cài từ menu **Apps** sau khi bấm **Update Apps List**, trên cả cơ sở dữ liệu trống và cơ sở dữ liệu đã có dữ liệu nhân sự.
 - Gỡ module không để lại bảng mồ côi và không xóa bản ghi `hr.leave`, `hr.leave.type`, `hr.leave.allocation` nào.
-- Trang **Settings → Nhân sự → Trợ lý nghỉ phép**: nhập khóa API (ô mật khẩu, không hiển thị lại giá trị đã lưu), chọn mô hình từ danh sách, `temperature` trong khoảng 0,0–1,0, `max_output_tokens`. Mọi giá trị lưu ở `ir.config_parameter` với tiền tố `hr_timeoff_assistant.`.
+- Trang **Settings → Nhân sự → Trợ lý nghỉ phép**: chọn nhà cung cấp AI, nhập khóa API (ô mật khẩu, không hiển thị lại giá trị đã lưu, mỗi nhà cung cấp một khóa riêng), chọn mô hình từ danh sách, `temperature` trong khoảng 0,0–1,0, `max_output_tokens`. Mọi giá trị lưu ở `ir.config_parameter` với tiền tố `hr_timeoff_assistant.`.
 - Chưa có khóa API thì widget hội thoại báo "liên hệ quản trị viên" thay vì báo lỗi kỹ thuật.
 - *(Should)* Nút **Kiểm tra kết nối**: báo thành công kèm tên mô hình và thời gian phản hồi (mili giây), hoặc thất bại kèm nguyên nhân đã diễn giải (sai khóa, hết hạn mức, không ra được internet).
 - *(Should)* Bật/tắt từng công cụ nghiệp vụ; công cụ tắt không được gửi cho mô hình. Tắt công cụ ghi dữ liệu thì trợ lý vẫn tra cứu bình thường và nói rõ chức năng tạo đơn đang tắt.
@@ -1235,7 +1235,7 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 | REQ-CORE-02 | UC-07 | `res.config.settings` kế thừa, view settings | `ir.config_parameter` | T-CORE-02 |
 | REQ-CORE-03 | UC-07 | `action_test_connection()`, `ports/llm.py` | `ir.config_parameter` | Chưa có mã T- |
 | REQ-CORE-04 | UC-07 | `tool_registry.py`, model cấu hình công cụ | `hr.timeoff.assistant.tool` | Chưa có mã T- |
-| REQ-CORE-05 | UC-01, UC-07 | `rate_limiter.py`, controller `chat/send` | `hr.timeoff.assistant.log` | Chưa có mã T- |
+| REQ-CORE-05 | UC-01, UC-07 | `rate_limiter.py`, controller `chat/send` | `hr.timeoff.assistant.log` | T-CORE-04 |
 | REQ-SEC-01 | UC-02, UC-03 | Toàn bộ `services/application/tools/*.py` | `hr.leave`, `hr.leave.allocation` | T-SEC-01, T-SEC-03, T-ARCH-02 |
 | REQ-SEC-02 | — | `security/ir.model.access.csv` | Tất cả model của module | T-SEC-08 |
 | REQ-SEC-03 | UC-01 | `security/security_rules.xml` | `hr.timeoff.assistant.conversation`, `...message`, `...draft`, `hr.timeoff.assistant.admin.read.audit` | T-SEC-02, T-SEC-09, T-FUNC-12 |

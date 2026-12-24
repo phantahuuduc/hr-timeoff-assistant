@@ -14,3 +14,4 @@ from . import test_outbound_filter
 from . import test_core_security
 from . import test_chat_intent_docs_rag
 from . import test_functions_leave_approval_ops
+from . import test_settings
