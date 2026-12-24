@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trang Settings → Nhân sự → Trợ lý nghỉ phép (HTA-07, REQ-CORE-02, REQ-CORE-05). -->
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.hr.timeoff.assistant</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="hr.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='hr']" position="inside">
+                <block title="Trợ lý nghỉ phép" name="hta_assistant_setting_container">
+                    <setting id="hta_enabled_setting"
+                             help="Tắt thì trợ lý ngừng nhận câu hỏi của mọi người dùng và không gọi mô hình AI.">
+                        <field name="hta_assistant_enabled"/>
+                    </setting>
+                    <setting id="hta_rate_limit_setting" string="Hạn mức lượt hỏi"
+                             help="Tính theo 60 phút gần nhất của từng người. Vượt hạn mức thì trợ lý báo giờ được hỏi lại.">
+                        <field name="hta_rate_limit_per_user_hour" class="w-25"/>
+                        <span>lượt/người/giờ</span>
+                    </setting>
+                    <setting id="hta_provider_setting" string="Kết nối mô hình"
+                             help="Khóa không hiển thị lại sau khi lưu. Biến môi trường trên máy chủ (AI_PROVIDER, OPENAI_API_KEY, ANTHROPIC_API_KEY), nếu có, được ưu tiên hơn trang này.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="hta_provider" class="col-lg-5 o_light_label"/>
+                                <field name="hta_provider" required="1"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="hta_model" class="col-lg-5 o_light_label"/>
+                                <field name="hta_model" required="1"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="hta_api_key_input" class="col-lg-5 o_light_label"/>
+                                <field name="hta_api_key_input" password="True"
+                                       placeholder="Để trống để giữ khóa hiện tại"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="hta_api_key_set" class="col-lg-5 o_light_label"/>
+                                <field name="hta_api_key_set"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting id="hta_generation_setting" string="Tham số trả lời"
+                             help="Temperature và ngưỡng tương đồng trong khoảng 0,0 đến 1,0. Đoạn quy chế dưới ngưỡng không được dùng làm căn cứ.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="hta_temperature" class="col-lg-5 o_light_label"/>
+                                <field name="hta_temperature"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="hta_max_output_tokens" class="col-lg-5 o_light_label"/>
+                                <field name="hta_max_output_tokens"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="hta_similarity_threshold" class="col-lg-5 o_light_label"/>
+                                <field name="hta_similarity_threshold"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -7,15 +7,18 @@
  * theo khuôn SDS 7.2: ``{status: "ok", data}`` hoặc ``{status: "error", error: {code, message}}``.
  * Câu lỗi tiếng Việt do máy chủ soạn (``error.message``), giao diện chỉ hiện ra, không tự dịch mã.
  *
+ * HTA-07: trợ lý đang tắt, chưa cấu hình hoặc hết lượt hỏi thì khóa ô nhập (REQ-CORE-02, REQ-CORE-05).
+ *
  * Bất biến của SDS 6.2 "có ``pendingAction`` thì khóa ô nhập" chưa bật ở đây: thẻ xác nhận là việc
  * của HTA-23. Khóa ô nhập mà chưa có thẻ để bấm thì người dùng bị kẹt, nên hai việc đi cùng nhau.
  */
-import { Component, onMounted, useRef, useState } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, useRef, useState } from "@odoo/owl";
 import { ConnectionLostError, rpc } from "@web/core/network/rpc";
 import { _t } from "@web/core/l10n/translation";
 import { MessageList } from "./message_list";
 
 const ROUTE = "/hr_timeoff_assistant/chat";
+const CONFIG_ROUTE = "/hr_timeoff_assistant/config/public";
 // Khớp MAX_MESSAGE_CHARS của chat_controller.py (SDS 7.3). Máy chủ vẫn kiểm lại.
 export const MAX_MESSAGE_CHARS = 2000;
 
@@ -40,10 +43,16 @@ export class ChatPanel extends Component {
             isLoading: false,
             pendingAction: null,
             error: null,
+            notice: null, // lý do trợ lý không nhận câu hỏi, theo Settings
+            isRateLimited: false,
         });
         this.inputRef = useRef("input");
         this.localId = 0;
-        onMounted(() => this.loadHistory());
+        onMounted(() => {
+            this.loadConfig();
+            this.loadHistory();
+        });
+        onWillUnmount(() => clearTimeout(this.rateLimitTimer));
     }
 
     get isEmpty() {
@@ -54,9 +63,39 @@ export class ChatPanel extends Component {
         return this.maxChars - this.state.draft.length;
     }
 
+    get isBlocked() {
+        return Boolean(this.state.notice) || this.state.isRateLimited;
+    }
+
     get canSend() {
         const text = this.state.draft.trim();
-        return !this.state.isLoading && text.length > 0 && text.length <= this.maxChars;
+        return !this.state.isLoading && !this.isBlocked && text.length > 0 && text.length <= this.maxChars;
+    }
+
+    // --- cấu hình của quản trị viên (HTA-07) ---------------------------------------
+
+    async loadConfig() {
+        try {
+            const res = await rpc(CONFIG_ROUTE, {});
+            if (res.status !== "ok") {
+                return;
+            }
+            if (!res.data.assistant_enabled) {
+                this.state.notice = _t("Trợ lý đang tạm tắt. Anh/chị có thể xem số dư và tạo đơn ở mục Time Off của Odoo.");
+            } else if (!res.data.provider_configured) {
+                this.state.notice = _t("Trợ lý chưa được cấu hình. Anh/chị vui lòng liên hệ quản trị viên.");
+            } else {
+                this.state.notice = null;
+            }
+        } catch {
+            // Không đọc được cấu hình thì vẫn cho gửi: máy chủ kiểm tra lại ở chat/send.
+        }
+    }
+
+    lockUntilRetry(seconds) {
+        this.state.isRateLimited = true;
+        clearTimeout(this.rateLimitTimer);
+        this.rateLimitTimer = setTimeout(() => (this.state.isRateLimited = false), seconds * 1000);
     }
 
     // --- khôi phục phiên (REQ-CHAT-03) -------------------------------------------
@@ -108,6 +147,14 @@ export class ChatPanel extends Component {
                     this.state.conversationId = res.error.conversation_id;
                 }
                 this.pushMessage("error", res.error?.message || this.genericError());
+                if (res.error?.code === "RATE_LIMITED") {
+                    // Câu này chưa được lưu: trả lại ô nhập để gửi lại khi hết giờ chờ.
+                    this.state.draft = text;
+                    this.lockUntilRetry(res.error.retry_after || 60);
+                } else if (res.error?.code === "ASSISTANT_DISABLED") {
+                    this.state.draft = text;
+                    this.state.notice = res.error.message;
+                }
             }
         } catch (error) {
             this.pushMessage("error", this.networkError(error));
@@ -139,6 +186,7 @@ export class ChatPanel extends Component {
         this.state.messages = [];
         this.state.pendingAction = null;
         this.state.error = null;
+        this.loadConfig();
         this.focusInput();
     }
 

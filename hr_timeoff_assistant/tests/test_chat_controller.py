@@ -13,6 +13,7 @@ from odoo.http import request
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
+from ..models.res_config_settings import PARAM_ENABLED, PARAM_RATE_LIMIT
 from ..services.adapters.fake_llm import FakeLlmClient
 from ..services.adapters.odoo_conversation import OdooConversationStore
 from ..services.application.intent_router import OUT_OF_SCOPE_REPLY
@@ -21,6 +22,7 @@ from ..services.ports.llm import LlmAuthError, LlmTimeout
 
 SEND = "/hr_timeoff_assistant/chat/send"
 HISTORY = "/hr_timeoff_assistant/chat/history"
+CONFIG = "/hr_timeoff_assistant/config/public"
 REAL_LLM_CLIENT = ChatController._llm_client
 
 
@@ -223,6 +225,62 @@ class TestChatController(HttpCase):
         )
         self.assertIn("error", response.json())
         self.assertFalse(self.Message.search([("content", "=", "Xin chào")]))
+
+    # --- HTA-07: công tắc, hạn mức và config/public ---------------------------
+
+    def set_param(self, key, value):
+        self.env["ir.config_parameter"].sudo().set_param(key, value)
+
+    def test_disabled_assistant_saves_nothing_and_skips_the_model(self):
+        self.set_param(PARAM_ENABLED, "False")
+        result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["error"]["code"], "ASSISTANT_DISABLED")
+        self.assertIn("Time Off", result["error"]["message"])
+        self.assertFalse(self.conversations_of(self.user_a))
+        self.assertEqual(self.llm.calls, [])
+        # Bật lại thì dùng được ngay, không cần khởi động lại.
+        self.set_param(PARAM_ENABLED, "True")
+        self.assertEqual(self.call(SEND, message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+
+    def test_hourly_limit_counts_across_conversations_and_is_logged(self):
+        self.set_param(PARAM_RATE_LIMIT, "2")
+        for _ in range(2):  # mỗi câu một phiên mới
+            self.assertEqual(self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+        calls = len(self.llm.calls)
+        result = self.call(SEND, message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["error"]["code"], "RATE_LIMITED")
+        self.assertRegex(result["error"]["message"], r"lúc \d\d:\d\d")
+        self.assertGreater(result["error"]["retry_after"], 3500)
+        self.assertLessEqual(result["error"]["retry_after"], 3600)
+        self.assertEqual(len(self.llm.calls), calls)
+        self.assertEqual(len(self.conversations_of(self.user_a)), 2)
+        log = self.env["hr.timeoff.assistant.log"].search(
+            [("user_id", "=", self.user_a.id), ("kind", "=", "rate_limited")])
+        self.assertEqual(log.mapped("error_code"), ["RATE_LIMITED"])
+        # Người khác không bị ảnh hưởng.
+        self.assertEqual(self.call(SEND, login="hta_chat_b", message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+
+    def test_questions_older_than_an_hour_do_not_count(self):
+        self.set_param(PARAM_RATE_LIMIT, "1")
+        self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.env.cr.execute(
+            "UPDATE hr_timeoff_assistant_message SET create_date = create_date - interval '61 minutes'")
+        self.env.invalidate_all()
+        self.assertEqual(self.call(SEND, message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+
+    def test_public_config_returns_only_three_flags(self):
+        self.set_param(PARAM_ENABLED, "False")
+        self.set_param(PARAM_RATE_LIMIT, "15")
+        self.assertEqual(self.call(CONFIG, login="hta_chat_a")["data"], {
+            "assistant_enabled": False, "provider_configured": True, "rate_limit_per_hour": 15})
+        # Tham số hỏng thì quay về mặc định; chưa có khóa thì báo chưa cấu hình.
+        self.set_param(PARAM_ENABLED, False)
+        self.set_param(PARAM_RATE_LIMIT, "abc")
+        self.set_param(PARAM_API_KEY, False)
+        self.llm_factory = REAL_LLM_CLIENT
+        with patch.dict(os.environ, {"AI_PROVIDER": "openai", "OPENAI_API_KEY": ""}):
+            data = self.call(CONFIG)["data"]
+        self.assertEqual(data, {"assistant_enabled": True, "provider_configured": False, "rate_limit_per_hour": 60})
 
     # --- chat/history -------------------------------------------------------
 
