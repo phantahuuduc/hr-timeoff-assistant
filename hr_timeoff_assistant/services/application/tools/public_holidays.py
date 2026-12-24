@@ -1,0 +1,48 @@
+"""Công cụ get_public_holidays: ngày lễ trong một khoảng ngày (HTA-63, SDS 5.4.2).
+
+Truy vết: HTA-63 → REQ-FUNC-08, DEC-12 → SDS 5.4.1, 5.4.2 → T-FUNC-14.
+
+Không tự liệt kê ngày lễ: Odoo là nguồn sự thật (AGENTS.md mục 1), dữ liệu ngày lễ Việt Nam được
+nạp vào đó ở HTA-65. Công cụ chỉ kiểm tra khoảng ngày rồi hỏi cổng ``ctx.leave``; lời gọi
+``hr.employee._get_public_holidays`` và việc quy múi giờ nằm ở ``adapters/odoo_leave.py`` (DEC-14).
+
+Khai ``exact_dates=False`` (#40): đây là tra cứu, "tuần sau có lễ không" mà mô hình tra rộng hơn
+vài ngày vẫn đúng ý, không cần hỏi lại người dùng như khi lập đơn.
+"""
+
+from ...domain.leave_request import ERROR_MESSAGES, LeaveCalculatorError, validate_request
+from ..tool_registry import tool
+
+# Câu của domain nói về "khoảng nghỉ"; ở đây là khoảng tra ngày lễ.
+RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/chị chia nhỏ khoảng ngày giúp."
+
+
+@tool(
+    name="get_public_holidays",
+    description=(
+        "Liệt kê ngày lễ, ngày nghỉ chung của công ty trong khoảng ngày đã cho, theo lịch làm việc "
+        "của chính người đang hỏi. Dùng khi người dùng hỏi về ngày lễ hoặc trước khi lập đơn nghỉ "
+        "dài để biết ngày nào không bị trừ phép."
+    ),
+    schema={
+        "type": "object",
+        "properties": {
+            "date_from": {"type": "string", "format": "date", "description": "Ngày bắt đầu, YYYY-MM-DD."},
+            "date_to": {"type": "string", "format": "date", "description": "Ngày kết thúc, YYYY-MM-DD."},
+        },
+        "required": ["date_from", "date_to"],
+    },
+    exact_dates=False,
+)
+def get_public_holidays(ctx, date_from, date_to):
+    try:
+        request = validate_request(date_from, date_to)
+        holidays = ctx.leave.public_holidays(request.date_from, request.date_to)
+    except LeaveCalculatorError as exc:
+        message = RANGE_TOO_LONG_MESSAGE if exc.code == "RANGE_TOO_LONG" else ERROR_MESSAGES.get(exc.code, "")
+        return {"error": exc.code, "message": message}
+    return {"holidays": [{
+        "name": h.name,
+        "date_from": h.date_from.isoformat(),
+        "date_to": h.date_to.isoformat(),
+    } for h in holidays]}

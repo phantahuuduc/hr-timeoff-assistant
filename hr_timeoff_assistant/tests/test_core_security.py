@@ -225,9 +225,20 @@ class TestSecurity(HtaCommon):
 
         if C.M_DOCUMENT in self.env:
             Doc = self.env[C.M_DOCUMENT]
+            att = self.env["ir.attachment"].sudo().create({
+                "name": "quy_che_test.docx",
+                "raw": b"PK\x03\x04",
+                "mimetype": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            })
+            doc_vals = {
+                "name": "Quy chế test",
+                "category": "leave",
+                "effective_date": "2026-01-01",
+                "attachment_id": att.id,
+            }
             self.assertIsNotNone(Doc.with_user(self.u_a).search([]))
             with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
-                Doc.with_user(self.u_a).create({"name": "x"})
-            doc = Doc.with_user(self.u_hr).create({"name": "Quy chế test"})
+                Doc.with_user(self.u_a).create(doc_vals)
+            doc = Doc.with_user(self.u_hr).create(doc_vals)
             doc.write({"name": "Quy chế test 2"})
             doc.unlink()

@@ -1,0 +1,43 @@
+HTA-63 — Kết quả kiểm thử: công cụ get_leave_types và get_public_holidays
+Truy vết: HTA-63 → REQ-FUNC-02 (F-07), REQ-FUNC-08 → SDS 5.4.1, 5.4.2 → T-FUNC-14
+CI: https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51029715654 (commit e92d545), 22/12/2026
+
+== Test trong Odoo 19, nhãn hta_info_tools (trích log CI) ==
+Starting TestInfoTools.test_allocation_of_someone_else_does_not_count
+Starting TestInfoTools.test_both_tools_are_offered_to_a_plain_employee
+Starting TestInfoTools.test_dates_must_be_real_dates
+Starting TestInfoTools.test_holiday_is_reported_in_local_dates
+Starting TestInfoTools.test_invalid_ranges_are_business_errors
+Starting TestInfoTools.test_leave_types_follow_odoo_form_filter
+Starting TestInfoTools.test_only_global_and_own_calendar_holidays
+Starting TestInfoTools.test_range_without_holiday
+Starting TestInfoTools.test_user_without_employee
+2026-12-22 10:08:06,591 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 105 tests when loading database 'hta_ci' 
+2026-12-22 10:08:06,591 1 INFO hta_ci odoo.tests.stats: hr_timeoff_assistant: 127 tests 6.13s 7598 queries 
+
+Số ca TestInfoTools đã chạy: 9 (khai báo 9).
+Dòng ERROR, CRITICAL trong log: 0
+Dòng FAIL trong log: 0
+
+== Kiểm tra ở máy soạn thảo ==
+ruff check hr_timeoff_assistant: All checks passed!
+Test thuần Python: Ran 148 tests in 0.029s
+
+== Chạy lại sau khi sửa theo góp ý của Đô (CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51034178720, commit 54677b1) ==
+2026-12-22 10:30:36,810 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 105 tests when loading database 'hta_ci' 
+Số ca TestInfoTools đã chạy: 9
+Dòng có mức ERROR hoặc CRITICAL: 0
+Test thuần Python: Ran 151 tests in 0.027s — OK; ruff: All checks passed!
+
+== Sau khi gộp main (#33 kiến trúc hexagonal, #40) — CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51282512444, commit 286131a ==
+2026-12-23 08:07:03,858 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 106 tests when loading database 'hta_ci' 
+Số ca TestInfoTools (Odoo, qua cổng OdooLeave) đã chạy: 9 (khai báo 9)
+Dòng có mức ERROR hoặc CRITICAL: 0
+Test thuần Python mới services/tests/test_info_tools.py (cổng giả):
+test_no_employee_is_a_business_error (services.tests.test_info_tools.TestGetLeaveTypes.test_no_employee_is_a_business_error) ... ok
+test_units_are_vietnamese (services.tests.test_info_tools.TestGetLeaveTypes.test_units_are_vietnamese) ... ok
+test_lookup_tool_does_not_need_exact_dates (services.tests.test_info_tools.TestGetPublicHolidays.test_lookup_tool_does_not_need_exact_dates) ... ok
+test_range_is_checked_before_asking_odoo (services.tests.test_info_tools.TestGetPublicHolidays.test_range_is_checked_before_asking_odoo) ... ok
+test_returns_holidays_in_range_as_iso_dates (services.tests.test_info_tools.TestGetPublicHolidays.test_returns_holidays_in_range_as_iso_dates) ... ok
+Ran 5 tests in 0.001s
+python tools/run_tests.py --fast: ruff sạch; leave_rules 26 ca, services/tests 168 ca đạt (có test_architecture).
