@@ -1,0 +1,975 @@
+Bắt đầu 2026-12-24 07:46:16 — Python 3.12.10 — win32
+
+=== 1/3  Kiểm tra mã (ruff) ===
+> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m ruff check hr_timeoff_assistant
+All checks passed!
+
+=== 2/3  Test thuần Python (không cần Docker) ===
+> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s leave_rules/tests -t .
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.005s
+
+OK
+> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s services/tests -t .
+................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 192 tests in 0.234s
+
+OK
+Bộ leave_rules: 26 ca đạt.
+Bộ services/tests: 192 ca đạt.
+
+=== 3/3  Test trong Odoo 19 (Docker) ===
+> docker compose build odoo
+ Image hr-timeoff-assistant-odoo Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 541B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 716B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/odoo:19.0
+#3 DONE 1.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/library/odoo:19.0@sha256:0b0bac1f55c6d36fbad228601eba490ba7ac819d8e08eb8c25221675ebc10de7
+#5 resolve docker.io/library/odoo:19.0@sha256:0b0bac1f55c6d36fbad228601eba490ba7ac819d8e08eb8c25221675ebc10de7 0.0s done
+#5 DONE 0.0s
+
+#6 [2/2] RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed typing_extensions         chromadb-client==1.5.9         python-docx==1.2.0         openai==3.66.0         anthropic==2.19.0
+#6 CACHED
+
+#7 exporting to image
+#7 exporting layers done
+#7 exporting manifest sha256:d2d076009d9e9f36ea109848c8bbf3178c1877b9a23a6ea02545c883a469c486 done
+#7 exporting config sha256:293b399511fc1237854b6b6e62967f82cb148e8f701df2c3ec658e65805e37c8 done
+#7 exporting attestation manifest sha256:c423122fcb9c04fe7288ed4ad7be716d6d4e4673cb5af35d456228fab5babb59 0.0s done
+#7 exporting manifest list sha256:077782631128b8aaf3e3e45db794bd7482fbe117ebbf0013e5ccd5304608771e
+#7 exporting manifest list sha256:077782631128b8aaf3e3e45db794bd7482fbe117ebbf0013e5ccd5304608771e 0.0s done
+#7 naming to docker.io/library/hr-timeoff-assistant-odoo:latest done
+#7 unpacking to docker.io/library/hr-timeoff-assistant-odoo:latest 0.0s done
+#7 DONE 0.1s
+
+#8 resolving provenance for metadata file
+#8 DONE 0.0s
+ Image hr-timeoff-assistant-odoo Built 
+> docker compose up -d db
+ Container hr-timeoff-assistant-db-1 Running 
+> docker compose exec -T db dropdb -U odoo --if-exists hta_test
+> docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init --log-level=test
+ Container hr-timeoff-assistant-db-1 Running 
+ Container hr-timeoff-assistant-chroma-1 Running 
+ Container hr-timeoff-assistant-db-1 Waiting 
+ Container hr-timeoff-assistant-db-1 Healthy 
+ Container hr-timeoff-assistant-odoo-run-d6064c94ebc2 Creating 
+ Container hr-timeoff-assistant-odoo-run-d6064c94ebc2 Created 
+2026-12-24 00:46:24,207 1 WARNING ? odoo.tools.config: missing --http-interface/http_interface, using 0.0.0.0 by default, will change to 127.0.0.1 in 20.0 
+2026-12-24 00:46:24,207 1 INFO ? odoo: Odoo version 19.0-20261215 
+2026-12-24 00:46:24,208 1 INFO ? odoo: Using configuration file at /etc/odoo/odoo.conf 
+2026-12-24 00:46:24,208 1 INFO ? odoo: addons paths: _NamespacePath(['/usr/lib/python3/dist-packages/odoo/addons', '/var/lib/odoo/addons/19.0', '/mnt/extra-addons', '/usr/lib/python3/dist-packages/addons']) 
+2026-12-24 00:46:24,208 1 INFO ? odoo: database: odoo@db:5432 
+2026-12-24 00:46:24,717 1 INFO ? odoo.service.server: HTTP service (werkzeug) running on ca292cc42f7d:8069 
+2026-12-24 00:46:24,747 1 INFO hta_test odoo.tests.common: Importing test framework 
+2026-12-24 00:46:24,786 1 INFO hta_test odoo.modules.loading: Initializing database hta_test 
+2026-12-24 00:46:26,800 1 INFO hta_test odoo.modules.loading: loading 1 modules... 
+2026-12-24 00:46:26,800 1 INFO hta_test odoo.modules.loading: Loading module base (1/1) 
+2026-12-24 00:46:26,839 1 INFO hta_test odoo.registry: module base: creating or updating database tables 
+2026-12-24 00:46:27,298 1 INFO hta_test odoo.models: Prepare computation of ir.module.module.menus_by_module 
+2026-12-24 00:46:27,298 1 INFO hta_test odoo.models: Prepare computation of ir.module.module.reports_by_module 
+2026-12-24 00:46:27,298 1 INFO hta_test odoo.models: Prepare computation of ir.module.module.views_by_module 
+2026-12-24 00:46:27,452 1 INFO hta_test odoo.models: Prepare computation of res.partner.user_id 
+2026-12-24 00:46:27,452 1 INFO hta_test odoo.models: Prepare computation of res.partner.commercial_partner_id 
+2026-12-24 00:46:27,452 1 INFO hta_test odoo.models: Prepare computation of res.partner.complete_name 
+2026-12-24 00:46:27,452 1 INFO hta_test odoo.models: Prepare computation of res.partner.lang 
+2026-12-24 00:46:27,452 1 INFO hta_test odoo.models: Prepare computation of res.partner.company_registry 
+2026-12-24 00:46:27,452 1 INFO hta_test odoo.models: Prepare computation of res.partner.commercial_company_name 
+2026-12-24 00:46:27,452 1 INFO hta_test odoo.models: Prepare computation of res.partner.properties 
+2026-12-24 00:46:27,453 1 INFO hta_test odoo.models: Prepare computation of res.partner.partner_share 
+2026-12-24 00:46:27,498 1 INFO hta_test odoo.models: Prepare computation of res.currency.decimal_places 
+2026-12-24 00:46:27,533 1 INFO hta_test odoo.models: Prepare computation of res.company.uses_default_logo 
+2026-12-24 00:46:27,533 1 INFO hta_test odoo.models: Prepare computation of res.company.logo_web 
+2026-12-24 00:46:27,538 1 INFO hta_test odoo.models: Computing parent_path for table res_company... 
+2026-12-24 00:46:27,581 1 INFO hta_test odoo.models: Prepare computation of res.users.signature 
+2026-12-24 00:46:27,581 1 INFO hta_test odoo.models: Prepare computation of res.users.share 
+2026-12-24 00:46:31,383 1 INFO hta_test odoo.modules.loading: loading base/data/res_bank.xml 
+2026-12-24 00:46:31,393 1 INFO hta_test odoo.modules.loading: loading base/data/res.lang.csv 
+2026-12-24 00:46:31,438 1 INFO hta_test odoo.modules.loading: loading base/data/res_lang_data.xml 
+2026-12-24 00:46:31,486 1 INFO hta_test odoo.modules.loading: loading base/data/res_partner_data.xml 
+2026-12-24 00:46:31,545 1 INFO hta_test odoo.modules.loading: loading base/data/res_currency_data.xml 
+2026-12-24 00:46:32,196 1 INFO hta_test odoo.modules.loading: loading base/data/res_company_data.xml 
+2026-12-24 00:46:32,208 1 INFO hta_test odoo.modules.loading: loading base/data/res_users_data.xml 
+2026-12-24 00:46:33,237 1 INFO hta_test odoo.modules.loading: loading base/data/report_paperformat_data.xml 
+2026-12-24 00:46:33,248 1 INFO hta_test odoo.modules.loading: loading base/data/res_country_data.xml 
+2026-12-24 00:46:34,038 1 INFO hta_test odoo.modules.loading: loading base/data/ir_demo_data.xml 
+2026-12-24 00:46:34,058 1 INFO hta_test odoo.modules.loading: loading base/security/base_groups.xml 
+2026-12-24 00:46:34,305 1 INFO hta_test odoo.modules.loading: loading base/security/base_security.xml 
+2026-12-24 00:46:34,531 1 INFO hta_test odoo.modules.loading: loading base/wizard/wizard_ir_model_menu_create_views.xml 
+2026-12-24 00:46:34,559 1 INFO hta_test odoo.modules.loading: loading base/views/base_menus.xml 
+2026-12-24 00:46:34,666 1 INFO hta_test odoo.modules.loading: loading base/views/decimal_precision_views.xml 
+2026-12-24 00:46:34,687 1 INFO hta_test odoo.modules.loading: loading base/views/res_config_views.xml 
+2026-12-24 00:46:34,698 1 INFO hta_test odoo.modules.loading: loading base/data/res.country.state.csv 
+2026-12-24 00:46:35,094 1 INFO hta_test odoo.modules.loading: loading base/views/ir_actions_views.xml 
+2026-12-24 00:46:35,311 1 INFO hta_test odoo.modules.loading: loading base/views/ir_asset_views.xml 
+2026-12-24 00:46:35,345 1 INFO hta_test odoo.modules.loading: loading base/views/ir_config_parameter_views.xml 
+2026-12-24 00:46:35,378 1 INFO hta_test odoo.modules.loading: loading base/views/ir_cron_views.xml 
+2026-12-24 00:46:35,427 1 INFO hta_test odoo.modules.loading: loading base/views/ir_cron_trigger_views.xml 
+2026-12-24 00:46:35,455 1 INFO hta_test odoo.modules.loading: loading base/views/ir_filters_views.xml 
+2026-12-24 00:46:35,504 1 INFO hta_test odoo.modules.loading: loading base/views/ir_mail_server_views.xml 
+2026-12-24 00:46:35,531 1 INFO hta_test odoo.modules.loading: loading base/views/ir_model_views.xml 
+2026-12-24 00:46:35,711 1 INFO hta_test odoo.modules.loading: loading base/views/ir_attachment_views.xml 
+2026-12-24 00:46:35,739 1 INFO hta_test odoo.modules.loading: loading base/views/ir_rule_views.xml 
+2026-12-24 00:46:35,766 1 INFO hta_test odoo.modules.loading: loading base/views/ir_sequence_views.xml 
+2026-12-24 00:46:35,793 1 INFO hta_test odoo.modules.loading: loading base/views/ir_ui_menu_views.xml 
+2026-12-24 00:46:35,819 1 INFO hta_test odoo.modules.loading: loading base/views/ir_ui_view_views.xml 
+2026-12-24 00:46:35,879 1 INFO hta_test odoo.modules.loading: loading base/views/ir_default_views.xml 
+2026-12-24 00:46:35,904 1 INFO hta_test odoo.modules.loading: loading base/data/ir_config_parameter_data.xml 
+2026-12-24 00:46:35,908 1 INFO hta_test odoo.modules.loading: loading base/data/ir_cron_data.xml 
+2026-12-24 00:46:35,927 1 INFO hta_test odoo.modules.loading: loading base/report/ir_model_report.xml 
+2026-12-24 00:46:35,933 1 INFO hta_test odoo.modules.loading: loading base/report/ir_model_templates.xml 
+2026-12-24 00:46:35,944 1 INFO hta_test odoo.modules.loading: loading base/views/ir_logging_views.xml 
+2026-12-24 00:46:35,972 1 INFO hta_test odoo.modules.loading: loading base/views/ir_qweb_widget_templates.xml 
+2026-12-24 00:46:35,992 1 INFO hta_test odoo.modules.loading: loading base/views/ir_module_views.xml 
+2026-12-24 00:46:36,072 1 INFO hta_test odoo.modules.loading: loading base/data/ir_module_category_data.xml 
+2026-12-24 00:46:36,125 1 INFO hta_test odoo.modules.loading: loading base/data/ir_module_module.xml 
+2026-12-24 00:46:36,221 1 INFO hta_test odoo.modules.loading: loading base/report/ir_module_reports.xml 
+2026-12-24 00:46:36,228 1 INFO hta_test odoo.modules.loading: loading base/report/ir_module_report_templates.xml 
+2026-12-24 00:46:36,237 1 INFO hta_test odoo.modules.loading: loading base/wizard/base_module_update_views.xml 
+2026-12-24 00:46:36,255 1 INFO hta_test odoo.modules.loading: loading base/wizard/base_language_install_views.xml 
+2026-12-24 00:46:36,274 1 INFO hta_test odoo.modules.loading: loading base/wizard/base_import_language_views.xml 
+2026-12-24 00:46:36,288 1 INFO hta_test odoo.modules.loading: loading base/wizard/base_module_upgrade_views.xml 
+2026-12-24 00:46:36,312 1 INFO hta_test odoo.modules.loading: loading base/wizard/base_module_uninstall_views.xml 
+2026-12-24 00:46:36,326 1 INFO hta_test odoo.modules.loading: loading base/wizard/base_export_language_views.xml 
+2026-12-24 00:46:36,345 1 INFO hta_test odoo.modules.loading: loading base/wizard/base_partner_merge_views.xml 
+2026-12-24 00:46:36,366 1 INFO hta_test odoo.modules.loading: loading base/data/ir_demo_failure_data.xml 
+2026-12-24 00:46:36,392 1 INFO hta_test odoo.modules.loading: loading base/views/ir_profile_views.xml 
+2026-12-24 00:46:36,421 1 INFO hta_test odoo.modules.loading: loading base/views/res_company_views.xml 
+2026-12-24 00:46:36,451 1 INFO hta_test odoo.modules.loading: loading base/views/res_lang_views.xml 
+2026-12-24 00:46:36,480 1 INFO hta_test odoo.modules.loading: loading base/views/res_partner_views.xml 
+2026-12-24 00:46:36,602 1 INFO hta_test odoo.modules.loading: loading base/views/res_bank_views.xml 
+2026-12-24 00:46:36,651 1 INFO hta_test odoo.modules.loading: loading base/views/res_country_views.xml 
+2026-12-24 00:46:36,707 1 INFO hta_test odoo.modules.loading: loading base/views/res_currency_views.xml 
+2026-12-24 00:46:36,753 1 INFO hta_test odoo.modules.loading: loading base/views/res_groups_views.xml 
+2026-12-24 00:46:36,811 1 INFO hta_test odoo.modules.loading: loading base/views/res_users_views.xml 
+2026-12-24 00:46:36,933 1 INFO hta_test odoo.modules.loading: loading base/views/res_users_apikeys_views.xml 
+2026-12-24 00:46:36,943 1 INFO hta_test odoo.modules.loading: loading base/views/res_device_views.xml 
+2026-12-24 00:46:36,974 1 INFO hta_test odoo.modules.loading: loading base/views/res_users_identitycheck_views.xml 
+2026-12-24 00:46:36,987 1 INFO hta_test odoo.modules.loading: loading base/views/res_config_settings_views.xml 
+2026-12-24 00:46:37,001 1 INFO hta_test odoo.modules.loading: loading base/views/report_paperformat_views.xml 
+2026-12-24 00:46:37,037 1 INFO hta_test odoo.modules.loading: loading base/security/ir.model.access.csv 
+2026-12-24 00:46:37,509 1 INFO hta_test odoo.modules.loading: Module base loaded in 10.71s, 8467 queries (+8467 other) 
+2026-12-24 00:46:37,510 1 INFO hta_test odoo.modules.loading: 1 modules loaded in 10.71s, 8467 queries (+8467 extra) 
+2026-12-24 00:46:37,514 1 INFO hta_test odoo.modules.loading: updating modules list 
+2026-12-24 00:46:37,516 1 INFO hta_test odoo.addons.base.models.ir_module: ALLOW access to module.update_list on [] to user __system__ #1 via n/a 
+2026-12-24 00:46:38,606 1 INFO hta_test odoo.addons.base.models.ir_module: ALLOW access to module.button_install on ['HR & Time Off Assistant'] to user __system__ #1 via n/a 
+2026-12-24 00:46:38,722 1 INFO hta_test odoo.modules.loading: loading 47 modules... 
+2026-12-24 00:46:38,722 1 INFO hta_test odoo.modules.loading: Loading module rpc (2/47) 
+2026-12-24 00:46:38,742 1 INFO hta_test odoo.modules.loading: Module rpc loaded in 0.02s, 9 queries (+9 other) 
+2026-12-24 00:46:38,742 1 INFO hta_test odoo.modules.loading: Loading module web (3/47) 
+2026-12-24 00:46:38,779 1 INFO hta_test odoo.registry: module web: creating or updating database tables 
+2026-12-24 00:46:39,276 1 INFO hta_test odoo.modules.loading: loading web/security/ir.model.access.csv 
+2026-12-24 00:46:39,291 1 INFO hta_test odoo.modules.loading: loading web/security/web_security.xml 
+2026-12-24 00:46:39,306 1 INFO hta_test odoo.modules.loading: loading web/views/webclient_templates.xml 
+2026-12-24 00:46:39,372 1 INFO hta_test odoo.modules.loading: loading web/views/report_templates.xml 
+2026-12-24 00:46:39,484 1 INFO hta_test odoo.modules.loading: loading web/views/base_document_layout_views.xml 
+2026-12-24 00:46:39,505 1 INFO hta_test odoo.modules.loading: loading web/views/partner_view.xml 
+2026-12-24 00:46:39,515 1 INFO hta_test odoo.modules.loading: loading web/views/speedscope_template.xml 
+2026-12-24 00:46:39,521 1 INFO hta_test odoo.modules.loading: loading web/views/memory_template.xml 
+2026-12-24 00:46:39,528 1 INFO hta_test odoo.modules.loading: loading web/views/speedscope_config_wizard.xml 
+2026-12-24 00:46:39,536 1 INFO hta_test odoo.modules.loading: loading web/views/neutralize_views.xml 
+2026-12-24 00:46:39,548 1 INFO hta_test odoo.modules.loading: loading web/views/ir_ui_view_views.xml 
+2026-12-24 00:46:39,561 1 INFO hta_test odoo.modules.loading: loading web/data/ir_attachment.xml 
+2026-12-24 00:46:39,566 1 INFO hta_test odoo.modules.loading: loading web/data/report_layout.xml 
+2026-12-24 00:46:39,639 1 INFO hta_test odoo.modules.loading: Module web loaded in 0.90s, 1232 queries (+1232 other) 
+2026-12-24 00:46:39,639 1 INFO hta_test odoo.modules.loading: Loading module api_doc (4/47) 
+2026-12-24 00:46:39,647 1 INFO hta_test odoo.registry: module api_doc: creating or updating database tables 
+2026-12-24 00:46:39,668 1 INFO hta_test odoo.modules.loading: loading api_doc/security/res_groups.xml 
+2026-12-24 00:46:39,700 1 INFO hta_test odoo.modules.loading: loading api_doc/views/docclient.xml 
+2026-12-24 00:46:39,724 1 INFO hta_test odoo.modules.loading: Module api_doc loaded in 0.08s, 64 queries (+64 other) 
+2026-12-24 00:46:39,724 1 INFO hta_test odoo.modules.loading: Loading module auth_totp (5/47) 
+2026-12-24 00:46:39,751 1 INFO hta_test odoo.registry: module auth_totp: creating or updating database tables 
+2026-12-24 00:46:39,863 1 INFO hta_test odoo.modules.loading: loading auth_totp/security/security.xml 
+2026-12-24 00:46:39,897 1 INFO hta_test odoo.modules.loading: loading auth_totp/security/ir.model.access.csv 
+2026-12-24 00:46:39,908 1 INFO hta_test odoo.modules.loading: loading auth_totp/data/ir_action_data.xml 
+2026-12-24 00:46:39,918 1 INFO hta_test odoo.modules.loading: loading auth_totp/views/res_users_views.xml 
+2026-12-24 00:46:39,953 1 INFO hta_test odoo.modules.loading: loading auth_totp/views/templates.xml 
+2026-12-24 00:46:39,961 1 INFO hta_test odoo.modules.loading: loading auth_totp/wizard/auth_totp_wizard_views.xml 
+2026-12-24 00:46:39,995 1 INFO hta_test odoo.modules.loading: Module auth_totp loaded in 0.27s, 218 queries (+218 other) 
+2026-12-24 00:46:39,995 1 INFO hta_test odoo.modules.loading: Loading module base_import (6/47) 
+2026-12-24 00:46:40,044 1 INFO hta_test odoo.registry: module base_import: creating or updating database tables 
+2026-12-24 00:46:40,625 1 INFO hta_test odoo.modules.loading: loading base_import/security/base_import_security.xml 
+2026-12-24 00:46:40,635 1 INFO hta_test odoo.modules.loading: loading base_import/security/ir.model.access.csv 
+2026-12-24 00:46:40,654 1 INFO hta_test odoo.modules.loading: Module base_import loaded in 0.66s, 964 queries (+964 other) 
+2026-12-24 00:46:40,654 1 INFO hta_test odoo.modules.loading: Loading module base_import_module (7/47) 
+2026-12-24 00:46:40,664 1 INFO hta_test odoo.registry: module base_import_module: creating or updating database tables 
+2026-12-24 00:46:40,735 1 INFO hta_test odoo.modules.loading: loading base_import_module/security/ir.model.access.csv 
+2026-12-24 00:46:40,743 1 INFO hta_test odoo.modules.loading: loading base_import_module/views/base_import_module_view.xml 
+2026-12-24 00:46:40,766 1 INFO hta_test odoo.modules.loading: loading base_import_module/views/ir_module_views.xml 
+2026-12-24 00:46:40,829 1 INFO hta_test odoo.modules.loading: Module base_import_module loaded in 0.18s, 172 queries (+172 other) 
+2026-12-24 00:46:40,829 1 INFO hta_test odoo.modules.loading: Loading module base_setup (8/47) 
+2026-12-24 00:46:40,840 1 INFO hta_test odoo.registry: module base_setup: creating or updating database tables 
+2026-12-24 00:46:40,893 1 INFO hta_test odoo.modules.loading: loading base_setup/data/base_setup_data.xml 
+2026-12-24 00:46:40,899 1 INFO hta_test odoo.modules.loading: loading base_setup/views/res_config_settings_views.xml 
+2026-12-24 00:46:40,948 1 INFO hta_test odoo.modules.loading: loading base_setup/views/res_partner_views.xml 
+2026-12-24 00:46:40,974 1 INFO hta_test odoo.modules.loading: Module base_setup loaded in 0.14s, 152 queries (+152 other) 
+2026-12-24 00:46:40,974 1 INFO hta_test odoo.modules.loading: Loading module bus (9/47) 
+2026-12-24 00:46:40,995 1 INFO hta_test odoo.registry: module bus: creating or updating database tables 
+2026-12-24 00:46:41,108 1 INFO hta_test odoo.modules.loading: loading bus/security/ir.model.access.csv 
+2026-12-24 00:46:41,131 1 INFO hta_test odoo.modules.loading: Module bus loaded in 0.16s, 159 queries (+159 other) 
+2026-12-24 00:46:41,131 1 INFO hta_test odoo.modules.loading: Loading module http_routing (10/47) 
+2026-12-24 00:46:41,135 1 INFO hta_test odoo.registry: module http_routing: creating or updating database tables 
+2026-12-24 00:46:41,158 1 INFO hta_test odoo.modules.loading: loading http_routing/views/http_routing_template.xml 
+2026-12-24 00:46:41,207 1 INFO hta_test odoo.modules.loading: loading http_routing/views/res_lang_views.xml 
+2026-12-24 00:46:41,247 1 INFO hta_test odoo.modules.loading: Module http_routing loaded in 0.12s, 114 queries (+114 other) 
+2026-12-24 00:46:41,247 1 INFO hta_test odoo.modules.loading: Loading module resource (11/47) 
+2026-12-24 00:46:41,261 1 INFO hta_test odoo.registry: module resource: creating or updating database tables 
+2026-12-24 00:46:41,437 1 INFO hta_test odoo.modules.loading: loading resource/data/resource_data.xml 
+2026-12-24 00:46:41,459 1 INFO hta_test odoo.modules.loading: loading resource/security/ir.model.access.csv 
+2026-12-24 00:46:41,475 1 INFO hta_test odoo.modules.loading: loading resource/security/resource_security.xml 
+2026-12-24 00:46:41,509 1 INFO hta_test odoo.modules.loading: loading resource/views/resource_resource_views.xml 
+2026-12-24 00:46:41,551 1 INFO hta_test odoo.modules.loading: loading resource/views/res_company_views.xml 
+2026-12-24 00:46:41,564 1 INFO hta_test odoo.modules.loading: loading resource/views/resource_calendar_leaves_views.xml 
+2026-12-24 00:46:41,598 1 INFO hta_test odoo.modules.loading: loading resource/views/resource_calendar_attendance_views.xml 
+2026-12-24 00:46:41,614 1 INFO hta_test odoo.modules.loading: loading resource/views/resource_calendar_views.xml 
+2026-12-24 00:46:41,644 1 INFO hta_test odoo.modules.loading: loading resource/views/menuitems.xml 
+2026-12-24 00:46:41,682 1 INFO hta_test odoo.modules.loading: Module resource loaded in 0.44s, 425 queries (+425 other) 
+2026-12-24 00:46:41,682 1 INFO hta_test odoo.modules.loading: Loading module web_hierarchy (12/47) 
+2026-12-24 00:46:41,733 1 INFO hta_test odoo.registry: module web_hierarchy: creating or updating database tables 
+2026-12-24 00:46:42,316 1 INFO hta_test odoo.modules.loading: Module web_hierarchy loaded in 0.63s, 969 queries (+969 other) 
+2026-12-24 00:46:42,316 1 INFO hta_test odoo.modules.loading: Loading module web_tour (13/47) 
+2026-12-24 00:46:42,337 1 INFO hta_test odoo.registry: module web_tour: creating or updating database tables 
+2026-12-24 00:46:42,355 1 INFO hta_test odoo.models: Prepare computation of res.users.tour_enabled 
+2026-12-24 00:46:42,529 1 INFO hta_test odoo.modules.loading: loading web_tour/security/ir.model.access.csv 
+2026-12-24 00:46:42,545 1 INFO hta_test odoo.modules.loading: loading web_tour/views/tour_views.xml 
+2026-12-24 00:46:42,626 1 INFO hta_test odoo.modules.loading: Module web_tour loaded in 0.31s, 180 queries (+180 other) 
+2026-12-24 00:46:42,626 1 INFO hta_test odoo.modules.loading: Loading module auth_passkey (14/47) 
+2026-12-24 00:46:42,672 1 INFO hta_test odoo.registry: module auth_passkey: creating or updating database tables 
+2026-12-24 00:46:42,753 1 INFO hta_test odoo.modules.loading: loading auth_passkey/views/auth_passkey_key_views.xml 
+2026-12-24 00:46:42,794 1 INFO hta_test odoo.modules.loading: loading auth_passkey/views/auth_passkey_login_templates.xml 
+2026-12-24 00:46:42,813 1 INFO hta_test odoo.modules.loading: loading auth_passkey/views/res_users_identitycheck_views.xml 
+2026-12-24 00:46:42,830 1 INFO hta_test odoo.modules.loading: loading auth_passkey/views/res_users_views.xml 
+2026-12-24 00:46:42,856 1 INFO hta_test odoo.modules.loading: loading auth_passkey/security/ir.model.access.csv 
+2026-12-24 00:46:42,868 1 INFO hta_test odoo.modules.loading: loading auth_passkey/security/security.xml 
+2026-12-24 00:46:42,905 1 INFO hta_test odoo.modules.loading: Module auth_passkey loaded in 0.28s, 218 queries (+218 other) 
+2026-12-24 00:46:42,905 1 INFO hta_test odoo.modules.loading: Loading module html_editor (15/47) 
+2026-12-24 00:46:43,095 1 INFO hta_test odoo.registry: module html_editor: creating or updating database tables 
+2026-12-24 00:46:43,745 1 INFO hta_test odoo.modules.loading: loading html_editor/security/ir.model.access.csv 
+2026-12-24 00:46:43,773 1 INFO hta_test odoo.modules.loading: Module html_editor loaded in 0.87s, 1057 queries (+1057 other) 
+2026-12-24 00:46:43,773 1 INFO hta_test odoo.modules.loading: Loading module iap (16/47) 
+2026-12-24 00:46:43,780 1 INFO hta_test odoo.registry: module iap: creating or updating database tables 
+2026-12-24 00:46:43,878 1 INFO hta_test odoo.modules.loading: loading iap/data/services.xml 
+2026-12-24 00:46:43,886 1 INFO hta_test odoo.modules.loading: loading iap/security/ir.model.access.csv 
+2026-12-24 00:46:43,896 1 INFO hta_test odoo.modules.loading: loading iap/security/ir_rule.xml 
+2026-12-24 00:46:43,908 1 INFO hta_test odoo.modules.loading: loading iap/views/iap_views.xml 
+2026-12-24 00:46:43,949 1 INFO hta_test odoo.modules.loading: loading iap/views/res_config_settings.xml 
+2026-12-24 00:46:43,988 1 INFO hta_test odoo.modules.loading: Module iap loaded in 0.21s, 185 queries (+185 other) 
+2026-12-24 00:46:43,988 1 INFO hta_test odoo.modules.loading: Loading module mail (17/47) 
+2026-12-24 00:46:44,078 1 INFO hta_test odoo.registry: module mail: creating or updating database tables 
+2026-12-24 00:46:44,516 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.partner_ids 
+2026-12-24 00:46:44,517 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_user_id 
+2026-12-24 00:46:44,518 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_type_id 
+2026-12-24 00:46:44,518 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.template_id 
+2026-12-24 00:46:44,518 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_date_deadline_range 
+2026-12-24 00:46:44,518 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_summary 
+2026-12-24 00:46:44,518 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.followers_type 
+2026-12-24 00:46:44,519 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.followers_partner_field_name 
+2026-12-24 00:46:44,519 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.mail_post_method 
+2026-12-24 00:46:44,519 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_date_deadline_range_type 
+2026-12-24 00:46:44,519 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_user_type 
+2026-12-24 00:46:44,519 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_user_field_name 
+2026-12-24 00:46:44,519 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.activity_note 
+2026-12-24 00:46:44,519 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.mail_post_autofollow 
+2026-12-24 00:46:44,630 1 INFO hta_test odoo.models: Prepare computation of res.users.notification_type 
+2026-12-24 00:46:44,760 1 INFO hta_test odoo.models: Prepare computation of res.partner.email_normalized 
+2026-12-24 00:46:46,581 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_groups.xml 
+2026-12-24 00:46:46,617 1 INFO hta_test odoo.modules.loading: loading mail/wizard/mail_activity_schedule_views.xml 
+2026-12-24 00:46:46,635 1 INFO hta_test odoo.modules.loading: loading mail/wizard/mail_blacklist_remove_views.xml 
+2026-12-24 00:46:46,643 1 INFO hta_test odoo.modules.loading: loading mail/wizard/mail_compose_message_views.xml 
+2026-12-24 00:46:46,668 1 INFO hta_test odoo.modules.loading: loading mail/wizard/mail_template_preview_views.xml 
+2026-12-24 00:46:46,684 1 INFO hta_test odoo.modules.loading: loading mail/wizard/mail_followers_edit_views.xml 
+2026-12-24 00:46:46,698 1 INFO hta_test odoo.modules.loading: loading mail/wizard/mail_template_reset_views.xml 
+2026-12-24 00:46:46,710 1 INFO hta_test odoo.modules.loading: loading mail/views/fetchmail_views.xml 
+2026-12-24 00:46:46,735 1 INFO hta_test odoo.modules.loading: loading mail/views/ir_cron_views.xml 
+2026-12-24 00:46:46,753 1 INFO hta_test odoo.modules.loading: loading mail/views/ir_filters_views.xml 
+2026-12-24 00:46:46,775 1 INFO hta_test odoo.modules.loading: loading mail/views/ir_mail_server_views.xml 
+2026-12-24 00:46:46,788 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_message_subtype_views.xml 
+2026-12-24 00:46:46,811 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_tracking_value_views.xml 
+2026-12-24 00:46:46,832 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_notification_views.xml 
+2026-12-24 00:46:46,849 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_message_views.xml 
+2026-12-24 00:46:46,888 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_message_schedule_views.xml 
+2026-12-24 00:46:46,910 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_mail_views.xml 
+2026-12-24 00:46:46,943 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_followers_views.xml 
+2026-12-24 00:46:46,959 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_ice_server_views.xml 
+2026-12-24 00:46:46,986 1 INFO hta_test odoo.modules.loading: loading mail/views/discuss_channel_member_views.xml 
+2026-12-24 00:46:47,003 1 INFO hta_test odoo.modules.loading: loading mail/views/discuss_channel_rtc_session_views.xml 
+2026-12-24 00:46:47,025 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_link_preview_views.xml 
+2026-12-24 00:46:47,058 1 INFO hta_test odoo.modules.loading: loading mail/views/discuss/discuss_gif_favorite_views.xml 
+2026-12-24 00:46:47,076 1 INFO hta_test odoo.modules.loading: loading mail/views/discuss_channel_views.xml 
+2026-12-24 00:46:47,123 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_canned_response_views.xml 
+2026-12-24 00:46:47,158 1 INFO hta_test odoo.modules.loading: loading mail/views/res_role_views.xml 
+2026-12-24 00:46:47,181 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_activity_views.xml 
+2026-12-24 00:46:47,293 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_activity_plan_views.xml 
+2026-12-24 00:46:47,344 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_activity_plan_template_views.xml 
+2026-12-24 00:46:47,360 1 INFO hta_test odoo.modules.loading: loading mail/views/res_config_settings_views.xml 
+2026-12-24 00:46:47,388 1 INFO hta_test odoo.modules.loading: loading mail/data/ir_config_parameter_data.xml 
+2026-12-24 00:46:47,395 1 INFO hta_test odoo.modules.loading: loading mail/data/res_partner_data.xml 
+2026-12-24 00:46:47,476 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_message_subtype_data.xml 
+2026-12-24 00:46:47,486 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_templates_chatter.xml 
+2026-12-24 00:46:47,510 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_templates_email_layouts.xml 
+2026-12-24 00:46:47,533 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_templates_mailgateway.xml 
+2026-12-24 00:46:47,552 1 INFO hta_test odoo.modules.loading: loading mail/data/discuss_channel_data.xml 
+2026-12-24 00:46:47,609 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_activity_type_data.xml 
+2026-12-24 00:46:47,627 1 INFO hta_test odoo.modules.loading: loading mail/data/security_notifications_templates.xml 
+2026-12-24 00:46:47,635 1 INFO hta_test odoo.modules.loading: loading mail/data/ir_cron_data.xml 
+2026-12-24 00:46:47,769 1 INFO hta_test odoo.modules.loading: loading mail/data/ir_actions_client.xml 
+2026-12-24 00:46:47,776 1 INFO hta_test odoo.modules.loading: loading mail/security/mail_security.xml 
+2026-12-24 00:46:48,007 1 INFO hta_test odoo.modules.loading: loading mail/security/ir.model.access.csv 
+2026-12-24 00:46:48,117 1 INFO hta_test odoo.modules.loading: loading mail/views/discuss_public_templates.xml 
+2026-12-24 00:46:48,129 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_alias_domain_views.xml 
+2026-12-24 00:46:48,161 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_alias_views.xml 
+2026-12-24 00:46:48,199 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_gateway_allowed_views.xml 
+2026-12-24 00:46:48,220 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_guest_views.xml 
+2026-12-24 00:46:48,242 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_message_reaction_views.xml 
+2026-12-24 00:46:48,265 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_templates_public.xml 
+2026-12-24 00:46:48,284 1 INFO hta_test odoo.modules.loading: loading mail/views/res_users_views.xml 
+2026-12-24 00:46:48,339 1 INFO hta_test odoo.modules.loading: loading mail/views/res_users_settings_views.xml 
+2026-12-24 00:46:48,366 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_template_views.xml 
+2026-12-24 00:46:48,404 1 INFO hta_test odoo.modules.loading: loading mail/views/ir_actions_server_views.xml 
+2026-12-24 00:46:48,433 1 INFO hta_test odoo.modules.loading: loading mail/views/ir_model_views.xml 
+2026-12-24 00:46:48,488 1 INFO hta_test odoo.modules.loading: loading mail/views/res_partner_views.xml 
+2026-12-24 00:46:48,560 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_blacklist_views.xml 
+2026-12-24 00:46:48,587 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_menus.xml 
+2026-12-24 00:46:48,811 1 INFO hta_test odoo.modules.loading: loading mail/views/discuss/discuss_menus.xml 
+2026-12-24 00:46:48,821 1 INFO hta_test odoo.modules.loading: loading mail/views/discuss/discuss_call_history_views.xml 
+2026-12-24 00:46:48,854 1 INFO hta_test odoo.modules.loading: loading mail/views/res_company_views.xml 
+2026-12-24 00:46:48,877 1 INFO hta_test odoo.modules.loading: loading mail/views/mail_scheduled_message_views.xml 
+2026-12-24 00:46:48,891 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_canned_response_data.xml 
+2026-12-24 00:46:48,906 1 INFO hta_test odoo.modules.loading: loading mail/data/mail_templates_invite.xml 
+2026-12-24 00:46:48,927 1 INFO hta_test odoo.modules.loading: loading mail/data/web_tour_tour.xml 
+2026-12-24 00:46:49,042 1 INFO hta_test odoo.modules.loading: Module mail loaded in 5.05s, 5018 queries (+5019 other) 
+2026-12-24 00:46:49,042 1 INFO hta_test odoo.modules.loading: Loading module web_unsplash (18/47) 
+2026-12-24 00:46:49,067 1 INFO hta_test odoo.registry: module web_unsplash: creating or updating database tables 
+2026-12-24 00:46:49,145 1 INFO hta_test odoo.modules.loading: loading web_unsplash/views/res_config_settings_view.xml 
+2026-12-24 00:46:49,279 1 INFO hta_test odoo.modules.loading: Module web_unsplash loaded in 0.24s, 101 queries (+101 other) 
+2026-12-24 00:46:49,280 1 INFO hta_test odoo.modules.loading: Loading module auth_signup (19/47) 
+2026-12-24 00:46:49,315 1 INFO hta_test odoo.registry: module auth_signup: creating or updating database tables 
+2026-12-24 00:46:49,490 1 INFO hta_test odoo.modules.loading: loading auth_signup/data/ir_config_parameter_data.xml 
+2026-12-24 00:46:49,504 1 INFO hta_test odoo.modules.loading: loading auth_signup/data/ir_cron_data.xml 
+2026-12-24 00:46:49,559 1 INFO hta_test odoo.modules.loading: loading auth_signup/data/mail_template_data.xml 
+2026-12-24 00:46:49,655 1 INFO hta_test odoo.modules.loading: loading auth_signup/views/res_config_settings_views.xml 
+2026-12-24 00:46:49,676 1 INFO hta_test odoo.modules.loading: loading auth_signup/views/res_users_views.xml 
+2026-12-24 00:46:49,717 1 INFO hta_test odoo.modules.loading: loading auth_signup/views/auth_signup_login_templates.xml 
+2026-12-24 00:46:49,886 1 INFO hta_test odoo.modules.loading: loading auth_signup/views/auth_signup_templates_email.xml 
+2026-12-24 00:46:49,901 1 INFO hta_test odoo.modules.loading: loading auth_signup/views/webclient_templates.xml 
+2026-12-24 00:46:49,959 1 INFO hta_test odoo.modules.loading: Module auth_signup loaded in 0.68s, 253 queries (+253 other) 
+2026-12-24 00:46:49,960 1 INFO hta_test odoo.modules.loading: Loading module auth_totp_mail (20/47) 
+2026-12-24 00:46:49,979 1 INFO hta_test odoo.registry: module auth_totp_mail: creating or updating database tables 
+2026-12-24 00:46:50,045 1 INFO hta_test odoo.modules.loading: loading auth_totp_mail/data/ir_action_data.xml 
+2026-12-24 00:46:50,089 1 INFO hta_test odoo.modules.loading: loading auth_totp_mail/data/mail_template_data.xml 
+2026-12-24 00:46:50,150 1 INFO hta_test odoo.modules.loading: loading auth_totp_mail/data/security_notifications_template.xml 
+2026-12-24 00:46:50,161 1 INFO hta_test odoo.modules.loading: loading auth_totp_mail/views/res_config_settings_views.xml 
+2026-12-24 00:46:50,188 1 INFO hta_test odoo.modules.loading: loading auth_totp_mail/views/res_users_views.xml 
+2026-12-24 00:46:50,216 1 INFO hta_test odoo.modules.loading: loading auth_totp_mail/views/templates.xml 
+2026-12-24 00:46:50,257 1 INFO hta_test odoo.modules.loading: Module auth_totp_mail loaded in 0.30s, 189 queries (+189 other) 
+2026-12-24 00:46:50,257 1 INFO hta_test odoo.modules.loading: Loading module base_install_request (21/47) 
+2026-12-24 00:46:50,268 1 INFO hta_test odoo.registry: module base_install_request: creating or updating database tables 
+2026-12-24 00:46:50,365 1 INFO hta_test odoo.modules.loading: loading base_install_request/security/ir.model.access.csv 
+2026-12-24 00:46:50,383 1 INFO hta_test odoo.modules.loading: loading base_install_request/wizard/base_module_install_request_views.xml 
+2026-12-24 00:46:50,415 1 INFO hta_test odoo.modules.loading: loading base_install_request/data/mail_template_data.xml 
+2026-12-24 00:46:50,426 1 INFO hta_test odoo.modules.loading: loading base_install_request/data/mail_templates_module_install.xml 
+2026-12-24 00:46:50,437 1 INFO hta_test odoo.modules.loading: loading base_install_request/views/ir_module_module_views.xml 
+2026-12-24 00:46:50,474 1 INFO hta_test odoo.modules.loading: Module base_install_request loaded in 0.22s, 154 queries (+154 other) 
+2026-12-24 00:46:50,474 1 INFO hta_test odoo.modules.loading: Loading module calendar (22/47) 
+2026-12-24 00:46:50,513 1 INFO hta_test odoo.registry: module calendar: creating or updating database tables 
+2026-12-24 00:46:50,967 1 INFO hta_test odoo.modules.loading: loading calendar/security/ir.model.access.csv 
+2026-12-24 00:46:50,987 1 INFO hta_test odoo.modules.loading: loading calendar/security/calendar_security.xml 
+2026-12-24 00:46:51,017 1 INFO hta_test odoo.modules.loading: loading calendar/data/calendar_cron.xml 
+2026-12-24 00:46:51,048 1 INFO hta_test odoo.modules.loading: loading calendar/data/mail_template_data.xml 
+2026-12-24 00:46:51,084 1 INFO hta_test odoo.modules.loading: loading calendar/data/calendar_data.xml 
+2026-12-24 00:46:51,108 1 INFO hta_test odoo.modules.loading: loading calendar/data/mail_activity_type_data.xml 
+2026-12-24 00:46:51,115 1 INFO hta_test odoo.modules.loading: loading calendar/data/mail_message_subtype_data.xml 
+2026-12-24 00:46:51,122 1 INFO hta_test odoo.modules.loading: loading calendar/views/mail_activity_views.xml 
+2026-12-24 00:46:51,156 1 INFO hta_test odoo.modules.loading: loading calendar/views/calendar_templates.xml 
+2026-12-24 00:46:51,167 1 INFO hta_test odoo.modules.loading: loading calendar/views/calendar_views.xml 
+2026-12-24 00:46:51,366 1 INFO hta_test odoo.modules.loading: loading calendar/views/res_config_settings_views.xml 
+2026-12-24 00:46:51,389 1 INFO hta_test odoo.modules.loading: loading calendar/views/res_partner_views.xml 
+2026-12-24 00:46:51,408 1 INFO hta_test odoo.modules.loading: loading calendar/views/res_users_views.xml 
+2026-12-24 00:46:51,440 1 INFO hta_test odoo.modules.loading: loading calendar/wizard/calendar_provider_config.xml 
+2026-12-24 00:46:51,453 1 INFO hta_test odoo.modules.loading: loading calendar/wizard/calendar_popover_delete_wizard.xml 
+2026-12-24 00:46:51,471 1 INFO hta_test odoo.modules.loading: loading calendar/wizard/mail_activity_schedule_views.xml 
+2026-12-24 00:46:51,549 1 INFO hta_test odoo.modules.loading: Module calendar loaded in 1.07s, 883 queries (+883 other) 
+2026-12-24 00:46:51,549 1 INFO hta_test odoo.modules.loading: Loading module google_gmail (23/47) 
+2026-12-24 00:46:51,570 1 INFO hta_test odoo.registry: module google_gmail: creating or updating database tables 
+2026-12-24 00:46:51,646 1 INFO hta_test odoo.modules.loading: loading google_gmail/views/fetchmail_server_views.xml 
+2026-12-24 00:46:51,665 1 INFO hta_test odoo.modules.loading: loading google_gmail/views/ir_mail_server_views.xml 
+2026-12-24 00:46:51,680 1 INFO hta_test odoo.modules.loading: loading google_gmail/views/res_config_settings_views.xml 
+2026-12-24 00:46:51,709 1 INFO hta_test odoo.modules.loading: loading google_gmail/views/templates.xml 
+2026-12-24 00:46:51,727 1 INFO hta_test odoo.modules.loading: Module google_gmail loaded in 0.18s, 153 queries (+153 other) 
+2026-12-24 00:46:51,727 1 INFO hta_test odoo.modules.loading: Loading module iap_mail (24/47) 
+2026-12-24 00:46:51,736 1 INFO hta_test odoo.registry: module iap_mail: creating or updating database tables 
+2026-12-24 00:46:51,781 1 INFO hta_test odoo.modules.loading: loading iap_mail/data/mail_templates.xml 
+2026-12-24 00:46:51,809 1 INFO hta_test odoo.modules.loading: loading iap_mail/views/iap_views.xml 
+2026-12-24 00:46:51,840 1 INFO hta_test odoo.modules.loading: Module iap_mail loaded in 0.11s, 70 queries (+70 other) 
+2026-12-24 00:46:51,840 1 INFO hta_test odoo.modules.loading: Loading module mail_bot (25/47) 
+2026-12-24 00:46:51,855 1 INFO hta_test odoo.registry: module mail_bot: creating or updating database tables 
+2026-12-24 00:46:51,920 1 INFO hta_test odoo.modules.loading: loading mail_bot/views/res_users_views.xml 
+2026-12-24 00:46:51,953 1 INFO hta_test odoo.modules.loading: loading mail_bot/data/mailbot_data.xml 
+2026-12-24 00:46:51,978 1 INFO hta_test odoo.modules.loading: Module mail_bot loaded in 0.14s, 109 queries (+109 other) 
+2026-12-24 00:46:51,978 1 INFO hta_test odoo.modules.loading: Loading module microsoft_outlook (26/47) 
+2026-12-24 00:46:52,005 1 INFO hta_test odoo.registry: module microsoft_outlook: creating or updating database tables 
+2026-12-24 00:46:52,116 1 INFO hta_test odoo.modules.loading: loading microsoft_outlook/views/fetchmail_server_views.xml 
+2026-12-24 00:46:52,152 1 INFO hta_test odoo.modules.loading: loading microsoft_outlook/views/ir_mail_server_views.xml 
+2026-12-24 00:46:52,175 1 INFO hta_test odoo.modules.loading: loading microsoft_outlook/views/res_config_settings_views.xml 
+2026-12-24 00:46:52,226 1 INFO hta_test odoo.modules.loading: loading microsoft_outlook/views/templates.xml 
+2026-12-24 00:46:52,256 1 INFO hta_test odoo.modules.loading: Module microsoft_outlook loaded in 0.28s, 156 queries (+156 other) 
+2026-12-24 00:46:52,256 1 INFO hta_test odoo.modules.loading: Loading module phone_validation (27/47) 
+2026-12-24 00:46:52,473 1 INFO hta_test odoo.registry: module phone_validation: creating or updating database tables 
+2026-12-24 00:46:52,507 1 INFO hta_test odoo.models: Prepare computation of res.partner.phone_sanitized 
+2026-12-24 00:46:53,569 1 INFO hta_test odoo.modules.loading: loading phone_validation/security/ir.model.access.csv 
+2026-12-24 00:46:53,580 1 INFO hta_test odoo.modules.loading: loading phone_validation/views/phone_blacklist_views.xml 
+2026-12-24 00:46:53,622 1 INFO hta_test odoo.modules.loading: loading phone_validation/views/res_partner_views.xml 
+2026-12-24 00:46:53,635 1 INFO hta_test odoo.modules.loading: loading phone_validation/wizard/phone_blacklist_remove_view.xml 
+2026-12-24 00:46:53,658 1 INFO hta_test odoo.modules.loading: Module phone_validation loaded in 1.40s, 1724 queries (+1724 other) 
+2026-12-24 00:46:53,658 1 INFO hta_test odoo.modules.loading: Loading module privacy_lookup (28/47) 
+2026-12-24 00:46:53,682 1 INFO hta_test odoo.registry: module privacy_lookup: creating or updating database tables 
+2026-12-24 00:46:53,820 1 INFO hta_test odoo.modules.loading: loading privacy_lookup/wizard/privacy_lookup_wizard_views.xml 
+2026-12-24 00:46:53,882 1 INFO hta_test odoo.modules.loading: loading privacy_lookup/views/privacy_log_views.xml 
+2026-12-24 00:46:53,908 1 INFO hta_test odoo.modules.loading: loading privacy_lookup/security/ir.model.access.csv 
+2026-12-24 00:46:53,930 1 INFO hta_test odoo.modules.loading: loading privacy_lookup/data/ir_actions_server_data.xml 
+2026-12-24 00:46:53,986 1 INFO hta_test odoo.modules.loading: Module privacy_lookup loaded in 0.33s, 298 queries (+298 other) 
+2026-12-24 00:46:53,986 1 INFO hta_test odoo.modules.loading: Loading module resource_mail (29/47) 
+2026-12-24 00:46:53,998 1 INFO hta_test odoo.registry: module resource_mail: creating or updating database tables 
+2026-12-24 00:46:54,061 1 INFO hta_test odoo.modules.loading: Module resource_mail loaded in 0.07s, 36 queries (+36 other) 
+2026-12-24 00:46:54,061 1 INFO hta_test odoo.modules.loading: Loading module partner_autocomplete (30/47) 
+2026-12-24 00:46:54,103 1 INFO hta_test odoo.registry: module partner_autocomplete: creating or updating database tables 
+2026-12-24 00:46:54,203 1 INFO hta_test odoo.modules.loading: loading partner_autocomplete/views/res_company_views.xml 
+2026-12-24 00:46:54,222 1 INFO hta_test odoo.modules.loading: loading partner_autocomplete/views/res_config_settings_views.xml 
+2026-12-24 00:46:54,243 1 INFO hta_test odoo.modules.loading: loading partner_autocomplete/data/iap_service_data.xml 
+2026-12-24 00:46:54,260 1 INFO hta_test odoo.modules.loading: Module partner_autocomplete loaded in 0.20s, 146 queries (+146 other) 
+2026-12-24 00:46:54,260 1 INFO hta_test odoo.modules.loading: Loading module portal (31/47) 
+2026-12-24 00:46:54,304 1 INFO hta_test odoo.registry: module portal: creating or updating database tables 
+2026-12-24 00:46:54,590 1 INFO hta_test odoo.modules.loading: loading portal/security/ir.model.access.csv 
+2026-12-24 00:46:54,603 1 INFO hta_test odoo.modules.loading: loading portal/data/mail_templates.xml 
+2026-12-24 00:46:54,614 1 INFO hta_test odoo.modules.loading: loading portal/views/address_templates.xml 
+2026-12-24 00:46:54,672 1 INFO hta_test odoo.modules.loading: loading portal/views/mail_templates_public.xml 
+2026-12-24 00:46:54,683 1 INFO hta_test odoo.modules.loading: loading portal/views/portal_templates.xml 
+2026-12-24 00:46:54,820 1 INFO hta_test odoo.modules.loading: loading portal/views/res_config_settings_views.xml 
+2026-12-24 00:46:54,846 1 INFO hta_test odoo.modules.loading: loading portal/wizard/portal_share_views.xml 
+2026-12-24 00:46:54,857 1 INFO hta_test odoo.modules.loading: loading portal/wizard/portal_wizard_views.xml 
+2026-12-24 00:46:54,925 1 INFO hta_test odoo.modules.loading: Module portal loaded in 0.66s, 563 queries (+563 other) 
+2026-12-24 00:46:54,925 1 INFO hta_test odoo.modules.loading: Loading module sms (32/47) 
+2026-12-24 00:46:55,021 1 INFO hta_test odoo.registry: module sms: creating or updating database tables 
+2026-12-24 00:46:55,031 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.sms_template_id 
+2026-12-24 00:46:55,031 1 INFO hta_test odoo.models: Prepare computation of ir.actions.server.sms_method 
+2026-12-24 00:46:56,124 1 INFO hta_test odoo.modules.loading: loading sms/data/iap_service_data.xml 
+2026-12-24 00:46:56,133 1 INFO hta_test odoo.modules.loading: loading sms/data/ir_cron_data.xml 
+2026-12-24 00:46:56,173 1 INFO hta_test odoo.modules.loading: loading sms/wizard/sms_account_code_views.xml 
+2026-12-24 00:46:56,191 1 INFO hta_test odoo.modules.loading: loading sms/wizard/sms_account_phone_views.xml 
+2026-12-24 00:46:56,201 1 INFO hta_test odoo.modules.loading: loading sms/wizard/sms_account_sender_views.xml 
+2026-12-24 00:46:56,209 1 INFO hta_test odoo.modules.loading: loading sms/wizard/sms_composer_views.xml 
+2026-12-24 00:46:56,223 1 INFO hta_test odoo.modules.loading: loading sms/wizard/sms_template_preview_views.xml 
+2026-12-24 00:46:56,234 1 INFO hta_test odoo.modules.loading: loading sms/wizard/sms_template_reset_views.xml 
+2026-12-24 00:46:56,247 1 INFO hta_test odoo.modules.loading: loading sms/views/ir_actions_server_views.xml 
+2026-12-24 00:46:56,267 1 INFO hta_test odoo.modules.loading: loading sms/views/mail_notification_views.xml 
+2026-12-24 00:46:56,285 1 INFO hta_test odoo.modules.loading: loading sms/views/res_config_settings_views.xml 
+2026-12-24 00:46:56,307 1 INFO hta_test odoo.modules.loading: loading sms/views/res_partner_views.xml 
+2026-12-24 00:46:56,329 1 INFO hta_test odoo.modules.loading: loading sms/views/iap_account_views.xml 
+2026-12-24 00:46:56,344 1 INFO hta_test odoo.modules.loading: loading sms/views/sms_sms_views.xml 
+2026-12-24 00:46:56,380 1 INFO hta_test odoo.modules.loading: loading sms/views/sms_template_views.xml 
+2026-12-24 00:46:56,411 1 INFO hta_test odoo.modules.loading: loading sms/security/ir.model.access.csv 
+2026-12-24 00:46:56,443 1 INFO hta_test odoo.modules.loading: loading sms/security/sms_security.xml 
+2026-12-24 00:46:56,476 1 INFO hta_test odoo.modules.loading: Module sms loaded in 1.55s, 2154 queries (+2154 other) 
+2026-12-24 00:46:56,476 1 INFO hta_test odoo.modules.loading: Loading module snailmail (33/47) 
+2026-12-24 00:46:56,588 1 INFO hta_test odoo.registry: module snailmail: creating or updating database tables 
+2026-12-24 00:46:56,838 1 INFO hta_test odoo.modules.loading: loading snailmail/data/iap_service_data.xml 
+2026-12-24 00:46:56,844 1 INFO hta_test odoo.modules.loading: loading snailmail/data/snailmail_data.xml 
+2026-12-24 00:46:56,871 1 INFO hta_test odoo.modules.loading: loading snailmail/views/report_assets.xml 
+2026-12-24 00:46:56,889 1 INFO hta_test odoo.modules.loading: loading snailmail/views/snailmail_views.xml 
+2026-12-24 00:46:56,917 1 INFO hta_test odoo.modules.loading: loading snailmail/security/ir.model.access.csv 
+2026-12-24 00:46:56,954 1 INFO hta_test odoo.modules.loading: Module snailmail loaded in 0.48s, 433 queries (+433 other) 
+2026-12-24 00:46:56,955 1 INFO hta_test odoo.modules.loading: Loading module auth_passkey_portal (34/47) 
+2026-12-24 00:46:56,969 1 INFO hta_test odoo.modules.loading: loading auth_passkey_portal/views/templates.xml 
+2026-12-24 00:46:57,000 1 INFO hta_test odoo.modules.loading: Module auth_passkey_portal loaded in 0.05s, 22 queries (+22 other) 
+2026-12-24 00:46:57,000 1 INFO hta_test odoo.modules.loading: Loading module auth_totp_portal (35/47) 
+2026-12-24 00:46:57,013 1 INFO hta_test odoo.registry: module auth_totp_portal: creating or updating database tables 
+2026-12-24 00:46:57,045 1 INFO hta_test odoo.modules.loading: loading auth_totp_portal/security/security.xml 
+2026-12-24 00:46:57,066 1 INFO hta_test odoo.modules.loading: loading auth_totp_portal/views/templates.xml 
+2026-12-24 00:46:57,093 1 INFO hta_test odoo.modules.loading: Module auth_totp_portal loaded in 0.09s, 70 queries (+70 other) 
+2026-12-24 00:46:57,093 1 INFO hta_test odoo.modules.loading: Loading module calendar_sms (36/47) 
+2026-12-24 00:46:57,104 1 INFO hta_test odoo.registry: module calendar_sms: creating or updating database tables 
+2026-12-24 00:46:57,108 1 INFO hta_test odoo.models: Prepare computation of calendar.alarm.sms_template_id 
+2026-12-24 00:46:57,163 1 INFO hta_test odoo.modules.loading: loading calendar_sms/data/sms_data.xml 
+2026-12-24 00:46:57,173 1 INFO hta_test odoo.modules.loading: loading calendar_sms/views/calendar_views.xml 
+2026-12-24 00:46:57,239 1 INFO hta_test odoo.modules.loading: Module calendar_sms loaded in 0.15s, 106 queries (+106 other) 
+2026-12-24 00:46:57,240 1 INFO hta_test odoo.modules.loading: Loading module digest (37/47) 
+2026-12-24 00:46:57,261 1 INFO hta_test odoo.registry: module digest: creating or updating database tables 
+2026-12-24 00:46:57,397 1 INFO hta_test odoo.modules.loading: loading digest/security/ir.model.access.csv 
+2026-12-24 00:46:57,408 1 INFO hta_test odoo.modules.loading: loading digest/data/digest_data.xml 
+2026-12-24 00:46:57,445 1 INFO hta_test odoo.modules.loading: loading digest/data/digest_tips_data.xml 
+2026-12-24 00:46:57,470 1 INFO hta_test odoo.modules.loading: loading digest/data/ir_cron_data.xml 
+2026-12-24 00:46:57,528 1 INFO hta_test odoo.modules.loading: loading digest/data/res_config_settings_data.xml 
+2026-12-24 00:46:57,539 1 INFO hta_test odoo.modules.loading: loading digest/views/digest_views.xml 
+2026-12-24 00:46:57,614 1 INFO hta_test odoo.modules.loading: loading digest/views/digest_templates.xml 
+2026-12-24 00:46:57,622 1 INFO hta_test odoo.modules.loading: loading digest/views/res_config_settings_views.xml 
+2026-12-24 00:46:57,679 1 INFO hta_test odoo.modules.loading: Module digest loaded in 0.44s, 326 queries (+326 other) 
+2026-12-24 00:46:57,679 1 INFO hta_test odoo.modules.loading: Loading module hr (38/47) 
+2026-12-24 00:46:57,810 1 INFO hta_test odoo.registry: module hr: creating or updating database tables 
+2026-12-24 00:46:59,260 1 INFO hta_test odoo.modules.loading: loading hr/security/hr_security.xml 
+2026-12-24 00:46:59,377 1 INFO hta_test odoo.modules.loading: loading hr/security/ir.model.access.csv 
+2026-12-24 00:46:59,402 1 INFO hta_test odoo.modules.loading: loading hr/data/digest_data.xml 
+2026-12-24 00:46:59,408 1 INFO hta_test odoo.modules.loading: loading hr/data/report_paperformat.xml 
+2026-12-24 00:46:59,413 1 INFO hta_test odoo.modules.loading: loading hr/wizard/hr_departure_wizard_views.xml 
+2026-12-24 00:46:59,428 1 INFO hta_test odoo.modules.loading: loading hr/wizard/hr_contract_template_wizard.views.xml 
+2026-12-24 00:46:59,441 1 INFO hta_test odoo.modules.loading: loading hr/wizard/mail_activity_schedule_views.xml 
+2026-12-24 00:46:59,457 1 INFO hta_test odoo.modules.loading: loading hr/wizard/hr_bank_account_allocation_wizard.xml 
+2026-12-24 00:46:59,467 1 INFO hta_test odoo.modules.loading: loading hr/wizard/hr_bank_account_allocation_wizard_line.xml 
+2026-12-24 00:46:59,476 1 INFO hta_test odoo.modules.loading: loading hr/views/mail_activity_plan_views.xml 
+2026-12-24 00:46:59,532 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_version_views.xml 
+2026-12-24 00:46:59,575 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_contract_template_views.xml 
+2026-12-24 00:46:59,596 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_departure_reason_views.xml 
+2026-12-24 00:46:59,613 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_contract_type_views.xml 
+2026-12-24 00:46:59,634 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_job_views.xml 
+2026-12-24 00:46:59,666 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_employee_category_views.xml 
+2026-12-24 00:46:59,682 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_employee_public_views.xml 
+2026-12-24 00:46:59,722 1 INFO hta_test odoo.modules.loading: loading hr/report/hr_employee_badge.xml 
+2026-12-24 00:46:59,735 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_employee_views.xml 
+2026-12-24 00:46:59,903 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_department_views.xml 
+2026-12-24 00:46:59,946 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_work_location_views.xml 
+2026-12-24 00:46:59,964 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_views.xml 
+2026-12-24 00:47:00,043 1 INFO hta_test odoo.modules.loading: loading hr/views/res_config_settings_views.xml 
+2026-12-24 00:47:00,076 1 INFO hta_test odoo.modules.loading: loading hr/views/res_partner_views.xml 
+2026-12-24 00:47:00,106 1 INFO hta_test odoo.modules.loading: loading hr/views/res_partner_bank_views.xml 
+2026-12-24 00:47:00,120 1 INFO hta_test odoo.modules.loading: loading hr/views/discuss_channel_views.xml 
+2026-12-24 00:47:00,135 1 INFO hta_test odoo.modules.loading: loading hr/views/res_users.xml 
+2026-12-24 00:47:00,218 1 INFO hta_test odoo.modules.loading: loading hr/views/hr_templates.xml 
+2026-12-24 00:47:00,225 1 INFO hta_test odoo.modules.loading: loading hr/data/hr_data.xml 
+2026-12-24 00:47:00,501 1 INFO hta_test odoo.modules.loading: Module hr loaded in 2.82s, 3472 queries (+3472 other) 
+2026-12-24 00:47:00,501 1 INFO hta_test odoo.modules.loading: Loading module hr_calendar (39/47) 
+2026-12-24 00:47:00,528 1 INFO hta_test odoo.registry: module hr_calendar: creating or updating database tables 
+2026-12-24 00:47:00,588 1 INFO hta_test odoo.modules.loading: loading hr_calendar/views/calendar_views_calendarApp.xml 
+2026-12-24 00:47:00,649 1 INFO hta_test odoo.modules.loading: loading hr_calendar/views/res_partner_views.xml 
+2026-12-24 00:47:00,679 1 INFO hta_test odoo.modules.loading: Module hr_calendar loaded in 0.18s, 117 queries (+117 other) 
+2026-12-24 00:47:00,679 1 INFO hta_test odoo.modules.loading: Loading module hr_holidays (40/47) 
+2026-12-24 00:47:00,738 1 INFO hta_test odoo.registry: module hr_holidays: creating or updating database tables 
+2026-12-24 00:47:00,753 1 INFO hta_test odoo.models: Prepare computation of hr.employee.leave_manager_id 
+2026-12-24 00:47:01,381 1 INFO hta_test odoo.modules.loading: loading hr_holidays/data/report_paperformat.xml 
+2026-12-24 00:47:01,387 1 INFO hta_test odoo.modules.loading: loading hr_holidays/data/mail_activity_type_data.xml 
+2026-12-24 00:47:01,400 1 INFO hta_test odoo.modules.loading: loading hr_holidays/data/mail_message_subtype_data.xml 
+2026-12-24 00:47:01,419 1 INFO hta_test odoo.modules.loading: loading hr_holidays/data/ir_attachment_data.xml 
+2026-12-24 00:47:01,437 1 INFO hta_test odoo.modules.loading: loading hr_holidays/data/hr_leave_type_data.xml 
+2026-12-24 00:47:01,735 1 INFO hta_test odoo.modules.loading: loading hr_holidays/data/ir_cron_data.xml 
+2026-12-24 00:47:01,781 1 INFO hta_test odoo.modules.loading: loading hr_holidays/data/hr_holidays_tour.xml 
+2026-12-24 00:47:01,788 1 INFO hta_test odoo.modules.loading: loading hr_holidays/security/hr_holidays_security.xml 
+2026-12-24 00:47:02,042 1 INFO hta_test odoo.modules.loading: loading hr_holidays/security/ir.model.access.csv 
+2026-12-24 00:47:02,069 1 INFO hta_test odoo.modules.loading: loading hr_holidays/wizard/hr_holidays_cancel_leave_views.xml 
+2026-12-24 00:47:02,082 1 INFO hta_test odoo.modules.loading: loading hr_holidays/wizard/hr_holidays_summary_employees_views.xml 
+2026-12-24 00:47:02,095 1 INFO hta_test odoo.modules.loading: loading hr_holidays/wizard/hr_leave_generate_multi_wizard_views.xml 
+2026-12-24 00:47:02,114 1 INFO hta_test odoo.modules.loading: loading hr_holidays/wizard/hr_leave_allocation_generate_multi_wizard_views.xml 
+2026-12-24 00:47:02,132 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/resource_views.xml 
+2026-12-24 00:47:02,193 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/hr_leave_views.xml 
+2026-12-24 00:47:02,564 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/hr_leave_type_views.xml 
+2026-12-24 00:47:02,616 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/hr_leave_allocation_views.xml 
+2026-12-24 00:47:02,752 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/hr_leave_accrual_views.xml 
+2026-12-24 00:47:02,791 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/hr_leave_mandatory_day_views.xml 
+2026-12-24 00:47:02,815 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/mail_activity_views.xml 
+2026-12-24 00:47:02,821 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/calendar_views.xml 
+2026-12-24 00:47:02,842 1 INFO hta_test odoo.modules.loading: loading hr_holidays/report/hr_holidays_templates.xml 
+2026-12-24 00:47:02,851 1 INFO hta_test odoo.modules.loading: loading hr_holidays/report/hr_holidays_reports.xml 
+2026-12-24 00:47:02,857 1 INFO hta_test odoo.modules.loading: loading hr_holidays/report/hr_leave_reports.xml 
+2026-12-24 00:47:02,891 1 INFO hta_test odoo.modules.loading: loading hr_holidays/report/hr_leave_report_calendar.xml 
+2026-12-24 00:47:02,929 1 INFO hta_test odoo.modules.loading: loading hr_holidays/report/hr_leave_employee_type_report.xml 
+2026-12-24 00:47:02,965 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/hr_views.xml 
+2026-12-24 00:47:03,074 1 INFO hta_test odoo.modules.loading: loading hr_holidays/views/hr_holidays_views.xml 
+2026-12-24 00:47:03,242 1 INFO hta_test odoo.modules.loading: Module hr_holidays loaded in 2.56s, 2457 queries (+2457 other) 
+2026-12-24 00:47:03,242 1 INFO hta_test odoo.modules.loading: Loading module hr_homeworking (41/47) 
+2026-12-24 00:47:03,294 1 INFO hta_test odoo.registry: module hr_homeworking: creating or updating database tables 
+2026-12-24 00:47:03,465 1 INFO hta_test odoo.modules.loading: loading hr_homeworking/security/security.xml 
+2026-12-24 00:47:03,485 1 INFO hta_test odoo.modules.loading: loading hr_homeworking/security/ir.model.access.csv 
+2026-12-24 00:47:03,496 1 INFO hta_test odoo.modules.loading: loading hr_homeworking/views/hr_employee_views.xml 
+2026-12-24 00:47:03,550 1 INFO hta_test odoo.modules.loading: loading hr_homeworking/views/res_users.xml 
+2026-12-24 00:47:03,595 1 INFO hta_test odoo.modules.loading: Module hr_homeworking loaded in 0.35s, 281 queries (+281 other) 
+2026-12-24 00:47:03,596 1 INFO hta_test odoo.modules.loading: Loading module hr_org_chart (42/47) 
+2026-12-24 00:47:03,621 1 INFO hta_test odoo.registry: module hr_org_chart: creating or updating database tables 
+2026-12-24 00:47:03,677 1 INFO hta_test odoo.modules.loading: loading hr_org_chart/views/hr_department_views.xml 
+2026-12-24 00:47:03,699 1 INFO hta_test odoo.modules.loading: loading hr_org_chart/views/hr_employee_public_views.xml 
+2026-12-24 00:47:03,725 1 INFO hta_test odoo.modules.loading: loading hr_org_chart/views/hr_views.xml 
+2026-12-24 00:47:03,785 1 INFO hta_test odoo.modules.loading: Module hr_org_chart loaded in 0.19s, 155 queries (+155 other) 
+2026-12-24 00:47:03,785 1 INFO hta_test odoo.modules.loading: Loading module hr_skills (43/47) 
+2026-12-24 00:47:03,820 1 INFO hta_test odoo.registry: module hr_skills: creating or updating database tables 
+2026-12-24 00:47:03,831 1 INFO hta_test odoo.models: Prepare computation of hr.employee.skill_ids 
+2026-12-24 00:47:04,166 1 INFO hta_test odoo.modules.loading: loading hr_skills/security/ir.model.access.csv 
+2026-12-24 00:47:04,191 1 INFO hta_test odoo.modules.loading: loading hr_skills/security/hr_skills_security.xml 
+2026-12-24 00:47:04,269 1 INFO hta_test odoo.modules.loading: loading hr_skills/views/hr_views.xml 
+2026-12-24 00:47:04,500 1 INFO hta_test odoo.modules.loading: loading hr_skills/views/hr_job_views.xml 
+2026-12-24 00:47:04,521 1 INFO hta_test odoo.modules.loading: loading hr_skills/views/hr_job_skill_views.xml 
+2026-12-24 00:47:04,529 1 INFO hta_test odoo.modules.loading: loading hr_skills/data/hr_resume_data.xml 
+2026-12-24 00:47:04,538 1 INFO hta_test odoo.modules.loading: loading hr_skills/data/hr_skill_data.xml 
+2026-12-24 00:47:04,664 1 INFO hta_test odoo.modules.loading: loading hr_skills/data/ir_actions_server_data.xml 
+2026-12-24 00:47:04,750 1 INFO hta_test odoo.modules.loading: loading hr_skills/data/ir_cron_data.xml 
+2026-12-24 00:47:04,775 1 INFO hta_test odoo.modules.loading: loading hr_skills/data/mail_activity_type_data.xml 
+2026-12-24 00:47:04,783 1 INFO hta_test odoo.modules.loading: loading hr_skills/data/report_paperformat.xml 
+2026-12-24 00:47:04,789 1 INFO hta_test odoo.modules.loading: loading hr_skills/report/hr_employee_certification_report_views.xml 
+2026-12-24 00:47:04,820 1 INFO hta_test odoo.modules.loading: loading hr_skills/report/hr_employee_skill_history_report_views.xml 
+2026-12-24 00:47:04,836 1 INFO hta_test odoo.modules.loading: loading hr_skills/report/hr_employee_skill_report_views.xml 
+2026-12-24 00:47:04,874 1 INFO hta_test odoo.modules.loading: loading hr_skills/report/hr_employee_cv_report.xml 
+2026-12-24 00:47:04,880 1 INFO hta_test odoo.modules.loading: loading hr_skills/views/hr_department_views.xml 
+2026-12-24 00:47:04,900 1 INFO hta_test odoo.modules.loading: loading hr_skills/views/hr_employee_cv_templates.xml 
+2026-12-24 00:47:04,923 1 INFO hta_test odoo.modules.loading: loading hr_skills/wizard/hr_employee_cv_wizard_views.xml 
+2026-12-24 00:47:04,979 1 INFO hta_test odoo.modules.loading: Module hr_skills loaded in 1.19s, 1064 queries (+1064 other) 
+2026-12-24 00:47:04,979 1 INFO hta_test odoo.modules.loading: Loading module mail_bot_hr (44/47) 
+2026-12-24 00:47:04,998 1 INFO hta_test odoo.modules.loading: loading mail_bot_hr/views/res_users_views.xml 
+2026-12-24 00:47:05,058 1 INFO hta_test odoo.modules.loading: Module mail_bot_hr loaded in 0.08s, 43 queries (+43 other) 
+2026-12-24 00:47:05,059 1 INFO hta_test odoo.modules.loading: Loading module hr_holidays_homeworking (45/47) 
+2026-12-24 00:47:05,079 1 INFO hta_test odoo.registry: module hr_holidays_homeworking: creating or updating database tables 
+2026-12-24 00:47:05,141 1 INFO hta_test odoo.modules.loading: Module hr_holidays_homeworking loaded in 0.08s, 52 queries (+52 other) 
+2026-12-24 00:47:05,141 1 INFO hta_test odoo.modules.loading: Loading module hr_homeworking_calendar (46/47) 
+2026-12-24 00:47:05,172 1 INFO hta_test odoo.registry: module hr_homeworking_calendar: creating or updating database tables 
+2026-12-24 00:47:05,290 1 INFO hta_test odoo.modules.loading: loading hr_homeworking_calendar/security/security.xml 
+2026-12-24 00:47:05,306 1 INFO hta_test odoo.modules.loading: loading hr_homeworking_calendar/security/ir.model.access.csv 
+2026-12-24 00:47:05,315 1 INFO hta_test odoo.modules.loading: loading hr_homeworking_calendar/wizard/homework_location_wizard.xml 
+2026-12-24 00:47:05,345 1 INFO hta_test odoo.modules.loading: Module hr_homeworking_calendar loaded in 0.20s, 177 queries (+177 other) 
+2026-12-24 00:47:05,345 1 INFO hta_test odoo.modules.loading: Loading module hr_timeoff_assistant (47/47) 
+2026-12-24 00:47:05,834 1 INFO hta_test odoo.registry: module hr_timeoff_assistant: creating or updating database tables 
+2026-12-24 00:47:06,162 1 INFO hta_test odoo.modules.loading: loading hr_timeoff_assistant/security/ir.model.access.csv 
+2026-12-24 00:47:06,186 1 INFO hta_test odoo.modules.loading: loading hr_timeoff_assistant/security/security_rules.xml 
+2026-12-24 00:47:06,225 1 INFO hta_test odoo.modules.loading: loading hr_timeoff_assistant/views/hr_leave_views.xml 
+2026-12-24 00:47:06,262 1 INFO hta_test odoo.modules.loading: loading hr_timeoff_assistant/views/assistant_document_views.xml 
+2026-12-24 00:47:06,444 1 INFO hta_test odoo.modules.loading: Module hr_timeoff_assistant loaded in 1.10s, 430 queries (+430 other) 
+2026-12-24 00:47:06,444 1 INFO hta_test odoo.modules.loading: 47 modules loaded in 27.72s, 27330 queries (+27331 extra) 
+2026-12-24 00:47:07,059 1 INFO hta_test odoo.modules.loading: Modules loaded. 
+2026-12-24 00:47:07,074 1 INFO hta_test odoo.registry: Registry changed, signaling through the database 
+2026-12-24 00:47:07,078 1 INFO hta_test odoo.registry: Registry loaded in 42.359s 
+2026-12-24 00:47:07,078 1 INFO hta_test odoo.service.server: Starting post tests 
+2026-12-24 00:47:07,126 1 INFO hta_test odoo.addons.base.models.ir_qweb: Pregenerating assets bundles 
+2026-12-24 00:47:07,702 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/934dc30/api_doc.assets.min.js (id:41) 
+2026-12-24 00:47:07,725 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/05d101c/bus.websocket_worker_assets.min.js (id:42) 
+2026-12-24 00:47:07,746 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/433afdf/html_editor.assets_history_diff.min.js (id:43) 
+2026-12-24 00:47:07,765 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/28f311b/html_editor.assets_image_cropper.min.js (id:44) 
+2026-12-24 00:47:07,856 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/10b37f4/mail.assets_discuss_public_test_tours.min.js (id:45) 
+2026-12-24 00:47:07,867 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/1d6f739/mail.assets_lamejs.min.js (id:46) 
+2026-12-24 00:47:07,977 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/103bc12/mail.assets_odoo_sfu.min.js (id:47) 
+2026-12-24 00:47:09,212 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/08b134f/mail.assets_public.min.js (id:48) 
+2026-12-24 00:47:10,084 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/e27cd33/portal.assets_chatter.min.js (id:49) 
+2026-12-24 00:47:10,114 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/snailmail.report_assets_snailmail.min.js (id:50) 
+2026-12-24 00:47:10,220 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/2118765/web.__assets_tests_call__.min.js (id:51) 
+2026-12-24 00:47:10,230 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/df1ed11/web._assets_jquery.min.js (id:52) 
+2026-12-24 00:47:10,243 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/810df60/web.ace_lib.min.js (id:53) 
+2026-12-24 00:47:10,252 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/b182b01/web.assets_clickbot.min.js (id:54) 
+2026-12-24 00:47:10,356 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/c5b325f/web.assets_emoji.min.js (id:55) 
+2026-12-24 00:47:10,877 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/780d865/web.assets_frontend_lazy.min.js (id:56) 
+2026-12-24 00:47:10,888 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/3ccf260/web.assets_frontend_minimal.min.js (id:57) 
+2026-12-24 00:47:10,987 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/8a6e228/web.assets_tests.min.js (id:58) 
+2026-12-24 00:47:13,801 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/9f3c227/web.assets_unit_tests.min.js (id:59) 
+2026-12-24 00:47:16,073 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/a61a1f9/web.assets_unit_tests_setup.min.js (id:60) 
+2026-12-24 00:47:18,238 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/4b6f402/web.assets_web.min.js (id:61) 
+2026-12-24 00:47:18,252 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/e3f1904/web.chartjs_lib.min.js (id:62) 
+2026-12-24 00:47:18,265 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/56a0448/web.fullcalendar_lib.min.js (id:63) 
+2026-12-24 00:47:18,292 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/1691785/web.qunit_suite_tests.min.js (id:64) 
+2026-12-24 00:47:18,351 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/a4d0c3a/web.report_assets_common.min.js (id:65) 
+2026-12-24 00:47:18,357 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.report_assets_pdf.min.js (id:66) 
+2026-12-24 00:47:20,708 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/d9f052f/web.tests_assets.min.js (id:67) 
+2026-12-24 00:47:20,758 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/ba02f64/web_tour.interactive.min.js (id:68) 
+2026-12-24 00:47:20,759 1 INFO hta_test odoo.addons.base.models.ir_qweb: JS Assets bundles generated in 13.178122758865356 seconds 
+2026-12-24 00:47:21,331 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/f8ae5c6/api_doc.assets.min.css (id:69) 
+2026-12-24 00:47:21,336 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/bus.websocket_worker_assets.min.css (id:70) 
+2026-12-24 00:47:21,343 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/8fc26f4/html_editor.assets_history_diff.min.css (id:71) 
+2026-12-24 00:47:21,347 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/a5e653d/html_editor.assets_image_cropper.min.css (id:72) 
+2026-12-24 00:47:21,350 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/mail.assets_discuss_public_test_tours.min.css (id:73) 
+2026-12-24 00:47:21,354 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/mail.assets_lamejs.min.css (id:74) 
+2026-12-24 00:47:21,357 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/mail.assets_odoo_sfu.min.css (id:75) 
+2026-12-24 00:47:22,234 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/7420b8f/mail.assets_public.min.css (id:76) 
+2026-12-24 00:47:22,342 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/716bc5b/portal.assets_chatter.min.css (id:77) 
+2026-12-24 00:47:22,432 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/4b339f7/snailmail.report_assets_snailmail.min.css (id:78) 
+2026-12-24 00:47:22,437 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.__assets_tests_call__.min.css (id:79) 
+2026-12-24 00:47:22,442 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web._assets_jquery.min.css (id:80) 
+2026-12-24 00:47:22,446 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.ace_lib.min.css (id:81) 
+2026-12-24 00:47:22,449 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.assets_clickbot.min.css (id:82) 
+2026-12-24 00:47:22,453 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.assets_emoji.min.css (id:83) 
+2026-12-24 00:47:23,607 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/1cfc57e/web.assets_frontend.min.css (id:84) 
+2026-12-24 00:47:24,396 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/1cfc57e/web.assets_frontend_lazy.min.css (id:85) 
+2026-12-24 00:47:24,401 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.assets_frontend_minimal.min.css (id:86) 
+2026-12-24 00:47:24,405 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.assets_tests.min.css (id:87) 
+2026-12-24 00:47:24,410 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/f6da43d/web.assets_unit_tests.min.css (id:88) 
+2026-12-24 00:47:25,717 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/7d2c348/web.assets_unit_tests_setup.min.css (id:89) 
+2026-12-24 00:47:27,143 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/2f1d03a/web.assets_web.min.css (id:90) 
+2026-12-24 00:47:28,631 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/790b4b5/web.assets_web_dark.min.css (id:91) 
+2026-12-24 00:47:29,955 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/d78cf8d/web.assets_web_print.min.css (id:92) 
+2026-12-24 00:47:29,959 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.chartjs_lib.min.css (id:93) 
+2026-12-24 00:47:29,963 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.fullcalendar_lib.min.css (id:94) 
+2026-12-24 00:47:29,966 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web.qunit_suite_tests.min.css (id:95) 
+2026-12-24 00:47:30,636 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/9d4055e/web.report_assets_common.min.css (id:96) 
+2026-12-24 00:47:30,646 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/f68800a/web.report_assets_pdf.min.css (id:97) 
+2026-12-24 00:47:32,042 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/52c3aa5/web.tests_assets.min.css (id:98) 
+2026-12-24 00:47:32,046 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/cf83e13/web_tour.interactive.min.css (id:99) 
+2026-12-24 00:47:32,047 1 INFO hta_test odoo.addons.base.models.ir_qweb: CSS Assets bundles generated in 11.28758978843689 seconds 
+2026-12-24 00:47:32,313 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:32,588 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:32,750 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:33,053 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_audit_admin> to <h.h@example.com> 
+2026-12-24 00:47:33,115 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_admin_reading_own_conversation ... 
+2026-12-24 00:47:33,144 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_array_agg_of_content_is_logged ... 
+2026-12-24 00:47:33,164 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_copy_data_is_logged ... 
+2026-12-24 00:47:33,181 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_deprecated_read_group_is_logged ... 
+2026-12-24 00:47:33,203 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_draft_is_logged ... 
+2026-12-24 00:47:33,220 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_export_data_is_logged ... 
+2026-12-24 00:47:33,237 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_group_by_content_is_logged ... 
+2026-12-24 00:47:33,253 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_group_by_conversation_label_is_logged ... 
+2026-12-24 00:47:33,271 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_group_methods_are_not_readonly ... 
+2026-12-24 00:47:33,272 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_group_without_content_is_not_logged ... 
+2026-12-24 00:47:33,292 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_log_holds_no_message_content ... 
+2026-12-24 00:47:33,308 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_messages_of_one_conversation_give_one_row ... 
+2026-12-24 00:47:33,327 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_module_code_running_as_superuser ... 
+2026-12-24 00:47:33,329 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_name_search_is_logged ... 
+2026-12-24 00:47:33,346 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_other_models_keep_readonly ... 
+2026-12-24 00:47:33,347 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_plain_user_reading_own_conversation ... 
+2026-12-24 00:47:33,362 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_read_conversation_of_other_user ... 
+2026-12-24 00:47:33,378 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_read_methods_are_not_readonly ... 
+2026-12-24 00:47:33,379 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_search_read_is_logged ... 
+2026-12-24 00:47:33,394 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_web_read_group_is_logged_once ... 
+2026-12-24 00:47:33,411 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_web_read_is_logged ... 
+2026-12-24 00:47:33,425 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_admin_read_audit: Starting TestAdminReadAudit.test_web_search_read_is_logged_once_per_conversation ... 
+2026-12-24 00:47:33,444 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 5 checked, 4 removed 
+2026-12-24 00:47:33,642 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_assets: Starting TestAssistantAssets.test_files_are_in_backend_bundle ... 
+2026-12-24 00:47:33,644 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_assets: Starting TestAssistantAssets.test_js_bundle_registers_widget ... 
+2026-12-24 00:47:35,493 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/a4fa7b1/web.assets_backend.min.js (id:130) 
+2026-12-24 00:47:35,533 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_assets: Starting TestAssistantAssets.test_scss_compiles_without_error ... 
+2026-12-24 00:47:36,964 1 INFO hta_test odoo.addons.base.models.assetsbundle: Generating a new asset bundle attachment /web/assets/2f1d03a/web.assets_backend.min.css (id:131) 
+2026-12-24 00:47:36,973 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 1 checked, 1 removed 
+2026-12-24 00:47:37,140 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_chat_a> to <h.h@example.com> 
+2026-12-24 00:47:37,282 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_chat_b> to <h.h@example.com> 
+2026-12-24 00:47:37,416 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_chat_admin> to <h.h@example.com> 
+2026-12-24 00:47:37,424 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_anonymous_request_is_refused ... 
+2026-12-24 00:47:37,431 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:37,452 1 INFO hta_test odoo.http: Session expired 
+2026-12-24 00:47:37,453 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 1 0.000 0.023
+2026-12-24 00:47:37,456 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_auth_error_points_to_time_off_and_is_logged_for_admin ... 
+2026-12-24 00:47:37,461 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,470 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:37,516 1 WARNING hta_test odoo.addons.hr_timeoff_assistant.controllers.chat_controller: Trợ lý: lỗi nhà cung cấp PROVIDER_ERROR ở phiên 4 
+2026-12-24 00:47:37,517 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 33 0.013 0.035
+2026-12-24 00:47:37,521 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_cannot_send_into_someone_elses_conversation ... 
+2026-12-24 00:47:37,525 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,535 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:37,593 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 30 0.018 0.041
+2026-12-24 00:47:37,599 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_b from n/a 
+2026-12-24 00:47:37,614 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 10 0.004 0.005
+2026-12-24 00:47:37,620 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_admin from n/a 
+2026-12-24 00:47:37,638 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 10 0.005 0.007
+2026-12-24 00:47:37,642 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_database_error_is_rolled_back_and_hidden ... 
+2026-12-24 00:47:37,647 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,657 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:37,734 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 28 0.014 0.063
+2026-12-24 00:47:37,737 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_empty_and_too_long_messages_are_rejected ... 
+2026-12-24 00:47:37,743 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,751 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:37,778 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 4 0.001 0.027
+2026-12-24 00:47:37,783 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,789 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 2 0.000 0.002
+2026-12-24 00:47:37,792 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,799 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 2 0.000 0.002
+2026-12-24 00:47:37,803 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,810 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 2 0.000 0.002
+2026-12-24 00:47:37,813 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_history_limit_is_capped_at_50 ... 
+2026-12-24 00:47:37,831 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,839 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:37,879 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 23 0.010 0.031
+2026-12-24 00:47:37,888 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 5 0.002 0.003
+2026-12-24 00:47:37,890 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_history_of_someone_elses_conversation_is_forbidden ... 
+2026-12-24 00:47:37,895 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:37,903 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:37,946 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 30 0.013 0.031
+2026-12-24 00:47:37,951 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_b from n/a 
+2026-12-24 00:47:37,965 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 10 0.004 0.005
+2026-12-24 00:47:37,969 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_admin from n/a 
+2026-12-24 00:47:37,984 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:37] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 10 0.004 0.005
+2026-12-24 00:47:37,986 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_history_returns_messages_in_order ... 
+2026-12-24 00:47:37,992 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,000 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,046 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 30 0.012 0.034
+2026-12-24 00:47:38,064 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 16 0.006 0.008
+2026-12-24 00:47:38,079 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 10 0.004 0.006
+2026-12-24 00:47:38,081 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_history_without_id_restores_todays_conversation ... 
+2026-12-24 00:47:38,085 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,092 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,243 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 30 0.014 0.138
+2026-12-24 00:47:38,265 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 15 0.007 0.010
+2026-12-24 00:47:38,278 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 5 0.002 0.007
+2026-12-24 00:47:38,280 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_missing_configuration_gives_not_configured ... 
+2026-12-24 00:47:38,285 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,294 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,339 1 WARNING hta_test odoo.addons.hr_timeoff_assistant.controllers.chat_controller: Trợ lý: lỗi nhà cung cấp PROVIDER_NOT_CONFIGURED ở phiên 11 
+2026-12-24 00:47:38,340 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 34 0.014 0.032
+2026-12-24 00:47:38,342 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_out_of_scope_question_is_refused ... 
+2026-12-24 00:47:38,346 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,354 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,397 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 30 0.013 0.031
+2026-12-24 00:47:38,399 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_provider_timeout_returns_vietnamese_message_and_keeps_question ... 
+2026-12-24 00:47:38,403 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,411 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,452 1 WARNING hta_test odoo.addons.hr_timeoff_assistant.controllers.chat_controller: Trợ lý: lỗi nhà cung cấp PROVIDER_TIMEOUT ở phiên 13 
+2026-12-24 00:47:38,453 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 33 0.013 0.030
+2026-12-24 00:47:38,456 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_send_continues_own_conversation ... 
+2026-12-24 00:47:38,460 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,467 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,510 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 30 0.012 0.031
+2026-12-24 00:47:38,527 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 16 0.006 0.008
+2026-12-24 00:47:38,529 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_send_creates_conversation_and_two_messages ... 
+2026-12-24 00:47:38,533 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,540 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,582 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 30 0.011 0.031
+2026-12-24 00:47:38,587 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_unexpected_error_never_sends_traceback_to_browser ... 
+2026-12-24 00:47:38,591 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,599 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,650 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 28 0.013 0.038
+2026-12-24 00:47:38,653 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_unexpected_error_outside_the_model_call_is_hidden_too ... 
+2026-12-24 00:47:38,658 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,680 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,705 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 5 0.001 0.025
+2026-12-24 00:47:38,716 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/history HTTP/1.1" 200 - 3 0.001 0.007
+2026-12-24 00:47:38,723 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_controller: Starting TestChatController.test_unknown_or_bad_conversation_id_is_forbidden ... 
+2026-12-24 00:47:38,728 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,737 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:38,771 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 18 0.007 0.028
+2026-12-24 00:47:38,777 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,785 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 3 0.001 0.002
+2026-12-24 00:47:38,789 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_chat_a from n/a 
+2026-12-24 00:47:38,796 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:38] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 3 0.001 0.003
+2026-12-24 00:47:38,802 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-24 00:47:38,972 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:39,114 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:39,252 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:39,366 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_hr_leave: Starting TestHrLeaveExtension.test_core_methods_not_overridden ... 
+2026-12-24 00:47:39,375 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_hr_leave: Starting TestHrLeaveExtension.test_fields_are_readonly_and_not_copied ... 
+2026-12-24 00:47:39,376 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_hr_leave: Starting TestHrLeaveExtension.test_form_view_shows_readonly_field ... 
+2026-12-24 00:47:39,399 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_hr_leave: Starting TestHrLeaveExtension.test_leave_created_by_assistant_is_marked ... 
+2026-12-24 00:47:39,459 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_hr_leave: Starting TestHrLeaveExtension.test_leave_created_by_hand_is_not_assistant ... 
+2026-12-24 00:47:39,510 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_hr_leave: Starting TestHrLeaveExtension.test_leave_type_min_notice_days ... 
+2026-12-24 00:47:39,538 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-24 00:47:39,705 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:39,848 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:40,000 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:40,373 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_allocation_of_someone_else_does_not_count ... 
+2026-12-24 00:47:40,411 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_both_tools_are_offered_to_a_plain_employee ... 
+2026-12-24 00:47:40,416 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_dates_must_be_real_dates ... 
+2026-12-24 00:47:40,424 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_holiday_is_reported_in_local_dates ... 
+2026-12-24 00:47:40,439 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_invalid_ranges_are_business_errors ... 
+2026-12-24 00:47:40,453 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_leave_types_follow_odoo_form_filter ... 
+2026-12-24 00:47:40,504 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_only_global_and_own_calendar_holidays ... 
+2026-12-24 00:47:40,517 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_range_without_holiday ... 
+2026-12-24 00:47:40,531 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_info_tools: Starting TestInfoTools.test_user_without_employee ... 
+2026-12-24 00:47:40,717 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_khong_ho_so> to <h.h@example.com> 
+2026-12-24 00:47:40,740 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 4 checked, 4 removed 
+2026-12-24 00:47:40,742 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_install: Starting TestInstall.test_module_installed ... 
+2026-12-24 00:47:40,749 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 0 checked, 0 removed 
+2026-12-24 00:47:40,926 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_calc_user> to <h.h@example.com> 
+2026-12-24 00:47:40,992 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_about_one_month ... 
+2026-12-24 00:47:41,021 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_accepts_date_objects ... 
+2026-12-24 00:47:41,053 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_archived_leave_type ... 
+2026-12-24 00:47:41,084 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_does_not_create_leave ... 
+2026-12-24 00:47:41,131 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_half_day_across_several_days ... 
+2026-12-24 00:47:41,165 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_half_day_afternoon ... 
+2026-12-24 00:47:41,197 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_half_day_morning ... 
+2026-12-24 00:47:41,232 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_invalid_input_raises_before_orm ... 
+2026-12-24 00:47:41,237 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_leave_type_of_company_user_cannot_see ... 
+2026-12-24 00:47:41,405 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_leave_type_of_other_company_even_when_allowed ... 
+2026-12-24 00:47:41,584 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_leave_type_of_own_company ... 
+2026-12-24 00:47:41,624 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_missing_leave_type ... 
+2026-12-24 00:47:41,628 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_periods_ignored_for_day_based_type ... 
+2026-12-24 00:47:41,660 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_public_holiday_is_not_counted ... 
+2026-12-24 00:47:41,696 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_runs_as_plain_employee ... 
+2026-12-24 00:47:41,729 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_spanning_weekend ... 
+2026-12-24 00:47:41,775 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_unknown_leave_type_id ... 
+2026-12-24 00:47:41,815 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_user_without_employee ... 
+2026-12-24 00:47:41,979 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_calc_no_employee> to <h.h@example.com> 
+2026-12-24 00:47:41,990 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_weekdays_only ... 
+2026-12-24 00:47:42,023 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_calculator: Starting TestLeaveCalculator.test_weekend_only_gives_zero ... 
+2026-12-24 00:47:42,061 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 2 checked, 2 removed 
+2026-12-24 00:47:42,228 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:42,413 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:42,640 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:42,757 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_leave_port: Starting TestOdooLeave.test_balances ... 
+2026-12-24 00:47:42,842 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-24 00:47:43,027 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:43,168 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:43,305 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:43,460 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_conversation_defaults_and_computed_fields ... 
+2026-12-24 00:47:43,486 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_conversation_title_is_first_user_message_truncated ... 
+2026-12-24 00:47:43,496 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_conversation_without_message_has_default_title ... 
+2026-12-24 00:47:43,501 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_delete_conversation_cascades_but_keeps_log ... 
+2026-12-24 00:47:43,523 1 INFO hta_test odoo.models.unlink: User #1 deleted hr.timeoff.assistant.conversation records with IDs: [22] 
+2026-12-24 00:47:43,527 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_draft_defaults ... 
+2026-12-24 00:47:43,531 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_log_accepts_all_kinds ... 
+2026-12-24 00:47:43,539 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_message_intent_labels_match_srs ... 
+2026-12-24 00:47:43,541 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_message_keeps_when_draft_deleted ... 
+2026-12-24 00:47:43,558 1 INFO hta_test odoo.models.unlink: User #1 deleted hr.timeoff.assistant.draft records with IDs: [4] 
+2026-12-24 00:47:43,561 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_new_message_refreshes_last_activity ... 
+2026-12-24 00:47:43,568 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_tables_created ... 
+2026-12-24 00:47:43,572 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_unique_leave_blocks_second_draft ... 
+2026-12-24 00:47:43,643 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_unique_leave_constraint_in_pg_constraint ... 
+2026-12-24 00:47:43,646 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_models: Starting TestAssistantModels.test_uses_models_constraint_not_sql_constraints ... 
+2026-12-24 00:47:43,651 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-24 00:47:43,817 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:43,989 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:44,134 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:44,265 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_policy_document: Starting TestPolicyDocuments.test_chunk_unique_constraint_in_postgres ... 
+2026-12-24 00:47:44,276 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_policy_document: Starting TestPolicyDocuments.test_document_and_chunk_acl ... 
+2026-12-24 00:47:44,331 1 INFO hta_test odoo.models.unlink: User #29 deleted hr.timeoff.assistant.chunk records with IDs: [1] 
+2026-12-24 00:47:44,335 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_policy_document: Starting TestPolicyDocuments.test_reject_pdf_and_invalid_files ... 
+2026-12-24 00:47:44,348 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_policy_document: Starting TestPolicyDocuments.test_t_doc_01_upload_and_extract_vietnamese_docx ... 
+2026-12-24 00:47:44,441 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_policy_document: Starting TestPolicyDocuments.test_t_doc_02_replace_previous_same_category_only ... 
+2026-12-24 00:47:44,493 1 INFO hta_test odoo.models.unlink: User #1 deleted hr.timeoff.assistant.chunk records with IDs: [5] 
+2026-12-24 00:47:44,501 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_policy_document: Starting TestPolicyDocuments.test_t_doc_03_state_lifecycle_and_retrievable_filter ... 
+2026-12-24 00:47:44,516 1 WARNING hta_test odoo.addons.hr_timeoff_assistant.models.assistant_document: Lỗi nạp tài liệu quy chế #9: Tệp DOCX không có nội dung văn bản để lập chỉ mục. 
+2026-12-24 00:47:44,532 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 6 checked, 6 removed 
+2026-12-24 00:47:44,737 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:44,871 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:45,012 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:45,169 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_admin_reads_all_but_cannot_edit_others ... 
+2026-12-24 00:47:45,201 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_employee_cannot_delete ... 
+2026-12-24 00:47:45,228 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_employee_cannot_read_log ... 
+2026-12-24 00:47:45,248 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_every_model_has_acl ... 
+2026-12-24 00:47:45,255 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_hr_officer_reads_log_but_cannot_write ... 
+2026-12-24 00:47:45,283 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_owner_creates_with_own_rights ... 
+2026-12-24 00:47:45,316 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_owner_reads_and_updates_own_data ... 
+2026-12-24 00:47:45,339 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_user_b_cannot_post_into_conversation_of_a ... 
+2026-12-24 00:47:45,371 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_user_b_cannot_read_or_change_draft_of_a ... 
+2026-12-24 00:47:45,416 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_user_b_cannot_see_conversations_of_a ... 
+2026-12-24 00:47:45,447 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_security: Starting TestAssistantSecurity.test_user_b_cannot_see_messages_of_a ... 
+2026-12-24 00:47:45,481 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-24 00:47:45,649 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_a> to <h.h@example.com> 
+2026-12-24 00:47:45,826 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_user_b> to <h.h@example.com> 
+2026-12-24 00:47:46,004 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_hr_officer> to <h.h@example.com> 
+2026-12-24 00:47:46,143 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_tool_dispatch: Starting TestToolDispatch.test_employee_can_be_logged_without_create_right ... 
+2026-12-24 00:47:46,164 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_tool_dispatch: Starting TestToolDispatch.test_group_is_read_from_odoo ... 
+2026-12-24 00:47:46,183 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_tool_dispatch: Starting TestToolDispatch.test_log_failure_keeps_the_transaction_usable ... 
+2026-12-24 00:47:46,200 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_tool_dispatch: Starting TestToolDispatch.test_sql_error_in_a_tool_keeps_the_transaction_usable ... 
+2026-12-24 00:47:46,222 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_tool_dispatch: Starting TestToolDispatch.test_tool_runs_as_the_asking_user ... 
+2026-12-24 00:47:46,235 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 3 checked, 3 removed 
+2026-12-24 00:47:46,414 1 INFO hta_test odoo.addons.auth_signup.models.res_users: Signup email sent for user <hta_tools_a> to <h.h@example.com> 
+2026-12-24 00:47:46,420 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_tool_dispatch: Starting TestToolsOverHttp.test_balance_question_goes_all_the_way ... 
+2026-12-24 00:47:46,426 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_tools_a from n/a 
+2026-12-24 00:47:46,432 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:46,487 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:46] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 37 0.016 0.039
+2026-12-24 00:47:46,492 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_tool_dispatch: Starting TestToolsOverHttp.test_model_cannot_submit_a_leave ... 
+2026-12-24 00:47:46,497 1 INFO hta_test odoo.addons.base.models.res_users: Login successful for login:hta_tools_a from n/a 
+2026-12-24 00:47:46,506 1 INFO hta_test odoo.addons.base.models.ir_http: Generating routing map for key None 
+2026-12-24 00:47:46,557 1 INFO hta_test werkzeug: 127.0.0.1 - - [24/Dec/2026 00:47:46] "POST /hr_timeoff_assistant/chat/send HTTP/1.1" 200 - 38 0.016 0.036
+2026-12-24 00:47:46,565 1 INFO hta_test odoo.addons.base.models.ir_attachment: filestore gc 1 checked, 1 removed 
+2026-12-24 00:47:46,566 1 INFO hta_test odoo.service.server: 116 post-tests in 39.49s, 9577 queries 
+2026-12-24 00:47:46,567 1 INFO hta_test odoo.tests.stats: hr_timeoff_assistant: 142 tests 14.48s 9164 queries 
+2026-12-24 00:47:46,567 1 INFO hta_test odoo.tests.result: 0 failed, 0 error(s) of 116 tests when loading database 'hta_test' 
+2026-12-24 00:47:46,567 1 INFO hta_test odoo.service.server: Initiating shutdown 
+2026-12-24 00:47:46,567 1 INFO hta_test odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-24 00:47:47,007 1 INFO hta_test odoo.sql_db: ConnectionPool(read/write;used=0/count=0/max=64): Closed 1 connections  
+> docker compose exec -T db dropdb -U odoo --if-exists hta_test
+dropdb: error: database removal failed: ERROR:  database "hta_test" is being accessed by other users
+DETAIL:  There are 3 other sessions using the database.
+Test Odoo: 116 ca đạt trong 91 giây.
+
+ĐẠT: mọi phần kiểm tra đều xanh.
+Nhật ký: D:\Downloads\hr-timeoff-assistant\run_tests.log — chép vào docs/testing/evidence/HTA-xx_ket_qua_test.txt khi mở PR.

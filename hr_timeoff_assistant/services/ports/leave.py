@@ -22,6 +22,24 @@ class LeaveBalance:
     remaining: float  # đã trừ cả phần chờ duyệt
 
 
+@dataclass(frozen=True)
+class LeaveTypeInfo:
+    """Loại phép người hỏi được dùng để lập đơn (HTA-63)."""
+
+    name: str
+    request_unit: str  # "day", "half_day" hoặc "hour" như hr.leave.type của Odoo 19
+    requires_allocation: bool
+
+
+@dataclass(frozen=True)
+class PublicHoliday:
+    """Ngày lễ theo lịch làm việc của người hỏi, ngày đã quy về múi giờ của họ (HTA-63)."""
+
+    name: str
+    date_from: date
+    date_to: date
+
+
 class LeavePort(ABC):
     @abstractmethod
     def balances(self, on: date) -> list[LeaveBalance]:
@@ -33,3 +51,12 @@ class LeavePort(ABC):
 
         Loại phép người này không dùng được: ``LeaveCalculatorError("INVALID_LEAVE_TYPE")``.
         Khoảng chỉ có ngày nghỉ hoặc ngày lễ: 0 ngày, không phải lỗi."""
+
+    @abstractmethod
+    def leave_types(self) -> list[LeaveTypeInfo]:
+        """Loại phép dùng được để lập đơn, lọc như ô chọn loại phép trên form đơn nghỉ của Odoo."""
+
+    @abstractmethod
+    def public_holidays(self, date_from: date, date_to: date) -> list[PublicHoliday]:
+        """Ngày lễ chạm vào khoảng [date_from, date_to] (tính theo ngày ở múi giờ người hỏi),
+        sắp theo ngày bắt đầu."""

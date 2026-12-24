@@ -11,7 +11,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.2 |
-| Phiên bản hiện hành | 1.3 |
+| Phiên bản hiện hành | 1.4 |
 | Ngày ban hành | 10/12/2026 |
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
@@ -23,7 +23,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | Tác giả | Khiêm (vùng 02), Đô (vùng 03) |
 | Người đóng góp | Đức (vùng 01), Hiếu (vùng 04), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 13/12/2026 |
+| Ngày cập nhật cuối | 23/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -45,6 +45,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | 1.1 | 10/12/2026 | Chuyển nền tảng sang Odoo 19.0 theo baseline môn học; sửa các điểm đã kiểm chứng sai trên Odoo 19 (vòng đời đơn không có `draft`, nhóm quyền của quản lý trực tiếp, nguồn số dư, rút đơn, lịch đồng nghiệp, `type='jsonrpc'`); nhà cung cấp AI theo DEC-02; MVP nhận DOCX; lộ trình theo buổi học 5–19; phân công theo 5 vùng trách nhiệm. Căn cứ: `docs/research/Odoo_Technical_Research.md` mục 7 và `Feasibility_POC.md`. | Nhóm Hi5 |
 | 1.2 | 15/12/2026 | Thêm mục 1.2.1 Phạm vi theo tính năng theo góp ý mentor: Danh sách phạm vi (Scope List) theo nhóm chức năng với In/Out Scope, ưu tiên High/Medium/Low, MVP; gom 58 yêu cầu thành 14 tính năng; với từng tính năng ghi phần trong phạm vi (có giới hạn bằng con số), ngoài phạm vi, căn cứ POC, điều kiện sẵn sàng demo và rủi ro khi demo; thêm danh sách kiểm tra trước buổi demo và các điểm cần nhóm chốt. Không đổi nội dung Chương 5. | Đô (vùng 03), chờ Khiêm (vùng 02) duyệt |
 | 1.3 | 20/12/2026 | Theo góp ý mentor: làm rõ chatbot chỉ đề xuất, không tự gửi hay xóa đơn. `submit_leave_request` không khai báo cho mô hình; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm endpoint `chat/withdraw` cho bước rút đơn (UC-04 bước 6–7, Phụ lục A, bảng endpoint, RTM REQ-FUNC-07). | Đô (vùng 03) |
+| 1.4 | 23/12/2026 | Đồng bộ 13 điểm lệch giữa SRS với SDS, `Testing_Strategy`, `AGENTS.md` và mã nguồn: sửa cột Mã Test Case sang mã `T-` thật; bỏ `write` kế thừa trên `hr.leave` (`REQ-APPR-04`); cập nhật hợp đồng 5 endpoint (`/chat/send`, `/chat/cancel`, `/chat/withdraw`, `/chat/feedback`, `/config/public`); sửa tên tệp (`prompt_builder.py`, `assistant_document.py`, `tools/approvals.py`), ghi chú `REQ-LEAVE-05` chờ SDS chốt, sửa `draft.compute_warnings()` thành trường `warnings`, và bổ sung model `hr.timeoff.assistant.admin.read.audit` (HTA-52). | Khiêm (vùng 02) |
 
 ## **Mục lục**
 
@@ -217,7 +218,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 - Module `hr_timeoff_assistant` phiên bản `19.0.1.0.0`, phụ thuộc `base`, `hr`, `hr_holidays`, `mail`, `web`; cài từ menu **Apps** sau khi bấm **Update Apps List**, trên cả cơ sở dữ liệu trống và cơ sở dữ liệu đã có dữ liệu nhân sự.
 - Gỡ module không để lại bảng mồ côi và không xóa bản ghi `hr.leave`, `hr.leave.type`, `hr.leave.allocation` nào.
-- Trang **Settings → Nhân sự → Trợ lý nghỉ phép**: nhập khóa API (ô mật khẩu, không hiển thị lại giá trị đã lưu), chọn mô hình từ danh sách, `temperature` trong khoảng 0,0–1,0, `max_output_tokens`. Mọi giá trị lưu ở `ir.config_parameter` với tiền tố `hr_timeoff_assistant.`.
+- Trang **Settings → Nhân sự → Trợ lý nghỉ phép**: chọn nhà cung cấp AI, nhập khóa API (ô mật khẩu, không hiển thị lại giá trị đã lưu, mỗi nhà cung cấp một khóa riêng), chọn mô hình từ danh sách, `temperature` trong khoảng 0,0–1,0, `max_output_tokens`. Mọi giá trị lưu ở `ir.config_parameter` với tiền tố `hr_timeoff_assistant.`.
 - Chưa có khóa API thì widget hội thoại báo "liên hệ quản trị viên" thay vì báo lỗi kỹ thuật.
 - *(Should)* Nút **Kiểm tra kết nối**: báo thành công kèm tên mô hình và thời gian phản hồi (mili giây), hoặc thất bại kèm nguyên nhân đã diễn giải (sai khóa, hết hạn mức, không ra được internet).
 - *(Should)* Bật/tắt từng công cụ nghiệp vụ; công cụ tắt không được gửi cho mô hình. Tắt công cụ ghi dữ liệu thì trợ lý vẫn tra cứu bình thường và nói rõ chức năng tạo đơn đang tắt.
@@ -821,7 +822,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | **Mã YC** | **User Story** | **Tiêu chí chấp nhận chính** | **Ưu tiên** | **Sprint** |
 |---|---|---|---|---|
 | REQ-CHAT-01 | Là Nhân viên, tôi muốn mở trợ lý từ bất kỳ màn hình nào của Odoo để không phải rời việc đang làm. | Biểu tượng trợ lý nằm ở systray của Odoo web client, hiển thị với mọi người dùng nội bộ. Bấm vào mở panel hội thoại dạng cửa sổ neo góc phải dưới, không chặn thao tác trên màn hình chính. Panel giữ nguyên trạng thái khi người dùng chuyển menu trong cùng phiên trình duyệt. | M | Sprint 2 |
-| REQ-CHAT-02 | Là Nhân viên, tôi muốn gửi câu hỏi và thấy phản hồi trong cùng cửa sổ để cuộc trao đổi liền mạch. | Controller `POST /hr_timeoff_assistant/chat/send` nhận `{conversation_id, message}` và trả `{message_id, answer, citations, pending_action}`. Giao diện hiển thị tin nhắn người dùng ngay lập tức, kèm chỉ báo đang xử lý, rồi thay bằng câu trả lời. Ô nhập bị khóa trong lúc chờ để tránh gửi trùng. Tin nhắn rỗng hoặc chỉ khoảng trắng bị chặn ở phía giao diện. | M | Sprint 2 |
+| REQ-CHAT-02 | Là Nhân viên, tôi muốn gửi câu hỏi và thấy phản hồi trong cùng cửa sổ để cuộc trao đổi liền mạch. | Controller `POST /hr_timeoff_assistant/chat/send` nhận `{conversation_id, message}` và trả `{message_id, conversation_id, answer, citations, pending_action, intent}`. Giao diện hiển thị tin nhắn người dùng ngay lập tức, kèm chỉ báo đang xử lý, rồi thay bằng câu trả lời. Ô nhập bị khóa trong lúc chờ để tránh gửi trùng. Tin nhắn rỗng hoặc chỉ khoảng trắng bị chặn ở phía giao diện. | M | Sprint 2 |
 | REQ-CHAT-03 | Là Nhân viên, tôi muốn xem lại các câu đã hỏi trong phiên để không phải hỏi lại từ đầu. | `GET /hr_timeoff_assistant/chat/history?conversation_id=` trả tối đa 50 tin nhắn gần nhất theo thứ tự thời gian. Khi mở lại panel trong cùng ngày, hệ thống khôi phục phiên đang mở gần nhất của người dùng; sang ngày mới thì tạo phiên mới. | S | Sprint 2 |
 | REQ-CHAT-04 | Là Nhân viên, tôi muốn trợ lý hiểu câu hỏi nối tiếp như "thế còn tháng sau?" để không phải nhắc lại bối cảnh. | Ngữ cảnh gửi tới mô hình gồm tối đa 6 lượt hội thoại gần nhất của cùng phiên. Vượt quá, hệ thống tóm tắt các lượt cũ thành một đoạn ngắn thay vì cắt cụt. Kiểm thử bằng kịch bản ba lượt liên tiếp có đại từ thay thế. | S | Sprint 3 |
 | REQ-CHAT-05 | Là Nhân viên, tôi muốn thấy gợi ý câu hỏi mẫu khi mở trợ lý lần đầu để biết trợ lý làm được gì. | Phiên mới hiển thị lời chào kèm bốn gợi ý bấm được, ví dụ tra số phép còn lại, hỏi quy định nghỉ cưới, tạo đơn nghỉ, xem lịch nghỉ nhóm. Bấm gợi ý sẽ điền sẵn vào ô nhập chứ không gửi ngay, để người dùng còn sửa. | C | Sprint 5 |
@@ -1157,8 +1158,8 @@ Các chỉ tiêu dưới đây là mục tiêu thiết kế và căn cứ nghi�
 | NFR-12 | Khả năng chịu lỗi | Khi dịch vụ mô hình ngôn ngữ hoặc ChromaDB không khả dụng, Odoo vẫn chạy bình thường và mọi nghiệp vụ nghỉ phép gốc không bị ảnh hưởng. Kiểm chứng bằng cách dừng container `chroma` rồi thao tác nghỉ phép thủ công. |
 | NFR-13 | Khả năng sử dụng | Người dùng chưa được đào tạo hoàn thành được việc tra cứu số dư và gửi một đơn nghỉ trong vòng 3 phút ở lần dùng đầu tiên. Đo trên 5 người thử nghiệm. |
 | NFR-14 | Khả năng sử dụng — ngôn ngữ | 100% chuỗi hiển thị cho người dùng cuối bằng tiếng Việt, không lẫn thuật ngữ kỹ thuật tiếng Anh chưa giải thích, không hiển thị traceback hay tên model. |
-| NFR-15 | Khả năng bảo trì | Mã nguồn tách lớp rõ ràng: `models/` chỉ chứa định nghĩa dữ liệu, `services/` chứa logic AI, `controllers/` chỉ nhận và trả dữ liệu. Thêm một công cụ nghiệp vụ mới không yêu cầu sửa lớp điều phối. |
-| NFR-16 | Khả năng kiểm thử | Lớp gọi mô hình ngôn ngữ được trừu tượng hóa qua một giao diện để thay bằng đối tượng giả lập; toàn bộ bộ test chạy được không cần kết nối internet. Mục tiêu độ phủ dòng cho thư mục `services/` đạt tối thiểu 70%. |
+| NFR-15 | Khả năng bảo trì | Mã nguồn tách lớp rõ ràng: `models/` chỉ chứa định nghĩa dữ liệu, `services/` chứa logic AI, `controllers/` chỉ nhận và trả dữ liệu. Thêm một công cụ nghiệp vụ mới không yêu cầu sửa lớp điều phối (kiểm thử: `T-ARCH-01`). |
+| NFR-16 | Khả năng kiểm thử | Lớp gọi mô hình ngôn ngữ được trừu tượng hóa qua một giao diện để thay bằng đối tượng giả lập; toàn bộ bộ test chạy được không cần kết nối internet. Mục tiêu độ phủ dòng cho thư mục `services/` đạt tối thiểu 70% (kiểm thử: `T-ARCH-01`). |
 | NFR-17 | Khả chuyển | Hệ thống chạy được trên mọi máy có Docker Engine bằng `docker compose up`, không phụ thuộc cấu hình máy của thành viên nào. |
 | NFR-18 | Tương thích ngược | Module không ghi đè phương thức nghiệp vụ cốt lõi của `hr_holidays`. Gỡ module khỏi hệ thống không làm mất hay hỏng bất kỳ bản ghi `hr.leave`, `hr.leave.type`, `hr.leave.allocation` nào. |
 | NFR-19 | Chi phí vận hành | Chi phí token trung bình cho một lượt hỏi không vượt 0,01 USD với mô hình mặc định. Theo dõi qua màn hình báo cáo và ngân sách tháng. |
@@ -1207,13 +1208,13 @@ Tất cả endpoint dùng `type='jsonrpc'` (Odoo 19 coi `type='json'` là bí da
 
 | **Đường dẫn** | **Tham số vào** | **Dữ liệu trả về** | **Yêu cầu** |
 |---|---|---|---|
-| `/chat/send` | `conversation_id` (tùy chọn), `message` | `message_id`, `answer`, `citations[]`, `pending_action` | REQ-CHAT-02 |
-| `/chat/history` | `conversation_id`, `limit` | `messages[]` theo thứ tự thời gian | REQ-CHAT-03 |
-| `/chat/confirm` | `draft_id` | `leave_id`, `leave_name`, `url` | REQ-FUNC-05 |
-| `/chat/cancel` | `draft_id` | `status` | REQ-FUNC-04 |
-| `/chat/withdraw` | `leave_id` | `status` | REQ-FUNC-07 |
-| `/chat/feedback` | `message_id`, `rating`, `comment` | `status` | REQ-CHAT-06 |
-| `/config/public` | — | `enabled`, `greeting`, `suggestions[]` | REQ-CORE-02, REQ-CHAT-05 |
+| `/chat/send` | `conversation_id` (tùy chọn), `message` | `message_id`, `conversation_id`, `answer`, `citations[]`, `pending_action`, `intent` | REQ-CHAT-02 |
+| `/chat/history` | `conversation_id`, `limit` | `{conversation_id, messages[]}` theo thứ tự thời gian | REQ-CHAT-03 |
+| `/chat/confirm` | `draft_id` | `{leave_id, leave_name, url, state}` | REQ-FUNC-05 |
+| `/chat/cancel` | `draft_id` | `{draft_id, state}` | REQ-FUNC-04 |
+| `/chat/withdraw` | `leave_id` | `{leave_id, withdrawn}` | REQ-FUNC-07 |
+| `/chat/feedback` | `message_id`, `rating`, `comment?` (tùy chọn) | `{message_id, rating}` | REQ-CHAT-06 |
+| `/config/public` | — | `assistant_enabled`, `provider_configured`, `rate_limit_per_hour` | REQ-CORE-02, REQ-CHAT-05 |
 
 ## **9.3. Giao diện với hệ thống ngoài**
 
@@ -1226,68 +1227,68 @@ Tất cả endpoint dùng `type='jsonrpc'` (Odoo 19 coi `type='json'` là bí da
 
 # **CHƯƠNG 10: MA TRẬN TRUY VẾT YÊU CẦU (REQUIREMENT TRACEABILITY MATRIX)**
 
-Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiện thực và ca kiểm thử tương ứng — không có yêu cầu nào "mồ côi". Cột Use Case ghi dấu gạch với các yêu cầu hạ tầng không gắn với một use case cụ thể. Hậu tố `x` trong mã Test Case là số thứ tự ca kiểm thử do Tester đánh số trong bộ Test Case.
+Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiện thực và ca kiểm thử tương ứng — không có yêu cầu nào "mồ côi". Cột Use Case ghi dấu gạch với các yêu cầu hạ tầng không gắn với một use case cụ thể. Cột Mã Test Case dùng đúng mã `T-…` trong `docs/testing/Testing_Strategy.md`; các yêu cầu Should/Could chưa có ca `T-` riêng ghi rõ `Chưa có mã T-`.
 
 | **Mã YC** | **Use Case** | **Thành phần hiện thực** | **Model / bảng dữ liệu** | **Mã Test Case** |
 |---|---|---|---|---|
-| REQ-CORE-01 | — | `__manifest__.py`, `__init__.py` | — | TC-CORE-01x |
-| REQ-CORE-02 | UC-07 | `res.config.settings` kế thừa, view settings | `ir.config_parameter` | TC-CORE-02x |
-| REQ-CORE-03 | UC-07 | `action_test_connection()`, `llm_client.py` | `ir.config_parameter` | TC-CORE-03x |
-| REQ-CORE-04 | UC-07 | `tool_registry.py`, model cấu hình công cụ | `hr.timeoff.assistant.tool` | TC-CORE-04x |
-| REQ-CORE-05 | UC-01, UC-07 | `rate_limiter.py`, controller `chat/send` | `hr.timeoff.assistant.log` | TC-CORE-05x |
-| REQ-SEC-01 | UC-02, UC-03 | Toàn bộ `services/tools/*.py` | `hr.leave`, `hr.leave.allocation` | TC-SEC-01x |
-| REQ-SEC-02 | — | `security/ir.model.access.csv` | Tất cả model của module | TC-SEC-02x |
-| REQ-SEC-03 | UC-01 | `security/security_rules.xml` | `hr.timeoff.assistant.conversation`, `...message`, `...draft` | TC-SEC-03x |
-| REQ-SEC-04 | UC-07 | `log_service.py`, bộ lọc PII | `hr.timeoff.assistant.log` | TC-SEC-04x |
-| REQ-SEC-05 | UC-01, UC-02 | `prompt_builder.py` | — | TC-SEC-05x |
-| REQ-CHAT-01 | UC-01 | `static/src/js/assistant_systray.js` | — | TC-CHAT-01x |
-| REQ-CHAT-02 | UC-01, UC-02 | `chat_controller.py`, `chat_panel.js` | `...conversation`, `...message` | TC-CHAT-02x |
-| REQ-CHAT-03 | UC-01 | `chat_controller.py` (`history`) | `...message` | TC-CHAT-03x |
-| REQ-CHAT-04 | UC-01 | `context_builder.py` | `...message` | TC-CHAT-04x |
-| REQ-CHAT-05 | UC-01 | `config/public`, `chat_panel.js` | `ir.config_parameter` | TC-CHAT-05x |
-| REQ-CHAT-06 | UC-01 | `chat/feedback`, model phản hồi | `hr.timeoff.assistant.feedback` | TC-CHAT-06x |
-| REQ-CHAT-07 | UC-08 | `llm_client.py`, `fallback.py` | `...log` | TC-CHAT-07x |
-| REQ-INT-01 | UC-01, UC-02 | `intent_router.py` | `...message` | TC-INT-01x |
-| REQ-INT-02 | UC-01 | `intent_router.py`, `orchestrator.py` | `...message` | TC-INT-02x |
-| REQ-INT-03 | UC-08 | `intent_router.py`, `fallback.py` | `...message` | TC-INT-03x |
-| REQ-INT-04 | UC-07 | Báo cáo thống kê | `...log` | TC-INT-04x |
-| REQ-DOC-01 | UC-06 | `policy_document.py`, form view | `hr.timeoff.assistant.document`, `ir.attachment` | TC-DOC-01x |
-| REQ-DOC-02 | UC-06 | `policy_document.py` (trường trạng thái) | `...document` | TC-DOC-02x |
-| REQ-DOC-03 | UC-06 | `action_index()`, `deactivate_previous()` | `...document`, `...chunk` | TC-DOC-03x |
-| REQ-DOC-04 | UC-06 | `action_reindex()` | `...document`, `...chunk` | TC-DOC-04x |
-| REQ-DOC-05 | UC-06 | Tab Đoạn văn bản trong form | `...chunk` | TC-DOC-05x |
-| REQ-DOC-06 | UC-06 | `ir.cron` lập chỉ mục định kỳ | `...document` | TC-DOC-06x |
-| REQ-RAG-01 | UC-01, UC-06 | `chunker.py` | `...chunk` | TC-RAG-01x |
-| REQ-RAG-02 | UC-06 | `embedding_service.py`, `vector_store.py` | `...chunk`, ChromaDB | TC-RAG-02x |
-| REQ-RAG-03 | UC-01 | `rag_service.py`, `chat_panel.js` | `...message` | TC-RAG-03x |
-| REQ-RAG-04 | UC-01, UC-08 | `rag_service.py` (kiểm tra ngưỡng) | `...message` | TC-RAG-04x |
-| REQ-RAG-05 | UC-01 | `prompt_builder.py` | — | TC-RAG-05x |
-| REQ-RAG-06 | UC-07 | Báo cáo thống kê trích dẫn | `...message`, `...chunk` | TC-RAG-06x |
-| REQ-FUNC-01 | — | `tool_registry.py`, decorator đăng ký | `hr.timeoff.assistant.tool` | TC-FUNC-01x |
-| REQ-FUNC-02 | UC-02 | `tools/leave_balance.py` | `hr.leave.type` (`get_allocation_data`) | TC-FUNC-02x |
-| REQ-FUNC-03 | UC-03 | `tools/leave_conflict.py` | `hr.leave`, `resource.calendar.leaves` | TC-FUNC-03x |
-| REQ-FUNC-04 | UC-03 | `tools/prepare_request.py`, model bản nháp | `hr.timeoff.assistant.draft` | TC-FUNC-04x |
-| REQ-FUNC-05 | UC-03 | `chat/confirm`, `draft.action_submit()` | `...draft`, `hr.leave` | TC-FUNC-05x |
-| REQ-FUNC-06 | UC-04 | `tools/my_requests.py` | `hr.leave` | TC-FUNC-06x |
+| REQ-CORE-01 | — | `__manifest__.py`, `__init__.py` | — | T-CORE-01 |
+| REQ-CORE-02 | UC-07 | `res.config.settings` kế thừa, view settings | `ir.config_parameter` | T-CORE-02 |
+| REQ-CORE-03 | UC-07 | `action_test_connection()`, `ports/llm.py` | `ir.config_parameter` | Chưa có mã T- |
+| REQ-CORE-04 | UC-07 | `tool_registry.py`, model cấu hình công cụ | `hr.timeoff.assistant.tool` | Chưa có mã T- |
+| REQ-CORE-05 | UC-01, UC-07 | `rate_limiter.py`, controller `chat/send` | `hr.timeoff.assistant.log` | T-CORE-04 |
+| REQ-SEC-01 | UC-02, UC-03 | Toàn bộ `services/application/tools/*.py` | `hr.leave`, `hr.leave.allocation` | T-SEC-01, T-SEC-03, T-ARCH-02 |
+| REQ-SEC-02 | — | `security/ir.model.access.csv` | Tất cả model của module | T-SEC-08 |
+| REQ-SEC-03 | UC-01 | `security/security_rules.xml` | `hr.timeoff.assistant.conversation`, `...message`, `...draft`, `hr.timeoff.assistant.admin.read.audit` | T-SEC-02, T-SEC-09, T-FUNC-12 |
+| REQ-SEC-04 | UC-07 | `adapters/odoo_call_log.py`, bộ lọc PII | `hr.timeoff.assistant.log`, `hr.timeoff.assistant.admin.read.audit` | T-SEC-05 |
+| REQ-SEC-05 | UC-01, UC-02 | `prompt_builder.py` | — | T-SEC-04 |
+| REQ-CHAT-01 | UC-01 | `static/src/js/assistant_systray.js` | — | T-CHAT-03 |
+| REQ-CHAT-02 | UC-01, UC-02 | `chat_controller.py`, `chat_panel.js` | `...conversation`, `...message` | T-CHAT-01 |
+| REQ-CHAT-03 | UC-01 | `chat_controller.py` (`history`) | `...message` | Chưa có mã T- |
+| REQ-CHAT-04 | UC-01 | `prompt_builder.py` | `...message` | Chưa có mã T- |
+| REQ-CHAT-05 | UC-01 | `config/public`, `chat_panel.js` | `ir.config_parameter` | Chưa có mã T- |
+| REQ-CHAT-06 | UC-01 | `chat/feedback`, model phản hồi | `hr.timeoff.assistant.feedback` | Chưa có mã T- |
+| REQ-CHAT-07 | UC-08 | `ports/llm.py`, `fallback.py` | `...log` | T-CHAT-02 |
+| REQ-INT-01 | UC-01, UC-02 | `intent_router.py` | `...message` | T-INT-01 |
+| REQ-INT-02 | UC-01 | `intent_router.py`, `orchestrator.py` | `...message` | T-INT-01 |
+| REQ-INT-03 | UC-08 | `intent_router.py`, `fallback.py` | `...message` | T-INT-02 |
+| REQ-INT-04 | UC-07 | Báo cáo thống kê | `...log` | Chưa có mã T- |
+| REQ-DOC-01 | UC-06 | `assistant_document.py`, form view | `hr.timeoff.assistant.document`, `ir.attachment` | T-DOC-01 |
+| REQ-DOC-02 | UC-06 | `assistant_document.py` (trường trạng thái) | `...document` | T-DOC-03 |
+| REQ-DOC-03 | UC-06 | `action_index()`, `deactivate_previous()` | `...document`, `...chunk` | T-DOC-02 |
+| REQ-DOC-04 | UC-06 | `action_reindex()` | `...document`, `...chunk` | Chưa có mã T- |
+| REQ-DOC-05 | UC-06 | Tab Đoạn văn bản trong form | `...chunk` | Chưa có mã T- |
+| REQ-DOC-06 | UC-06 | `ir.cron` lập chỉ mục định kỳ | `...document` | Chưa có mã T- |
+| REQ-RAG-01 | UC-01, UC-06 | `chunker.py` | `...chunk` | T-RAG-03 |
+| REQ-RAG-02 | UC-06 | `embedding_service.py`, `adapters/chroma_index.py` | `...chunk`, ChromaDB | T-RAG-04 |
+| REQ-RAG-03 | UC-01 | `rag_service.py`, `chat_panel.js` | `...message` | T-RAG-01 |
+| REQ-RAG-04 | UC-01, UC-08 | `rag_service.py` (kiểm tra ngưỡng) | `...message` | T-RAG-02 |
+| REQ-RAG-05 | UC-01 | `prompt_builder.py` | — | Chưa có mã T- |
+| REQ-RAG-06 | UC-07 | Báo cáo thống kê trích dẫn | `...message`, `...chunk` | Chưa có mã T- |
+| REQ-FUNC-01 | — | `tool_registry.py`, decorator đăng ký | `hr.timeoff.assistant.tool` | T-FUNC-09 |
+| REQ-FUNC-02 | UC-02 | `tools/leave_balance.py` | `hr.leave.type` (`get_allocation_data`) | T-FUNC-01 |
+| REQ-FUNC-03 | UC-03 | `tools/leave_conflict.py` | `hr.leave`, `resource.calendar.leaves` | T-FUNC-02 |
+| REQ-FUNC-04 | UC-03 | `tools/prepare_request.py`, model bản nháp | `hr.timeoff.assistant.draft` | T-FUNC-03 |
+| REQ-FUNC-05 | UC-03 | `chat/confirm`, `draft.action_submit()` | `...draft`, `hr.leave` | T-FUNC-04, T-FUNC-05, T-FUNC-13 |
+| REQ-FUNC-06 | UC-04 | `tools/my_requests.py` | `hr.leave` | T-FUNC-07 |
 | REQ-FUNC-07 | UC-04 | `tools/cancel_request.py`, `chat/withdraw` | `hr.leave` | T-FUNC-10→12 |
-| REQ-FUNC-08 | UC-03, UC-04 | `tools/holidays.py`, `tools/team_absences.py` | `resource.calendar.leaves`, `hr.leave.report.calendar` | TC-FUNC-08x |
-| REQ-LEAVE-01 | UC-03 | `hr_leave.py` (kế thừa) | `hr.leave` | TC-LEAVE-01x |
-| REQ-LEAVE-02 | UC-03 | `draft.compute_warnings()` | `hr.leave.type` (`get_allocation_data`), `...draft` | TC-LEAVE-02x |
-| REQ-LEAVE-03 | UC-03 | `leave_calculator.py` (bản ghi ảo `hr.leave.new()`, POC-16) | `hr.leave`, `resource.calendar` | TC-LEAVE-03x |
-| REQ-LEAVE-04 | UC-03 | `hr_leave_type.py` (kế thừa) | `hr.leave.type` | TC-LEAVE-04x |
-| REQ-LEAVE-05 | UC-05 | `team_capacity.py` | `hr.leave.report.calendar`, `hr.department` | TC-LEAVE-05x |
-| REQ-APPR-01 | UC-05 | `approval_summary.py`, `mail.thread` | `hr.leave`, `mail.message` | TC-APPR-01x |
-| REQ-APPR-02 | UC-05 | `tools/pending_approvals.py` | `hr.leave` | TC-APPR-02x |
-| REQ-APPR-03 | UC-05 | Rà soát sổ đăng ký công cụ | — | TC-APPR-03x |
-| REQ-APPR-04 | UC-04, UC-05 | `hr_leave.py` (`write` kế thừa), `mail.thread` | `hr.leave`, `mail.message` | TC-APPR-04x |
-| REQ-OBS-01 | UC-07 | `log_service.py`, list view nhật ký | `hr.timeoff.assistant.log` | TC-OBS-01x |
-| REQ-OBS-02 | UC-07 | `llm_client.py` (ghi token), báo cáo | `...log` | TC-OBS-02x |
-| REQ-OBS-03 | UC-07 | `budget_guard.py` | `ir.config_parameter`, `...log` | TC-OBS-03x |
-| REQ-OBS-04 | UC-07 | Báo cáo sử dụng, nút xuất bảng tính | `...log`, `...message` | TC-OBS-04x |
-| REQ-OPS-01 | — | `tests/` (TransactionCase, HttpCase) | — | TC-OPS-01x |
-| REQ-OPS-02 | — | `docker-compose.yml`, `.env.example` | — | TC-OPS-02x |
-| REQ-OPS-03 | — | `data/demo_data.xml` | Nhiều model | TC-OPS-03x |
-| REQ-OPS-04 | — | `.github/workflows/ci.yml` | — | TC-OPS-04x |
+| REQ-FUNC-08 | UC-03, UC-04 | `tools/holidays.py`, `tools/team_absences.py` | `resource.calendar.leaves`, `hr.leave.report.calendar` | T-FUNC-08 |
+| REQ-LEAVE-01 | UC-03 | `hr_leave.py` (kế thừa) | `hr.leave` | T-LEAVE-01 |
+| REQ-LEAVE-02 | UC-03 | Trường `warnings` của bản nháp (`hr.timeoff.assistant.draft.warnings`) | `hr.leave.type` (`get_allocation_data`), `...draft` | T-FUNC-06 |
+| REQ-LEAVE-03 | UC-03 | `domain/leave_request.py`, `adapters/odoo_leave.py` (bản ghi ảo `hr.leave.new()`, POC-16) | `hr.leave`, `resource.calendar` | T-LEAVE-02 |
+| REQ-LEAVE-04 | UC-03 | `hr_leave_type.py` (kế thừa) | `hr.leave.type` | Chưa có mã T- |
+| REQ-LEAVE-05 | UC-05 | Chưa chốt tên tệp trong SDS 3.2 (Đô chọn tên trong SDS trước) | `hr.leave.report.calendar`, `hr.department` | Chưa có mã T- |
+| REQ-APPR-01 | UC-05 | `approval_summary.py`, `mail.thread` | `hr.leave`, `mail.message` | T-APPR-02 |
+| REQ-APPR-02 | UC-05 | `tools/approvals.py` | `hr.leave` | T-APPR-01 |
+| REQ-APPR-03 | UC-05 | Rà soát sổ đăng ký công cụ | — | T-SEC-06 |
+| REQ-APPR-04 | UC-04, UC-05 | Theo dõi đổi trạng thái qua `mail.thread` (không ghi đè `write` của `hr.leave`; Đô chốt cách làm trong SDS) | `hr.leave`, `mail.message` | Chưa có mã T- |
+| REQ-OBS-01 | UC-07 | `adapters/odoo_call_log.py`, list view nhật ký | `hr.timeoff.assistant.log`, `hr.timeoff.assistant.admin.read.audit` | T-OBS-01 |
+| REQ-OBS-02 | UC-07 | `ports/llm.py` (ghi token), báo cáo | `...log` | Chưa có mã T- |
+| REQ-OBS-03 | UC-07 | `budget_guard.py` | `ir.config_parameter`, `...log` | Chưa có mã T- |
+| REQ-OBS-04 | UC-07 | Báo cáo sử dụng, nút xuất bảng tính | `...log`, `...message` | Chưa có mã T- |
+| REQ-OPS-01 | — | `tests/` (TransactionCase, HttpCase) | — | T-OPS-02 |
+| REQ-OPS-02 | — | `docker-compose.yml`, `.env.example` | — | T-OPS-01 |
+| REQ-OPS-03 | — | `data/demo_data.xml` | Nhiều model | Chưa có mã T- |
+| REQ-OPS-04 | — | `.github/workflows/ci.yml` | — | Chưa có mã T- |
 
 **Thống kê độ phủ:** 58/58 yêu cầu có thành phần hiện thực và mã Test Case; 44/58 yêu cầu gắn với ít nhất một use case; 14 yêu cầu còn lại thuộc nhóm hạ tầng, bảo mật nền và vận hành.
 
@@ -1413,3 +1414,4 @@ Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trác
 | 1.1 | 10/12/2026 | Nhóm Hi5 | Chờ mentor duyệt | Cập nhật theo Odoo 19 và kết quả POC |
 | 1.2 | 15/12/2026 | Đô (vùng 03) | Khiêm (vùng 02) | Thêm mục 1.2.1 Phạm vi theo tính năng và Danh sách phạm vi (Scope List) |
 | 1.3 | 20/12/2026 | Đô (vùng 03) | Khiêm (vùng 02) | Làm rõ luồng xác nhận gửi đơn và rút đơn theo góp ý mentor |
+| 1.4 | 23/12/2026 | Khiêm (vùng 02) | Chờ Đức (vùng 01) review | Đồng bộ 13 điểm lệch với SDS, Testing Strategy, AGENTS.md và mã nguồn |

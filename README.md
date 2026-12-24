@@ -66,7 +66,7 @@ Một lượt hội thoại: phân loại ý định → nhánh tri thức hoặ
 | Ngôn ngữ | Python | 3.12 trong ảnh Docker; Odoo 19 hỗ trợ 3.10–3.14 |
 | Cơ sở dữ liệu | PostgreSQL | 16 |
 | Giao diện | OWL + SCSS | đi kèm Odoo 19 |
-| Mô hình ngôn ngữ | OpenAI hoặc Claude API | chọn theo DEC-02 trong `docs/design/Decision_Log.md` |
+| Mô hình ngôn ngữ | DeepSeek (chat), OpenAI (embedding) | theo DEC-15 trong `docs/design/Decision_Log.md` |
 | Embedding | OpenAI `text-embedding-3-small` | 1536 chiều |
 | Vector store | ChromaDB (máy chủ) + `chromadb-client` | 1.5.9 |
 | Đọc tài liệu | `python-docx` (DOCX); `pypdf` có sẵn trong Odoo (PDF) | 1.2.0 |
@@ -75,7 +75,7 @@ Một lượt hội thoại: phân loại ý định → nhánh tri thức hoặ
 ## Yêu cầu hệ thống
 
 - Docker Engine và Docker Compose v2
-- Một khóa API OpenAI (hoặc Claude, xem DEC-02). Mỗi nhóm tự đăng ký, tự chịu chi phí
+- Một khóa API DeepSeek cho phần chat (DEC-15). Khóa OpenAI chỉ cần cho phần tra quy chế, chưa có vẫn chat được. Mỗi nhóm tự đăng ký, tự chịu chi phí
 - 4 GB RAM trống cho ba container
 
 ## Cài đặt
@@ -95,7 +95,17 @@ cd hr-timeoff-assistant
 cp .env.example .env
 ```
 
-Mở `.env`, điền `DB_PASSWORD` và `OPENAI_API_KEY`. Tệp `.env` nằm trong `.gitignore`, không bao giờ commit.
+Mở `.env`, điền `DB_PASSWORD` và `DEEPSEEK_API_KEY`, để `AI_PROVIDER=deepseek`. `OPENAI_API_KEY` điền sau cũng được. Tệp `.env` nằm trong `.gitignore`, không bao giờ commit.
+
+**Đã có `.env` từ trước:** sửa `AI_PROVIDER=openai` thành `AI_PROVIDER=deepseek`, thêm dòng `DEEPSEEK_API_KEY=`, rồi chạy `docker compose up -d` để container nhận giá trị mới.
+
+Thử khóa (dùng được cả trong PowerShell lẫn Terminal của macOS, Linux):
+
+```bash
+docker compose run --rm --no-deps -v "${PWD}/tools:/mnt/tools" odoo python3 /mnt/tools/thu_deepseek_that.py
+```
+
+Dòng cuối là `ĐẠT` thì khóa dùng được.
 
 ### 3. Khởi động
 

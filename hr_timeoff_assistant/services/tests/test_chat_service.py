@@ -4,12 +4,13 @@ import unittest
 
 from ..adapters.fake_llm import FakeLlmClient
 from ..application.chat_service import HISTORY_LIMIT, ChatError, ChatService
+from ..application.fallback import GUIDE_TOOLS
 from ..application.orchestrator import Orchestrator
 from ..application.tool_loop import ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..domain.leave_request import LeaveCalculatorError
 from ..ports.call_log import CallLog
-from ..ports.llm import LlmNotConfigured
+from ..ports.llm import LlmAuthError, LlmNotConfigured, LlmTimeout
 from .fakes import FakeLeave, MemoryConversations, fake_context
 
 
@@ -61,6 +62,42 @@ class TestChatService(unittest.TestCase):
             ChatService(store, broken).send("Còn phép?")
         self.assertEqual((ctx.exception.code, ctx.exception.conversation_id), ("PROVIDER_NOT_CONFIGURED", 1))
         self.assertEqual(len(store.data[1]), 1)
+
+    def test_provider_error_carries_branch_reply_and_is_logged_once(self):
+        # HTA-13: câu dự phòng theo nhánh, và quản trị thấy lỗi phân loại trong nhật ký; lỗi trong
+        # vòng gọi công cụ đã được ToolLoop ghi nên không ghi trùng.
+        rows = []
+
+        class ListLog(NullLog):
+            def record(self, kind, operation, **kwargs):
+                rows.append((kind, operation, kwargs.get("error_code")))
+
+        store = MemoryConversations()
+        classify_fails = FakeLlmClient(fail_with=LlmAuthError("401 sk-test"))
+        chat = ChatService(store, lambda cid: Orchestrator(classify_fails), lambda cid: ListLog())
+        with self.assertRaises(ChatError) as ctx:
+            chat.send("Còn phép?")
+        self.assertEqual(ctx.exception.code, "PROVIDER_ERROR")
+        self.assertIn("Time Off", ctx.exception.message)
+        self.assertNotIn("thử lại", ctx.exception.message)
+        self.assertEqual(rows, [("provider_error", "classify", "PROVIDER_ERROR")])
+
+        rows.clear()
+        registry = ToolRegistry()
+
+        @registry.tool("get_leave_balance", "Số dư phép.", {"type": "object", "properties": {}})
+        def balance(ctx):
+            return {}
+
+        # Hai lần: lần đầu và lần thử lại sau timeout đều hỏng.
+        llm = FakeLlmClient(intents=lambda text: ("data_action", 0.95), replies=[LlmTimeout(), LlmTimeout()])
+        chat = ChatService(store, lambda cid: Orchestrator(
+            llm, tools=ToolLoop(llm, registry, fake_context(), ListLog())), lambda cid: ListLog())
+        with self.assertRaises(ChatError) as ctx:
+            chat.send("Còn phép?")
+        self.assertEqual(ctx.exception.code, "PROVIDER_TIMEOUT")
+        self.assertTrue(ctx.exception.message.endswith(GUIDE_TOOLS))
+        self.assertEqual(rows, [("provider_error", "generate", "PROVIDER_TIMEOUT")])
 
     def test_history_limit(self):
         chat = self.service(owned=[1])

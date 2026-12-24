@@ -9,8 +9,8 @@ Phần trong tệp này KHÔNG phụ thuộc nhà cung cấp:
 - quy tắc thử lại: chỉ thử lại 1 lần khi quá thời gian chờ (MAX_RETRY = 1);
 - ``FakeLlmClient`` cho toàn bộ bộ kiểm thử (NFR-16: không cần internet, không tốn token).
 
-Cài đặt cho nhà cung cấp thật (OpenAI, Claude, ...) viết sau khi nhóm chốt lại
-DEC-02 theo tư vấn của mentor. SDK của nhà cung cấp chỉ được import trong lớp
+Cài đặt cho nhà cung cấp thật nằm ở ``adapters/`` (DeepSeek cho chat, OpenAI cho
+embedding: DEC-15). SDK của nhà cung cấp chỉ được import trong lớp
 cài đặt đó, không import ở nơi khác (AGENTS.md mục 3).
 """
 
@@ -24,6 +24,29 @@ from typing import Any, Callable, Iterable
 INTENT_LABELS = ("policy_query", "data_action", "out_of_scope")
 FALLBACK_INTENT = "out_of_scope"
 MESSAGE_ROLES = ("user", "assistant", "tool")
+
+# Prompt phân loại ý định (SDS 5.2). Nằm ở cổng vì lớp cài đặt ở adapters/ (DeepSeek, OpenAI) cần
+# dùng làm system prompt mà không được import tầng application (DEC-14, HTA-62).
+CLASSIFY_PROMPT = """\
+Bạn là bộ phân loại ý định cho trợ lý nghỉ phép của một doanh nghiệp Việt Nam.
+Đọc câu hỏi của nhân viên và trả về DUY NHẤT một đối tượng JSON:
+{"intent": "<nhãn>", "confidence": <số thực 0-1>}
+
+Ba nhãn hợp lệ:
+- policy_query : hỏi về quy định, chế độ, điều kiện, thủ tục nghỉ phép.
+                 Ví dụ: "nghỉ cưới mấy ngày", "nghỉ ốm cần giấy gì".
+- data_action  : tra cứu hoặc thao tác trên dữ liệu nghỉ phép trong hệ thống:
+                 số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
+                 lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
+                 nghỉ phép hiện có, ngày lễ trên lịch công ty.
+                 Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
+                 "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
+                 "sắp tới được nghỉ lễ ngày nào", "liệt kê các loại phép".
+- out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
+
+Nếu câu hỏi chứa cả yếu tố quy định và yếu tố dữ liệu cá nhân, trả về
+data_action và đặt confidence dưới 0.8 để hệ thống chạy thêm nhánh tri thức.
+Không giải thích. Không thêm chữ nào ngoài JSON."""
 
 
 # ------------------------------------------------------------------ lỗi

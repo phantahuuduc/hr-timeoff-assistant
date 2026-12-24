@@ -53,7 +53,7 @@ class OdooConversationStore(ConversationStore):
             "id": m.id,
             "role": m.role,
             "body": m.content,
-            "citations": [],  # HTA-15/16 điền khi có model chunk
+            "citations": [],  # HTA-16 đọc từ citation_ids
             "intent": m.intent or None,
             "created_at": m.create_date.strftime("%Y-%m-%d %H:%M:%S"),
         } for m in reversed(rows)]

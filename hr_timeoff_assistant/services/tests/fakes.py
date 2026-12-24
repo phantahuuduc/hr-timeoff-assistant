@@ -63,8 +63,9 @@ class FakeEnv:
 class FakeLeave(LeavePort):
     """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
 
-    def __init__(self, balances=(), days=1.0, error=None):
+    def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=()):
         self._balances, self._days, self._error = list(balances), days, error
+        self._leave_types, self._holidays = list(leave_types), list(holidays)
 
     def _fail(self):
         if self._error:
@@ -77,6 +78,15 @@ class FakeLeave(LeavePort):
     def duration(self, leave_type_id, request):
         self._fail()
         return LeaveDuration(self._days, self._days * 8, "day", False)
+
+    def leave_types(self):
+        self._fail()
+        return self._leave_types
+
+    def public_holidays(self, date_from, date_to):
+        self._fail()
+        self.holiday_range = (date_from, date_to)
+        return [h for h in self._holidays if h.date_to >= date_from and h.date_from <= date_to]
 
 
 class MemoryConversations(ConversationStore):

@@ -18,7 +18,7 @@ from typing import Any
 from ..domain.date_normalizer import NormalizedDates, normalize_dates
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
-from .prompt_builder import build_tools_prompt, sanitize
+from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
 MASK = "***"
@@ -40,11 +40,13 @@ ERROR_REPLIES = {
 
 
 class ToolLoop:
-    def __init__(self, llm: LlmClient, registry: ToolRegistry, ctx: ToolContext, log: CallLog):
+    def __init__(self, llm: LlmClient, registry: ToolRegistry, ctx: ToolContext, log: CallLog,
+                 forbidden_keys: frozenset[str] = FORBIDDEN_KEYS):
         self.llm = llm
         self.registry = registry
         self.ctx = ctx
         self.log = log
+        self.forbidden_keys = forbidden_keys  # khóa không được gửi ra ngoài (HTA-28)
         self.today = ctx.session.today
 
     def available(self) -> bool:
@@ -65,11 +67,11 @@ class ToolLoop:
             call = reply["tool_call"]
             # Đã có kết quả thì lượt này chỉ để diễn đạt; mô hình đòi gọi tiếp cũng không chạy nữa.
             if call is None or data is not None:
-                out["answer"] = (reply["text"].strip() if call is None else "") or _raw_answer(data)
+                out["answer"] = (reply["text"].strip() if call is None else "") or self._raw_answer(data)
                 return out
             try:
                 data = self._call_tool(call, dates, out)
-                content = json.dumps(sanitize(data), ensure_ascii=False, default=str)
+                content = json.dumps(sanitize(data, self.forbidden_keys), ensure_ascii=False, default=str)
             except ToolError as exc:
                 if exc.code != "INVALID_ARGUMENTS":
                     out["answer"] = exc.message or ERROR_REPLIES.get(exc.code, ERROR_REPLIES["TOOL_FAILED"])
@@ -85,7 +87,7 @@ class ToolLoop:
                 {"role": "tool", "content": content, "name": call["name"], "call_id": call["call_id"]},
             ]
 
-        out["answer"] = _raw_answer(data)
+        out["answer"] = self._raw_answer(data)
         return out
 
     # --- từng bước ------------------------------------------------------------
@@ -96,6 +98,7 @@ class ToolLoop:
             reply = self.llm.generate(system, messages, declarations)
         except LlmError as exc:
             self.log.record("provider_error", "generate", error_code=exc.code, duration_ms=_elapsed(started))
+            exc.logged = True  # controller không ghi thêm một dòng trùng (HTA-13)
             raise
         self.log.record("llm", "generate", duration_ms=_elapsed(started),
                         token_in=reply["token_in"], token_out=reply["token_out"])
@@ -122,6 +125,13 @@ class ToolLoop:
             out["tool_calls"].append({"name": name if self.registry.get(name) else "unknown_tool",
                                       "arguments": masked, "error_code": error_code})
 
+    def _raw_answer(self, data: dict | None) -> str:
+        """Kết quả thô khi hết lượt gọi mô hình. Vẫn qua ``sanitize`` như phần gửi cho mô hình."""
+        if data is None:
+            return CLARIFY_REPLY
+        lines = _raw_lines(sanitize(data, self.forbidden_keys))
+        return "\n".join(["Tôi tra được dữ liệu sau:", *lines]) if lines else CLARIFY_REPLY
+
 
 def _elapsed(started: float) -> int:
     return int((time.monotonic() - started) * 1000)
@@ -143,14 +153,6 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
         when = f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
         return f"Anh/chị muốn nói {when}, đúng không? Anh/chị nhắn lại ngày cụ thể giúp tôi nhé."
     return None
-
-
-def _raw_answer(data: dict | None) -> str:
-    """Kết quả thô khi hết lượt gọi mô hình. Vẫn qua ``sanitize`` như phần gửi cho mô hình."""
-    if data is None:
-        return CLARIFY_REPLY
-    lines = _raw_lines(sanitize(data))
-    return "\n".join(["Tôi tra được dữ liệu sau:", *lines]) if lines else CLARIFY_REPLY
 
 
 def _raw_lines(value: Any) -> list[str]:
