@@ -40,6 +40,16 @@ class PublicHoliday:
     date_to: date
 
 
+@dataclass(frozen=True)
+class OwnLeave:
+    """Một đơn nghỉ của chính người hỏi (HTA-20)."""
+
+    leave_type: str
+    date_from: date
+    date_to: date
+    state: str  # mã của hr.leave; nhãn tiếng Việt ở domain.leave_request.LEAVE_STATE_LABELS
+
+
 class LeavePort(ABC):
     @abstractmethod
     def balances(self, on: date) -> list[LeaveBalance]:
@@ -60,3 +70,18 @@ class LeavePort(ABC):
     def public_holidays(self, date_from: date, date_to: date) -> list[PublicHoliday]:
         """Ngày lễ chạm vào khoảng [date_from, date_to] (tính theo ngày ở múi giờ người hỏi),
         sắp theo ngày bắt đầu."""
+
+    @abstractmethod
+    def working_days(self, date_from: date, date_to: date) -> float:
+        """Số ngày làm việc trong khoảng theo lịch của người hỏi, đã trừ ngày nghỉ hằng tuần và ngày lễ.
+
+        Không trừ đơn nghỉ người hỏi đã có: đơn trùng được báo riêng qua ``own_leaves``."""
+
+    @abstractmethod
+    def own_leaves(self, date_from: date, date_to: date) -> list[OwnLeave]:
+        """Đơn chờ duyệt hoặc đã duyệt của người hỏi chạm vào khoảng, sắp theo ngày bắt đầu."""
+
+    @abstractmethod
+    def colleagues_off(self, date_from: date, date_to: date) -> int:
+        """Số đồng nghiệp cùng phòng có đơn chờ duyệt hoặc đã duyệt chạm vào khoảng. Mỗi người tính một
+        lần. Người hỏi chưa thuộc phòng ban nào: 0. Chỉ trả con số để không lộ ai nghỉ (BR-08)."""

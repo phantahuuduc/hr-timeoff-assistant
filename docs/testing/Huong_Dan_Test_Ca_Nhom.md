@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.0 — 24/12/2026 |
+| Phiên bản | 1.1 — 24/12/2026 (T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -63,6 +63,7 @@ Trạng thái:
 | T-CHAT-02 | Câu dự phòng | `tests/test_chat_controller.py`, `services/tests/test_fallback.py` | `hta_chat` | HTA-13, Đức |
 | T-INT-01 | Phân loại ý định (với nhãn giả) | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
 | T-INT-02 | Từ chối ngoài phạm vi | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
+| T-FUNC-02 | Xung đột lịch | `services/tests/test_leave_conflict.py`, `tests/test_leave_conflict.py` | `hta_leave_conflict` | HTA-20, Đô |
 | T-FUNC-09 | Sổ đăng ký công cụ | `services/tests/test_tool_registry.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-13 | Mô hình không tự gửi được đơn | `services/tests/test_tool_loop.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-14 | Tra loại phép và ngày lễ | `services/tests/test_info_tools.py`, `tests/test_info_tools.py` | `hta_info_tools` | HTA-63, Đức |
@@ -96,7 +97,6 @@ Trạng thái:
 | T-DOC-01, 02, 03 | Nạp DOCX, thay bản cũ, trạng thái tài liệu | HTA-14 | Khiêm | |
 | T-RAG-01, 02 | Có trích dẫn, ngưỡng từ chối | HTA-16 | Khiêm | |
 | T-RAG-03, 04 | Tách đoạn, embedding và kho vector | HTA-15 | Đô | |
-| T-FUNC-02 | Xung đột lịch | HTA-20 | Khiêm | |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | HTA-23 | Đức | |
 | T-FUNC-04, 05, 06 | Xác nhận tạo đơn, bản nháp hết hạn, Odoo từ chối | HTA-24 | Tín | |
 | T-FUNC-07 | Xem đơn của mình | HTA-21 | Tín | |

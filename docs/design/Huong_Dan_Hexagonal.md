@@ -3,7 +3,7 @@
 | | |
 |------------------|--------------------------------------------------------------------------|
 | Chủ sở hữu | Đô — vùng 03, Architecture |
-| Phiên bản | 1.2 — 24/12/2026 (HTA-15: tên tệp thật của phần nạp tài liệu; bản 1.1 HTA-28 do Đô làm, thêm quy tắc đặt khóa cho tên người) |
+| Phiên bản | 1.3 — 24/12/2026 (HTA-20 chuyển sang Đô, ghi tệp thật; bản 1.2 HTA-15: tên tệp thật của phần nạp tài liệu; bản 1.1 HTA-28 do Đô làm, thêm quy tắc đặt khóa cho tên người) |
 | Dành cho | Mọi thành viên viết mã trong `hr_timeoff_assistant/`, và công cụ AI mà thành viên dùng |
 | Căn cứ | DEC-14; SDS mục 2.1 |
 
@@ -70,7 +70,8 @@ Ticket sắp tới:
 | HTA-14 Nạp DOCX | Khiêm | Model ở `models/`. Đọc DOCX ở `adapters/docx_ingestion.py` |
 | HTA-15 Tách đoạn, embedding | Đô | Cắt đoạn ở `domain/chunker.py`, các bước ở `application/indexing_service.py`. ChromaDB ở `adapters/chroma_index.py`, sau cổng `KnowledgeIndex` |
 | HTA-16 Hỏi đáp có trích dẫn | Khiêm | `application/rag_service.py` |
-| HTA-19, 20 Số dư, xung đột | Khiêm | Công cụ ở `application/tools/`. Số dư đã có sẵn `ctx.leave.balances()` |
+| HTA-19 Số dư | Khiêm | Công cụ ở `application/tools/`. Số dư đã có sẵn `ctx.leave.balances()` |
+| HTA-20 Xung đột lịch | Đô | `application/tools/leave_conflict.py`, ba phương thức mới trong `LeavePort` |
 | HTA-21 Đơn của tôi | Tín | Công cụ ở `application/tools/`, thêm một phương thức vào `LeavePort` |
 | HTA-23 Bản nháp, thẻ xác nhận | Đức | Công cụ ở `application/tools/`, bản nháp sau cổng `DraftStore` |
 | HTA-24, 25 Gửi và rút đơn | Tín | `application/leave_service.py`. Mô hình không gọi được |
