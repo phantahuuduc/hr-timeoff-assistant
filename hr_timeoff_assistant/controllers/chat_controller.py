@@ -40,6 +40,8 @@ from ..services.application.tools import registry
 
 _logger = logging.getLogger(__name__)
 
+# HTA-28: khóa cấm gửi cho AI, khai thêm ngoài danh sách mặc định, cách nhau bằng dấu phẩy.
+PARAM_FORBIDDEN_KEYS = "hr_timeoff_assistant.forbidden_keys"
 # Biến môi trường (tệp .env) được ưu tiên hơn Settings, như .env.example đã ghi.
 PROVIDER_KEY_ENV = {"openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY"}
 
@@ -121,7 +123,10 @@ class ChatController(http.Controller):
         env = request.env
         try:
             with env.cr.savepoint():
-                chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry, self._limits(env))
+                # sudo() chỉ để đọc cấu hình chung, như _llm_client bên dưới.
+                extra = env["ir.config_parameter"].sudo().get_param(PARAM_FORBIDDEN_KEYS)
+                chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry,
+                                              limits=self._limits(env), extra_forbidden_keys=extra or None)
                 try:
                     return _ok(use_case(chat))
                 except ChatError as exc:

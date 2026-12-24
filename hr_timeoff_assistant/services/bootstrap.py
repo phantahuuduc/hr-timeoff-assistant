@@ -12,6 +12,7 @@ from .adapters.odoo_session import OdooSession
 from .adapters.odoo_usage import OdooUsageMeter
 from .application.chat_service import ChatService
 from .application.orchestrator import Orchestrator
+from .application.prompt_builder import forbidden_keys
 from .application.rate_limiter import ChatLimits
 from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
@@ -24,10 +25,14 @@ def tool_context(env) -> ToolContext:
 
 
 def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegistry = default_registry,
-                 limits: ChatLimits = ChatLimits()) -> ChatService:
+                 limits: ChatLimits = ChatLimits(), extra_forbidden_keys: str | None = None) -> ChatService:
+    """``extra_forbidden_keys``: khóa cấm quản trị khai thêm, xem ``prompt_builder.forbidden_keys``."""
+    forbidden = forbidden_keys(extra_forbidden_keys)
+
     def assistant_for(conversation_id: int) -> Orchestrator:
         llm = llm_factory()
-        return Orchestrator(llm, tools=ToolLoop(llm, registry, tool_context(env), OdooCallLog(env, conversation_id)))
+        return Orchestrator(llm, tools=ToolLoop(
+            llm, registry, tool_context(env), OdooCallLog(env, conversation_id), forbidden))
 
     def call_log_for(conversation_id: int | None) -> OdooCallLog:
         return OdooCallLog(env, conversation_id)

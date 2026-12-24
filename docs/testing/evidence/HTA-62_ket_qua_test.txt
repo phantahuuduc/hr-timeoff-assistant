@@ -1,0 +1,136 @@
+HTA-62 — Kết quả kiểm thử: OpenAIClient gọi OpenAI thật theo DEC-02 và SDS 5.1
+Truy vết: HTA-62 → DEC-02, NFR-04 → SDS 5.1, 9.1, phụ lục A → T-CHAT-02
+Ngày chạy: 22/12/2026. Máy soạn thảo, Python 3.13.18.
+
+===================================================================
+1. Test thuần Python mới: services/tests/test_openai_client.py
+===================================================================
+SDK giả có đúng hình dạng Responses API và Embeddings API của openai 3.66.0; không gọi mạng.
+test_broken_json_falls_back_to_out_of_scope ... ok
+test_uses_classify_prompt_luna_and_json_mode ... ok
+test_factory_builds_client_without_network ... ok
+test_missing_key_is_not_configured ... ok
+test_models_follow_dec02_and_can_be_overridden (services.tests.test_openai_client.TestOpenAIConfiguration.test_models_follow_dec02_and_can_be_overridden) ... ok
+test_plain_messages_pass_through ... ok
+test_sdk_not_installed_is_not_configured ... ok
+test_vectors_follow_input_order ... ok
+test_auth_error_hides_key_fragment ... ok
+test_non_sdk_errors_are_not_swallowed ... ok
+test_other_sdk_errors_become_provider_error ... ok
+test_permission_denied_is_auth_error ... ok
+test_rate_limit_is_not_retried ... ok
+test_timeout_is_retried_once_then_succeeds ... ok
+test_timeout_twice_raises_provider_timeout ... ok
+test_arguments_not_json_is_bad_response ... ok
+test_empty_output_gives_empty_text ... ok
+test_plain_answer_and_tokens ... ok
+test_refusal_text_is_returned ... ok
+test_strict_keeps_required_and_extends_enum_with_null ... ok
+test_tool_call_is_parsed_and_tools_declared_strict ... ok
+test_tool_history_is_converted_for_second_turn ... ok
+test_null_optional_argument_reaches_tool_as_missing ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.004s
+
+OK
+
+===================================================================
+2. Toàn bộ test thuần Python (như CI)
+===================================================================
+cd hr_timeoff_assistant && python -m unittest discover -s services/tests -t .
+Ran 171 tests in 0.022s
+
+OK
+cd hr_timeoff_assistant/services && python -m unittest discover -s leave_rules/tests -t .
+Ran 26 tests in 0.003s
+
+OK
+ruff check hr_timeoff_assistant tools/thu_openai_that.py: All checks passed!
+
+===================================================================
+3. Chạy với SDK openai 3.66.0 THẬT, trỏ vào máy chủ giả lập cục bộ
+===================================================================
+Cài openai==3.66.0 vào môi trường tạm; máy chủ HTTP cục bộ trả phản hồi đúng khuôn
+/v1/responses và /v1/embeddings, hoặc trả lỗi 401, 429, hoặc chậm hơn thời gian chờ.
+Kiểm được: SDK nhận đúng tham số mình gửi, đọc được phản hồi, và ném đúng lớp lỗi thật.
+ĐẠT  classify qua SDK thật: {'intent': 'data_action', 'confidence': 0.9}
+ĐẠT  classify gửi /v1/responses, model=gpt-6-luna, text.format=json_object, store=false  (bản đầu; đã đổi sang json_schema, xem mục 6)
+ĐẠT  khóa đi qua header Authorization
+ĐẠT  generate đọc function_call qua SDK thật: {'name': 'get_leave_balance', 'arguments': {'leave_type_name': 'Phép năm'}, 'call_id': 'call_1'}, token_in=42
+ĐẠT  công cụ gửi strict=true, required=['leave_type_name'], kiểu=['string', 'null'], parallel_tool_calls=false
+ĐẠT  lượt 2: SDK gửi input ['user', 'function_call', 'function_call_output'], nhận câu trả lời
+ĐẠT  câu từ chối của mô hình được trả lại
+ĐẠT  embed qua SDK thật, đúng thứ tự: [[1.0, 0.0], [0.0, 1.0]]
+ĐẠT  401 → LlmAuthError, câu lỗi không chứa khóa: OpenAI từ chối khóa API: AuthenticationError (HTTP 401).
+ĐẠT  429 → PROVIDER_RATE_LIMITED: OpenAI giới hạn tần suất: RateLimitError (HTTP 429).
+ĐẠT  hết giờ thật của SDK → PROVIDER_TIMEOUT sau 1.0s (thử lại đúng 1 lần): OpenAI quá thời gian chờ: APITimeoutError.
+Tất cả kiểm tra với SDK thật đều đạt.
+Tạo SDK khi chạy thật (không truyền sdk_client):
+openai.OpenAI max_retries= 0 timeout= 20
+
+===================================================================
+4. tools/thu_openai_that.py (script gọi thật bằng khóa của người chạy)
+===================================================================
+Thiếu khóa:
+Chưa có biến môi trường OPENAI_API_KEY. Xem hướng dẫn ở đầu tệp này.
+(mã thoát 1)
+Có khóa giả, OPENAI_BASE_URL trỏ vào máy chủ giả lập cục bộ:
+Mô hình: {'generate': 'gpt-6.2-sol', 'classify': 'gpt-6-luna', 'embed': 'text-embedding-3-small'}
+1. Phân loại ý định: {'intent': 'out_of_scope', 'confidence': 0.0}
+2. Sinh câu trả lời: trả lời ''; token vào 0, ra 0
+3. Embedding: 2 vector, mỗi vector 1536 chiều
+ĐẠT: gọi OpenAI thật thành công qua OpenAIClient.
+(mã thoát 0)
+
+===================================================================
+5. Chưa kiểm chứng
+===================================================================
+- Chưa gọi máy chủ OpenAI thật vì nhóm chưa có khóa dùng chung. Người có khóa chạy
+  tools/thu_openai_that.py theo hướng dẫn ở đầu tệp và dán kết quả vào đây.
+- Test trong Odoo: không thêm ca mới (lớp này là Python thuần); CI chạy lại toàn bộ.
+
+===================================================================
+6. Chạy lại sau khi sửa theo góp ý của Đô ở PR #36 (22/12/2026)
+===================================================================
+Phân loại đổi từ json_object sang json_schema strict; kết quả rỗng ném LlmBadResponse.
+Python 3.13.18.
+
+test_broken_json_falls_back_to_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_broken_json_falls_back_to_out_of_scope) ... ok
+test_empty_output_is_an_error_not_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_empty_output_is_an_error_not_out_of_scope) ... ok
+test_uses_classify_prompt_luna_and_json_mode (services.tests.test_openai_client.TestOpenAIClassify.test_uses_classify_prompt_luna_and_json_mode) ... ok
+Ran 3 tests in 0.001s
+Toàn bộ test thuần Python: Ran 172 tests in 0.034s — OK
+leave_rules: Ran 26 tests in 0.005s — OK
+ruff check hr_timeoff_assistant: All checks passed!
+
+SDK openai 3.66.0 thật, máy chủ giả lập cục bộ:
+ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} | format gửi đi: {"type": "json_schema", "name": "intent_classification", "strict": true, "schema": {"type": "object", "properties": {"intent": {"type": "string", "enum": ["poli
+ĐẠT  kết quả rỗng do hết token: LlmBadResponse -> Phân loại trả kết quả rỗng (max_output_tokens).
+
+===================================================================
+7. Chạy lại sau góp ý thứ hai của Đô ở PR #36 (23/12/2026)
+===================================================================
+Kiểm status == incomplete ở phân loại và sinh câu trả lời; hạn mức phân loại 2048; ghi số token phân loại.
+test_classify_records_token_usage (services.tests.test_openai_client.TestOpenAIClassify.test_classify_records_token_usage) ... ok
+test_empty_output_is_an_error_not_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_empty_output_is_an_error_not_out_of_scope) ... ok
+test_truncated_output_is_an_error_not_out_of_scope (services.tests.test_openai_client.TestOpenAIClassify.test_truncated_output_is_an_error_not_out_of_scope) ... ok
+test_empty_output_gives_empty_text (services.tests.test_openai_client.TestOpenAIGenerate.test_empty_output_gives_empty_text) ... ok
+test_truncated_answer_is_not_returned_as_complete (services.tests.test_openai_client.TestOpenAIGenerate.test_truncated_answer_is_not_returned_as_complete) ... ok
+Ran 27 tests in 0.003s
+Toàn bộ test thuần Python: Ran 175 tests in 0.021s — OK
+ruff: All checks passed!
+SDK openai 3.66.0 thật, máy chủ giả lập trả JSON dở dang với status incomplete:
+ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} token (5, 9)
+ĐẠT  JSON bị cắt giữa chừng: LlmBadResponse -> Phân loại bị cắt giữa chừng (max_output_tokens).
+
+===================================================================
+8. Sau khi gộp main (#33 kiến trúc hexagonal, #40) — 23/12/2026
+===================================================================
+OpenAIClient ở adapters/openai_llm.py, khai trong llm_factory.py; CLASSIFY_PROMPT ở ports/llm.py.
+CI https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/51282797720 (commit 040f057): 0 failed, 0 error(s) of 97 tests when loading database 'hta_ci' 
+Test thuần Python: Ran 190 tests in 0.139s — OK (có test_architecture); test_openai_client: Ran 27 tests in 0.003s
+SDK openai 3.66.0 thật, máy chủ giả lập, qua adapters/openai_llm.py:
+ĐẠT  phân loại bình thường: {'intent': 'data_action', 'confidence': 0.9} token (5, 9)
+ĐẠT  JSON bị cắt giữa chừng: LlmBadResponse -> Phân loại bị cắt giữa chừng (max_output_tokens).
+tools/thu_openai_that.py không có khóa: báo thiếu OPENAI_API_KEY, thoát mã 1 (đúng).
