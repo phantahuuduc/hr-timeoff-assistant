@@ -139,8 +139,10 @@ class OpenAIClient(LlmClient):
             raise error from None  # from None: không mang theo câu lỗi gốc có thể chứa khóa
 
 
-def translate_openai_error(exc: BaseException) -> LlmError | None:
+def translate_openai_error(exc: BaseException, vendor: str = "OpenAI") -> LlmError | None:
     """Đổi lỗi của SDK openai sang ``LlmError``; None nếu không phải lỗi của SDK.
+
+    ``vendor`` chỉ để ghi log: ``deepseek_llm.py`` dùng chung SDK này (DEC-15).
 
     So theo tên lớp trong cây kế thừa thay vì ``isinstance`` để không phải import SDK
     (CI test thuần Python không cài openai). Thứ tự quan trọng: ``APITimeoutError`` là
@@ -151,12 +153,13 @@ def translate_openai_error(exc: BaseException) -> LlmError | None:
     status = getattr(exc, "status_code", None)
     where = f"{names[0]}" + (f" (HTTP {status})" if status else "")
     if "APITimeoutError" in names:
-        return LlmTimeout(f"OpenAI quá thời gian chờ: {where}.")
-    if "AuthenticationError" in names or "PermissionDeniedError" in names:
-        return LlmAuthError(f"OpenAI từ chối khóa API: {where}.")
+        return LlmTimeout(f"{vendor} quá thời gian chờ: {where}.")
+    # 402 là hết số dư (DeepSeek): thử lại vô ích như khóa sai, nên dùng chung câu dự phòng (SDS 9.1).
+    if "AuthenticationError" in names or "PermissionDeniedError" in names or status == 402:
+        return LlmAuthError(f"{vendor} từ chối khóa API hoặc hết số dư: {where}.")
     if "RateLimitError" in names:
-        return LlmRateLimited(f"OpenAI giới hạn tần suất: {where}.")
-    return LlmError(f"Lỗi khi gọi OpenAI: {where}.")
+        return LlmRateLimited(f"{vendor} giới hạn tần suất: {where}.")
+    return LlmError(f"Lỗi khi gọi {vendor}: {where}.")
 
 
 def to_openai_input(message: dict) -> list[dict]:

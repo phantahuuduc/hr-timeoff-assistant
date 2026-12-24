@@ -81,7 +81,7 @@ Mỗi mục thiết kế đều tham chiếu ngược về mã yêu cầu trong 
 |---|---|---|
 | Dùng RAG thay vì fine-tuning mô hình | Fine-tune một mô hình nhỏ trên bộ quy chế công ty | Quy chế thay đổi vài lần mỗi năm; RAG chỉ cần nạp lại tài liệu, fine-tune phải huấn luyện lại. RAG còn cho phép trích dẫn nguồn, fine-tune thì không. |
 | Dùng ChromaDB thay vì `pgvector` | Cài extension `pgvector` cho PostgreSQL của Odoo | Môi trường học tập thường dùng ảnh Docker PostgreSQL chuẩn, cài extension cần quyền quản trị cơ sở dữ liệu và có thể không khả thi. ChromaDB chạy nhúng ngay lần đầu, không cần cấu hình. Điểm đánh đổi là phải đồng bộ hai kho, xử lý bằng quy tắc xóa sạch rồi nạp lại. |
-| Nhà cung cấp AI qua lớp `LlmClient`, đề xuất OpenAI (DEC-02) | Claude API; mô hình chạy cục bộ | Baseline môn học là OpenAI hoặc Claude. OpenAI dùng một khóa cho cả sinh văn bản và embedding; Claude cần thêm nhà cung cấp embedding. Lớp `LlmClient` cho phép đổi nhà cung cấp bằng cấu hình. Mô hình cục bộ cần GPU, vượt điều kiện phần cứng của nhóm. |
+| Nhà cung cấp AI qua lớp `LlmClient`: DeepSeek cho chat, OpenAI cho embedding (DEC-15) | Claude API; mô hình chạy cục bộ | Baseline môn học là OpenAI hoặc Claude. OpenAI dùng một khóa cho cả sinh văn bản và embedding; Claude cần thêm nhà cung cấp embedding. Lớp `LlmClient` cho phép đổi nhà cung cấp bằng cấu hình. Mô hình cục bộ cần GPU, vượt điều kiện phần cứng của nhóm. |
 | Bản nháp đơn lưu thành bảng riêng | Tạo thẳng `hr.leave` rồi cho người dùng xác nhận | Odoo 19 không có trạng thái nháp: `hr.leave` tạo ra là vào ngay trạng thái `confirm` (chờ duyệt) và người duyệt nhận việc (POC-02). Bảng nháp riêng giữ cho dữ liệu nghiệp vụ sạch, và bản nháp bỏ quên tự hết hạn sau 15 phút. |
 | Widget đặt ở systray thay vì một menu riêng | Thêm menu **Trợ lý** trong ứng dụng Nhân sự | Người dùng cần hỏi ngay khi đang làm việc khác. Một menu riêng buộc họ rời màn hình hiện tại, đúng cái bất tiện mà dự án muốn loại bỏ. |
 | Bản tóm tắt cho người duyệt tính bằng ORM, không qua mô hình | Nhờ mô hình ngôn ngữ viết đoạn tóm tắt | Bốn chỉ số trong bản tóm tắt là căn cứ để duyệt đơn, sai một con số là sai quyết định. Truy vấn ORM cho kết quả tất định, mô hình ngôn ngữ thì không. |
@@ -328,13 +328,18 @@ HR tải tệp lên và bấm "Lập chỉ mục"
         ▼
 [9] document.state = 'indexed', ghi chunk_count và indexed_at
 
-Mọi lỗi ở bước 2–8:
+Lỗi ở bước 2–6 khi tài liệu này đang dùng (đã `indexed` từ lần trước):
+    └─ giữ nguyên đoạn cũ và trạng thái 'indexed', ghi error_message, tăng retry_count
+
+Lỗi ở bước 7–8, hoặc bước 2–6 của tài liệu chưa từng `indexed`:
     ├─ dọn chunk của tài liệu này ở cả PostgreSQL và ChromaDB; bản cũ giữ nguyên
     ├─ document.state = 'failed', ghi error_message, tăng retry_count
     └─ retry_count >= 3 ──► thông báo HR qua chatter, dừng thử lại
 ```
 
 Quyết định quan trọng ở bước [7]: hệ thống **xóa sạch rồi nạp lại** chứ không cập nhật từng chunk. Cập nhật từng phần nghe hiệu quả hơn nhưng rất dễ để sót chunk mồ côi của bản cũ, dẫn tới trợ lý trích dẫn quy định đã hết hiệu lực — một lỗi khó phát hiện và hậu quả nặng.
+
+**Lập chỉ mục lại bị lỗi thì không mất tài liệu đang dùng.** Có đủ vector mới rồi hệ thống mới xóa đoạn cũ. Vì vậy tệp mới bị hỏng, OpenAI quá tải hay thiếu khóa đều không làm trợ lý mất quy chế: đoạn cũ còn nguyên, form hiện cảnh báo kèm lý do. Khi kho đã bị đụng tới (bước 7) mà lỗi thì tài liệu phải thành `failed`, vì không chắc kho còn đủ đoạn.
 
 **ChromaDB nằm ngoài giao dịch của Odoo.** Odoo hoàn tác thì vector đã nạp không tự mất, nên kho có thể còn sót đoạn của tài liệu đã xóa, đã lưu trữ hoặc nạp dở. Vì vậy lúc tìm kiếm, `KnowledgeIndex.search` bắt buộc nhận danh sách `document_id` do Odoo đưa (`get_retrievable_documents()`: còn hiệu lực và đã `indexed`). Đoạn sót không bao giờ tới được câu trả lời, kể cả khi việc dọn bị lỗi (REQ-DOC-03).
 # **CHƯƠNG 3: THIẾT KẾ MODULE ODOO**
@@ -424,6 +429,7 @@ hr_timeoff_assistant/
 │   │   ├── leave.py                # số dư, số ngày nghỉ
 │   │   ├── conversation.py         # phiên và tin nhắn
 │   │   ├── call_log.py             # nhật ký
+│   │   ├── usage.py                # số câu đã hỏi trong giờ qua (HTA-07)
 │   │   ├── drafts.py               # bản nháp (HTA-23)
 │   │   ├── approvals.py            # đơn chờ duyệt (HTA-26)
 │   │   └── knowledge.py            # kho đoạn văn bản (HTA-15)
@@ -458,9 +464,12 @@ hr_timeoff_assistant/
 │   │   ├── odoo_leave.py           # LeavePort, dùng hr_holidays
 │   │   ├── odoo_conversation.py    # ConversationStore
 │   │   ├── odoo_call_log.py        # CallLog, che PII
+│   │   ├── odoo_usage.py           # UsageMeter, đếm tin nhắn của người hỏi (HTA-07)
 │   │   ├── llm_factory.py          # chọn nhà cung cấp AI
 │   │   ├── fake_llm.py             # bản giả của LlmClient
-│   │   ├── openai_llm.py, claude_llm.py
+│   │   ├── deepseek_llm.py         # chat (DEC-15)
+│   │   ├── openai_llm.py           # embedding, hoặc cả chat khi AI_PROVIDER=openai
+│   │   ├── claude_llm.py           # HTA-66
 │   │   ├── docx_ingestion.py       # kiểm tra và đọc DOCX (HTA-14)
 │   │   ├── fake_knowledge.py       # bản giả của KnowledgeIndex (HTA-15)
 │   │   └── chroma_index.py         # KnowledgeIndex, dùng ChromaDB (HTA-15)
@@ -884,7 +893,7 @@ ChromaDB không phải cơ sở dữ liệu quan hệ nên không có lược đ
 |---|---|---|
 | Tên collection | chuỗi | `hr_timeoff_policy_<tên_database_odoo>` — tách biệt nhiều cơ sở dữ liệu trên cùng một máy chủ ChromaDB. |
 | `id` | chuỗi | `doc<document_id>_c<chunk_index>` — trùng với `vector_id` lưu trong PostgreSQL. |
-| `embedding` | vector 1536 chiều | Sinh bằng `text-embedding-3-small` (theo DEC-02). Đổi mô hình embedding thì phải xóa collection và lập chỉ mục lại mọi tài liệu. |
+| `embedding` | vector 1536 chiều | Sinh bằng `text-embedding-3-small` (theo DEC-02, DEC-15). Đổi mô hình embedding thì phải xóa collection và lập chỉ mục lại mọi tài liệu. |
 | `document` | chuỗi | Nội dung đoạn đã gắn tiêu đề mục. |
 | `metadata.document_id` | số nguyên | Điều kiện lọc bắt buộc trong mọi truy vấn; cũng dùng để xóa toàn bộ chunk của một tài liệu bằng một lệnh. |
 | `metadata.chunk_index` | số nguyên | Thứ tự đoạn trong tài liệu. |
@@ -919,6 +928,17 @@ class LlmClient(ABC):
         """Trả về danh sách vector (1536 chiều với text-embedding-3-small)."""
 
 
+# services/adapters/deepseek_llm.py
+class DeepSeekClient(LlmClient):
+    """Chat Completions qua SDK openai với base_url của DeepSeek.
+    Không có embedding: embed() ủy quyền cho embedder (OpenAIClient)."""
+    TIMEOUT = 20
+    MAX_RETRY = 1
+
+    def __init__(self, *, api_key, embedder=None, model=None, sdk_client=None):
+        ...
+
+
 # services/adapters/openai_llm.py
 class OpenAIClient(LlmClient):
     """Responses API: công cụ khai báo strict=True, parallel_tool_calls=False;
@@ -944,9 +964,21 @@ class FakeLlmClient(LlmClient):
     """Trả kịch bản dựng sẵn; dùng trong toàn bộ bộ kiểm thử."""
 ```
 
-Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, thử lại và chuẩn hóa đầu ra (`arguments` luôn là dict); lớp con chỉ cài `_classify`, `_generate`, `_embed`. Nhà cung cấp được chọn qua `create_llm_client(AI_PROVIDER, api_key=...)` trong `adapters/llm_factory.py`; mỗi lớp cài đặt tự `register_provider()`. Lớp cài đặt cho nhà cung cấp thật viết sau khi nhóm chốt lại DEC-02 theo tư vấn của mentor.
+Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, thử lại và chuẩn hóa đầu ra (`arguments` luôn là dict); lớp con chỉ cài `_classify`, `_generate`, `_embed`. Nhà cung cấp được chọn qua `create_llm_client(AI_PROVIDER, api_key=..., embed_api_key=...)` trong `adapters/llm_factory.py`. Theo DEC-15, chat dùng `DeepSeekClient`, embedding dùng `OpenAIClient`.
 
-**`OpenAIClient` (HTA-62, theo DEC-02).** Cài ở `services/adapters/openai_llm.py`, là nơi duy nhất import SDK `openai` (ghim 3.66.0 trong `Dockerfile`). `adapters/llm_factory.py` khai lớp này vào `_PROVIDERS` (một chiều, không vòng import). Prompt phân loại `CLASSIFY_PROMPT` nằm ở `ports/llm.py` để lớp ở `adapters/` dùng được mà không import tầng application:
+**`DeepSeekClient` (HTA-62, theo DEC-15).** Cài ở `services/adapters/deepseek_llm.py`. DeepSeek nhận đúng khuôn Chat Completions nên dùng lại SDK `openai`, chỉ đổi `base_url`:
+
+| Việc | Cách làm |
+|---|---|
+| Phân loại | Prompt ở mục 5.2, mô hình `deepseek-flash`, `response_format = json_object`, `temperature = 0` để cùng một câu luôn ra cùng một nhãn. Kết quả rỗng hoặc bị cắt thì ném `LlmBadResponse`, không coi là `out_of_scope` |
+| Sinh câu trả lời, gọi công cụ | Công cụ khai theo khuôn `function`; mỗi lượt chỉ lấy lời gọi đầu tiên (mục 5.4.3). `finish_reason` là `length` hoặc `insufficient_system_resource` thì ném `LlmBadResponse` |
+| Tắt suy luận | Gửi `thinking = disabled`: trả lời nhanh hơn và không phải gửi lại `reasoning_content` ở lượt sau |
+| Embedding | Chuyển cho `OpenAIClient` với khóa `OPENAI_API_KEY`. Chưa có khóa này thì chat vẫn chạy, `embed()` ném `PROVIDER_NOT_CONFIGURED` |
+| Đổi mô hình | Biến môi trường `DEEPSEEK_MODEL` |
+| Lỗi | Đổi như `OpenAIClient` ở bảng dưới; thêm HTTP 402 (hết số dư) → `LlmAuthError`, dùng câu dự phòng không mời thử lại |
+| Thử với khóa thật | `tools/thu_deepseek_that.py` chạy 30 câu của T-INT-01 và 10 câu ranh giới giữa công cụ với quy chế, cách chạy ghi ở đầu tệp |
+
+**`OpenAIClient` (HTA-62, theo DEC-02).** Cài ở `services/adapters/openai_llm.py`. SDK `openai` (ghim 3.66.0 trong `Dockerfile`) chỉ được import trong tệp này và `deepseek_llm.py`. `adapters/llm_factory.py` khai lớp này vào `_PROVIDERS` (một chiều, không vòng import). Prompt phân loại `CLASSIFY_PROMPT` nằm ở `ports/llm.py` để lớp ở `adapters/` dùng được mà không import tầng application:
 
 | Việc | Cách làm |
 |---|---|
@@ -975,9 +1007,13 @@ Bạn là bộ phân loại ý định cho trợ lý nghỉ phép của một do
 Ba nhãn hợp lệ:
 - policy_query : hỏi về quy định, chế độ, điều kiện, thủ tục nghỉ phép.
                  Ví dụ: "nghỉ cưới mấy ngày", "nghỉ ốm cần giấy gì".
-- data_action  : tra cứu hoặc thao tác trên dữ liệu của chính người hỏi.
+- data_action  : tra cứu hoặc thao tác trên dữ liệu nghỉ phép trong hệ thống:
+                 số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
+                 lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
+                 nghỉ phép hiện có, ngày lễ trên lịch công ty.
                  Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
-                 "đơn của tôi duyệt chưa".
+                 "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
+                 "sắp tới được nghỉ lễ ngày nào", "liệt kê các loại phép".
 - out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
 
 Nếu câu hỏi chứa cả yếu tố quy định và yếu tố dữ liệu cá nhân, trả về
@@ -1447,7 +1483,7 @@ Trường `message` trong khối lỗi luôn là câu tiếng Việt hiển th�
 
 | **Đường dẫn** | **Tham số** | **Kiểm tra phía server** | **Mã lỗi có thể trả** |
 |---|---|---|---|
-| `/chat/send` | `message` (chuỗi, 1–2000 ký tự), `conversation_id?` | Phiên đăng nhập, độ dài, hạn mức, quyền sở hữu phiên | `EMPTY_MESSAGE`, `MESSAGE_TOO_LONG`, `RATE_LIMITED`, `FORBIDDEN`, `PROVIDER_ERROR`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`, `PROVIDER_NOT_CONFIGURED`, `INTERNAL_ERROR` |
+| `/chat/send` | `message` (chuỗi, 1–2000 ký tự), `conversation_id?` | Phiên đăng nhập, độ dài, hạn mức, quyền sở hữu phiên | `EMPTY_MESSAGE`, `MESSAGE_TOO_LONG`, `ASSISTANT_DISABLED`, `RATE_LIMITED`, `FORBIDDEN`, `PROVIDER_ERROR`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`, `PROVIDER_NOT_CONFIGURED`, `INTERNAL_ERROR` |
 | `/chat/history` | `conversation_id`, `limit` (≤ 50) | Quyền sở hữu phiên | `FORBIDDEN`, `NOT_FOUND`, `INTERNAL_ERROR` |
 | `/chat/confirm` | `draft_id` | Quyền sở hữu bản nháp, trạng thái `pending`, chưa hết hạn | `FORBIDDEN`, `DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED`, `LEAVE_VALIDATION_FAILED` |
 | `/chat/cancel` | `draft_id` | Quyền sở hữu bản nháp | `FORBIDDEN`, `DRAFT_ALREADY_PROCESSED` |
@@ -1537,7 +1573,8 @@ Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. L�
 
 | Tình huống | Chặng phát hiện | Gửi về | Giao diện làm gì |
 |---|---|---|---|
-| Vượt hạn mức hỏi | Controller, trước khi gọi mô hình | `RATE_LIMITED` kèm giờ được hỏi lại | Hiện thông điệp, khóa ô nhập tới giờ đó |
+| Quản trị viên tắt trợ lý trong Settings | `ChatService`, trước khi lưu tin nhắn | `ASSISTANT_DISABLED`, không gọi mô hình | Hiện thông điệp, khóa ô nhập |
+| Vượt hạn mức hỏi | `ChatService`, trước khi lưu tin nhắn và gọi mô hình | `RATE_LIMITED` kèm giờ được hỏi lại và `retry_after` (số giây phải chờ) | Hiện thông điệp, khóa ô nhập tới giờ đó |
 | Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_TIMEOUT` (đã thử lại 1 lần) | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
 | Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_NOT_CONFIGURED` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
 | Khóa API sai hoặc hết tiền | `LlmClient` | `PROVIDER_ERROR`, câu chỉ sang mục Time Off, không mời thử lại; controller ghi nhật ký `provider_error` | Hiện câu dự phòng |
@@ -1564,11 +1601,11 @@ Hai dòng cần chú ý khi review Pull Request. Thứ nhất, **truy hồi dư�
 | `...draft` | đọc, tạo, sửa (của mình) | như nhân viên | như nhân viên | đọc toàn bộ |
 | `...feedback` | đọc, tạo (của mình) | như nhân viên | đọc toàn bộ | đọc toàn bộ |
 | `...document` | đọc | đọc | toàn quyền | toàn quyền |
-| `...chunk` | — | — | đọc | đọc |
+| `...chunk` | — | — | toàn quyền | toàn quyền |
 | `...log` | — | — | đọc | đọc |
 | `...tool` | — | — | đọc | toàn quyền |
 
-Hai điểm đáng chú ý. Thứ nhất, nhân viên **không** có quyền trên bảng `chunk` — họ nhìn thấy trích dẫn qua dữ liệu do controller trả về chứ không truy vấn trực tiếp model, nên không thể duyệt toàn bộ kho tri thức bằng cách gọi ORM qua RPC. Thứ hai, không nhóm nào có quyền `unlink` trên bảng `log`; nhật ký chỉ bị dọn bởi tác vụ định kỳ theo chính sách lưu trữ, không ai xóa được dấu vết bằng tay.
+Hai điểm đáng chú ý. Thứ nhất, nhân viên **không** có quyền trên bảng `chunk` — họ nhìn thấy trích dẫn qua dữ liệu do controller trả về chứ không truy vấn trực tiếp model, nên không thể duyệt toàn bộ kho tri thức bằng cách gọi ORM qua RPC. Cán bộ nhân sự và quản trị hệ thống có toàn quyền trên `chunk` vì nút Lập chỉ mục tạo và xóa đoạn bằng chính quyền của người bấm, không dùng `sudo()`; hai nhóm này vốn đã xóa được cả tài liệu. Thứ hai, không nhóm nào có quyền `unlink` trên bảng `log`; nhật ký chỉ bị dọn bởi tác vụ định kỳ theo chính sách lưu trữ, không ai xóa được dấu vết bằng tay.
 
 ## **8.2. Record Rule**
 
@@ -1729,7 +1766,9 @@ services:
       PASSWORD: ${DB_PASSWORD}
       CHROMA_HOST: chroma
       CHROMA_PORT: 8000
-      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      AI_PROVIDER: ${AI_PROVIDER:-deepseek}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     volumes:
       - ./hr_timeoff_assistant:/mnt/extra-addons/hr_timeoff_assistant
@@ -1760,8 +1799,10 @@ volumes:
 | `DB_PASSWORD` | Có | — | Mật khẩu PostgreSQL. |
 | `CHROMA_HOST` | Không | `chroma` | Máy chủ ChromaDB (dịch vụ trong Compose). |
 | `CHROMA_PORT` | Không | `8000` | Cổng ChromaDB. |
-| `AI_PROVIDER` | Không | `openai` | `openai` hoặc `claude` (DEC-02). |
-| `OPENAI_API_KEY` | Không | — | Khóa OpenAI; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings. |
+| `AI_PROVIDER` | Không | `deepseek` | `deepseek` (DEC-15) hoặc `openai` (DEC-02). `claude` chờ HTA-66. |
+| `DEEPSEEK_API_KEY` | Không | — | Khóa cho phần chat; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings. Settings lưu khóa riêng cho từng nhà cung cấp ở `hr_timeoff_assistant.api_key_deepseek`, `api_key_openai`, `api_key_claude`; trợ lý chỉ đọc khóa của bên đang dùng, để khóa của bên này không bị gửi sang bên kia. |
+| `DEEPSEEK_MODEL` | Không | `deepseek-flash` | Đổi mô hình chat mà không sửa mã. |
+| `OPENAI_API_KEY` | Không | — | Khóa cho embedding (nhánh tra quy chế), và cho cả chat khi `AI_PROVIDER=openai`. Để trống thì embedding đọc khóa OpenAI lưu ở Settings (`hr_timeoff_assistant.api_key_openai`), kể cả khi chat đang dùng nhà cung cấp khác. |
 | `ANTHROPIC_API_KEY` | Không | — | Chỉ cần khi dùng Claude. |
 
 ## **10.4. Tích hợp liên tục**
@@ -1868,7 +1909,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 |---|---|---|---|
 | `EMPTY_MESSAGE` | Controller | Tin nhắn rỗng hoặc chỉ khoảng trắng | Giao diện chặn trước, không gửi |
 | `MESSAGE_TOO_LONG` | Controller | Vượt 2.000 ký tự | Đề nghị người dùng rút gọn |
-| `RATE_LIMITED` | Controller | Vượt hạn mức tần suất | Nêu thời điểm được hỏi lại |
+| `ASSISTANT_DISABLED` | `ChatService` | Quản trị viên tắt trợ lý trong Settings | Báo trợ lý đang tạm tắt, chỉ sang mục Time Off |
+| `RATE_LIMITED` | `ChatService` | Vượt hạn mức tần suất | Nêu thời điểm được hỏi lại |
 | `FORBIDDEN` | Controller, ORM | Truy cập tài nguyên không thuộc về mình | Ghi nhật ký cảnh báo, trả thông điệp chung |
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
@@ -1922,5 +1964,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.10 | 23/12/2026 | Đức (vùng 01) | HTA-13: câu dự phòng nằm ở `services/application/fallback.py` (tầng application theo DEC-14), chọn theo nhánh đang chạy như Phụ lục A đã ghi: hỏi số liệu chỉ sang mục Time Off, hỏi quy chế chỉ sang bộ phận nhân sự. 7.4.2 thêm hai dòng: khóa API sai, lỗi lập trình bất ngờ trong `chat/send`. Sửa theo góp ý của Đô ở PR #39: thêm mã `INTERNAL_ERROR` (7.3, 7.4.2, Phụ lục A), mọi endpoint chạy qua `ChatController._run` trong savepoint, `ChatError` bắt bên trong savepoint để lỗi nhà cung cấp vẫn giữ tin nhắn; `ChatService` ghi `provider_error` qua cổng `CallLog`; 7.4.2 ghi `PROVIDER_TIMEOUT`, `PROVIDER_NOT_CONFIGURED` khớp mã; câu chữ 9.1 khớp `fallback.py` |
 | 1.11 | 23/12/2026 | Đức (vùng 01) | HTA-63, chuyển sang kiến trúc hexagonal theo góp ý của Đô ở PR #38: `LeavePort` thêm `leave_types()` và `public_holidays()` (cài ở `OdooLeave`, lọc loại phép như ô chọn của Odoo, ngày lễ qua `hr.employee._get_public_holidays` và quy múi giờ người hỏi); hai công cụ ở `application/tools/` chỉ gọi `ctx.leave`; `get_public_holidays` khai `exact_dates=False` (#40). Cây thư mục 3.2 ghi `leave_types.py`, `public_holidays.py` |
 | 1.12 | 23/12/2026 | Đức (vùng 01) | HTA-62: mục 5.1 mô tả `OpenAIClient` (Responses API, `json_schema` strict cho phân loại, công cụ `strict=True`, `parallel_tool_calls=False`, `store=False`, đổi lỗi SDK sang `LlmError`, phản hồi bị cắt là lỗi, hạn mức phân loại 2048 token). Theo góp ý của Đô ở PR #36: lớp nằm ở `adapters/openai_llm.py`, khai trong `llm_factory.py`; `CLASSIFY_PROMPT` chuyển sang `ports/llm.py` |
-| 1.13 | 23/12/2026 | Đô (vùng 03) | HTA-28: viết lại 5.5 theo bộ lọc mới (mã nhân viên, trường lương hợp đồng, người liên quan, mẫu tên khóa, định danh trong chữ tự do, đối tượng Python), thêm tham số `hr_timeoff_assistant.forbidden_keys` và quy tắc đặt tên khóa cho người viết công cụ. Số 1.12 dành cho HTA-62 đang chờ merge |
-| 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. Số 1.14 dành cho PR #48, 1.15 cho PR #49 |
+| 1.13 | 23/12/2026 | Đô (vùng 03) | HTA-28: viết lại 5.5 theo bộ lọc mới (mã nhân viên, trường lương hợp đồng, người liên quan, mẫu tên khóa, định danh trong chữ tự do, đối tượng Python), thêm tham số `hr_timeoff_assistant.forbidden_keys` và quy tắc đặt tên khóa cho người viết công cụ. |
+| 1.14 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: chat chuyển sang DeepSeek, embedding giữ OpenAI. 5.1 thêm `DeepSeekClient`; 5.2 mở rộng nhãn `data_action` cho đơn chờ duyệt, lịch nghỉ đồng nghiệp, loại phép và ngày lễ (trước đó mô hình thật xếp hai loại câu cuối vào `policy_query` nên công cụ của HTA-63 không được gọi); 10.1, 10.3 thêm `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, đổi mặc định `AI_PROVIDER`; khóa trong Settings chỉ dùng cho đúng nhà cung cấp đã chọn ở đó, theo góp ý của Tín ở PR #48 |
+| 1.15 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2). Settings có DeepSeek và lưu khóa riêng cho từng nhà cung cấp (`api_key_<nhà cung cấp>`), thay quy tắc một khóa chung của bản 1.14, theo góp ý của Đức ở PR #49 (10.3) |
+| 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |

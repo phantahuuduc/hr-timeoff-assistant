@@ -11,10 +11,11 @@ import uuid
 from unittest.mock import patch
 
 from docx import Document
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 from odoo.tools import mute_logger
 
 from ..models import assistant_document
+from ..models.res_config_settings import DEFAULT_MODEL, KEY_PARAMS, PARAM_PROVIDER
 from ..services import bootstrap
 from ..services.adapters.chroma_index import ChromaKnowledgeIndex
 from ..services.adapters.fake_llm import FakeLlmClient
@@ -94,6 +95,16 @@ class TestKnowledge(AssistantCase):
             document.id, "Quy chế nghỉ phép 2027", "leave", "2027-01-01")))
         self.assertTrue(best.item.text.startswith("Điều 5. Nghỉ việc riêng\n"))
 
+    def test_system_admin_without_hr_role_can_index(self):
+        """SDS 8.1: quản trị hệ thống toàn quyền trên tài liệu và đoạn, kể cả khi không thuộc nhóm nghỉ phép."""
+        admin = new_test_user(self.env, login="hta_sysadmin", groups="base.group_user,base.group_system")
+        self.assertFalse(admin.has_group("hr_holidays.group_hr_holidays_user"))
+        document = self.new_document().with_user(admin)
+        document.action_index()
+        document.action_index()  # lần hai còn phải xóa đoạn cũ
+        self.assertEqual((document.state, len(document.chunk_ids.mapped("content"))), ("indexed", 2))
+        document.unlink()
+
     def test_long_document_goes_in_batches_of_twenty(self):
         document = self.new_document(raw=docx_bytes(" ".join([LONG] * 4)))
         document.action_index()
@@ -126,15 +137,45 @@ class TestKnowledge(AssistantCase):
 
     def test_batch_failing_three_times_marks_the_document_failed(self):
         document = self.new_document()
-        document.action_index()
         self.llm.fail_with = LlmBadResponse("hỏng")
-        self.llm.calls.clear()
         with mute_logger(MODEL_LOG):
             document.action_index()
         self.assertEqual(len(self.llm.calls), 3)  # một lần và hai lần thử lại
         self.assertEqual((document.state, document.chunk_count, document.retry_count), ("failed", 0, 1))
         self.assertIn("Không tạo được embedding", document.error_message)
         self.llm.fail_with = None
+        self.assertEqual(self.search("nghỉ ốm", document, k=100), [])
+
+    def test_failed_reindex_keeps_the_document_in_use(self):
+        """OpenAI lỗi tạm thời hoặc tệp mới hỏng: trợ lý không được mất tài liệu đang dùng."""
+        document = self.new_document()
+        document.action_index()
+        chunks, indexed_at = document.chunk_ids, document.indexed_at
+        broken = self.env["ir.attachment"].create({"name": "hong.docx", "raw": docx_bytes()})
+        for number, (reason, fail) in enumerate((
+            ("Không tạo được embedding", lambda: setattr(self.llm, "fail_with", LlmBadResponse("hỏng"))),
+            ("DOCX", lambda: (document.write({"attachment_id": broken.id}), broken.write({"raw": b"PK hong"}))),
+        ), 1):
+            with self.subTest(reason), mute_logger(MODEL_LOG):
+                fail()
+                document.action_index()
+                self.llm.fail_with = None
+                self.assertEqual((document.state, document.chunk_ids, document.indexed_at, document.retry_count),
+                                 ("indexed", chunks, indexed_at, number))
+                self.assertIn("vẫn dùng nội dung đã nạp trước đó", document.error_message)
+                self.assertIn(reason, document.error_message)
+                self.assertEqual(len(self.search("nghỉ ốm", document, k=100)), 2)
+        document.attachment_id = self.env["ir.attachment"].create({"name": "moi.docx", "raw": docx_bytes()})
+        document.action_index()
+        self.assertEqual((document.state, document.error_message), ("indexed", False))
+
+    def test_store_failing_during_reindex_marks_the_document_failed(self):
+        """Đoạn cũ đã bị xóa khỏi kho rồi mới lỗi thì không được báo là còn dùng được."""
+        document = self.new_document()
+        document.action_index()
+        with patch.object(self.index, "upsert", side_effect=KnowledgeError("ChromaDB hỏng")), mute_logger(MODEL_LOG):
+            document.action_index()
+        self.assertEqual((document.state, document.chunk_count), ("failed", 0))
         self.assertEqual(self.search("nghỉ ốm", document, k=100), [])
 
     def test_chroma_down_is_reported_and_leaves_nothing_behind(self):
@@ -158,17 +199,27 @@ class TestKnowledge(AssistantCase):
 
     def test_missing_openai_key_is_explained(self):
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param("hr_timeoff_assistant.ai_provider", "deepseek")
-        params.set_param("hr_timeoff_assistant.api_key", "khoa-deepseek")
+        params.set_param(PARAM_PROVIDER, "deepseek")
+        params.set_param(KEY_PARAMS["deepseek"], "khoa-deepseek")
+        params.set_param(KEY_PARAMS["openai"], False)
         document = self.new_document()
         with patch.dict(os.environ, {"OPENAI_API_KEY": "", "AI_PROVIDER": "deepseek"}), mute_logger(MODEL_LOG), \
                 patch.object(assistant_document, "indexing_service", bootstrap.indexing_service):
             document.action_index()  # không được mang khóa DeepSeek sang OpenAI
         self.assertEqual(document.state, "failed")
         self.assertIn("OPENAI_API_KEY", document.error_message)
-        params.set_param("hr_timeoff_assistant.ai_provider", "openai")
-        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
-            self.assertEqual(bootstrap.embedding_service(self.env)._llm._api_key, "khoa-deepseek")
+
+    def test_openai_key_from_settings_is_used_while_chat_uses_deepseek(self):
+        """Khóa nhập ở trang cài đặt (HTA-07) dùng được cho embedding, không cần đổi nhà cung cấp chat (DEC-15)."""
+        Settings = self.env["res.config.settings"]
+        for provider in ("openai", "deepseek"):  # lưu sau cùng là DeepSeek
+            Settings.create({"hta_provider": provider, "hta_model": DEFAULT_MODEL[provider],
+                             "hta_api_key_input": f"khoa-{provider}"}).set_values()
+        for env_key, expected in (("", "khoa-openai"), ("khoa-moi-truong", "khoa-moi-truong")):
+            with self.subTest(expected), patch.dict(os.environ, {"OPENAI_API_KEY": env_key}):
+                # Cán bộ nhân sự bấm nút, không có quyền đọc tham số hệ thống.
+                service = bootstrap.embedding_service(self.env(user=self.user_hr.id))
+                self.assertEqual(service._llm._api_key, expected)
 
     # --- kho vector -------------------------------------------------------------
 

@@ -83,7 +83,7 @@ class TestIndexing(unittest.TestCase):
         indexing.index(SOURCE, chunks(2))
         self.assertEqual(sorted(index.rows), ["doc7_c0", "doc7_c1"])
 
-    def test_failure_cleans_up_and_explains_in_vietnamese(self):
+    def test_embedding_failure_keeps_the_old_chunks_and_explains_in_vietnamese(self):
         other = PolicySource(8, "Nội quy", "rule", "2027-01-01")
         cases = ((LlmNotConfigured(SECRET), "OPENAI_API_KEY"), (LlmAuthError(SECRET), "từ chối khóa"),
                  (LlmRateLimited(SECRET), "quá tải"), (LlmTimeout(SECRET), "Không tạo được embedding"))
@@ -95,7 +95,9 @@ class TestIndexing(unittest.TestCase):
                 service(FakeLlmClient(fail_with=error), index)[0].index(SOURCE, chunks(3))
             self.assertIn(expected, str(caught.exception))
             self.assertNotIn(SECRET, str(caught.exception))
-            self.assertEqual(list(index.rows), ["doc8_c0"])  # tài liệu khác không bị đụng
+            # Chưa có vector mới thì chưa xóa đoạn cũ: tài liệu đang dùng vẫn tra được.
+            self.assertTrue(caught.exception.store_untouched)
+            self.assertEqual(sorted(index.rows), ["doc7_c0", "doc7_c1", "doc7_c2", "doc8_c0"])
 
     def test_vector_store_down_midway_cleans_up(self):
         class BreaksOnSecondBatch(FakeKnowledgeIndex):
@@ -105,8 +107,9 @@ class TestIndexing(unittest.TestCase):
                 super().upsert(items, vectors)
 
         index = BreaksOnSecondBatch()
-        with self.assertRaisesRegex(IndexingError, "Kho tri thức"):
+        with self.assertRaisesRegex(IndexingError, "Kho tri thức") as caught:
             service(FakeLlmClient(), index)[0].index(SOURCE, chunks(25))
+        self.assertFalse(caught.exception.store_untouched)
         self.assertEqual(index.rows, {})
 
     def test_document_without_text_is_refused(self):

@@ -19,11 +19,13 @@ from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
 from .adapters.odoo_leave import OdooLeave
 from .adapters.odoo_session import OdooSession
+from .adapters.odoo_usage import OdooUsageMeter
 from .application.chat_service import ChatService
 from .application.embedding_service import EmbeddingService
 from .application.indexing_service import IndexingError, IndexingService, explain
 from .application.orchestrator import Orchestrator
 from .application.prompt_builder import forbidden_keys
+from .application.rate_limiter import ChatLimits
 from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
 from .application.tools import registry as default_registry
@@ -52,7 +54,7 @@ def tool_context(env) -> ToolContext:
 
 
 def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegistry = default_registry,
-                 extra_forbidden_keys: str | None = None) -> ChatService:
+                 limits: ChatLimits = ChatLimits(), extra_forbidden_keys: str | None = None) -> ChatService:
     """``extra_forbidden_keys``: khóa cấm quản trị khai thêm, xem ``prompt_builder.forbidden_keys``."""
     forbidden = forbidden_keys(extra_forbidden_keys)
 
@@ -61,10 +63,11 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
         return Orchestrator(llm, tools=ToolLoop(
             llm, registry, tool_context(env), OdooCallLog(env, conversation_id), forbidden))
 
-    def call_log_for(conversation_id: int) -> OdooCallLog:
+    def call_log_for(conversation_id: int | None) -> OdooCallLog:
         return OdooCallLog(env, conversation_id)
 
-    return ChatService(OdooConversationStore(env), assistant_for, call_log_for)
+    return ChatService(OdooConversationStore(env), assistant_for, call_log_for,
+                       OdooUsageMeter(env), limits)
 
 
 # --- kho tri thức (HTA-15) ---------------------------------------------------
@@ -78,12 +81,12 @@ def knowledge_index(env) -> KnowledgeIndex:
 
 def embedding_service(env) -> EmbeddingService:
     """Embedding luôn dùng OpenAI, dù phần chat dùng nhà cung cấp nào (DEC-15). Chưa có khóa thì ném
-    ``LlmNotConfigured``. Khóa trong Settings chỉ dùng khi nhà cung cấp chọn ở đó là OpenAI."""
-    key = os.environ.get("OPENAI_API_KEY")
-    if not key:
-        params = env["ir.config_parameter"].sudo()  # chỉ đọc cấu hình chung, không phải dữ liệu cá nhân (SDS 7.1)
-        if params.get_param("hr_timeoff_assistant.ai_provider") == "openai":
-            key = params.get_param("hr_timeoff_assistant.api_key")
+    ``LlmNotConfigured``. Biến môi trường được ưu tiên, sau đó tới khóa OpenAI lưu ở trang Settings (HTA-07)."""
+    # Import ở đây vì models/assistant_document.py import tệp này.
+    from ..models.res_config_settings import KEY_PARAMS
+
+    # sudo() chỉ để đọc cấu hình chung, không phải dữ liệu cá nhân (SDS 7.1).
+    key = os.environ.get("OPENAI_API_KEY") or env["ir.config_parameter"].sudo().get_param(KEY_PARAMS["openai"])
     return EmbeddingService(create_llm_client("openai", api_key=key or None))
 
 
@@ -91,4 +94,4 @@ def indexing_service(env) -> IndexingService:
     try:
         return IndexingService(embedding_service(env), knowledge_index(env))
     except LlmNotConfigured as exc:
-        raise IndexingError(explain(exc)) from exc
+        raise IndexingError(explain(exc), store_untouched=True) from exc

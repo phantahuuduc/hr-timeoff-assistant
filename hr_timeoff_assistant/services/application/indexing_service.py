@@ -17,7 +17,13 @@ _logger = logging.getLogger(__name__)
 
 
 class IndexingError(Exception):
-    """Lập chỉ mục không thành. Câu lỗi hiện thẳng cho cán bộ nhân sự trên form tài liệu."""
+    """Lập chỉ mục không thành. Câu lỗi hiện thẳng cho cán bộ nhân sự trên form tài liệu.
+
+    ``store_untouched``: lỗi xảy ra khi chưa đụng tới kho, đoạn nạp lần trước còn nguyên."""
+
+    def __init__(self, message: str, *, store_untouched: bool = False):
+        super().__init__(message)
+        self.store_untouched = store_untouched
 
 
 class IndexingService:
@@ -28,22 +34,26 @@ class IndexingService:
     def split(self, blocks: Iterable[Block]) -> list[Chunk]:
         chunks = split(blocks)
         if not chunks:
-            raise IndexingError("Tài liệu không có nội dung để tách thành đoạn.")
+            raise IndexingError("Tài liệu không có nội dung để tách thành đoạn.", store_untouched=True)
         return chunks
 
     def index(self, source: PolicySource, chunks: list[Chunk]) -> list[str]:
         """Tạo embedding rồi nạp vào kho. Trả ``vector_id`` của từng đoạn.
 
-        Xóa sạch rồi nạp lại, không cập nhật từng đoạn, để không sót đoạn mồ côi của lần trước (SDS 2.5).
-        Lỗi ở bất kỳ bước nào thì dọn hết đoạn của tài liệu này khỏi kho.
+        Có đủ vector rồi mới đụng tới kho: OpenAI lỗi thì đoạn nạp lần trước vẫn dùng được. Sau đó xóa sạch
+        rồi nạp lại, không cập nhật từng đoạn, để không sót đoạn mồ côi của lần trước (SDS 2.5). Kho lỗi giữa
+        chừng thì dọn hết đoạn của tài liệu này.
         """
         items = [KnowledgeItem(source, c.index, c.section_title, c.index_text, c.page) for c in chunks]
         try:
             vectors = self._embedding.embed([item.text for item in items])
+        except LlmError as exc:
+            raise IndexingError(explain(exc), store_untouched=True) from exc
+        try:
             self._index.delete_by_document(source.document_id)
             for start in range(0, len(items), BATCH_SIZE):
                 self._index.upsert(items[start:start + BATCH_SIZE], vectors[start:start + BATCH_SIZE])
-        except (LlmError, KnowledgeError) as exc:
+        except KnowledgeError as exc:
             self.forget(source.document_id)
             raise IndexingError(explain(exc)) from exc
         return [item.vector_id for item in items]
@@ -61,7 +71,7 @@ def explain(exc: Exception) -> str:
     if isinstance(exc, KnowledgeError):
         return str(exc)
     if isinstance(exc, LlmNotConfigured):
-        return "Chưa cấu hình khóa OpenAI để tạo embedding (OPENAI_API_KEY). Vui lòng liên hệ quản trị viên."
+        return "Chưa có khóa OpenAI để tạo embedding. Quản trị viên nhập ở trang cài đặt hoặc biến OPENAI_API_KEY."
     if isinstance(exc, LlmAuthError):
         return "OpenAI từ chối khóa đang dùng, có thể khóa sai hoặc hết số dư. Vui lòng liên hệ quản trị viên."
     if isinstance(exc, LlmRateLimited):

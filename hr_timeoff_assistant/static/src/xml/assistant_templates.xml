@@ -36,6 +36,7 @@
             </header>
 
             <div t-if="state.error" class="o_hta_banner" role="alert" t-esc="state.error"/>
+            <div t-if="state.notice" class="o_hta_banner" role="status" t-esc="state.notice"/>
 
             <t t-if="isEmpty">
                 <div class="o_hta_welcome">
@@ -57,7 +58,7 @@
                           placeholder="Nhập câu hỏi… (Enter để gửi, Shift+Enter xuống dòng)"
                           t-model="state.draft"
                           t-att-maxlength="maxChars"
-                          t-att-disabled="state.isLoading"
+                          t-att-disabled="state.isLoading or isBlocked"
                           t-on-keydown="onKeydown"
                           aria-label="Câu hỏi cho trợ lý"/>
                 <div class="o_hta_input_bar">

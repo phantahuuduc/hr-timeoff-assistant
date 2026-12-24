@@ -9,5 +9,6 @@ access_log_hr_officer,log.hr_officer,model_hr_timeoff_assistant_log,hr_holidays.
 access_log_system,log.system,model_hr_timeoff_assistant_log,base.group_system,1,0,0,0
 access_document_user,document.user,model_hr_timeoff_assistant_document,base.group_user,1,0,0,0
 access_document_hr_officer,document.hr_officer,model_hr_timeoff_assistant_document,hr_holidays.group_hr_holidays_user,1,1,1,1
-access_chunk_user,chunk.user,model_hr_timeoff_assistant_chunk,base.group_user,1,0,0,0
+access_document_system,document.system,model_hr_timeoff_assistant_document,base.group_system,1,1,1,1
 access_chunk_hr_officer,chunk.hr_officer,model_hr_timeoff_assistant_chunk,hr_holidays.group_hr_holidays_user,1,1,1,1
+access_chunk_system,chunk.system,model_hr_timeoff_assistant_chunk,base.group_system,1,1,1,1

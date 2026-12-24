@@ -18,7 +18,7 @@ from .common import AssistantCase
 
 
 def _make_docx_bytes(body_xml: str) -> bytes:
-    """Tạo tệp DOCX OOXML hợp lệ (tương thích python-docx 1.2) chứa tiếng Việt và bảng."""
+    """Tạo tệp DOCX OOXML hợp lệ (kèm styles.xml để tương thích python-docx 1.2)."""
     content_types = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -26,6 +26,8 @@ def _make_docx_bytes(body_xml: str) -> bytes:
         '<Default Extension="xml" ContentType="application/xml"/>'
         '<Override PartName="/word/document.xml" '
         'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        '<Override PartName="/word/styles.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
         "</Types>"
     )
     rels = (
@@ -35,6 +37,26 @@ def _make_docx_bytes(body_xml: str) -> bytes:
         'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
         'Target="word/document.xml"/>'
         "</Relationships>"
+    )
+    doc_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+        'Target="styles.xml"/>'
+        "</Relationships>"
+    )
+    styles_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal">'
+        '<w:name w:val="Normal"/>'
+        "</w:style>"
+        '<w:style w:type="paragraph" w:styleId="Heading1">'
+        '<w:name w:val="heading 1"/>'
+        '<w:basedOn w:val="Normal"/>'
+        "</w:style>"
+        "</w:styles>"
     )
     doc_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -46,6 +68,8 @@ def _make_docx_bytes(body_xml: str) -> bytes:
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", content_types.encode("utf-8"))
         zf.writestr("_rels/.rels", rels.encode("utf-8"))
+        zf.writestr("word/_rels/document.xml.rels", doc_rels.encode("utf-8"))
+        zf.writestr("word/styles.xml", styles_xml.encode("utf-8"))
         zf.writestr("word/document.xml", doc_xml.encode("utf-8"))
     return buf.getvalue()
 
@@ -212,9 +236,10 @@ class TestPolicyDocuments(AssistantCase):
         doc = self._new_document(name="Quy chế ACL", category="general")
         chunk = self.Chunk.create({"document_id": doc.id, "chunk_index": 0, "content": "Nội dung"})
 
-        # Nhân viên chỉ đọc được, không ghi/tạo/xóa
+        # Nhân viên chỉ đọc được tài liệu, không đọc chunk và không ghi/tạo/xóa
         self.assertEqual(doc.with_user(self.user_a).read(["name"])[0]["name"], "Quy chế ACL")
-        self.assertEqual(chunk.with_user(self.user_a).read(["content"])[0]["content"], "Nội dung")
+        with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
+            chunk.with_user(self.user_a).read(["content"])
         with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):
             doc.with_user(self.user_a).write({"name": "Sửa trái phép"})
         with mute_logger("odoo.addons.base.models.ir_model"), self.assertRaises(AccessError):

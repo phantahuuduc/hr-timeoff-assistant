@@ -263,16 +263,16 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 136 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 189 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 136 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 189 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
-| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 17 |
+| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 23 |
 | Chỉ tài nguyên widget (SCSS, JS, template) | `hta_assets` | 3 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
@@ -280,8 +280,10 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 9 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
-| Chỉ tài liệu quy chế | `hta_documents` | 6 |
-| Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 12 |
+| Chỉ trang cài đặt | `hta_settings` | 11 |
+| Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
+| Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 16 |
+| Chỉ bộ kiểm thử vùng 04 | chưa có nhãn riêng, chọn theo lớp như dòng dưới | 32 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
 
@@ -366,4 +368,5 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.2 | 22/12/2026 | Đô (vùng 03) | DEC-14: viết lại mục 3 theo kiến trúc hexagonal; cập nhật đường dẫn ở mục 2, 4, 9.4. |
 | 2.3 | 23/12/2026 | Đức (vùng 01) | HTA-60, góp ý mentor 22/12: quy ước thông điệp commit cho commit thường, commit gộp `main` và commit merge PR, kèm hook `tools/git-hooks/commit-msg` (8); script `tools/run_tests.py` chạy đủ kiểm tra như CI trên mọi máy (5, 9.4) |
 | 2.4 | 23/12/2026 | Đô (vùng 03) | HTA-28: quy tắc đặt khóa cho tên người (7); nhãn `hta_privacy`, tổng 118 ca (9.4) |
-| 2.6 | 24/12/2026 | Đô (vùng 03) | HTA-15: nhãn `hta_documents` (HTA-14), `hta_knowledge`, tổng 136 ca (9.4). Số 2.5 dành cho PR #48 |
+| 2.5 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: cập nhật số ca `hta_chat` (19) và tổng (120) ở 9.4 |
+| 2.6 | 24/12/2026 | Đô (vùng 03) | HTA-15: nhãn `hta_knowledge` (16 ca), tổng 189 ca gồm 32 ca vùng 04 của PR #16 (9.4) |
