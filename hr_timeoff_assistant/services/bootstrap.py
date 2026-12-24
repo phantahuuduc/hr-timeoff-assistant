@@ -5,6 +5,13 @@ from __future__ import annotations
 
 from typing import Callable
 
+from .adapters.docx_ingestion import (
+    DocumentExtractionError,
+    DocumentValidationError,
+    extract_docx_blocks,
+    extract_docx_text,
+    validate_policy_file,
+)
 from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
 from .adapters.odoo_leave import OdooLeave
@@ -16,6 +23,16 @@ from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
 from .application.tools import registry as default_registry
 from .ports.llm import LlmClient
+
+__all__ = [
+    "DocumentExtractionError",
+    "DocumentValidationError",
+    "chat_service",
+    "extract_docx_blocks",
+    "extract_docx_text",
+    "tool_context",
+    "validate_policy_file",
+]
 
 
 def tool_context(env) -> ToolContext:

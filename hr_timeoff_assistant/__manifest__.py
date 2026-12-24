@@ -21,6 +21,7 @@
         "security/ir.model.access.csv",
         "security/security_rules.xml",
         "views/hr_leave_views.xml",
+        "views/assistant_document_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
