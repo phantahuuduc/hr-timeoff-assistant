@@ -12,8 +12,8 @@ from odoo import fields
 from odoo.http import request
 from odoo.tests import HttpCase, new_test_user, tagged
 
-from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
-from ..models.res_config_settings import PARAM_ENABLED, PARAM_RATE_LIMIT
+from ..controllers.chat_controller import ChatController
+from ..models.res_config_settings import KEY_PARAMS, PARAM_ENABLED, PARAM_PROVIDER, PARAM_RATE_LIMIT
 from ..services.adapters.fake_llm import FakeLlmClient
 from ..services.adapters.odoo_conversation import OdooConversationStore
 from ..services.application.intent_router import OUT_OF_SCOPE_REPLY
@@ -209,7 +209,8 @@ class TestChatController(HttpCase):
     def test_missing_configuration_gives_not_configured(self):
         self.llm_factory = REAL_LLM_CLIENT  # đọc cấu hình thật
         self.env["ir.config_parameter"].sudo().set_param(PARAM_PROVIDER, False)
-        self.env["ir.config_parameter"].sudo().set_param(PARAM_API_KEY, False)
+        for key_param in KEY_PARAMS.values():
+            self.env["ir.config_parameter"].sudo().set_param(key_param, False)
         clean_env = {k: v for k, v in os.environ.items()
                      if k not in ("AI_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")}
         with patch.dict(os.environ, clean_env, clear=True):
@@ -228,16 +229,17 @@ class TestChatController(HttpCase):
             self.assertIsNone(REAL_LLM_CLIENT(ChatController(), self.env)._embedder)
 
     def test_key_saved_for_another_provider_is_never_used(self):
-        """Khóa trong Settings thuộc OpenAI thì không được gửi sang DeepSeek (góp ý của Tín, PR #48)."""
+        """Khóa OpenAI trong Settings không được gửi sang DeepSeek, kể cả khi Settings đã đổi sang DeepSeek."""
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param(PARAM_API_KEY, "khoa-trong-settings")
+        params.set_param(KEY_PARAMS["openai"], "khoa-openai")
+        params.set_param(KEY_PARAMS["deepseek"], False)
         with patch.dict(os.environ, {"AI_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "", "OPENAI_API_KEY": ""}):
-            for saved in ("openai", False):  # khóa của bên khác, hoặc không rõ của bên nào
+            for saved in ("openai", "deepseek", False):
                 params.set_param(PARAM_PROVIDER, saved)
                 with self.assertRaises(LlmNotConfigured):
                     REAL_LLM_CLIENT(ChatController(), self.env)
-            params.set_param(PARAM_PROVIDER, "deepseek")
-            self.assertEqual(REAL_LLM_CLIENT(ChatController(), self.env)._api_key, "khoa-trong-settings")
+            params.set_param(KEY_PARAMS["deepseek"], "khoa-deepseek")
+            self.assertEqual(REAL_LLM_CLIENT(ChatController(), self.env)._api_key, "khoa-deepseek")
 
     def test_anonymous_request_is_refused(self):
         response = self.url_open(
@@ -298,7 +300,7 @@ class TestChatController(HttpCase):
         # Tham số hỏng thì quay về mặc định; chưa có khóa thì báo chưa cấu hình.
         self.set_param(PARAM_ENABLED, False)
         self.set_param(PARAM_RATE_LIMIT, "abc")
-        self.set_param(PARAM_API_KEY, False)
+        self.set_param(KEY_PARAMS["openai"], False)
         self.llm_factory = REAL_LLM_CLIENT
         with patch.dict(os.environ, {"AI_PROVIDER": "openai", "OPENAI_API_KEY": ""}):
             data = self.call(CONFIG)["data"]

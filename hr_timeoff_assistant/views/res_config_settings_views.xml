@@ -18,7 +18,7 @@
                         <span>lượt/người/giờ</span>
                     </setting>
                     <setting id="hta_provider_setting" string="Kết nối mô hình"
-                             help="Khóa không hiển thị lại sau khi lưu. Biến môi trường trên máy chủ (AI_PROVIDER, OPENAI_API_KEY, ANTHROPIC_API_KEY), nếu có, được ưu tiên hơn trang này.">
+                             help="Mỗi nhà cung cấp có khóa riêng, không hiển thị lại sau khi lưu. Biến môi trường trên máy chủ (AI_PROVIDER, DEEPSEEK_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY), nếu có, được ưu tiên hơn trang này. Claude chưa dùng được ở bản này.">
                         <div class="content-group">
                             <div class="row mt8">
                                 <label for="hta_provider" class="col-lg-5 o_light_label"/>
@@ -31,13 +31,14 @@
                             <div class="row mt8">
                                 <label for="hta_api_key_input" class="col-lg-5 o_light_label"/>
                                 <field name="hta_api_key_input" password="True"
-                                       placeholder="Để trống để giữ khóa hiện tại"/>
+                                       placeholder="Để trống để giữ khóa đã lưu của nhà cung cấp này"/>
                             </div>
                             <div class="row mt8">
                                 <label for="hta_api_key_set" class="col-lg-5 o_light_label"/>
                                 <field name="hta_api_key_set"/>
                             </div>
                         </div>
+                        <div class="text-warning mt8">Mô hình chọn ở đây mới được lưu, chưa áp dụng vào câu trả lời.</div>
                     </setting>
                     <setting id="hta_generation_setting" string="Tham số trả lời"
                              help="Temperature và ngưỡng tương đồng trong khoảng 0,0 đến 1,0. Đoạn quy chế dưới ngưỡng không được dùng làm căn cứ.">
@@ -55,6 +56,7 @@
                                 <field name="hta_similarity_threshold"/>
                             </div>
                         </div>
+                        <div class="text-warning mt8">Ba tham số này mới được lưu, chưa áp dụng vào câu trả lời.</div>
                     </setting>
                 </block>
             </xpath>

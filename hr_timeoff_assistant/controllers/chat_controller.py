@@ -26,7 +26,7 @@ from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from ..models.res_config_settings import (
     DEFAULT_RATE_LIMIT,
-    PARAM_API_KEY,
+    KEY_PARAMS,
     PARAM_ENABLED,
     PARAM_PROVIDER,
     PARAM_RATE_LIMIT,
@@ -126,9 +126,9 @@ class ChatController(http.Controller):
         try:
             with env.cr.savepoint():
                 # sudo() chỉ để đọc cấu hình chung, như _llm_client bên dưới.
-                extra = env["ir.config_parameter"].sudo().get_param(PARAM_FORBIDDEN_KEYS)
+                forbidden = env["ir.config_parameter"].sudo().get_param(PARAM_FORBIDDEN_KEYS)
                 chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry,
-                                              limits=self._limits(env), extra_forbidden_keys=extra or None)
+                                              limits=self._limits(env), extra_forbidden_keys=forbidden or None)
                 try:
                     return _ok(use_case(chat))
                 except ChatError as exc:
@@ -157,13 +157,12 @@ class ChatController(http.Controller):
         ``sudo()`` chỉ để đọc ``ir.config_parameter`` — cấu hình chung, không phải dữ liệu
         cá nhân (SDS 7.1). Thiếu cấu hình thì ``create_llm_client`` ném LlmNotConfigured.
 
-        Settings chỉ lưu một khóa, đi cặp với nhà cung cấp chọn ở đó. ``AI_PROVIDER`` đổi sang bên khác
-        thì không dùng khóa này, để khóa OpenAI không bị gửi sang DeepSeek (góp ý của Tín ở PR #48)."""
+        Settings lưu khóa riêng cho từng nhà cung cấp (``KEY_PARAMS``). Chỉ đọc khóa của đúng bên sắp gọi,
+        nên khóa OpenAI không bao giờ bị gửi sang DeepSeek (góp ý ở PR #48, #49)."""
         params = env["ir.config_parameter"].sudo()
-        saved_provider = (params.get_param(PARAM_PROVIDER) or "").strip().lower()
-        provider = (os.environ.get("AI_PROVIDER") or "").strip().lower() or saved_provider
+        provider = (os.environ.get("AI_PROVIDER") or params.get_param(PARAM_PROVIDER) or "").strip().lower()
         key_env = PROVIDER_KEY_ENV.get(provider)
         api_key = os.environ.get(key_env) if key_env else None
-        if not api_key and provider == saved_provider:
-            api_key = params.get_param(PARAM_API_KEY)
+        if not api_key and provider in KEY_PARAMS:
+            api_key = params.get_param(KEY_PARAMS[provider])
         return create_llm_client(provider, api_key=api_key or None, embed_api_key=os.environ.get(EMBED_KEY_ENV) or None)
