@@ -132,6 +132,12 @@
     border-bottom-left-radius: .2rem;
 }
 
+// Liên kết mở đơn (HTA-26): gạch chân để phân biệt với chữ thường trên nền xám.
+.o_hta_body a {
+    font-weight: 600;
+    text-decoration: underline;
+}
+
 .o_hta_citations {
     margin-top: .5rem;
     padding-top: .4rem;

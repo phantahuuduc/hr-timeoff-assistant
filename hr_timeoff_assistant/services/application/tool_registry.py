@@ -36,6 +36,7 @@ from typing import Any, Callable
 
 from ..domain.leave_request import LeaveCalculatorError
 from ..domain.tool_schema import NAME_PATTERN, check_schema, validate_arguments
+from ..ports.approvals import ApprovalPort
 from ..ports.leave import LeavePort
 from ..ports.session import Session
 
@@ -50,6 +51,7 @@ class ToolContext:
 
     session: Session
     leave: LeavePort
+    approvals: ApprovalPort
 
 
 class ToolError(Exception):
