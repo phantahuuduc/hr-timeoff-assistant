@@ -225,9 +225,12 @@ class TestSecurity(HtaCommon):
 
         if C.M_DOCUMENT in self.env:
             Doc = self.env[C.M_DOCUMENT]
+            fixture = os.path.join(os.path.dirname(__file__), "fixtures", "quy_che_mau.docx")
+            with open(fixture, "rb") as fh:
+                raw_docx = fh.read()
             att = self.env["ir.attachment"].sudo().create({
-                "name": "quy_che_test.docx",
-                "raw": b"PK\x03\x04",
+                "name": "quy_che_mau.docx",
+                "raw": raw_docx,
                 "mimetype": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             })
             doc_vals = {
