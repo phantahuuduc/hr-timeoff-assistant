@@ -34,6 +34,7 @@ class OdooConversationStore(ConversationStore):
         return self.message_model.create({"conversation_id": conversation_id, "role": "user", "content": text}).id
 
     def add_reply(self, conversation_id, result):
+        pending = result.get("pending_action") or {}
         return self.message_model.create({
             "conversation_id": conversation_id,
             "role": "assistant",
@@ -44,6 +45,7 @@ class OdooConversationStore(ConversationStore):
             "tool_calls": result["tool_calls"] or False,
             "token_in": result["token_in"],
             "token_out": result["token_out"],
+            "draft_id": pending.get("draft_id") or False,  # chỉ thẻ lập đơn mới có (HTA-23)
         }).id
 
     def messages(self, conversation_id, limit):

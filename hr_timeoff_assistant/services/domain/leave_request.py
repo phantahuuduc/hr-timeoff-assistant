@@ -9,8 +9,11 @@ ngày tháng ở đây thường đến từ mô hình ngôn ngữ, là dữ li�
 
 from __future__ import annotations
 
+import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
+from typing import Protocol, TypeVar
 
 PERIODS = ("am", "pm")
 # Một đơn hơn một năm gần như chắc chắn là mô hình đọc nhầm năm. Chặn sớm thay vì
@@ -66,6 +69,8 @@ class LeaveDuration:
     number_of_hours: float
     request_unit: str        # đơn vị của loại phép: 'day', 'half_day' hoặc 'hour'
     half_day_applied: bool   # True khi Odoo thật sự tính theo buổi sáng / chiều
+    starts_at: datetime | None = None  # giờ vào ca đầu và tan ca cuối, UTC không kèm múi giờ (HTA-23)
+    ends_at: datetime | None = None
 
 
 def _as_date(value) -> date:
@@ -100,3 +105,32 @@ def validate_leave_type_id(leave_type_id) -> int:
     if isinstance(leave_type_id, bool) or not isinstance(leave_type_id, int) or leave_type_id <= 0:
         raise LeaveCalculatorError("INVALID_LEAVE_TYPE")
     return leave_type_id
+
+
+class _Named(Protocol):
+    name: str
+
+
+NamedT = TypeVar("NamedT", bound=_Named)
+
+
+def _plain(text: str) -> str:
+    """Bỏ dấu, hoa thường và khoảng trắng thừa: "phep nam" vẫn khớp "Phép năm"."""
+    decomposed = unicodedata.normalize("NFD", text.casefold().replace("đ", "d"))
+    return " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).split())
+
+
+def match_leave_type(wanted: str, leave_types: Iterable[NamedT]) -> NamedT | None:
+    """Loại phép người dùng muốn nói tới, hoặc None khi không có hay có nhiều hơn một (HTA-23).
+
+    Thử khớp cả tên trước, sau đó mới tới một phần tên. Không chọn bừa loại gần giống nhất: sai loại phép
+    là trừ nhầm số dư."""
+    leave_types = list(leave_types)
+    target = _plain(wanted)
+    if not target:
+        return None
+    for matches in (lambda name: name == target, lambda name: f" {target} " in f" {name} "):
+        found = [t for t in leave_types if matches(_plain(t.name))]
+        if found:
+            return found[0] if len(found) == 1 else None
+    return None

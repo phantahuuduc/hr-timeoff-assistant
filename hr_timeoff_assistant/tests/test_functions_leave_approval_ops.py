@@ -126,7 +126,7 @@ class TestFunctions(HtaCommon):
         self.assertEqual(kinds, {"own_leave", "public_holiday", "colleague"})
         self.assertNotIn("khám bệnh", repr(res))
 
-    @unittest.skipUnless(C.has_tool(C.TOOL_PREPARE), "Chờ HTA-21 (prepare_leave_request)")
+    @unittest.skipUnless(C.has_tool(C.TOOL_PREPARE), "Chờ HTA-23 (prepare_leave_request)")
     def test_func_03_prepare_does_not_create_leave(self):
         """REQ-FUNC-04, BR-02: lập bản nháp không tạo hr.leave."""
         d = C.future_monday(17)
@@ -152,7 +152,7 @@ class TestFunctions(HtaCommon):
         )
         return self.env[C.M_DRAFT].with_user(self.u_a).browse(res["draft_id"])
 
-    @unittest.skipUnless(C.has_tool(C.TOOL_PREPARE), "Chờ HTA-21/HTA-24 (prepare & confirm)")
+    @unittest.skipUnless(C.can_confirm_draft(), "Chờ HTA-24 (xác nhận bản nháp)")
     def test_func_04_confirm_creates_one_leave(self):
         """REQ-FUNC-05: xác nhận bản nháp hợp lệ -> 1 hr.leave, state=confirm, assistant_origin=True."""
         draft = self._draft(days=2)
@@ -163,7 +163,7 @@ class TestFunctions(HtaCommon):
         self.assertEqual(leave.state, "confirm")
         self.assertTrue(leave.assistant_origin)
 
-    @unittest.skipUnless(C.has_tool(C.TOOL_PREPARE), "Chờ HTA-21/HTA-24 (prepare & confirm)")
+    @unittest.skipUnless(C.can_confirm_draft(), "Chờ HTA-24 (xác nhận bản nháp)")
     def test_func_05_expired_draft_rejected(self):
         """REQ-FUNC-05: bản nháp quá hạn -> từ chối, không tạo đơn."""
         draft = self._draft(days=1, weeks=19)
@@ -174,7 +174,7 @@ class TestFunctions(HtaCommon):
         self.assertEqual(self.leave_count(), before)
 
 
-@unittest.skipUnless(C.has_tool(C.TOOL_PREPARE), "Chờ HTA-21/HTA-24 (prepare & confirm)")
+@unittest.skipUnless(C.has_confirm_route(), "Chờ HTA-24 (endpoint chat/confirm)")
 @tagged("post_install", "-at_install")
 class TestFunctionsHttp(HtaHttpCommon):
 
