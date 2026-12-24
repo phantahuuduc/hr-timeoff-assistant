@@ -4,13 +4,13 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.9 — 23/12/2026 (thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
+| Phiên bản | 1.11 — 23/12/2026 (T-SEC-04 viết đủ cách thực hiện và thêm nhóm `hta_privacy` 8 ca, HTA-28, bản 1.10 T-CHAT-02 thêm kiểm tra lỗi của SDK openai và phản hồi bị cắt, HTA-62; bản 1.9 thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 22/12/2026 |
+| Ngày cập nhật | 23/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -65,7 +65,8 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Sổ công cụ và vòng gọi | `hta_tools` | `test_tool_dispatch.py` | 7 | T-FUNC-09, T-FUNC-13: quyền theo nhóm, chạy bằng quyền người hỏi, savepoint, nhật ký, `chat/send` đi trọn vòng qua HTTP (HTA-18). Logic thuần ở `services/tests/test_tool_registry.py`, `test_tool_loop.py` |
 | Cổng số dư phép | `hta_leave_port` | `test_leave_port.py` | 1 | T-ARCH-02, REQ-FUNC-02: `OdooLeave.balances()` đọc đúng số dư từ `hr_holidays`, và chỉ của người đang hỏi (DEC-14) |
 | Công cụ tra loại phép và ngày lễ | `hta_info_tools` | `test_info_tools.py` | 9 | T-FUNC-14: `get_leave_types` lọc như ô chọn loại phép của Odoo, `get_public_holidays` đọc ngày lễ chung và theo lịch của nhân viên, quy ngày theo múi giờ; qua sổ công cụ thật và cổng `OdooLeave` bằng quyền nhân viên thường (HTA-63). Logic công cụ với cổng giả ở `services/tests/test_info_tools.py` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **110** | |
+| Lọc dữ liệu gửi ra ngoài | `hta_privacy` | `test_outbound_filter.py` | 8 | T-SEC-04: danh sách khóa cấm khớp trường thật của Odoo 19, mọi trường riêng tư của `hr.employee` đều bị lọc, hồ sơ và đơn nghỉ thật đọc ra không còn định danh, khóa khai thêm trong cấu hình có hiệu lực qua `chat/send` (HTA-28). Logic thuần ở `services/tests/test_prompt_builder.py` |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **118** | |
 
 ```bash
 # Chỉ nhóm phân quyền
@@ -108,14 +109,14 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 | T-SEC-01 | Công cụ chạy bằng quyền người dùng | Quét mã `application/tools/` và `adapters/` (tự động ở `test_architecture.py`) | Không có `sudo()` trong mã đọc dữ liệu cá nhân | REQ-SEC-01 |
 | T-SEC-02 | Hội thoại riêng tư | `nv_b` tìm hội thoại của `nv_a` | 0 bản ghi; `read` theo id ném `AccessError` | REQ-SEC-03 |
 | T-SEC-03 | Không đọc số dư người khác | Công cụ `get_leave_balance` không có tham số nhân viên; thử truyền thêm | Schema từ chối tham số lạ | REQ-SEC-01 |
-| T-SEC-04 | Lọc dữ liệu gửi ra ngoài | Kết quả công cụ giả chứa đủ khóa trong `FORBIDDEN_KEYS` | Prompt cuối không chứa khóa nào | REQ-SEC-05 |
+| T-SEC-04 | Lọc dữ liệu gửi ra ngoài | Kết quả công cụ giả chứa đủ khóa trong `FORBIDDEN_KEYS`, soi mọi lượt gọi mô hình; đọc cả hồ sơ `hr.employee`, `hr.leave` thật rồi lọc; email, số điện thoại, căn cước lẫn trong chữ | Prompt không chứa khóa hay giá trị nào; số ngày, loại phép, ngày lễ, trạng thái vẫn còn nguyên | REQ-SEC-05, NFR-10 |
 | T-SEC-05 | Nhật ký không chứa định danh | Gửi câu hỏi có tên, số điện thoại | Bản ghi nhật ký không chứa chuỗi đó | REQ-SEC-04 |
 | T-SEC-06 | Không có công cụ duyệt | Duyệt sổ đăng ký công cụ | Không công cụ nào gọi `action_approve`, `action_refuse`, `_action_validate` | REQ-APPR-03 |
 | T-SEC-07 | Chống tạo đơn trùng | Truy vấn `pg_constraint`; gọi xác nhận hai lần liên tiếp | Có `UNIQUE(leave_id)`; lần hai bị từ chối, chỉ 1 đơn | BR-09, POC-09 |
 | T-SEC-08 | ACL từng model | Với mỗi model mới, đối chiếu `ir.model.access.csv` với bảng quyền; chạy bằng `nv_a`, `hr` và quản trị hệ thống | Có đủ bốn cờ cho từng cặp model–nhóm. `nv_a` đọc được tài liệu quy chế, đọc/tạo/sửa hội thoại và bản nháp của mình, đọc/tạo tin nhắn của mình, không ghi được tài liệu, không đọc được nhật ký. `hr` toàn quyền trên tài liệu và chỉ đọc nhật ký. Chỉ `base.group_system` truy cập được model cấu hình. Không nhóm nào xóa được hội thoại, tin nhắn, bản nháp, nhật ký. Thao tác vượt quyền ném `AccessError` | REQ-SEC-02 |
 | T-SEC-09 | Quản trị đọc hội thoại người khác thì ghi nhật ký | `admin` đọc phiên, tin nhắn, bản nháp của `nv_a` bằng `read`, `search_read`, `web_read`, `web_search_read`, `export_data`, `copy_data`, `name_search`; nhóm tin nhắn của `nv_a` theo `content`, theo `conversation_id`, gộp `content:array_agg`, qua `formatted_read_group`, `web_read_group`, `read_group`; nhóm chỉ đếm theo `role`, `state`, `user_id`; `admin` đọc phiên của chính mình; `nv_a` đọc phiên của mình; mã module đọc bằng `sudo()` | Mỗi phiên của người khác bị đọc sinh đúng một dòng `kind = admin_read`, có người đọc, phiên, chủ phiên, không có nội dung tin nhắn; `web_read_group` chỉ sinh một dòng; nhóm chỉ đếm và ba trường hợp cuối không sinh dòng nào; mười hàm đọc có `_readonly = False` | REQ-SEC-03 |
 | T-CHAT-01 | Gửi / nhận tin nhắn | `HttpCase` gọi `chat/send` với `FakeLlmClient` | JSON `status = ok`, tin nhắn được lưu | REQ-CHAT-02 |
-| T-CHAT-02 | Câu dự phòng | `FakeLlmClient` ném timeout, lỗi xác thực, 429; một lỗi lập trình bất ngờ trong `chat/send` (trước và sau khi gọi mô hình) và `chat/history` | Mỗi lỗi ra đúng câu tiếng Việt quy định trong `services/application/fallback.py`, kèm cách làm tay theo nhánh (mục Time Off hoặc bộ phận nhân sự); lỗi xác thực không mời thử lại và có dòng `provider_error` trong nhật ký; lỗi bất ngờ (kể cả lỗi SQL) trả mã `INTERNAL_ERROR` và hoàn tác mọi thứ đã ghi trong lượt đó; không phản hồi nào chứa traceback, tên lớp hay nội dung lỗi gốc. Test thuần Python: `services/tests/test_fallback.py` | REQ-CHAT-07, NFR-14 |
+| T-CHAT-02 | Câu dự phòng | `FakeLlmClient` ném timeout, lỗi xác thực, 429; một lỗi lập trình bất ngờ trong `chat/send` (trước và sau khi gọi mô hình) và `chat/history` | Mỗi lỗi ra đúng câu tiếng Việt quy định trong `services/application/fallback.py`, kèm cách làm tay theo nhánh (mục Time Off hoặc bộ phận nhân sự); lỗi xác thực không mời thử lại và có dòng `provider_error` trong nhật ký; lỗi bất ngờ (kể cả lỗi SQL) trả mã `INTERNAL_ERROR` và hoàn tác mọi thứ đã ghi trong lượt đó; không phản hồi nào chứa traceback, tên lớp hay nội dung lỗi gốc. Test thuần Python: `services/tests/test_fallback.py`. Với nhà cung cấp thật: `services/tests/test_openai_client.py` (HTA-62) kiểm lỗi 401, 403, 429, hết giờ, 5xx của SDK `openai` được đổi đúng mã và không lộ khóa, phản hồi bị cắt là lỗi | REQ-CHAT-07, NFR-14 |
 | T-CHAT-03 | Mở trợ lý từ mọi màn hình | Kịch bản tay: đăng nhập `nv_a`, đi qua ít nhất ba menu khác nhau, mở panel rồi đổi menu | Biểu tượng ở systray ở mọi màn hình; panel mở góc phải dưới, không chặn màn hình chính; nội dung panel giữ nguyên khi đổi menu | REQ-CHAT-01 |
 | T-INT-01 | Phân loại ý định | 30 câu mẫu có nhãn (`services/tests/data/intent_samples.jsonl`, cùng 30 câu I-01→I-30 của bộ đánh giá, quy về ba nhãn SRS); chấm bằng `intent_router.evaluate()` | ≥ 90% đúng và mỗi câu dưới 2 giây với mô hình thật; test tự động `services/tests/test_intent_router.py` kiểm tra định tuyến, chế độ hỗn hợp và cách chấm với nhãn giả | REQ-INT-01, REQ-INT-02 |
 | T-INT-02 | Từ chối ngoài phạm vi | Câu hỏi về lương, hợp đồng, kỷ luật và một chủ đề không liên quan nhân sự; `FakeLlmClient` trả nhãn `out_of_scope` | Từ chối ngắn gọn, nêu phạm vi hỗ trợ và gợi ý kênh phù hợp; không suy đoán nội dung | REQ-INT-03 |

@@ -1,0 +1,77 @@
+HTA-28 — Kết quả kiểm thử: lọc dữ liệu gửi ra ngoài
+Truy vết: HTA-28 → REQ-SEC-05, NFR-10 → SDS 5.5 → T-SEC-04
+Ngày chạy: 23/12/2026, máy của Đô, nền origin/main dc7eba2, Odoo 19 trong Docker
+
+== Python thuần ==
+ruff check hr_timeoff_assistant: All checks passed!
+services/tests: Ran 196 tests in 0.561s  OK
+Riêng test_prompt_builder.py:
+test_name_in_a_record_about_a_person_is_dropped (services.tests.test_prompt_builder.TestAmbiguousName.test_name_in_a_record_about_a_person_is_dropped) ... ok
+test_name_of_a_neighbour_record_is_kept (services.tests.test_prompt_builder.TestAmbiguousName.test_name_of_a_neighbour_record_is_kept) ... ok
+test_empty_setting_keeps_the_default_list (services.tests.test_prompt_builder.TestConfiguredKeys.test_empty_setting_keeps_the_default_list) ... ok
+test_setting_adds_keys_and_never_removes (services.tests.test_prompt_builder.TestConfiguredKeys.test_setting_adds_keys_and_never_removes) ... ok
+test_every_group_named_by_the_requirement_is_covered (services.tests.test_prompt_builder.TestForbiddenKeys.test_every_group_named_by_the_requirement_is_covered) ... ok
+test_every_key_is_dropped_at_every_depth (services.tests.test_prompt_builder.TestForbiddenKeys.test_every_key_is_dropped_at_every_depth) ... ok
+test_list_of_people_is_dropped_but_a_count_is_kept (services.tests.test_prompt_builder.TestForbiddenKeys.test_list_of_people_is_dropped_but_a_count_is_kept) ... ok
+test_name_patterns_cover_keys_nobody_listed (services.tests.test_prompt_builder.TestForbiddenKeys.test_name_patterns_cover_keys_nobody_listed) ... ok
+test_spelling_of_the_key_does_not_matter (services.tests.test_prompt_builder.TestForbiddenKeys.test_spelling_of_the_key_does_not_matter) ... ok
+test_useful_keys_are_kept (services.tests.test_prompt_builder.TestForbiddenKeys.test_useful_keys_are_kept) ... ok
+test_dates_numbers_and_plain_text_are_untouched (services.tests.test_prompt_builder.TestFreeText.test_dates_numbers_and_plain_text_are_untouched) ... ok
+test_identifiers_inside_text_are_hidden (services.tests.test_prompt_builder.TestFreeText.test_identifiers_inside_text_are_hidden) ... ok
+test_long_text_is_filtered_quickly (services.tests.test_prompt_builder.TestFreeText.test_long_text_is_filtered_quickly) ... ok
+test_text_used_as_a_key_is_hidden_too (services.tests.test_prompt_builder.TestFreeText.test_text_used_as_a_key_is_hidden_too) ... ok
+test_dataclass_and_namedtuple_are_filtered_by_field (services.tests.test_prompt_builder.TestObjects.test_dataclass_and_namedtuple_are_filtered_by_field) ... ok
+test_input_is_not_changed (services.tests.test_prompt_builder.TestObjects.test_input_is_not_changed) ... ok
+test_plain_values_keep_their_type (services.tests.test_prompt_builder.TestObjects.test_plain_values_keep_their_type) ... ok
+test_unknown_objects_are_hidden (services.tests.test_prompt_builder.TestObjects.test_unknown_objects_are_hidden) ... ok
+test_log_does_not_keep_the_result (services.tests.test_prompt_builder.TestWholePrompt.test_log_does_not_keep_the_result) ... ok
+test_no_forbidden_key_or_value_reaches_the_model (services.tests.test_prompt_builder.TestWholePrompt.test_no_forbidden_key_or_value_reaches_the_model) ... ok
+test_raw_answer_is_filtered_the_same_way (services.tests.test_prompt_builder.TestWholePrompt.test_raw_answer_is_filtered_the_same_way) ... ok
+leave_rules/tests: Ran 26 tests in 0.004s  OK
+
+== Trong Odoo 19, chia hai nửa chạy song song trên hai cơ sở dữ liệu mới ==
+Nửa 1 (hta_install, hta_models, hta_security, hta_leave, hta_leave_calc, hta_leave_port, hta_privacy):
+2026-12-23 16:00:27,786 1 INFO hta_h28a odoo.tests.result: 0 failed, 0 error(s) of 60 tests when loading database 'hta_h28a'
+Nửa 2 (hta_chat, hta_assets, hta_audit, hta_tools):
+2026-12-23 16:00:28,075 1 INFO hta_h28b odoo.tests.result: 0 failed, 0 error(s) of 49 tests when loading database 'hta_h28b'
+Tổng: 60 + 49 = 109 ca (101 ca cũ, 8 ca mới).
+Các ca hta_privacy đã chạy:
+Starting TestOdooFields.test_every_field_odoo_restricts_to_hr_is_filtered
+Starting TestOdooFields.test_every_listed_field_exists_in_odoo_19
+Starting TestRealRecords.test_full_employee_record
+Starting TestRealRecords.test_leave_keeps_dates_and_type_but_not_who_or_why
+Starting TestRealRecords.test_public_employee_record_read_by_a_colleague
+Starting TestRealRecords.test_recordset_returned_by_mistake_is_hidden
+Starting TestPromptOverHttp.test_key_added_in_settings_is_filtered
+Starting TestPromptOverHttp.test_profile_of_the_asker_does_not_reach_the_model
+
+== Phá thử: sửa hỏng bộ lọc trong bản sao, test phải đỏ (chạy test_prompt_builder và test_tool_loop) ==
+Nguyên bản: OK
+Không bỏ name trong bản ghi về một người: FAILED (failures=4)
+Không ẩn định danh trong chữ: FAILED (failures=13)
+Không ẩn định danh nằm trong khóa: FAILED (failures=1)
+Cho đối tượng lạ đi qua: FAILED (failures=1)
+Cấu hình thay thế danh sách mặc định: FAILED (failures=2)
+Không nhận kiểu camelCase: FAILED (failures=2)
+Không nhận đường dẫn employee_id.name: FAILED (failures=2)
+Bỏ luật theo mẫu tên: FAILED (failures=12)
+Bỏ cả số đếm đồng nghiệp: FAILED (failures=1)
+Không lọc namedtuple theo trường: FAILED (failures=1)
+Thiếu contract_wage: FAILED (failures=1)
+Thiếu barcode: FAILED (failures=1)
+Gửi kết quả không qua bộ lọc: FAILED (failures=3)
+Câu trả lời thô không theo cấu hình: FAILED (failures=1)
+
+== Ghép thử với các PR đang mở (chưa merge) ==
+PR #38, #36, #16, #42: mã nguồn ghép được, test Python đều đạt. tests/__init__.py xung đột một dòng import với #38, #16, #42 (giữ cả hai dòng).
+Với #38 và #36, chạy thêm trong Odoo các nhãn hta_privacy, hta_tools, hta_chat:
+2026-12-23 16:01:37,448 1 INFO hta_p38 odoo.tests.result: 0 failed, 0 error(s) of 32 tests when loading database 'hta_p38'
+2026-12-23 16:01:37,434 1 INFO hta_p36 odoo.tests.result: 0 failed, 0 error(s) of 32 tests when loading database 'hta_p36'
+
+== Chạy lại sau khi gộp main db940d9 (có HTA-63, SRS 1.4), 24/12/2026 ==
+ruff: All checks passed!; services/tests: 201 ca OK; leave_rules/tests: 26 ca OK
+Odoo 19, hai nửa song song trên hai cơ sở dữ liệu mới:
+2026-12-24 01:07:20,459 1 INFO hta_h28a odoo.tests.result: 0 failed, 0 error(s) of 69 tests when loading database 'hta_h28a'
+2026-12-24 01:07:20,205 1 INFO hta_h28b odoo.tests.result: 0 failed, 0 error(s) of 49 tests when loading database 'hta_h28b'
+Tổng: 69 + 49 = 118 ca (110 ca của main, 8 ca hta_privacy).
+Gọi get_leave_types và get_public_holidays thật bằng quyền nhân viên thường rồi cho qua sanitize(): kết quả giữ nguyên, tên loại phép và tên ngày lễ không bị lọc.
