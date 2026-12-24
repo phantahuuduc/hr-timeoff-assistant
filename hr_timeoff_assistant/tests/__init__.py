@@ -11,3 +11,4 @@ from . import test_leave_port
 from . import test_info_tools
 from . import test_policy_document
 from . import test_outbound_filter
+from . import test_settings
