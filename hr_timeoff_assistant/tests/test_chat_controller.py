@@ -209,11 +209,21 @@ class TestChatController(HttpCase):
         self.env["ir.config_parameter"].sudo().set_param(PARAM_PROVIDER, False)
         self.env["ir.config_parameter"].sudo().set_param(PARAM_API_KEY, False)
         clean_env = {k: v for k, v in os.environ.items()
-                     if k not in ("AI_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")}
+                     if k not in ("AI_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")}
         with patch.dict(os.environ, clean_env, clear=True):
             result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
         self.assertEqual(result["error"]["code"], "PROVIDER_NOT_CONFIGURED")
         self.assertIn("quản trị viên", result["error"]["message"])
+
+    def test_deepseek_chat_uses_openai_key_only_for_embedding(self):
+        """DEC-15: khóa DeepSeek cho chat, khóa OpenAI cho embedding, không lẫn sang nhau."""
+        keys = {"AI_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "khoa-chat", "OPENAI_API_KEY": "khoa-embedding"}
+        with patch.dict(os.environ, keys):
+            client = REAL_LLM_CLIENT(ChatController(), self.env)
+        self.assertEqual(type(client).__name__, "DeepSeekClient")
+        self.assertEqual((client._api_key, client._embedder._api_key), ("khoa-chat", "khoa-embedding"))
+        with patch.dict(os.environ, {**keys, "OPENAI_API_KEY": ""}):
+            self.assertIsNone(REAL_LLM_CLIENT(ChatController(), self.env)._embedder)
 
     def test_anonymous_request_is_refused(self):
         response = self.url_open(

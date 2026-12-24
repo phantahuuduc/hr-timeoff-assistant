@@ -1,0 +1,10 @@
+{"id": "T-01", "question": "Có những loại nghỉ phép nào?", "label": "data_action"}
+{"id": "T-02", "question": "Khi lập đơn tôi được chọn loại nghỉ nào?", "label": "data_action"}
+{"id": "T-03", "question": "Tháng 1 năm 2027 công ty nghỉ lễ ngày nào?", "label": "data_action"}
+{"id": "T-04", "question": "Tết này nghỉ từ ngày nào đến ngày nào?", "label": "data_action"}
+{"id": "T-05", "question": "Tuần sau có ngày lễ nào không?", "label": "data_action"}
+{"id": "T-06", "question": "Đi làm vào ngày lễ có được nghỉ bù không?", "label": "policy_query"}
+{"id": "T-07", "question": "Phép năm chưa dùng hết có được chuyển sang năm sau không?", "label": "policy_query"}
+{"id": "T-08", "question": "Nghỉ thai sản được mấy tháng?", "label": "policy_query"}
+{"id": "T-09", "question": "Điều kiện để được nghỉ không lương là gì?", "label": "policy_query"}
+{"id": "T-10", "question": "Nghỉ việc riêng có được hưởng lương không?", "label": "policy_query"}
