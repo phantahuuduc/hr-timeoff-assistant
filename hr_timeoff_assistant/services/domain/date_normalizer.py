@@ -118,6 +118,7 @@ class NormalizedDates:
     ambiguous: list[str]
     warnings: list[str]
     duration_days: float | None = None
+    carried: bool = False  # True: câu hiện tại không nêu ngày, đây là ngày ở lượt trước (HTA-72)
 
     def span(self) -> tuple[date, date] | None:
         """Khoảng ngày bao trùm mọi cụm đã quy đổi; None nếu không có cụm nào."""
@@ -143,6 +144,9 @@ class NormalizedDates:
         if not self.mentions and not self.ambiguous:
             return ""
         lines = [
+            f"Ngày người dùng nêu ở lượt trước, hệ thống đã tính sẵn (hôm nay {_fmt(self.today)}). Câu hiện tại "
+            "nói tiếp việc đó thì dùng đúng các ngày này khi điền công cụ; sang việc khác thì bỏ qua:"
+            if self.carried else
             f"Quy đổi ngày do hệ thống tính sẵn (hôm nay {_fmt(self.today)}). "
             "Dùng đúng các ngày này khi điền công cụ, không tự tính lại:"
         ]
@@ -331,6 +335,77 @@ def normalize_dates(
             warnings.append(f'"{m.text}" rơi vào {WEEKDAY_NAMES[m.start.weekday()]}, ngày nghỉ hằng tuần.')
 
     return NormalizedDates(today, mentions, ambiguous, warnings, duration_days)
+
+
+# ---------------------------------------------------------------- câu nối tiếp (HTA-72)
+
+# "đến thứ tư": câu chỉ nêu ngày cuối. So trên chữ có dấu vì "tới" bỏ dấu thì trùng "tôi".
+_RE_ONLY_END = re.compile(r"(?:^|\s)(?:đến|tới|den)\s+(?:hết\s+|het\s+)?(?:ngày\s+|ngay\s+)?$")
+# "còn 5 ngày", "được 12 ngày": đang nói số dư, không phải số ngày muốn nghỉ.
+_RE_NOT_A_LENGTH = re.compile(r"(?<!\w)(?:còn|đã|được|duoc|mấy|bao nhiêu|mỗi)(?!\w)|(?<!\w)con\s*$")
+
+
+def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, text: str) -> NormalizedDates:
+    """Ngày đang nói tới sau câu ``text``, khi ở các lượt trước đã có ``previous``.
+
+    Lập đơn qua nhiều câu thì mỗi câu thường chỉ nêu một phần: "nghỉ thứ hai tuần sau", rồi "phép năm",
+    rồi "đến thứ tư". Nếu chỉ xét câu cuối thì không còn gì để đối chiếu với ngày mô hình điền. Chỉ ghép
+    khi chắc ý; còn lại lấy ngày của câu mới, mô hình điền khác thì trợ lý hỏi lại."""
+    length = _requested_length(current, text)
+    current = replace(current, duration_days=length)
+    if previous is None:
+        return current
+
+    if current.mentions:
+        only = current.mentions[0] if len(current.mentions) == 1 else None
+        if only is None or only.start != only.end:
+            return current
+        if previous.mentions:
+            if not _RE_ONLY_END.search(_before(text, only)):
+                return current
+            start, end = previous.span()[0], only.end
+            while end < start and only.kind == "weekday" and only.weekday_mod is None:
+                end += timedelta(days=7)
+            if end < start:
+                return current
+            said = f"{previous.mentions[0].text} đến {only.text}"
+            return replace(current, mentions=[replace(only, text=said, start=start, end=end, kind="range")])
+        pending = previous.duration_days  # "nghỉ 2 ngày" rồi "thứ hai tuần sau"
+        if length is None and pending:
+            return _with_length(current, only, pending)
+        return current
+
+    if current.ambiguous:
+        return replace(current, duration_days=length or previous.duration_days)
+    if length is None:
+        return replace(previous, today=current.today, carried=True)
+    if len(previous.mentions) == 1 and previous.mentions[0].kind != "week":  # "nghỉ thứ hai" rồi "2 ngày"
+        only = previous.mentions[0]
+        return _with_length(replace(previous, today=current.today), replace(only, end=only.start), length)
+    if previous.mentions:
+        return replace(previous, today=current.today, carried=True)
+    return replace(current, ambiguous=previous.ambiguous)
+
+
+def _before(text: str, mention: DateMention) -> str:
+    return unicodedata.normalize("NFC", text)[:mention.pos].lower()
+
+
+def _requested_length(dates: NormalizedDates, text: str) -> float | None:
+    """Số ngày muốn nghỉ nêu trong câu; None khi con số đó đang nói về số dư hay quy định."""
+    if dates.duration_days is None:
+        return None
+    original = unicodedata.normalize("NFC", text)
+    found = _RE_DURATION.search(_fold(original))
+    before = original[:found.start()].lower() if found else original.lower()
+    return None if _RE_NOT_A_LENGTH.search(before) else dates.duration_days
+
+
+def _with_length(dates: NormalizedDates, mention: DateMention, days: float) -> NormalizedDates:
+    warnings = list(dates.warnings)
+    mentions = _apply_duration([mention], (0, 0, days), DEFAULT_REST_DAYS, warnings)
+    text = f"{mention.text}, {days:g} ngày"
+    return replace(dates, mentions=[replace(mentions[0], text=text)], warnings=warnings, duration_days=days)
 
 
 # ---------------------------------------------------------------- hậu xử lý

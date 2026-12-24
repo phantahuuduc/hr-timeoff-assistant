@@ -6,7 +6,7 @@ from datetime import date
 from ..adapters.odoo_session import OdooSession
 from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveDuration
-from ..ports.conversation import ConversationStore
+from ..ports.conversation import ConversationStore, PastMessage
 from ..ports.leave import LeaveBalance, LeavePort
 
 
@@ -109,11 +109,16 @@ class MemoryConversations(ConversationStore):
         return len(self.data[conversation_id])
 
     def add_reply(self, conversation_id, result):
-        self.data[conversation_id].append({"role": "assistant", "body": result["answer"]})
+        self.data[conversation_id].append({"role": "assistant", "body": result["answer"],
+                                           "tools": tuple(c["name"] for c in result["tool_calls"])})
         return len(self.data[conversation_id])
 
     def messages(self, conversation_id, limit):
         return self.data[conversation_id][-limit:]
+
+    def recent(self, conversation_id, limit):
+        return [PastMessage(m["role"], m["body"], date(2026, 12, 22), m.get("tools", ()))
+                for m in self.data[conversation_id][-limit:]]
 
 
 def fake_context(env=None, today=date(2026, 12, 22), leave=None):
