@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04, Quality & Verification |
-| Phiên bản | 1.12 — 24/12/2026 (T-CHAT-02 và T-INT-01 thêm phần DeepSeek, nhóm `hta_chat` thành 18 ca, HTA-62, DEC-15; bản 1.11 T-SEC-04 viết đủ cách thực hiện và thêm nhóm `hta_privacy` 8 ca, HTA-28; bản 1.10 T-CHAT-02 thêm kiểm tra lỗi của SDK openai và phản hồi bị cắt, HTA-62; bản 1.9 thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
+| Phiên bản | 1.12 — 24/12/2026 (T-CHAT-02 và T-INT-01 thêm phần DeepSeek, nhóm `hta_chat` thành 19 ca, HTA-62, DEC-15; bản 1.11 T-SEC-04 viết đủ cách thực hiện và thêm nhóm `hta_privacy` 8 ca, HTA-28; bản 1.10 T-CHAT-02 thêm kiểm tra lỗi của SDK openai và phản hồi bị cắt, HTA-62; bản 1.9 thêm T-FUNC-14 và nhóm test `hta_info_tools`, HTA-63; bản 1.8 T-CHAT-02 thêm ca lỗi xác thực ghi nhật ký, ca lỗi bất ngờ và lỗi SQL không lộ traceback và được hoàn tác, mã `INTERNAL_ERROR`, nhóm `hta_chat` thành 17 ca, HTA-13; bản 1.7 thêm T-ARCH-01, T-ARCH-02 và nhóm `hta_leave_port`, DEC-14; bản 1.6 thêm nhóm `hta_tools`, ca loại phép không dùng được ở T-LEAVE-02 và các đường đọc mới ở T-SEC-09) |
 | Phạm vi | Cách kiểm chứng MVP (`MVP_Scope.md`). Báo cáo kiểm thử chi tiết làm sau, ở buổi 16–17 |
 | Tác giả | Hiếu (vùng 04) |
 | Người đóng góp | Đức (vùng 01), Đô (vùng 03) |
@@ -58,7 +58,7 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Model của trợ lý | `hta_models` | `test_models.py` | 13 | Bốn bảng, ràng buộc `UNIQUE(leave_id)`, xóa dây chuyền, nhãn ý định |
 | Phân quyền | `hta_security` | `test_security.py` | 11 | ACL từng model, record rule, người dùng A không đọc được dữ liệu của B |
 | Trường mở rộng `hr.leave` | `hta_leave` | `test_hr_leave.py` | 6 | `assistant_origin`, `assistant_conversation_id`, `min_notice_days` |
-| Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 18 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, lỗi xác thực ghi nhật ký, lỗi bất ngờ ở mọi đoạn của `chat/send` và `chat/history` không lộ traceback và được hoàn tác, lỗi SQL cũng vậy, giới hạn 50 tin, khóa chat và khóa embedding không lẫn nhau (T-CHAT-01, T-CHAT-02) |
+| Endpoint hội thoại | `hta_chat` | `test_chat_controller.py` | 19 | `chat/send`, `chat/history` qua HTTP thật: khuôn phản hồi, phiên của người khác, tin rỗng hoặc quá dài, lỗi nhà cung cấp, lỗi xác thực ghi nhật ký, lỗi bất ngờ ở mọi đoạn của `chat/send` và `chat/history` không lộ traceback và được hoàn tác, lỗi SQL cũng vậy, giới hạn 50 tin, khóa chat và khóa embedding không lẫn nhau (T-CHAT-01, T-CHAT-02) |
 | Tài nguyên widget | `hta_assets` | `test_assets.py` | 3 | Tệp của widget nằm trong `web.assets_backend`; SCSS biên dịch không lỗi; bộ JS có component và template của panel (HTA-11). Hành vi trên trình duyệt kiểm bằng kịch bản tay T-CHAT-03 |
 | Quy đổi số ngày nghỉ | `hta_leave_calc` | `test_leave_calculator.py` | 20 | T-LEAVE-02: bản ghi ảo `hr.leave.new()`, cuối tuần, ngày lễ, nửa ngày theo `request_date_from_period`, không tạo đơn, chạy bằng quyền nhân viên thường; loại phép rỗng, không tồn tại, đã lưu trữ, của công ty khác trả `INVALID_LEAVE_TYPE`; khoảng chỉ có cuối tuần ra 0 ngày (HTA-54) |
 | Nhật ký quản trị đọc hội thoại | `hta_audit` | `test_admin_read_audit.py` | 22 | T-SEC-09: `read`, `search_read`, `web_read`, `web_search_read`, `export_data`, `copy_data`, `name_search` và các hàm nhóm trên trường mang nội dung của quản trị trên dữ liệu người khác sinh nhật ký `admin_read`; đọc của mình, mã chạy `sudo()` và nhóm chỉ đếm thì không (HTA-52) |
@@ -66,7 +66,7 @@ Chạy lại cả bộ cho mỗi lần sửa một tính năng là lãng phí: d
 | Cổng số dư phép | `hta_leave_port` | `test_leave_port.py` | 1 | T-ARCH-02, REQ-FUNC-02: `OdooLeave.balances()` đọc đúng số dư từ `hr_holidays`, và chỉ của người đang hỏi (DEC-14) |
 | Công cụ tra loại phép và ngày lễ | `hta_info_tools` | `test_info_tools.py` | 9 | T-FUNC-14: `get_leave_types` lọc như ô chọn loại phép của Odoo, `get_public_holidays` đọc ngày lễ chung và theo lịch của nhân viên, quy ngày theo múi giờ; qua sổ công cụ thật và cổng `OdooLeave` bằng quyền nhân viên thường (HTA-63). Logic công cụ với cổng giả ở `services/tests/test_info_tools.py` |
 | Lọc dữ liệu gửi ra ngoài | `hta_privacy` | `test_outbound_filter.py` | 8 | T-SEC-04: danh sách khóa cấm khớp trường thật của Odoo 19, mọi trường riêng tư của `hr.employee` đều bị lọc, hồ sơ và đơn nghỉ thật đọc ra không còn định danh, khóa khai thêm trong cấu hình có hiệu lực qua `chat/send` (HTA-28). Logic thuần ở `services/tests/test_prompt_builder.py` |
-| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **119** | |
+| **Toàn bộ** | `/hr_timeoff_assistant` | tất cả tệp test | **120** | |
 
 ```bash
 # Chỉ nhóm phân quyền

@@ -124,9 +124,15 @@ class ChatController(http.Controller):
         """Tạo LlmClient theo cấu hình. Test thay hàm này bằng FakeLlmClient.
 
         ``sudo()`` chỉ để đọc ``ir.config_parameter`` — cấu hình chung, không phải dữ liệu
-        cá nhân (SDS 7.1). Thiếu cấu hình thì ``create_llm_client`` ném LlmNotConfigured."""
+        cá nhân (SDS 7.1). Thiếu cấu hình thì ``create_llm_client`` ném LlmNotConfigured.
+
+        Settings chỉ lưu một khóa, đi cặp với nhà cung cấp chọn ở đó. ``AI_PROVIDER`` đổi sang bên khác
+        thì không dùng khóa này, để khóa OpenAI không bị gửi sang DeepSeek (góp ý của Tín ở PR #48)."""
         params = env["ir.config_parameter"].sudo()
-        provider = (os.environ.get("AI_PROVIDER") or params.get_param(PARAM_PROVIDER) or "").strip().lower()
+        saved_provider = (params.get_param(PARAM_PROVIDER) or "").strip().lower()
+        provider = (os.environ.get("AI_PROVIDER") or "").strip().lower() or saved_provider
         key_env = PROVIDER_KEY_ENV.get(provider)
-        api_key = (os.environ.get(key_env) if key_env else None) or params.get_param(PARAM_API_KEY) or None
-        return create_llm_client(provider, api_key=api_key, embed_api_key=os.environ.get(EMBED_KEY_ENV) or None)
+        api_key = os.environ.get(key_env) if key_env else None
+        if not api_key and provider == saved_provider:
+            api_key = params.get_param(PARAM_API_KEY)
+        return create_llm_client(provider, api_key=api_key or None, embed_api_key=os.environ.get(EMBED_KEY_ENV) or None)

@@ -58,3 +58,10 @@ Câu loại phép vẫn có lần sai (9/10), nên đặt thêm temperature = 0 
 Một câu mẫu tự soạn về lương ngày lễ được thay, vì lương nằm ngoài phạm vi theo SRS nên nhãn cũ chưa rõ.
 
 Chưa chạy: embedding OpenAI thật, vì nhóm chưa có khóa OpenAI.
+
+=== 7. Chạy lại sau khi gộp main (#36, #45) và sửa theo góp ý của Tín ở PR #48, 24/12/2026 ===
+Sửa: khóa lưu trong Settings chỉ được dùng khi nhà cung cấp chọn ở đó trùng với AI_PROVIDER.
+Ca mới test_key_saved_for_another_provider_is_never_used: hỏng với mã cũ (LlmNotConfigured not raised), đạt với mã mới.
+Python thuần: 244 ca và 26 ca, OK. ruff: All checks passed!
+Odoo 19: 69 + 51 = 120 ca, 0 failed, 0 error(s).
+DeepSeek thật: T-INT-01 đúng 30/30, chậm nhất 968 ms; ranh giới công cụ và quy chế đúng 10/10. ĐẠT

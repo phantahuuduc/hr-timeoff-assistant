@@ -263,16 +263,16 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 119 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 120 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 119 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 120 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
-| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 18 |
+| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 19 |
 | Chỉ tài nguyên widget (SCSS, JS, template) | `hta_assets` | 3 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
@@ -364,4 +364,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.2 | 22/12/2026 | Đô (vùng 03) | DEC-14: viết lại mục 3 theo kiến trúc hexagonal; cập nhật đường dẫn ở mục 2, 4, 9.4. |
 | 2.3 | 23/12/2026 | Đức (vùng 01) | HTA-60, góp ý mentor 22/12: quy ước thông điệp commit cho commit thường, commit gộp `main` và commit merge PR, kèm hook `tools/git-hooks/commit-msg` (8); script `tools/run_tests.py` chạy đủ kiểm tra như CI trên mọi máy (5, 9.4) |
 | 2.4 | 23/12/2026 | Đô (vùng 03) | HTA-28: quy tắc đặt khóa cho tên người (7); nhãn `hta_privacy`, tổng 118 ca (9.4) |
-| 2.5 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: cập nhật số ca `hta_chat` (18) và tổng (119) ở 9.4 |
+| 2.5 | 24/12/2026 | Đô (vùng 03) | HTA-62, DEC-15: cập nhật số ca `hta_chat` (19) và tổng (120) ở 9.4 |

@@ -17,7 +17,7 @@ from ..services.adapters.fake_llm import FakeLlmClient
 from ..services.adapters.odoo_conversation import OdooConversationStore
 from ..services.application.intent_router import OUT_OF_SCOPE_REPLY
 from ..services.application.orchestrator import Orchestrator
-from ..services.ports.llm import LlmAuthError, LlmTimeout
+from ..services.ports.llm import LlmAuthError, LlmNotConfigured, LlmTimeout
 
 SEND = "/hr_timeoff_assistant/chat/send"
 HISTORY = "/hr_timeoff_assistant/chat/history"
@@ -224,6 +224,18 @@ class TestChatController(HttpCase):
         self.assertEqual((client._api_key, client._embedder._api_key), ("khoa-chat", "khoa-embedding"))
         with patch.dict(os.environ, {**keys, "OPENAI_API_KEY": ""}):
             self.assertIsNone(REAL_LLM_CLIENT(ChatController(), self.env)._embedder)
+
+    def test_key_saved_for_another_provider_is_never_used(self):
+        """Khóa trong Settings thuộc OpenAI thì không được gửi sang DeepSeek (góp ý của Tín, PR #48)."""
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param(PARAM_API_KEY, "khoa-trong-settings")
+        with patch.dict(os.environ, {"AI_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "", "OPENAI_API_KEY": ""}):
+            for saved in ("openai", False):  # khóa của bên khác, hoặc không rõ của bên nào
+                params.set_param(PARAM_PROVIDER, saved)
+                with self.assertRaises(LlmNotConfigured):
+                    REAL_LLM_CLIENT(ChatController(), self.env)
+            params.set_param(PARAM_PROVIDER, "deepseek")
+            self.assertEqual(REAL_LLM_CLIENT(ChatController(), self.env)._api_key, "khoa-trong-settings")
 
     def test_anonymous_request_is_refused(self):
         response = self.url_open(
