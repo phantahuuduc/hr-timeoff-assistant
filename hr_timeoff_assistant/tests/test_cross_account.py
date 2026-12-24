@@ -205,16 +205,53 @@ class TestCrossAccountOrmAndTools(TransactionCase):
                     self.assertFalse(found, f"{actor.login} không được thấy hr.leave của {victim.login}")
 
     def test_personal_tools_cross_account_when_registered(self):
-        """Tự động kích hoạt kiểm tra chéo khi HTA-19/20/23/27 đăng ký công cụ cá nhân mới."""
+        """Kiểm tra kết quả trả về chéo tài khoản khi HTA-19/20/23/27 đăng ký công cụ cá nhân."""
         present = [name for name in PERSONAL_TOOLS if name in tool_registry._tools]
         if not present:
             self.skipTest("Chờ HTA-19/20/23/27 đăng ký công cụ cá nhân vào services/application/tools/")
-        for name in present:
+
+        # Tạo đơn nghỉ cho B với lý do riêng tư để kiểm tra không rò sang A hoặc C
+        day = "2027-06-14"
+        leave_b = self.env["hr.leave"].with_user(self.u_b).create({
+            "employee_id": self.emp_b.id,
+            "holiday_status_id": self.lt_free.id,
+            "request_date_from": day,
+            "request_date_to": day,
+            "name": "Đi khám bệnh riêng tư B",
+        })
+
+        if "check_leave_conflict" in present:
+            res_a = tool_registry.dispatch(
+                tool_context(self.env(user=self.u_a)),
+                "check_leave_conflict",
+                {"date_from": day, "date_to": day},
+            )
+            own_leaves = [c for c in res_a.get("conflicts", []) if c.get("type") == "own_leave"]
+            self.assertFalse(own_leaves, "own_leave của A không được chứa đơn của B")
+            self.assertNotIn("khám bệnh", repr(res_a))
+            self.assertNotIn("Cross B", repr(res_a))
+
+        if "get_leave_balance" in present:
+            bal_a = repr(tool_registry.dispatch(tool_context(self.env(user=self.u_a)), "get_leave_balance", {}))
+            bal_b = repr(tool_registry.dispatch(tool_context(self.env(user=self.u_b)), "get_leave_balance", {}))
+            bal_c = repr(tool_registry.dispatch(tool_context(self.env(user=self.u_c)), "get_leave_balance", {}))
+            self.assertNotIn("Phép riêng Cross B", bal_a)
+            self.assertNotIn("Phép riêng Cross A", bal_b)
+            self.assertNotIn("Phép riêng Cross A", bal_c)
+            self.assertNotIn("Phép riêng Cross B", bal_c)
+
+        if "get_my_leave_requests" in present:
+            for actor in (self.u_a, self.u_c):
+                res = tool_registry.dispatch(tool_context(self.env(user=actor)), "get_my_leave_requests", {})
+                ids = [r.get("id") or r.get("leave_id") for r in res.get("requests", [])]
+                self.assertNotIn(leave_b.id, ids, f"{actor.login} không được thấy đơn của B")
+                self.assertNotIn("khám bệnh", repr(res))
+
+        if "get_pending_approvals" in present:
             for actor in self.users:
-                ctx = tool_context(self.env(user=actor))
-                with self.subTest(tool=name, actor=actor.login):
-                    with self.assertRaises(ToolError):
-                        tool_registry.dispatch(ctx, name, {"employee_id": self.emp_b.id})
+                with self.assertRaises(ToolError) as err:
+                    tool_registry.dispatch(tool_context(self.env(user=actor)), "get_pending_approvals", {})
+                self.assertEqual(err.exception.code, "TOOL_NOT_ALLOWED")
 
 
 @tagged("post_install", "-at_install", "hta_cross_account")
