@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 194 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 201 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 194 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 201 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -285,6 +285,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 16 |
 | Chỉ bộ kiểm thử vùng 04 | chưa có nhãn riêng, chọn theo lớp như dòng dưới | 32 |
 | Chỉ kiểm thử đường lỗi (khóa sai, timeout, tắt Chroma) | `hta_error_paths` | 5 |
+| Chỉ kiểm thử chéo tài khoản (3 người dùng) | `hta_cross_account` | 7 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
 
