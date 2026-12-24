@@ -1,0 +1,46 @@
+HTA-07 — Kết quả kiểm thử: trang cài đặt, bật/tắt trợ lý, hạn mức lượt hỏi
+Truy vết: HTA-07 → REQ-CORE-02, REQ-CORE-05 → SDS 7.3, 7.4 → T-CORE-02, T-CORE-03, T-CORE-04
+Chạy trên máy soạn thảo, 24/12/2026, ảnh Odoo 19.0 dựng từ Dockerfile. Chia hai nhóm nhãn chạy song song trên hai cơ sở dữ liệu trống.
+
+== Nhóm A ==
+Starting TestChatController.test_anonymous_request_is_refused
+Starting TestChatController.test_auth_error_points_to_time_off_and_is_logged_for_admin
+Starting TestChatController.test_cannot_send_into_someone_elses_conversation
+Starting TestChatController.test_database_error_is_rolled_back_and_hidden
+Starting TestChatController.test_disabled_assistant_saves_nothing_and_skips_the_model
+Starting TestChatController.test_empty_and_too_long_messages_are_rejected
+Starting TestChatController.test_history_limit_is_capped_at_50
+Starting TestChatController.test_history_of_someone_elses_conversation_is_forbidden
+Starting TestChatController.test_history_returns_messages_in_order
+Starting TestChatController.test_history_without_id_restores_todays_conversation
+Starting TestChatController.test_hourly_limit_counts_across_conversations_and_is_logged
+Starting TestChatController.test_missing_configuration_gives_not_configured
+Starting TestChatController.test_out_of_scope_question_is_refused
+Starting TestChatController.test_provider_timeout_returns_vietnamese_message_and_keeps_question
+Starting TestChatController.test_public_config_returns_only_three_flags
+Starting TestChatController.test_questions_older_than_an_hour_do_not_count
+Starting TestChatController.test_send_continues_own_conversation
+Starting TestChatController.test_send_creates_conversation_and_two_messages
+Starting TestChatController.test_unexpected_error_never_sends_traceback_to_browser
+Starting TestChatController.test_unexpected_error_outside_the_model_call_is_hidden_too
+Starting TestChatController.test_unknown_or_bad_conversation_id_is_forbidden
+Starting TestAssistantSettings.test_api_key_is_never_shown_again
+Starting TestAssistantSettings.test_blank_key_keeps_the_old_one
+Starting TestAssistantSettings.test_defaults
+Starting TestAssistantSettings.test_form_has_the_assistant_block
+Starting TestAssistantSettings.test_invalid_values_are_rejected
+Starting TestAssistantSettings.test_normal_user_cannot_open_settings
+Starting TestAssistantSettings.test_switch_stays_off_after_reopening
+Starting TestAssistantSettings.test_unknown_stored_choice_does_not_break_the_settings_page
+Starting TestAssistantSettings.test_values_are_saved_with_prefix
+2026-12-24 01:32:22,430 1 INFO hta_test_a odoo.tests.result: 0 failed, 0 error(s) of 34 tests when loading database 'hta_test_a' 
+Dòng ERROR, CRITICAL trong log: 0
+
+== Nhóm B ==
+2026-12-24 01:32:24,975 1 INFO hta_test_b odoo.tests.result: 0 failed, 0 error(s) of 89 tests when loading database 'hta_test_b' 
+Dòng ERROR, CRITICAL trong log: 0
+
+Tổng: 34 + 89 = 123 ca đạt.
+Nâng cấp module (-u) trên cơ sở dữ liệu đã cài: không lỗi.
+ruff check: All checks passed!
+Test thuần Python services/tests: Ran 185 tests, OK

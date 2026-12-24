@@ -263,22 +263,23 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 110 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 123 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 110 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 123 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
-| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 17 |
+| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 21 |
 | Chỉ tài nguyên widget (SCSS, JS, template) | `hta_assets` | 3 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 9 |
+| Chỉ trang cài đặt | `hta_settings` | 9 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
 

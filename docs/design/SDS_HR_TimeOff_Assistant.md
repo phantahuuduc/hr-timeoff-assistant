@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.11 |
+| Phiên bản hiện hành | 1.12 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -21,7 +21,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 22/12/2026 |
+| Ngày cập nhật cuối | 24/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -421,6 +421,7 @@ hr_timeoff_assistant/
 │   │   ├── leave.py                # số dư, số ngày nghỉ
 │   │   ├── conversation.py         # phiên và tin nhắn
 │   │   ├── call_log.py             # nhật ký
+│   │   ├── usage.py                # số câu đã hỏi trong giờ qua (HTA-07)
 │   │   ├── drafts.py               # bản nháp (HTA-23)
 │   │   ├── approvals.py            # đơn chờ duyệt (HTA-26)
 │   │   └── knowledge.py            # kho đoạn văn bản (HTA-15)
@@ -454,6 +455,7 @@ hr_timeoff_assistant/
 │   │   ├── odoo_leave.py           # LeavePort, dùng hr_holidays
 │   │   ├── odoo_conversation.py    # ConversationStore
 │   │   ├── odoo_call_log.py        # CallLog, che PII
+│   │   ├── odoo_usage.py           # UsageMeter, đếm tin nhắn của người hỏi (HTA-07)
 │   │   ├── llm_factory.py          # chọn nhà cung cấp AI
 │   │   ├── fake_llm.py             # bản giả của LlmClient
 │   │   ├── openai_llm.py, claude_llm.py
@@ -1421,7 +1423,7 @@ Trường `message` trong khối lỗi luôn là câu tiếng Việt hiển th�
 
 | **Đường dẫn** | **Tham số** | **Kiểm tra phía server** | **Mã lỗi có thể trả** |
 |---|---|---|---|
-| `/chat/send` | `message` (chuỗi, 1–2000 ký tự), `conversation_id?` | Phiên đăng nhập, độ dài, hạn mức, quyền sở hữu phiên | `EMPTY_MESSAGE`, `MESSAGE_TOO_LONG`, `RATE_LIMITED`, `FORBIDDEN`, `PROVIDER_ERROR`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`, `PROVIDER_NOT_CONFIGURED`, `INTERNAL_ERROR` |
+| `/chat/send` | `message` (chuỗi, 1–2000 ký tự), `conversation_id?` | Phiên đăng nhập, độ dài, hạn mức, quyền sở hữu phiên | `EMPTY_MESSAGE`, `MESSAGE_TOO_LONG`, `ASSISTANT_DISABLED`, `RATE_LIMITED`, `FORBIDDEN`, `PROVIDER_ERROR`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`, `PROVIDER_NOT_CONFIGURED`, `INTERNAL_ERROR` |
 | `/chat/history` | `conversation_id`, `limit` (≤ 50) | Quyền sở hữu phiên | `FORBIDDEN`, `NOT_FOUND`, `INTERNAL_ERROR` |
 | `/chat/confirm` | `draft_id` | Quyền sở hữu bản nháp, trạng thái `pending`, chưa hết hạn | `FORBIDDEN`, `DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED`, `LEAVE_VALIDATION_FAILED` |
 | `/chat/cancel` | `draft_id` | Quyền sở hữu bản nháp | `FORBIDDEN`, `DRAFT_ALREADY_PROCESSED` |
@@ -1511,7 +1513,8 @@ Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. L�
 
 | Tình huống | Chặng phát hiện | Gửi về | Giao diện làm gì |
 |---|---|---|---|
-| Vượt hạn mức hỏi | Controller, trước khi gọi mô hình | `RATE_LIMITED` kèm giờ được hỏi lại | Hiện thông điệp, khóa ô nhập tới giờ đó |
+| Quản trị viên tắt trợ lý trong Settings | `ChatService`, trước khi lưu tin nhắn | `ASSISTANT_DISABLED`, không gọi mô hình | Hiện thông điệp, khóa ô nhập |
+| Vượt hạn mức hỏi | `ChatService`, trước khi lưu tin nhắn và gọi mô hình | `RATE_LIMITED` kèm giờ được hỏi lại và `retry_after` (số giây phải chờ) | Hiện thông điệp, khóa ô nhập tới giờ đó |
 | Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_TIMEOUT` (đã thử lại 1 lần) | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
 | Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_NOT_CONFIGURED` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
 | Khóa API sai hoặc hết tiền | `LlmClient` | `PROVIDER_ERROR`, câu chỉ sang mục Time Off, không mời thử lại; controller ghi nhật ký `provider_error` | Hiện câu dự phòng |
@@ -1841,7 +1844,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 |---|---|---|---|
 | `EMPTY_MESSAGE` | Controller | Tin nhắn rỗng hoặc chỉ khoảng trắng | Giao diện chặn trước, không gửi |
 | `MESSAGE_TOO_LONG` | Controller | Vượt 2.000 ký tự | Đề nghị người dùng rút gọn |
-| `RATE_LIMITED` | Controller | Vượt hạn mức tần suất | Nêu thời điểm được hỏi lại |
+| `ASSISTANT_DISABLED` | `ChatService` | Quản trị viên tắt trợ lý trong Settings | Báo trợ lý đang tạm tắt, chỉ sang mục Time Off |
+| `RATE_LIMITED` | `ChatService` | Vượt hạn mức tần suất | Nêu thời điểm được hỏi lại |
 | `FORBIDDEN` | Controller, ORM | Truy cập tài nguyên không thuộc về mình | Ghi nhật ký cảnh báo, trả thông điệp chung |
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
@@ -1894,3 +1898,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.9 | 22/12/2026 | Đô (vùng 03) | Sửa sau HTA-18: thêm cờ `exact_dates` cho công cụ chỉ tra cứu (5.4.1), vì câu hỏi ngày lễ kiểu "tháng sau", "cuối tuần này" bị hỏi lại vô lý (phát hiện khi review HTA-63). 5.4.3 nêu phạm vi đối chiếu ngày và cách `prompt_hint()` tách tra cứu với xin nghỉ. Công cụ lập đơn vẫn đối chiếu chặt |
 | 1.10 | 23/12/2026 | Đức (vùng 01) | HTA-13: câu dự phòng nằm ở `services/application/fallback.py` (tầng application theo DEC-14), chọn theo nhánh đang chạy như Phụ lục A đã ghi: hỏi số liệu chỉ sang mục Time Off, hỏi quy chế chỉ sang bộ phận nhân sự. 7.4.2 thêm hai dòng: khóa API sai, lỗi lập trình bất ngờ trong `chat/send`. Sửa theo góp ý của Đô ở PR #39: thêm mã `INTERNAL_ERROR` (7.3, 7.4.2, Phụ lục A), mọi endpoint chạy qua `ChatController._run` trong savepoint, `ChatError` bắt bên trong savepoint để lỗi nhà cung cấp vẫn giữ tin nhắn; `ChatService` ghi `provider_error` qua cổng `CallLog`; 7.4.2 ghi `PROVIDER_TIMEOUT`, `PROVIDER_NOT_CONFIGURED` khớp mã; câu chữ 9.1 khớp `fallback.py` |
 | 1.11 | 23/12/2026 | Đức (vùng 01) | HTA-63, chuyển sang kiến trúc hexagonal theo góp ý của Đô ở PR #38: `LeavePort` thêm `leave_types()` và `public_holidays()` (cài ở `OdooLeave`, lọc loại phép như ô chọn của Odoo, ngày lễ qua `hr.employee._get_public_holidays` và quy múi giờ người hỏi); hai công cụ ở `application/tools/` chỉ gọi `ctx.leave`; `get_public_holidays` khai `exact_dates=False` (#40). Cây thư mục 3.2 ghi `leave_types.py`, `public_holidays.py` |
+| 1.12 | 24/12/2026 | Tín (vùng 05) | HTA-07: trang Settings, công tắc `assistant_enabled`, hạn mức `rate_limit_per_user_hour`, endpoint `/config/public`. Thêm mã `ASSISTANT_DISABLED` (7.3, 7.4.2, Phụ lục A), trường lỗi `retry_after`, cổng `UsageMeter` (3.2) |
