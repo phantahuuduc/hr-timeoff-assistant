@@ -61,8 +61,7 @@ class ToolLoop:
         """Câu trả lời dựng từ công cụ này có dữ liệu không được gửi ra ngoài, như họ tên đồng nghiệp
         (DEC-16). Công cụ không còn trong sổ thì không rõ nó trả gì, nên cũng coi là riêng tư."""
         spec = self.registry.get(name)
-        # Cờ direct_answer do HTA-64 thêm; sổ chưa có cờ thì chưa công cụ nào trả họ tên.
-        return spec is None or getattr(spec, "direct_answer", False)
+        return spec is None or spec.direct_answer
 
     def run(self, text: str, context: ChatContext = EMPTY_CONTEXT) -> dict:
         """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token.
@@ -88,6 +87,9 @@ class ToolLoop:
                 return out
             try:
                 data = self._call_tool(call, dates, out)
+                if self.registry.get(call["name"]).direct_answer:
+                    out["answer"] = data["answer"]  # có thể có họ tên: không đưa vào messages (DEC-16)
+                    return out
                 content = json.dumps(sanitize(data, self.forbidden_keys), ensure_ascii=False, default=str)
             except ToolError as exc:
                 if exc.code != "INVALID_ARGUMENTS":

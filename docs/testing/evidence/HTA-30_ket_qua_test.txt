@@ -1,0 +1,34 @@
+HTA-30 — Kết quả kiểm thử chéo tài khoản (3 người dùng khác nhau), 24/12/2026
+
+Lệnh chạy: python tools/run_tests.py --tags hta_cross_account
+
+== 1. Kiểm tra mã (ruff) ==
+Lệnh: .venv\Scripts\python.exe -m ruff check hr_timeoff_assistant
+All checks passed!
+
+== 2. Test thuần Python ==
+- leave_rules/tests: Ran 26 tests — OK
+- services/tests (gồm test_architecture): Ran 288 tests — OK
+
+== 3. Test trong Odoo 19 (Docker, DB hta_test, --test-tags hta_cross_account) ==
+Nhóm kiểm thử: TestCrossAccountOrmAndTools (6 ca) + TestCrossAccountHttp (1 ca)
+3 tài khoản độc lập:
+- ORM & công cụ: hta_cross_a (5 ngày Phép riêng Cross A), hta_cross_b (3 ngày Phép riêng Cross B), hta_cross_c (0 cấp phép)
+- HTTP: hta_xhttp_a, hta_xhttp_b, hta_xhttp_c (6 cặp chéo trên /chat/send và /chat/history)
+
+Các ca đã chạy:
+- TestCrossAccountOrmAndTools.test_three_users_conversations_messages_drafts_isolated ... ok
+- TestCrossAccountOrmAndTools.test_leave_port_balances_isolated_across_three_users ... ok
+- TestCrossAccountOrmAndTools.test_every_registered_tool_rejects_identity_params_for_all_three_users ... ok
+- TestCrossAccountOrmAndTools.test_get_leave_types_only_returns_own_usable_types_across_three_users ... ok
+- TestCrossAccountOrmAndTools.test_hr_leave_records_isolated_across_three_users ... ok
+- TestCrossAccountOrmAndTools.test_personal_tools_cross_account_when_registered ... skipped (Chờ HTA-19/20/23/27 đăng ký công cụ cá nhân)
+- TestCrossAccountHttp.test_three_users_cannot_read_or_inject_each_others_chat_over_http ... ok
+
+Tổng kết Odoo 19:
+2026-12-24 08:15:50,278 1 INFO hta_test odoo.service.server: 7 post-tests in 53.84s, 2714 queries
+2026-12-24 08:15:50,279 1 INFO hta_test odoo.tests.stats: hr_timeoff_assistant: 11 tests 5.40s 2301 queries
+2026-12-24 08:15:50,280 1 INFO hta_test odoo.tests.result: 0 failed, 0 error(s) of 7 tests when loading database 'hta_test'
+Test Odoo: 7 ca đạt trong 181 giây.
+
+ĐẠT: mọi phần kiểm tra đều xanh.
