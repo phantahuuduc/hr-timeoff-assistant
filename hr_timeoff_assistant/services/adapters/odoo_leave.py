@@ -79,6 +79,7 @@ class OdooLeave(LeavePort):
                 taken=info["leaves_taken"],
                 pending=info["leaves_requested"],
                 remaining=info["virtual_remaining_leaves"],
+                request_unit=info["request_unit"],
             )
             for name, info, *_ in data if info["max_leaves"]
         ]
