@@ -1,0 +1,35 @@
+Bắt đầu 2026-12-25 17:39:44 — Python 3.14.7 — win32
+
+=== 1/3  Kiểm tra mã (ruff) ===
+> D:\hi5_testing\hr-timeoff-assistant\.venv\Scripts\python.exe -m ruff check hr_timeoff_assistant
+All checks passed!
+
+=== 2/3  Test thuần Python (không cần Docker) ===
+> D:\hi5_testing\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s leave_rules/tests -t .
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.097s
+
+OK
+> D:\hi5_testing\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s services/tests -t .
+.............................................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 349 tests in 2.176s
+
+OK
+Bộ leave_rules: 26 ca đạt.
+Bộ services/tests: 349 ca đạt.
+
+=== 3/3  Test trong Odoo 19 (Docker) ===
+2026-12-25 10:42:17,520 1 INFO hta_test odoo.service.server: Starting post tests 
+2026-12-25 10:42:20,641 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_approval_summary: Starting TestApprovalSummary.test_archived_colleague_is_not_counted_in_overlaps ... 
+2026-12-25 10:42:21,228 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_approval_summary: Starting TestApprovalSummary.test_chatter_posts_four_metrics_without_leaking_colleague_reason ... 
+2026-12-25 10:42:22,054 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_approval_summary: Starting TestApprovalSummary.test_employee_and_manager_can_compute_and_post_without_access_error ... 
+2026-12-25 10:42:22,669 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_approval_summary: Starting TestApprovalSummary.test_hourly_leave_type_reports_hours_in_chatter ... 
+2026-12-25 10:42:22,936 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_approval_summary: Starting TestApprovalSummary.test_notice_days_uses_user_timezone_instead_of_utc ... 
+2026-12-25 10:42:23,128 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_approval_summary: Starting TestApprovalSummary.test_skips_non_confirm_leave ... 
+2026-12-25 10:42:23,611 1 INFO hta_test odoo.service.server: 6 post-tests in 6.09s, 2136 queries 
+2026-12-25 10:42:23,612 1 INFO hta_test odoo.tests.stats: hr_timeoff_assistant: 8 tests 5.93s 2136 queries 
+2026-12-25 10:42:23,614 1 INFO hta_test odoo.tests.result: 0 failed, 0 error(s) of 6 tests when loading database 'hta_test' 
+Test Odoo: 6 ca đạt trong 132 giây.
+ĐẠT: mọi phần kiểm tra đều xanh.

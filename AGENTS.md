@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.13 — 25/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.14 — 25/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 246 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 251 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 246 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 251 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -283,11 +283,12 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ kiểm tra trùng lịch | `hta_leave_conflict` | 11 |
 | Chỉ lịch nghỉ của đồng nghiệp | `hta_team_absences` | 6 |
 | Chỉ đơn chờ người hỏi duyệt | `hta_approvals` | 9 |
+| Chỉ tóm tắt ngữ cảnh 4 chỉ số trên chatter | `hta_approval_summary` | 6 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Chỉ trang cài đặt | `hta_settings` | 17 |
 | Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 16 |
-| Chỉ bộ kiểm thử vùng 04 | chưa có nhãn riêng, chọn theo lớp như dòng dưới | 32 |
+| Chỉ bộ kiểm thử vùng 04 | chưa có nhãn riêng, chọn theo lớp như dòng dưới | 31 |
 | Chỉ kiểm thử đường lỗi (khóa sai, timeout, tắt Chroma) | `hta_error_paths` | 5 |
 | Chỉ bản nháp đơn nghỉ | `hta_draft` | 7 |
 | Chỉ kiểm thử chéo tài khoản (3 người dùng) | `hta_cross_account` | 7 |
@@ -384,3 +385,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.11 | 24/12/2026 | Đô (vùng 03) | HTA-26: nhãn `hta_approvals` (9 ca), tổng 234 ca (9.4) |
 | 2.12 | 24/12/2026 | Đô (vùng 03) | HTA-72: `hta_chat` thành 25 ca, tổng 236 ca (9.4) |
 | 2.13 | 25/12/2026 | Hiếu (vùng 04) | HTA-19: thêm nhãn `hta_leave_balance` (4 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 246 ca (9.4) |
+| 2.14 | 25/12/2026 | Hiếu (vùng 04) | HTA-27: thêm nhãn `hta_approval_summary` (6 ca), bỏ ca `test_appr_02` cũ ở vùng 04 (31 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 251 ca (9.4) |

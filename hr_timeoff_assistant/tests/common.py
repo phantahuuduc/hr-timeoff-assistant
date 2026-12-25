@@ -45,7 +45,6 @@ PATH_LEAVE_POLICY = f"odoo.addons.{MODULE}.services.domain.leave_rules.leave_pol
 PATH_CHUNKER = f"odoo.addons.{MODULE}.services.domain.chunker"
 PATH_VECTOR = f"odoo.addons.{MODULE}.services.adapters.chroma_index"
 PATH_RAG = f"odoo.addons.{MODULE}.services.application.rag_service"
-PATH_APPROVAL_SUMMARY = f"odoo.addons.{MODULE}.services.domain.approval_summary"
 PATH_TOOLS_DIR = os.path.join("services", "application", "tools")
 
 # Tên công cụ (khớp SDS 5.4.2 / Testing Strategy mục 4)
