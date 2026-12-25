@@ -15,6 +15,7 @@ from .adapters.docx_ingestion import (
     validate_policy_file,
 )
 from .adapters.llm_factory import create_llm_client
+from .adapters.odoo_approvals import OdooApprovals
 from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
 from .adapters.odoo_drafts import OdooDraftStore
@@ -51,7 +52,8 @@ __all__ = [
 
 
 def tool_context(env, conversation_id: int | None = None) -> ToolContext:
-    return ToolContext(session=OdooSession(env), leave=OdooLeave(env), drafts=OdooDraftStore(env, conversation_id))
+    return ToolContext(session=OdooSession(env), leave=OdooLeave(env), approvals=OdooApprovals(env),
+                       drafts=OdooDraftStore(env, conversation_id))
 
 
 def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegistry = default_registry,

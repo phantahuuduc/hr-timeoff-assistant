@@ -80,7 +80,11 @@
                 <div t-att-class="'o_hta_row o_hta_row_' + message.role">
                     <div t-att-class="'o_hta_bubble o_hta_bubble_' + message.role">
                         <i t-if="message.role === 'error'" class="fa fa-exclamation-triangle me-1"/>
-                        <span class="o_hta_body" t-esc="message.body"/>
+                        <span t-if="message.role === 'assistant'" class="o_hta_body"><t
+                            t-foreach="splitLinks(message.body)" t-as="part" t-key="part_index"><a
+                            t-if="part.href" t-att-href="part.href" t-esc="part.text"/><t
+                            t-else="" t-esc="part.text"/></t></span>
+                        <span t-else="" class="o_hta_body" t-esc="message.body"/>
                         <CitationBlock t-if="message.citations and message.citations.length"
                                        citations="message.citations"/>
                     </div>

@@ -6,6 +6,7 @@ from datetime import date, datetime
 from ..adapters.odoo_session import OdooSession
 from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveDuration
+from ..ports.approvals import ApprovalPort
 from ..ports.conversation import ConversationStore
 from ..ports.drafts import DraftStore
 from ..ports.leave import LeaveBalance, LeavePort
@@ -113,6 +114,14 @@ class FakeLeave(LeavePort):
         return self._absences
 
 
+class FakeApprovals(ApprovalPort):
+    def __init__(self, approvals=()):
+        self._approvals = list(approvals)
+
+    def pending(self):
+        return self._approvals
+
+
 class MemoryDrafts(DraftStore):
     def __init__(self):
         self.rows = []
@@ -149,6 +158,7 @@ class MemoryConversations(ConversationStore):
         return self.data[conversation_id][-limit:]
 
 
-def fake_context(env=None, today=date(2026, 12, 22), leave=None, drafts=None):
+def fake_context(env=None, today=date(2026, 12, 22), leave=None, approvals=(), drafts=None):
     leave = leave or FakeLeave([LeaveBalance("Phép năm", allocated=12, taken=6, pending=1, remaining=5)])
-    return ToolContext(session=OdooSession(env or FakeEnv(), today=today), leave=leave, drafts=drafts or MemoryDrafts())
+    return ToolContext(session=OdooSession(env or FakeEnv(), today=today), leave=leave,
+                       approvals=FakeApprovals(approvals), drafts=drafts or MemoryDrafts())
