@@ -14,6 +14,7 @@ from . import test_team_absences
 from . import test_approvals
 from . import test_policy_document
 from . import test_outbound_filter
+from . import test_log_privacy
 from . import test_knowledge
 from . import test_core_security
 from . import test_chat_intent_docs_rag
