@@ -31,6 +31,18 @@ ERROR_MESSAGES = {
 }
 
 
+# Đơn còn hiệu lực: chờ duyệt hoặc đã duyệt. Đơn bị từ chối hay đã hủy không chiếm ngày nào.
+ACTIVE_LEAVE_STATES = ("confirm", "validate1", "validate")
+# Trạng thái ``hr.leave`` của Odoo 19 theo cách nói với người dùng.
+LEAVE_STATE_LABELS = {
+    "confirm": "chờ duyệt",
+    "validate1": "chờ duyệt lần hai",
+    "validate": "đã duyệt",
+    "refuse": "bị từ chối",
+    "cancel": "đã hủy",
+}
+
+
 class LeaveCalculatorError(ValueError):
     """Đầu vào không hợp lệ. ``code`` là mã ổn định để controller và test so khớp."""
 

@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.18 |
+| Phiên bản hiện hành | 1.19 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -131,7 +131,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
-| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có bốn phương thức (`leave_types`, `public_holidays` thêm ở HTA-63). HTA-20 đến 25 thêm tiếp |
+| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có bảy phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23). Khóa và đổi trạng thái thêm ở HTA-24 |
@@ -1196,7 +1196,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 |---|---|---|---|---|---|
 | `get_leave_balance` | `leave_type_name?` | Danh sách loại phép kèm số cấp, đã dùng, chờ duyệt, còn lại | Không | Không | Nhân viên |
 | `get_leave_types` | — | Danh sách loại phép nhân viên được hưởng kèm đơn vị tính | Không | Không | Nhân viên |
-| `check_leave_conflict` | `date_from`, `date_to` | Số ngày làm việc, ngày lễ trong khoảng, đơn trùng của chính mình, số đồng nghiệp nghỉ trùng | Không | Không | Nhân viên |
+| `check_leave_conflict` | `date_from`, `date_to` | `working_days`, `conflicts` (mỗi mục có `type`: `own_leave`, `public_holiday`, `colleague`), `warnings` (khoảng đã qua, không có ngày làm việc nào). Đồng nghiệp chỉ có `count` | Không | Không | Nhân viên |
 | `prepare_leave_request` | `leave_type_name`, `date_from`, `date_to`, `reason?` | `draft_id`, tóm tắt, danh sách cảnh báo | Chỉ bản nháp | Có | Nhân viên |
 | `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Chỉ `chat/confirm` gọi sau khi người dùng bấm; **không khai báo cho mô hình** | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
@@ -1205,6 +1205,13 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 | `get_team_absences` | `date_from`, `date_to` | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt kèm số ngày đã chờ | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
+
+**Quy tắc của `check_leave_conflict` (HTA-20):**
+
+- `working_days` lấy từ bản ghi ảo `hr.leave.new()` với loại phép ảo tính theo ngày, vì lúc hỏi người dùng chưa chọn loại phép. Số ngày bị trừ thật vẫn là số trên thẻ xác nhận, tính bằng `LeavePort.duration()`.
+- Odoo trừ luôn những ngày người hỏi đã có đơn được duyệt: hỏi ba ngày mà đã duyệt hai ngày thì `number_of_days` ra 1. Trong khi đó Odoo từ chối hẳn đơn trùng, không trừ phần còn lại. Vì vậy `working_days()` và `duration()` loại các đơn đó ra khi đếm (ra 3); phần trùng báo ở mục `own_leave`.
+- Chỉ xét đơn `confirm`, `validate1`, `validate`. Mỗi đồng nghiệp tính một lần. Người hỏi chưa có phòng ban thì không đếm ai.
+- Ngày lễ quy theo múi giờ của lịch làm việc. Lịch công ty phải đặt `Asia/Ho_Chi_Minh`, nếu để UTC thì ngày lễ nhập theo giờ Việt Nam sẽ hiện sớm một ngày.
 
 Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull Request: bất kỳ công cụ nào có `writes_data = True` mà `requires_confirmation = False` đều là lỗi thiết kế, trừ `submit_leave_request` vốn chỉ chạy sau khi người dùng đã bấm xác nhận.
 
@@ -1888,6 +1895,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `test_tools.py` | `get_leave_balance` với 12 ngày cấp, 3 ngày đã duyệt | `remaining == 9`, khớp dashboard Odoo |
 | | `check_leave_conflict` cho khoảng vắt qua cuối tuần | Số ngày làm việc đúng theo `resource.calendar` |
 | | `check_leave_conflict` cho khoảng chứa ngày lễ | Ngày lễ bị loại khỏi số ngày tính |
+| | `check_leave_conflict` khi đã có đơn được duyệt trong khoảng | Số ngày làm việc không bị trừ thêm; đơn đó nằm trong `conflicts` |
 | | `get_team_absences` | Kết quả không chứa tên loại phép của đồng nghiệp |
 | `test_draft_flow.py` | Gọi `confirm` hai lần cùng `draft_id` | Lần hai trả `DRAFT_ALREADY_PROCESSED`, chỉ một `hr.leave` tồn tại |
 | | Xác nhận bản nháp đã quá 15 phút | Trả `DRAFT_EXPIRED`, không tạo đơn |
@@ -1985,3 +1993,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.16 | 24/12/2026 | Đô (vùng 03) | HTA-15: tách đoạn, embedding và kho ChromaDB đã có mã. 2.5 thêm cách xử lý khi Odoo hoàn tác mà ChromaDB thì không; 4.9 lọc theo `document_id` do Odoo đưa, bỏ cờ `active` trong metadata, thêm `chunk_index`, `section_title`; 5.3.1 thêm quy tắc chia mục, cắt bảng, ước lượng token; 5.3.2 theo cổng `KnowledgeIndex.search`; tên tệp đọc DOCX theo mã của HTA-14. 2.5 thêm quy tắc giữ đoạn cũ khi lập chỉ mục lại bị lỗi. 8.1: cán bộ nhân sự và quản trị hệ thống toàn quyền trên `chunk`, thay cho chỉ đọc, vì nút Lập chỉ mục tạo và xóa đoạn bằng quyền của người bấm (theo review của Đức ở PR #47, #50). 10.3: khóa OpenAI trong Settings dùng cho embedding dù chat chọn nhà cung cấp khác |
 | 1.17 | 24/12/2026 | Đức (vùng 01) | HTA-71: 5.4.3 thêm cách dựng system prompt theo danh sách công cụ đang có, để trợ lý không tự nhận đã lập thẻ khi chưa có công cụ |
 | 1.18 | 24/12/2026 | Đức (vùng 01) | HTA-23: cổng `DraftStore` có `create`; 5.4.2 thêm cách `prepare_leave_request` chọn loại phép, tính số dư và khi nào không lập bản nháp; 7.4 nêu `reason`, `balance_unit` và số dư `null` trong `summary`; thêm mã `NO_WORKING_DAY`. |
+| 1.19 | 24/12/2026 | Đô (vùng 03) | HTA-20: 5.4.2 chốt kết quả và quy tắc của `check_leave_conflict`; `LeavePort` thêm `working_days()`, `own_leaves()`, `colleagues_off()` (2.1.2); 11.2 thêm ca đơn đã duyệt nằm trong khoảng; `duration()` không còn bị đơn đã duyệt trừ bớt ngày |
