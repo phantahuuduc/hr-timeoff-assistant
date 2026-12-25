@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.11 — 24/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.12 — 24/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -263,16 +263,16 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 234 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 236 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 234 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 236 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
-| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 23 |
+| Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 25 |
 | Chỉ tài nguyên widget (SCSS, JS, template) | `hta_assets` | 3 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
@@ -381,3 +381,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.9 | 24/12/2026 | Đô (vùng 03) | HTA-20: nhãn `hta_leave_conflict` (11 ca), tổng 219 ca (9.4) |
 | 2.10 | 24/12/2026 | Đô (vùng 03) | HTA-64: công cụ cần hiện họ tên thì khai `direct_answer=True` (7, DEC-16); nhãn `hta_team_absences` (6 ca), tổng 225 ca (9.4) |
 | 2.11 | 24/12/2026 | Đô (vùng 03) | HTA-26: nhãn `hta_approvals` (9 ca), tổng 234 ca (9.4) |
+| 2.12 | 24/12/2026 | Đô (vùng 03) | HTA-72: `hta_chat` thành 25 ca, tổng 236 ca (9.4) |

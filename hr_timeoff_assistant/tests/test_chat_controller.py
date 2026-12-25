@@ -100,6 +100,37 @@ class TestChatController(HttpCase):
         self.assertEqual(second["conversation_id"], first["conversation_id"])
         self.assertEqual(self.Conversation.browse(first["conversation_id"]).message_count, 4)
 
+    def test_follow_up_carries_earlier_messages_of_this_conversation_only(self):
+        # HTA-72, REQ-CHAT-04. Phiên khác của cùng người không được lẫn vào.
+        self.llm.intents = lambda text: ("data_action", 0.95)
+        self.llm.default_text = "Anh/chị dùng loại phép nào?"
+        self.call(SEND, login="hta_chat_a", message="Câu ở phiên khác")
+        first = self.call(SEND, message="Tôi muốn nghỉ thứ hai tuần sau, gọi 0912345678")["data"]
+        self.assertEqual([m["content"] for m in self.llm.calls[-1][1]["messages"]],
+                         ["Tôi muốn nghỉ thứ hai tuần sau, gọi 0912345678"])
+        self.call(SEND, message="Phép năm", conversation_id=first["conversation_id"])
+        sent = self.llm.calls[-1][1]
+        self.assertEqual([m["content"] for m in sent["messages"]], [
+            "Tôi muốn nghỉ thứ hai tuần sau, gọi [đã ẩn]", "Anh/chị dùng loại phép nào?", "Phép năm"])
+        self.assertIn("ở lượt trước", sent["system"])
+
+    def test_recent_messages_keep_order_local_date_and_tools(self):
+        conversation = self.Conversation.create({"user_id": self.user_a.id})
+        asked, replied = self.Message.create([
+            {"conversation_id": conversation.id, "role": "user", "content": "Mai tôi nghỉ"},
+            {"conversation_id": conversation.id, "role": "assistant", "content": "Vâng",
+             "tool_calls": [{"name": "get_leave_types", "arguments": {}, "error_code": None}]},
+        ])
+        # 23:30 ngày 21 theo UTC là 6:30 sáng ngày 22 ở Việt Nam.
+        self.env.cr.execute("UPDATE hr_timeoff_assistant_message SET create_date = %s WHERE id IN %s",
+                            ["2026-12-21 23:30:00", (asked.id, replied.id)])
+        self.env.invalidate_all()
+        store = OdooConversationStore(self.env(user=self.user_a))
+        past = store.recent(conversation.id, 50)
+        self.assertEqual([(m.role, m.text, m.on.isoformat(), m.tool_names) for m in past], [
+            ("user", "Mai tôi nghỉ", "2026-12-22", ()), ("assistant", "Vâng", "2026-12-22", ("get_leave_types",))])
+        self.assertEqual([m.role for m in store.recent(conversation.id, 1)], ["assistant"])
+
     def test_empty_and_too_long_messages_are_rejected(self):
         before = len(self.conversations_of(self.user_a))
         for message, code in (("", "EMPTY_MESSAGE"), ("   \n ", "EMPTY_MESSAGE"), (None, "EMPTY_MESSAGE"),

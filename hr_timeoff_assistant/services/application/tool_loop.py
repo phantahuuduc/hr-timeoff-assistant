@@ -15,9 +15,10 @@ import json
 import time
 from typing import Any
 
-from ..domain.date_normalizer import NormalizedDates, normalize_dates
+from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
+from .context_builder import EMPTY_CONTEXT, ChatContext
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
@@ -56,22 +57,32 @@ class ToolLoop:
         """Có công cụ nào cho người này không. Không có thì đừng gọi mô hình: nó sẽ bịa số liệu."""
         return bool(self.registry.declarations(self.ctx))
 
-    def run(self, text: str) -> dict:
-        """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token."""
-        dates = normalize_dates(text, self.today)
+    def is_private(self, name: str) -> bool:
+        """Câu trả lời dựng từ công cụ này có dữ liệu không được gửi ra ngoài, như họ tên đồng nghiệp
+        (DEC-16). Công cụ không còn trong sổ thì không rõ nó trả gì, nên cũng coi là riêng tư."""
+        spec = self.registry.get(name)
+        return spec is None or spec.direct_answer
+
+    def run(self, text: str, context: ChatContext = EMPTY_CONTEXT) -> dict:
+        """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token.
+
+        ``context``: các lượt trước (HTA-72). Ngày nêu ở lượt trước vẫn được đối chiếu với ngày mô hình điền."""
+        dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
         declarations = self.registry.declarations(self.ctx)
         can_propose = self.registry.can_propose(self.ctx)
         system = build_tools_prompt(self.today, dates.prompt_hint(), declarations=declarations,
-                                    can_propose=can_propose)
-        messages: list[dict] = [{"role": "user", "content": text}]
+                                    can_propose=can_propose, summary=context.summary,
+                                    has_history=bool(context.messages))
+        messages: list[dict] = [*context.messages, {"role": "user", "content": text}]
         out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
         data: dict | None = None
 
         for _turn in range(MAX_MODEL_CALLS):
             reply = self._generate(system, messages, declarations, out)
             call = reply["tool_call"]
-            # Đã có kết quả thì lượt này chỉ để diễn đạt; mô hình đòi gọi tiếp cũng không chạy nữa.
-            if call is None or data is not None:
+            # Đã có kết quả thì lượt này để diễn đạt; mô hình đòi tra thêm cũng không chạy nữa. Riêng công cụ
+            # hiện thẻ thì chạy: thẻ trả thẳng cho người dùng, không tốn thêm lượt gọi mô hình (HTA-72).
+            if call is None or (data is not None and not self._shows_card(call["name"])):
                 out["answer"] = (reply["text"].strip() if call is None else "") or self._raw_answer(data)
                 return out
             try:
@@ -100,6 +111,10 @@ class ToolLoop:
         return out
 
     # --- từng bước ------------------------------------------------------------
+
+    def _shows_card(self, name: str) -> bool:
+        spec = self.registry.get(name)
+        return spec is not None and spec.requires_confirmation
 
     def _generate(self, system: str, messages: list[dict], declarations: list[dict], out: dict) -> dict:
         started = time.monotonic()
