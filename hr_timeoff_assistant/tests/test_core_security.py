@@ -79,7 +79,7 @@ class TestSecurity(HtaCommon):
         props = (decl.get("parameters") or decl.get("input_schema") or {}).get("properties", {})
         self.assertFalse({"employee_id", "employee", "user_id", "login"} & set(props))
         for extra in ({"employee_id": self.emp_b.id}, {"user_id": self.u_b.id}):
-            with self.assertRaises((ToolError, ValidationError, UserError, ValueError, TypeError)):
+            with self.assertRaises(ToolError):
                 C.call_tool(env_a, C.TOOL_BALANCE, **extra)
 
     # ---- T-SEC-04 ----

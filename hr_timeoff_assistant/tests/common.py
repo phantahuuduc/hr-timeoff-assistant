@@ -175,7 +175,7 @@ def balance_of(result, leave_type):
 def odoo_balance(employee, leave_type):
     """Số dư theo Odoo (cùng nguồn với màn hình Time Off): hr.leave.type.get_allocation_data."""
     data = leave_type.get_allocation_data(employee)
-    return data[employee][0][1]["remaining_leaves"]
+    return data[employee][0][1]["virtual_remaining_leaves"]
 
 
 @contextmanager
