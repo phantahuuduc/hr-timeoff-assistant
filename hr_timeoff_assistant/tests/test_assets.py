@@ -25,6 +25,7 @@ class TestAssistantAssets(TransactionCase):
             "/hr_timeoff_assistant/static/src/js/assistant_systray.js",
             "/hr_timeoff_assistant/static/src/js/chat_panel.js",
             "/hr_timeoff_assistant/static/src/js/message_list.js",
+            "/hr_timeoff_assistant/static/src/js/message_links.js",
             "/hr_timeoff_assistant/static/src/js/citation_block.js",
             "/hr_timeoff_assistant/static/src/xml/assistant_templates.xml",
         ):

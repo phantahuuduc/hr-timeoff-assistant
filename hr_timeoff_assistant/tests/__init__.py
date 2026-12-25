@@ -10,6 +10,9 @@ from . import test_tool_dispatch
 from . import test_leave_port
 from . import test_leave_balance
 from . import test_info_tools
+from . import test_leave_conflict
+from . import test_team_absences
+from . import test_approvals
 from . import test_policy_document
 from . import test_outbound_filter
 from . import test_knowledge

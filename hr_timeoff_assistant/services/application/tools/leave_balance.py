@@ -50,6 +50,7 @@ def get_leave_balance(ctx, leave_type_name=None):
                 "taken": row.taken,
                 "pending": row.pending,
                 "remaining": row.remaining,
+                "unit": "giờ" if row.request_unit == "hour" else "ngày",
             }
             for row in rows
         ],

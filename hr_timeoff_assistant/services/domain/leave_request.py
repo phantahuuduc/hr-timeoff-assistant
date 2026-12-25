@@ -27,7 +27,22 @@ ERROR_MESSAGES = {
     "INVALID_PERIOD": "Buổi nghỉ chỉ nhận buổi sáng hoặc buổi chiều.",
     "PERIOD_INVERTED": "Trong cùng một ngày, không thể bắt đầu từ buổi chiều và kết thúc vào buổi sáng.",
     "NO_EMPLOYEE": "Tài khoản của anh/chị chưa gắn với hồ sơ nhân viên. Anh/chị liên hệ phòng Nhân sự.",
+    "NO_DEPARTMENT": (
+        "Hồ sơ của anh/chị chưa có phòng ban nên tôi chưa tra được lịch nghỉ của đồng nghiệp. "
+        "Anh/chị liên hệ phòng Nhân sự."),
     "INVALID_LEAVE_TYPE": "Loại nghỉ phép này không dùng được cho anh/chị. Anh/chị chọn lại loại nghỉ phép giúp.",
+}
+
+
+# Đơn còn hiệu lực: chờ duyệt hoặc đã duyệt. Đơn bị từ chối hay đã hủy không chiếm ngày nào.
+ACTIVE_LEAVE_STATES = ("confirm", "validate1", "validate")
+# Trạng thái ``hr.leave`` của Odoo 19 theo cách nói với người dùng.
+LEAVE_STATE_LABELS = {
+    "confirm": "chờ duyệt",
+    "validate1": "chờ duyệt lần hai",
+    "validate": "đã duyệt",
+    "refuse": "bị từ chối",
+    "cancel": "đã hủy",
 }
 
 

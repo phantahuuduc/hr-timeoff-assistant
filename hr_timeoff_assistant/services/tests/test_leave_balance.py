@@ -63,10 +63,22 @@ class TestGetLeaveBalanceUnit(unittest.TestCase):
         self.assertEqual(
             out["balances"],
             [
-                {"name": "Phép năm", "allocated": 12.0, "taken": 3.0, "pending": 1.0, "remaining": 8.0},
-                {"name": "Nghỉ bù", "allocated": 2.0, "taken": 0.5, "pending": 0.0, "remaining": 1.5},
+                {"name": "Phép năm", "allocated": 12.0, "taken": 3.0, "pending": 1.0, "remaining": 8.0, "unit": "ngày"},
+                {"name": "Nghỉ bù", "allocated": 2.0, "taken": 0.5, "pending": 0.0, "remaining": 1.5, "unit": "ngày"},
             ],
         )
+
+    def test_hourly_leave_balance_returns_hour_unit(self):
+        leave = _RecordingLeave([
+            LeaveBalance("Nghỉ bù theo giờ", allocated=16.0, taken=2.0, pending=0.0, remaining=14.0,
+                         request_unit="hour"),
+            LeaveBalance("Phép nửa ngày", allocated=5.0, taken=0.5, pending=0.0, remaining=4.5,
+                         request_unit="half_day"),
+        ])
+        out = registry.dispatch(self._ctx(leave), "get_leave_balance", {})
+        by_name = {b["name"]: b for b in out["balances"]}
+        self.assertEqual(by_name["Nghỉ bù theo giờ"]["unit"], "giờ")
+        self.assertEqual(by_name["Phép nửa ngày"]["unit"], "ngày")
 
     def test_filters_by_leave_type_name_case_insensitive(self):
         leave = _RecordingLeave(self.rows)

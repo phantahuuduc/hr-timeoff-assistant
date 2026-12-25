@@ -56,11 +56,14 @@ class ChatService:
         self._check_limits()
         if conversation_id is None:
             conversation_id = self.store.create()
-        elif not self.store.owns(conversation_id):
+            past = []
+        elif self.store.owns(conversation_id):
+            past = self.store.recent(conversation_id, HISTORY_LIMIT)  # đọc trước khi lưu câu hiện tại
+        else:
             raise ChatError("FORBIDDEN")
         self.store.add_user_message(conversation_id, text)
         try:
-            result = self.assistant_for(conversation_id).handle(text)
+            result = self.assistant_for(conversation_id).handle(text, past)
         except LlmError as exc:
             branch = getattr(exc, "branch", None)
             # Quản trị thấy sự cố trong nhật ký (Research 7.2), kể cả lỗi ở bước phân loại; lỗi trong

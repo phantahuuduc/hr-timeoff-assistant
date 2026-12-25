@@ -25,6 +25,10 @@ INTENT_LABELS = ("policy_query", "data_action", "out_of_scope")
 FALLBACK_INTENT = "out_of_scope"
 MESSAGE_ROLES = ("user", "assistant", "tool")
 
+# Hai dòng ngăn khi câu cần phân loại có kèm các lượt trước (HTA-72). Prompt dưới đây nhắc tới chúng.
+PREVIOUS_TURNS = "Hội thoại trước đó:"
+CURRENT_QUESTION = "Câu cần phân loại:"
+
 # Prompt phân loại ý định (SDS 5.2). Nằm ở cổng vì lớp cài đặt ở adapters/ (DeepSeek, OpenAI) cần
 # dùng làm system prompt mà không được import tầng application (DEC-14, HTA-62).
 CLASSIFY_PROMPT = """\
@@ -46,6 +50,11 @@ Ba nhãn hợp lệ:
 
 Nếu câu hỏi chứa cả yếu tố quy định và yếu tố dữ liệu cá nhân, trả về
 data_action và đặt confidence dưới 0.8 để hệ thống chạy thêm nhánh tri thức.
+Có thể có phần "Hội thoại trước đó:". Chỉ dùng phần đó để hiểu câu nối tiếp, và chỉ phân loại câu nằm sau
+dòng "Câu cần phân loại:". Câu trả lời ngắn cho điều trợ lý vừa hỏi ("phép năm", "thứ hai", "đúng rồi")
+hoặc câu hỏi tiếp ("thế còn tháng sau?") nhận nhãn của việc đang nói tới. Câu chỉ xin nghỉ, chọn loại
+phép hay nêu ngày thì không có yếu tố quy định, confidence từ 0.8 trở lên. Câu mới chuyển sang chủ đề
+khác thì phân loại theo chủ đề mới.
 Không giải thích. Không thêm chữ nào ngoài JSON."""
 
 

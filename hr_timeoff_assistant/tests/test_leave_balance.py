@@ -123,11 +123,10 @@ class TestGetLeaveBalanceTool(AssistantCase):
             self._call(lonely)
         self.assertEqual(err.exception.code, "NO_EMPLOYEE")
 
-    def test_matches_get_allocation_data_on_30_cases(self):
-        """T-FUNC-01: đối chiếu khớp 100% với get_allocation_data trên 30 ca (nhân viên × loại phép × ngày)."""
+    def test_matches_get_allocation_data(self):
+        """T-FUNC-01: đối chiếu khớp 100% với get_allocation_data cho nhân viên A, B và các bộ lọc."""
         today = date.today()
         cases = [
-            # 10 bộ (user, employee, leave_type_name) × 3 ngày/bộ lọc = 30 kiểm tra
             (self.user_a, self.employee_a, None, today),
             (self.user_a, self.employee_a, "HTA Phép năm chuẩn", today),
             (self.user_a, self.employee_a, "hta nghỉ bù", today),
@@ -139,25 +138,23 @@ class TestGetLeaveBalanceTool(AssistantCase):
             (self.user_b, self.employee_b, "đặc biệt", today),
             (self.user_b, self.employee_b, "HTA", today),
         ]
-        checked = 0
-        for run_idx in range(3):
-            for user, employee, filter_name, on_date in cases:
-                expected_all = self._odoo_expected(employee, on_date)
-                args = {"leave_type_name": filter_name} if filter_name else {}
-                out = self._call(user, **args)
-                query = (filter_name or "").strip().casefold()
-                expected = {
-                    name: vals for name, vals in expected_all.items()
-                    if not query or query in name.casefold()
-                }
-                actual = {
-                    b["name"]: (b["allocated"], b["taken"], b["pending"], b["remaining"])
-                    for b in out["balances"]
-                }
-                with self.subTest(run=run_idx, user=user.login, filter=filter_name):
-                    self.assertEqual(actual, expected)
-                checked += 1
-        self.assertEqual(checked, 30)
+        for user, employee, filter_name, on_date in cases:
+            expected_all = self._odoo_expected(employee, on_date)
+            args = {"leave_type_name": filter_name} if filter_name else {}
+            out = self._call(user, **args)
+            query = (filter_name or "").strip().casefold()
+            expected = {
+                name: vals for name, vals in expected_all.items()
+                if not query or query in name.casefold()
+            }
+            actual = {
+                b["name"]: (b["allocated"], b["taken"], b["pending"], b["remaining"])
+                for b in out["balances"]
+            }
+            with self.subTest(user=user.login, filter=filter_name):
+                self.assertEqual(actual, expected)
+                for b in out["balances"]:
+                    self.assertEqual(b["unit"], "ngày")
 
         # Kiểm tra cụ thể user_a có cả phần đã dùng và đang chờ duyệt, không lẫn với user_b.
         out_a = self._call(self.user_a, leave_type_name="HTA Phép năm chuẩn")["balances"][0]
@@ -165,9 +162,34 @@ class TestGetLeaveBalanceTool(AssistantCase):
         self.assertGreater(out_a["taken"], 0)
         self.assertGreater(out_a["pending"], 0)
         self.assertEqual(out_a["remaining"], out_a["allocated"] - out_a["taken"] - out_a["pending"])
+        self.assertEqual(out_a["unit"], "ngày")
 
         out_b = self._call(self.user_b, leave_type_name="HTA Phép năm chuẩn")["balances"][0]
         self.assertEqual(
-            (out_b["allocated"], out_b["taken"], out_b["pending"], out_b["remaining"]),
-            (7.0, 0.0, 0.0, 7.0),
+            (out_b["allocated"], out_b["taken"], out_b["pending"], out_b["remaining"], out_b["unit"]),
+            (7.0, 0.0, 0.0, 7.0, "ngày"),
         )
+
+    def test_hourly_leave_type_returns_hour_unit(self):
+        """REQ-FUNC-02: loại phép tính theo giờ phải trả đơn vị 'giờ' thay vì 'ngày'."""
+        type_hour = self.env["hr.leave.type"].create({
+            "name": "HTA Nghỉ bù theo giờ",
+            "request_unit": "hour",
+            "requires_allocation": True,
+            "allocation_validation_type": "no_validation",
+            "leave_validation_type": "hr",
+        })
+        self.env["hr.leave.allocation"].create({
+            "name": "Cấp nghỉ bù giờ cho A",
+            "employee_id": self.employee_a.id,
+            "holiday_status_id": type_hour.id,
+            "number_of_days": 2,
+            "date_from": date(date.today().year, 1, 1),
+        })
+        out = self._call(self.user_a, leave_type_name="HTA Nghỉ bù theo giờ")["balances"]
+        self.assertEqual(len(out), 1)
+        row = out[0]
+        expected_info = type_hour.get_allocation_data(self.employee_a, date.today())[self.employee_a][0][1]
+        self.assertEqual(row["unit"], "giờ")
+        self.assertEqual(row["allocated"], expected_info["max_leaves"])
+        self.assertEqual(row["remaining"], expected_info["virtual_remaining_leaves"])

@@ -21,9 +21,12 @@ không có ``branch``.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Callable
 
+from ..ports.conversation import PastMessage
 from ..ports.llm import LlmClient, LlmError
+from .context_builder import ChatContext, build_context
 from .intent_router import (
     BRANCH_KNOWLEDGE,
     BRANCH_REFUSE,
@@ -44,12 +47,12 @@ TOOLS_PENDING_REPLY = (
     "Phần này đang được hoàn thiện; trong lúc chờ, anh/chị dùng mục Time Off của Odoo."
 )
 
-# Một nhánh nhận câu hỏi và kết quả phân loại, trả dict có ít nhất khóa "answer".
-Branch = Callable[[str, IntentResult], dict]
+# Một nhánh nhận câu hỏi, kết quả phân loại và bối cảnh các lượt trước; trả dict có ít nhất khóa "answer".
+Branch = Callable[[str, IntentResult, ChatContext], dict]
 
 
 class Orchestrator:
-    """``handle(text)`` trả dict theo hợp đồng ``/chat/send`` (SDS 7.4), trừ các trường
+    """``handle(text, past)`` trả dict theo hợp đồng ``/chat/send`` (SDS 7.4), trừ các trường
     do controller điền (``message_id``, ``conversation_id``)."""
 
     def __init__(self, llm: LlmClient, *, router: IntentRouter | None = None, tools: ToolLoop | None = None):
@@ -62,12 +65,15 @@ class Orchestrator:
             BRANCH_TOOLS: self._tools,
         }
 
-    def handle(self, text: str) -> dict:
-        intent = self.router.classify(text)
+    def handle(self, text: str, past: Iterable[PastMessage] = ()) -> dict:
+        """``past``: các tin nhắn trước câu này trong cùng phiên (HTA-72)."""
+        # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
+        context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name))
+        intent = self.router.classify(text, context)
         parts = []
         for name in intent.branches:
             try:
-                parts.append(self._branches[name](text, intent))
+                parts.append(self._branches[name](text, intent, context))
             except LlmError as exc:
                 exc.branch = name  # để chọn câu dự phòng theo nhánh (HTA-13)
                 raise
@@ -86,14 +92,14 @@ class Orchestrator:
 
     # --- các nhánh ---------------------------------------------------------
 
-    def _refuse(self, text: str, intent: IntentResult) -> dict:
+    def _refuse(self, text: str, intent: IntentResult, context: ChatContext) -> dict:
         return {"answer": OUT_OF_SCOPE_REPLY}
 
-    def _knowledge(self, text: str, intent: IntentResult) -> dict:
+    def _knowledge(self, text: str, intent: IntentResult, context: ChatContext) -> dict:
         # HTA-16: thay bằng RagService (truy hồi, ngưỡng, trích dẫn).
         return {"answer": KNOWLEDGE_PENDING_REPLY}
 
-    def _tools(self, text: str, intent: IntentResult) -> dict:
+    def _tools(self, text: str, intent: IntentResult, context: ChatContext) -> dict:
         if self.tools is None or not self.tools.available():
             return {"answer": TOOLS_PENDING_REPLY}
-        return self.tools.run(text)
+        return self.tools.run(text, context)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timezone
 
-from ..ports.conversation import ConversationStore
+from ..ports.conversation import ConversationStore, PastMessage
 from .odoo_session import local_now
 
 
@@ -48,9 +48,23 @@ class OdooConversationStore(ConversationStore):
             "draft_id": pending.get("draft_id") or False,  # chỉ thẻ lập đơn mới có (HTA-23)
         }).id
 
-    def messages(self, conversation_id, limit):
+    def _latest(self, conversation_id, limit):
         rows = self.message_model.search(
             [("conversation_id", "=", conversation_id)], order="create_date desc, id desc", limit=limit)
+        return reversed(rows)
+
+    def recent(self, conversation_id, limit):
+        import pytz  # có sẵn trong Odoo
+
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        return [PastMessage(
+            role=m.role,
+            text=m.content,
+            on=pytz.utc.localize(m.create_date).astimezone(tz).date(),
+            tool_names=tuple(call["name"] for call in m.tool_calls or []),
+        ) for m in self._latest(conversation_id, limit)]
+
+    def messages(self, conversation_id, limit):
         return [{
             "id": m.id,
             "role": m.role,
@@ -58,4 +72,4 @@ class OdooConversationStore(ConversationStore):
             "citations": [],  # HTA-16 đọc từ citation_ids
             "intent": m.intent or None,
             "created_at": m.create_date.strftime("%Y-%m-%d %H:%M:%S"),
-        } for m in reversed(rows)]
+        } for m in self._latest(conversation_id, limit)]
