@@ -1,11 +1,16 @@
-"""Trang cài đặt trợ lý: Settings → Nhân sự → Trợ lý nghỉ phép (HTA-07; REQ-CORE-02, REQ-CORE-05; SDS 7.1, 7.4).
+"""Trang cài đặt trợ lý: Settings → Nhân sự → Trợ lý nghỉ phép
+(HTA-07, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05; SDS 7.1, 7.4).
 
 Mọi giá trị lưu ở ``ir.config_parameter`` với tiền tố ``hr_timeoff_assistant.``. Khóa API không bao giờ
 hiển thị lại: ô nhập luôn trống khi mở trang, để trống khi lưu nghĩa là giữ khóa cũ (T-CORE-02).
 Mỗi nhà cung cấp có tham số khóa riêng, nên đổi nhà cung cấp không làm khóa cũ bị gửi sang bên mới.
 """
+import os
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+
+from ..services.bootstrap import test_connection
 
 PREFIX = "hr_timeoff_assistant."
 PARAM_ENABLED = PREFIX + "assistant_enabled"
@@ -17,6 +22,7 @@ DEFAULT_RATE_LIMIT = 60  # REQ-CORE-05
 PROVIDERS = [("deepseek", "DeepSeek"), ("openai", "OpenAI"), ("claude", "Claude (Anthropic)")]
 DEFAULT_PROVIDER = "deepseek"  # DEC-15
 KEY_PARAMS = {provider: f"{PREFIX}api_key_{provider}" for provider, _label in PROVIDERS}
+PROVIDER_KEY_ENV = {"openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY", "deepseek": "DEEPSEEK_API_KEY"}
 # Tên mô hình của nhà cung cấp nào bắt đầu bằng gì (DEC-02, DEC-15).
 MODEL_PREFIX = {"deepseek": "deepseek-", "openai": "gpt-", "claude": "claude-"}
 DEFAULT_MODEL = {"deepseek": "deepseek-flash", "openai": "gpt-6.2-sol", "claude": "claude-sonnet-5-5"}
@@ -125,3 +131,60 @@ class ResConfigSettings(models.TransientModel):
             params.set_param(KEY_PARAMS[self.hta_provider], key)
             # Bản ghi tạm còn nằm trong cơ sở dữ liệu tới khi Odoo dọn, không để khóa sót ở đó.
             self.hta_api_key_input = False
+
+    def _test_connection_llm_factory(self):
+        """Điểm nối để test truyền ``FakeLlmClient`` mà không gọi mạng (HTA-79)."""
+        return None
+
+    def action_test_connection(self):
+        """Nút Kiểm tra kết nối trên trang Settings (HTA-79; REQ-CORE-03, UC-07).
+
+        Ưu tiên khóa vừa nhập trên form (nếu quản trị muốn thử trước khi lưu), rồi tới biến môi trường
+        của nhà cung cấp đang chọn, cuối cùng tới khóa đã lưu trong ``ir.config_parameter``.
+        """
+        self.ensure_one()
+        provider = (self.hta_provider or DEFAULT_PROVIDER).strip().lower()
+        model_name = self.hta_model or DEFAULT_MODEL.get(provider, "")
+        params = self.env["ir.config_parameter"].sudo()
+        key_env = PROVIDER_KEY_ENV.get(provider)
+        typed_key = (self.hta_api_key_input or "").strip()
+        env_key = os.environ.get(key_env) if key_env else None
+        saved_key = params.get_param(KEY_PARAMS[provider]) if provider in KEY_PARAMS else None
+        if typed_key:
+            api_key = typed_key
+            key_source = "khóa vừa gõ trên form"
+        elif env_key:
+            api_key = env_key
+            key_source = f"biến môi trường {key_env}"
+        elif saved_key:
+            api_key = saved_key
+            key_source = "khóa đã lưu trong Settings"
+        else:
+            api_key = None
+            key_source = None
+        try:
+            result = test_connection(
+                provider,
+                api_key=api_key or None,
+                model_name=model_name,
+                llm_factory=self._test_connection_llm_factory(),
+            )
+        finally:
+            # Bản ghi tạm còn nằm trong cơ sở dữ liệu tới khi Odoo dọn, không để khóa sót ở đó.
+            if self.hta_api_key_input:
+                self.hta_api_key_input = False
+        message = result.message
+        if key_source:
+            message = f"{message} Nguồn khóa: {key_source}."
+        if typed_key:
+            message = f"{message} Khóa này chưa được lưu, anh/chị gõ lại rồi bấm Save."
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": "Kiểm tra kết nối AI",
+                "message": message,
+                "type": "success" if result.ok else "danger",
+                "sticky": bool(typed_key),
+            },
+        }
