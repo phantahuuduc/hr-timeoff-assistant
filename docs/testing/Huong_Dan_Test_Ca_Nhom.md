@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.5 — 25/12/2026 (T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.6 — 25/12/2026 (T-OBS-01 đã có đủ test, HTA-53; bản 1.5 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -72,6 +72,7 @@ Trạng thái:
 | T-FUNC-14 | Tra loại phép và ngày lễ | `services/tests/test_info_tools.py`, `tests/test_info_tools.py` | `hta_info_tools` | HTA-63, Đức |
 | T-FUNC-15 | Đồng nghiệp đang nghỉ | `services/tests/test_team_absences.py`, `tests/test_team_absences.py` | `hta_team_absences` | HTA-64, Đô |
 | T-APPR-01 | Đơn chờ duyệt | `services/tests/test_approvals.py`, `tests/test_approvals.py` | `hta_approvals` | HTA-26, Đô |
+| T-OBS-01 | Nhật ký gọi công cụ và màn hình xem | `tests/test_tool_dispatch.py`, `tests/test_log_views.py` | `hta_tools`, `hta_log_views` | HTA-18, HTA-53, Đô |
 | T-LEAVE-01 | Đánh dấu đơn từ trợ lý | `tests/test_hr_leave.py` | `hta_leave` | HTA-06, Đô |
 | T-LEAVE-02 | Tính số ngày theo lịch | `tests/test_leave_calculator.py`, `services/tests/test_leave_calculator_validation.py` | `hta_leave_calc` | HTA-54, Đức |
 | T-ARCH-01 | Chiều phụ thuộc hexagonal | `services/tests/test_architecture.py` | thuần Python | DEC-14, Đô |
@@ -88,7 +89,6 @@ Trạng thái:
 | T-CHAT-03 | Tệp widget nằm trong `web.assets_backend` (`tests/test_assets.py`) | Kịch bản tay qua ba menu | Tay, xem mục 5 |
 | T-FUNC-01 | `OdooLeave.balances()` đọc đúng số dư (`tests/test_leave_port.py`, `hta_leave_port`) | Công cụ `get_leave_balance` khớp màn hình Time Off trên 30 ca | HTA-19, Khiêm |
 | T-FUNC-08 | Lịch ngày lễ Việt Nam (`services/domain/leave_rules/tests/`) | So `evaluate_leave_request` với `hr.leave.new()` và `get_allocation_data` | HTA-19, Khiêm |
-| T-OBS-01 | Nhật ký công cụ được ghi khi nhân viên gọi (`tests/test_tool_dispatch.py`) | Màn hình danh sách nhật ký | HTA-53, Đô |
 | T-INT-01 | Định tuyến với nhãn giả | ≥ 90% với mô hình thật | HTA-31, Hiếu; chạy thật HTA-70, Khiêm |
 
 ### 4.3 Chưa có — viết cùng ticket tính năng
