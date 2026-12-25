@@ -15,7 +15,7 @@ from .adapters.docx_ingestion import (
     validate_policy_file,
 )
 from .adapters.llm_factory import create_llm_client
-from .adapters.odoo_approval_summary import compute_approval_metrics, post_chatter_summary
+from .adapters.odoo_approvals import OdooApprovals
 from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
 from .adapters.odoo_drafts import OdooDraftStore
@@ -28,6 +28,7 @@ from .application.approval_summary import (
     summary_as_dict,
 )
 from .application.chat_service import ChatService
+from .application.connection_test import ConnectionTestResult, test_llm_connection
 from .application.embedding_service import EmbeddingService
 from .application.indexing_service import IndexingError, IndexingService, explain
 from .application.orchestrator import Orchestrator
@@ -40,11 +41,14 @@ from .ports.knowledge import KnowledgeError, KnowledgeIndex, PolicySource
 from .ports.llm import LlmClient, LlmNotConfigured
 
 __all__ = [
+    "ApprovalSummary",
+    "ConnectionTestResult",
     "DocumentExtractionError",
     "DocumentValidationError",
     "IndexingError",
     "KnowledgeError",
     "PolicySource",
+    "approval_summary_dict",
     "chat_service",
     "compute_approval_summary",
     "embedding_service",
@@ -53,13 +57,15 @@ __all__ = [
     "indexing_service",
     "knowledge_index",
     "post_approval_summary",
+    "test_connection",
     "tool_context",
     "validate_policy_file",
 ]
 
 
 def tool_context(env, conversation_id: int | None = None) -> ToolContext:
-    return ToolContext(session=OdooSession(env), leave=OdooLeave(env), drafts=OdooDraftStore(env, conversation_id))
+    return ToolContext(session=OdooSession(env), leave=OdooLeave(env), approvals=OdooApprovals(env),
+                       drafts=OdooDraftStore(env, conversation_id))
 
 
 def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegistry = default_registry,
@@ -110,18 +116,47 @@ def indexing_service(env) -> IndexingService:
 
 
 def compute_approval_summary(leave, *, as_of=None) -> ApprovalSummary:
-    """Tính 4 chỉ số ngữ cảnh của đơn nghỉ bằng ORM (không ``sudo()``)."""
-    return ApprovalSummary(**compute_approval_metrics(leave, as_of=as_of))
+    """Tính 4 chỉ số ngữ cảnh của đơn nghỉ qua ``ApprovalPort`` (không ``sudo()``)."""
+    leave.ensure_one()
+    return OdooApprovals(leave.env).summary(leave.id, as_of=as_of)
 
 
 def post_approval_summary(leave, *, as_of=None) -> bool:
     """Đăng ghi chú tóm tắt 4 chỉ số lên chatter khi đơn đang ở ``confirm`` (idempotent)."""
+    leave.ensure_one()
     if leave.state != "confirm":
         return False
-    summary = compute_approval_summary(leave, as_of=as_of)
-    return post_chatter_summary(leave, format_approval_summary_html(summary))
+    approvals = OdooApprovals(leave.env)
+    summary = approvals.summary(leave.id, as_of=as_of)
+    return approvals.post_summary(leave.id, format_approval_summary_html(summary))
 
 
 def approval_summary_dict(leave, *, as_of=None) -> dict:
     """Dict 4 chỉ số dùng cho công cụ ``summarize_leave_request`` (HTA-76)."""
     return summary_as_dict(compute_approval_summary(leave, as_of=as_of))
+
+
+# --- kiểm tra kết nối từ trang cài đặt (HTA-79) -----------------------------
+
+
+def test_connection(
+    provider: str | None,
+    *,
+    api_key: str | None = None,
+    model_name: str = "",
+    llm_factory: Callable[[], LlmClient] | None = None,
+) -> ConnectionTestResult:
+    """Chạy kiểm tra kết nối qua ``LlmClient``. Test có thể truyền ``llm_factory`` trả ``FakeLlmClient``."""
+    if llm_factory is not None:
+        return test_llm_connection(llm_factory, model_name=model_name)
+
+    def _build_client() -> LlmClient:
+        name = (provider or "").strip().lower()
+        options: dict = {}
+        if name == "deepseek" and model_name:
+            options["model"] = model_name
+        elif name == "openai" and model_name:
+            options["models"] = {"generate": model_name}
+        return create_llm_client(name, api_key=api_key or None, **options)
+
+    return test_llm_connection(_build_client, model_name=model_name)

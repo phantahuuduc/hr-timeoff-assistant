@@ -6,7 +6,8 @@ from datetime import date, datetime
 from ..adapters.odoo_session import OdooSession
 from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveDuration
-from ..ports.conversation import ConversationStore
+from ..ports.approvals import ApprovalPort, ApprovalSummary
+from ..ports.conversation import ConversationStore, PastMessage
 from ..ports.drafts import DraftStore
 from ..ports.leave import LeaveBalance, LeavePort
 
@@ -64,9 +65,12 @@ class FakeEnv:
 class FakeLeave(LeavePort):
     """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
 
-    def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=()):
+    def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=(),
+                 own_leaves=(), colleagues=0, absences=()):
         self._balances, self._days, self._error = list(balances), days, error
         self._leave_types, self._holidays = list(leave_types), list(holidays)
+        self._own_leaves, self._colleagues = list(own_leaves), colleagues
+        self._absences = list(absences)
 
     def _fail(self):
         if self._error:
@@ -90,6 +94,53 @@ class FakeLeave(LeavePort):
         self._fail()
         self.holiday_range = (date_from, date_to)
         return [h for h in self._holidays if h.date_to >= date_from and h.date_from <= date_to]
+
+    def working_days(self, date_from, date_to):
+        self._fail()
+        self.conflict_range = (date_from, date_to)
+        return self._days
+
+    def own_leaves(self, date_from, date_to):
+        self._fail()
+        return [lv for lv in self._own_leaves if lv.date_to >= date_from and lv.date_from <= date_to]
+
+    def colleagues_off(self, date_from, date_to):
+        self._fail()
+        return self._colleagues
+
+    def team_absences(self, date_from, date_to):
+        self._fail()
+        self.team_range = (date_from, date_to)
+        return self._absences
+
+
+class FakeApprovals(ApprovalPort):
+    def __init__(self, approvals=(), summaries=None):
+        self._approvals = list(approvals)
+        self._summaries = dict(summaries or {})
+        self.posted = {}
+
+    def pending(self):
+        return self._approvals
+
+    def summary(self, leave_id, *, as_of=None):
+        if leave_id in self._summaries:
+            return self._summaries[leave_id]
+        return ApprovalSummary(
+            leave_type="Phép năm",
+            requires_allocation=True,
+            remaining_balance=5.0,
+            recent_approved_count=0,
+            overlapping_colleagues_count=0,
+            min_notice_days=0,
+            actual_notice_days=3,
+        )
+
+    def post_summary(self, leave_id, html_body):
+        if leave_id in self.posted:
+            return False
+        self.posted[leave_id] = html_body
+        return True
 
 
 class MemoryDrafts(DraftStore):
@@ -121,13 +172,19 @@ class MemoryConversations(ConversationStore):
         return len(self.data[conversation_id])
 
     def add_reply(self, conversation_id, result):
-        self.data[conversation_id].append({"role": "assistant", "body": result["answer"]})
+        self.data[conversation_id].append({"role": "assistant", "body": result["answer"],
+                                           "tools": tuple(c["name"] for c in result["tool_calls"])})
         return len(self.data[conversation_id])
 
     def messages(self, conversation_id, limit):
         return self.data[conversation_id][-limit:]
 
+    def recent(self, conversation_id, limit):
+        return [PastMessage(m["role"], m["body"], date(2026, 12, 22), m.get("tools", ()))
+                for m in self.data[conversation_id][-limit:]]
 
-def fake_context(env=None, today=date(2026, 12, 22), leave=None, drafts=None):
+
+def fake_context(env=None, today=date(2026, 12, 22), leave=None, approvals=(), drafts=None):
     leave = leave or FakeLeave([LeaveBalance("Phép năm", allocated=12, taken=6, pending=1, remaining=5)])
-    return ToolContext(session=OdooSession(env or FakeEnv(), today=today), leave=leave, drafts=drafts or MemoryDrafts())
+    return ToolContext(session=OdooSession(env or FakeEnv(), today=today), leave=leave,
+                       approvals=FakeApprovals(approvals), drafts=drafts or MemoryDrafts())

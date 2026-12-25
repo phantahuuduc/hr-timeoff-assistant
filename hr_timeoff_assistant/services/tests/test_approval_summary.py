@@ -17,6 +17,7 @@ from ..application.approval_summary import (
     format_approval_summary_html,
     summary_as_dict,
 )
+from .fakes import FakeApprovals
 
 
 class TestApprovalSummaryFormat(unittest.TestCase):
@@ -33,6 +34,7 @@ class TestApprovalSummaryFormat(unittest.TestCase):
         self.assertTrue(summary.is_late_notice)
         text = format_approval_summary(summary)
         self.assertIn(SUMMARY_MARKER, text)
+        self.assertIn("Số dư phép còn lại sau đơn này", text)
         self.assertIn("4.5 ngày", text)
         self.assertIn("90 ngày gần nhất: 2", text)
         self.assertIn("đồng nghiệp cùng phòng nghỉ trùng ngày: 1", text)
@@ -46,8 +48,25 @@ class TestApprovalSummaryFormat(unittest.TestCase):
 
         data = summary_as_dict(summary)
         self.assertTrue(data["is_late_notice"])
+        self.assertEqual(data["request_unit"], "day")
         self.assertEqual(data["recent_approved_count"], 2)
         self.assertEqual(data["overlapping_colleagues_count"], 1)
+
+    def test_hourly_leave_type_uses_hour_unit(self):
+        summary = ApprovalSummary(
+            leave_type="Nghỉ bù theo giờ",
+            requires_allocation=True,
+            remaining_balance=8.0,
+            recent_approved_count=0,
+            overlapping_colleagues_count=0,
+            min_notice_days=0,
+            actual_notice_days=2,
+            request_unit="hour",
+        )
+        text = format_approval_summary(summary)
+        self.assertIn("8 giờ", text)
+        self.assertNotIn("8 ngày", text)
+        self.assertEqual(summary_as_dict(summary)["request_unit"], "hour")
 
     def test_html_escapes_leave_type_name(self):
         summary = ApprovalSummary(
@@ -65,6 +84,23 @@ class TestApprovalSummaryFormat(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertIn("không yêu cầu cấp phép", html)
         self.assertIn("Cảnh báo nộp muộn: không có.", html)
+
+    def test_fake_approvals_implements_summary_and_idempotent_post(self):
+        expected = ApprovalSummary(
+            leave_type="Phép năm",
+            requires_allocation=True,
+            remaining_balance=3.0,
+            recent_approved_count=1,
+            overlapping_colleagues_count=0,
+            min_notice_days=2,
+            actual_notice_days=2,
+        )
+        port = FakeApprovals(summaries={42: expected})
+        self.assertEqual(port.summary(42), expected)
+        html = format_approval_summary_html(expected)
+        self.assertTrue(port.post_summary(42, html))
+        self.assertFalse(port.post_summary(42, html))
+        self.assertEqual(port.posted[42], html)
 
 
 if __name__ == "__main__":

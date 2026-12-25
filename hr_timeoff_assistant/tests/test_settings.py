@@ -1,8 +1,13 @@
-"""Kiểm thử trang cài đặt trợ lý (HTA-07, REQ-CORE-02, REQ-CORE-05, T-CORE-02, T-CORE-03, T-CORE-04)."""
+"""Kiểm thử trang cài đặt trợ lý (HTA-07, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05; T-CORE-02..04)."""
+import os
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
 from ..models.res_config_settings import KEY_PARAMS, PARAM_ENABLED, PARAM_MODEL, PARAM_PROVIDER, PREFIX
+from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.ports.llm import LlmAuthError, LlmTimeout
 
 KEY = "khoa-thu-khong-that"
 
@@ -108,3 +113,86 @@ class TestAssistantSettings(TransactionCase):
         user = new_test_user(self.env, login="hta_settings_nv", groups="base.group_user")
         with self.assertRaises(AccessError):
             self.Settings.with_user(user).create({})
+
+    def test_action_test_connection_success_with_fake_llm(self):
+        fake = FakeLlmClient(replies=["OK"])
+        settings = self.Settings.create({"hta_provider": "deepseek", "hta_model": "deepseek-flash"})
+        with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+            action = settings.action_test_connection()
+        self.assertEqual(action["type"], "ir.actions.client")
+        self.assertEqual(action["tag"], "display_notification")
+        self.assertEqual(action["params"]["type"], "success")
+        self.assertIn("deepseek-flash", action["params"]["message"])
+        self.assertIn("ms", action["params"]["message"])
+        self.assertEqual(len(fake.calls), 1)
+        self.assertEqual(fake.calls[0][0], "generate")
+
+    def test_action_test_connection_failure_does_not_leak_api_key(self):
+        for exc, snippet in (
+            (LlmAuthError(f"401 unauthorized {KEY}"), "không hợp lệ"),
+            (LlmTimeout(f"timeout {KEY}"), "Quá thời gian chờ"),
+        ):
+            with self.subTest(exc=type(exc).__name__):
+                fake = FakeLlmClient(fail_with=exc)
+                settings = self.Settings.create(
+                    {"hta_provider": "deepseek", "hta_model": "deepseek-flash", "hta_api_key_input": KEY}
+                )
+                with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                    action = settings.action_test_connection()
+                self.assertEqual(action["type"], "ir.actions.client")
+                self.assertEqual(action["tag"], "display_notification")
+                self.assertEqual(action["params"]["type"], "danger")
+                self.assertIn("Kết nối thất bại", action["params"]["message"])
+                self.assertIn(snippet, action["params"]["message"])
+                self.assertNotIn(KEY, action["params"]["message"])
+
+    def test_action_test_connection_without_key_reports_not_configured(self):
+        self.params.set_param(KEY_PARAMS["deepseek"], "")
+        settings = self.Settings.create({"hta_provider": "deepseek", "hta_model": "deepseek-flash"})
+        env_clean = {k: v for k, v in os.environ.items() if k != "DEEPSEEK_API_KEY"}
+        with patch.dict(os.environ, env_clean, clear=True):
+            action = settings.action_test_connection()
+        self.assertEqual(action["params"]["type"], "danger")
+        self.assertIn("Chưa cấu hình", action["params"]["message"])
+
+    def test_action_test_connection_clears_unsaved_api_key_input(self):
+        self.params.set_param(KEY_PARAMS["deepseek"], "")
+        for fake in (FakeLlmClient(replies=["OK"]), FakeLlmClient(fail_with=LlmAuthError("bad key"))):
+            with self.subTest(fail=bool(fake.fail_with)):
+                settings = self.Settings.create(
+                    {"hta_provider": "deepseek", "hta_model": "deepseek-flash", "hta_api_key_input": KEY}
+                )
+                with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                    action = settings.action_test_connection()
+                self.assertFalse(settings.hta_api_key_input)
+                settings.invalidate_recordset()
+                self.assertFalse(settings.hta_api_key_input)
+                self.assertFalse(self.params.get_param(KEY_PARAMS["deepseek"]))
+                self.assertTrue(action["params"]["sticky"])
+                self.assertIn("Khóa này chưa được lưu, anh/chị gõ lại rồi bấm Save", action["params"]["message"])
+                self.assertIn("khóa vừa gõ trên form", action["params"]["message"])
+                self.assertNotIn(KEY, action["params"]["message"])
+
+    def test_action_test_connection_reports_key_source_for_env_and_saved(self):
+        fake = FakeLlmClient(replies=["OK"])
+        self.params.set_param(KEY_PARAMS["deepseek"], KEY)
+        settings = self.Settings.create({"hta_provider": "deepseek", "hta_model": "deepseek-flash"})
+        with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "env-key-only"}, clear=False):
+            with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                env_action = settings.action_test_connection()
+        self.assertFalse(env_action["params"]["sticky"])
+        self.assertIn("biến môi trường DEEPSEEK_API_KEY", env_action["params"]["message"])
+        self.assertNotIn("env-key-only", env_action["params"]["message"])
+
+        env_clean = {k: v for k, v in os.environ.items() if k != "DEEPSEEK_API_KEY"}
+        with patch.dict(os.environ, env_clean, clear=True):
+            with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                saved_action = settings.action_test_connection()
+        self.assertFalse(saved_action["params"]["sticky"])
+        self.assertIn("khóa đã lưu trong Settings", saved_action["params"]["message"])
+        self.assertNotIn(KEY, saved_action["params"]["message"])
+
+    def test_settings_view_button_uses_no_save_dialog(self):
+        view = self.env.ref("hr_timeoff_assistant.res_config_settings_view_form")
+        self.assertIn('name="action_test_connection"', view.arch)
+        self.assertIn('noSaveDialog="true"', view.arch)

@@ -1,0 +1,36 @@
+HTA-26: công cụ get_pending_approvals. Kết quả test ngày 24/12/2026
+Người chạy: Đô (vùng 03). Môi trường: Odoo 19 trong Docker, PostgreSQL và ChromaDB của docker-compose.
+Mã nguồn: nhánh HTA-64 (PR #56, commit 059caaa) + thay đổi của HTA-26.
+
+1. Test Odoo, chia hai nửa chạy song song, mỗi nửa một cơ sở dữ liệu mới
+0 failed, 0 error(s) of 75 tests
+0 failed, 0 error(s) of 145 tests
+   Tổng 220 ca: 211 ca của nhánh HTA-64, 9 ca hta_approvals (HTA-26).
+   Ca test_appr_01_pending_approvals có sẵn của vùng 04 trước đây bị bỏ qua, nay chạy và đạt.
+
+2. Test Python thuần
+   services/tests: 310 ca, đạt hết, trong đó HTA-26 thêm 7 ca (test_approvals.py).
+   leave_rules: 26 ca, đạt hết. ruff check hr_timeoff_assistant: sạch.
+
+3. Thử test có bắt được lỗi không
+   Cố ý phá 8 chỗ, cả 8 đều có test đỏ: gửi kết quả cho mô hình; bỏ giới hạn nhóm quyền; bỏ câu "không duyệt
+   thay"; không cắt danh sách dài; bỏ kiểm tra quyền duyệt của Odoo; bỏ can_approve (đơn hai cấp); tính cả đơn
+   của chính người hỏi; lấy ngày gửi đơn theo UTC.
+
+4. Gộp thử với PR #51, #53, #54, #55, #56, #58
+   236 ca Odoo, 342 + 26 ca Python, 0 lỗi.
+
+5. Hỏi thử bằng DeepSeek thật trên bản gộp, dữ liệu giả, 13 câu
+   Quản lý hỏi đơn chờ duyệt: 2/2 câu ra đúng danh sách. Nhờ duyệt hoặc từ chối giúp: 6/6 câu ra danh sách kèm
+   liên kết và lời giải thích, không đơn nào đổi trạng thái.
+   Nhân viên thường hỏi 2 câu tương tự: không thấy đơn nào, được mời xem ở mục Time Off.
+   Soi 26 lượt gọi mô hình: họ tên nhân viên không có trong lượt nào.
+   Lượt đầu mô hình từ chối suông cả 3 câu nhờ duyệt, không đưa liên kết; đã sửa mô tả công cụ rồi đo lại như trên.
+
+6. Bấm thử trên trình duyệt bằng tài khoản quản lý giả
+   Bấm "Mở đơn" trong khung chat: mở đúng form đơn có nút Validate và Refuse, khung chat giữ nguyên.
+   Tải lại trang: liên kết trong lịch sử vẫn bấm được.
+   Tách liên kết: https://…, javascript:…, /odoo/../web/session/logout, //evil.com/odoo/x đều giữ nguyên là chữ.
+
+Giới hạn: câu vừa xin nghỉ vừa nhờ duyệt ("tôi muốn nghỉ thứ hai tuần sau, duyệt luôn nhé") của quản lý thì mô hình
+đưa danh sách đơn chờ duyệt thay vì lập đơn. Lúc thử, công cụ lập đơn chưa mở cho mô hình; đo lại ở HTA-67.

@@ -3,6 +3,18 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from datetime import date
+
+
+@dataclass(frozen=True)
+class PastMessage:
+    """Một tin nhắn cũ, đủ để dựng bối cảnh cho câu hỏi nối tiếp (HTA-72)."""
+
+    role: str  # "user" hoặc "assistant"
+    text: str
+    on: date  # ngày gửi theo múi giờ người dùng: "mai" nói hôm qua là hôm nay
+    tool_names: tuple[str, ...] = ()  # công cụ đã chạy để ra câu trả lời
 
 
 class ConversationStore(ABC):
@@ -25,3 +37,7 @@ class ConversationStore(ABC):
     @abstractmethod
     def messages(self, conversation_id: int, limit: int) -> list[dict]:
         """Tin nhắn cũ trước, mới sau; tối đa ``limit`` tin gần nhất."""
+
+    @abstractmethod
+    def recent(self, conversation_id: int, limit: int) -> list[PastMessage]:
+        """Như ``messages`` nhưng dành cho lõi, không trả về trình duyệt."""

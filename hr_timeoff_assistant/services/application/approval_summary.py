@@ -8,33 +8,28 @@ Dùng chung giữa ghi chú chatter (HTA-27) và công cụ ``summarize_leave_re
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from html import escape
 
-SUMMARY_MARKER = "[Tóm tắt ngữ cảnh duyệt đơn]"
+from ..ports.approvals import SUMMARY_MARKER, ApprovalSummary
 
-
-@dataclass(frozen=True)
-class ApprovalSummary:
-    """Bốn chỉ số ngữ cảnh của một đơn nghỉ chờ duyệt (toàn bộ do ORM tính)."""
-
-    leave_type: str
-    requires_allocation: bool
-    remaining_balance: float | None  # None khi loại phép không yêu cầu cấp phép
-    recent_approved_count: int  # số đơn đã duyệt trong 90 ngày gần nhất
-    overlapping_colleagues_count: int  # số đồng nghiệp cùng phòng nghỉ trùng ngày (không kèm lý do)
-    min_notice_days: int  # số ngày báo trước tối thiểu trên loại phép
-    actual_notice_days: int  # số ngày báo trước thực tế
-
-    @property
-    def is_late_notice(self) -> bool:
-        return self.min_notice_days > 0 and self.actual_notice_days < self.min_notice_days
+__all__ = [
+    "ApprovalSummary",
+    "SUMMARY_MARKER",
+    "format_approval_summary",
+    "format_approval_summary_html",
+    "summary_as_dict",
+    "summary_lines",
+]
 
 
 def summary_lines(summary: ApprovalSummary) -> list[str]:
     """Bốn dòng tiếng Việt rõ ràng, không lộ lý do nghỉ của đồng nghiệp (BR-08)."""
+    unit_label = "giờ" if summary.request_unit == "hour" else "ngày"
     if summary.requires_allocation and summary.remaining_balance is not None:
-        balance_line = f"Số dư phép còn lại ({summary.leave_type}): {summary.remaining_balance:g} ngày."
+        balance_line = (
+            f"Số dư phép còn lại sau đơn này ({summary.leave_type}): "
+            f"{summary.remaining_balance:g} {unit_label}."
+        )
     else:
         balance_line = f"Loại phép ({summary.leave_type}): không yêu cầu cấp phép trước."
 
@@ -72,6 +67,7 @@ def summary_as_dict(summary: ApprovalSummary) -> dict:
     """Dạng dict gọn cho công cụ ``summarize_leave_request`` (HTA-76)."""
     return {
         "leave_type": summary.leave_type,
+        "request_unit": summary.request_unit,
         "requires_allocation": summary.requires_allocation,
         "remaining_balance": summary.remaining_balance,
         "recent_approved_count": summary.recent_approved_count,

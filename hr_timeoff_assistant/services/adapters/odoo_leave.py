@@ -25,8 +25,13 @@ from __future__ import annotations
 
 from datetime import datetime, time
 
-from ..domain.leave_request import LeaveCalculatorError, LeaveDuration, validate_leave_type_id
-from ..ports.leave import LeaveBalance, LeavePort, LeaveTypeInfo, PublicHoliday
+from ..domain.leave_request import (
+    ACTIVE_LEAVE_STATES,
+    LeaveCalculatorError,
+    LeaveDuration,
+    validate_leave_type_id,
+)
+from ..ports.leave import LeaveBalance, LeavePort, LeaveTypeInfo, OwnLeave, PublicHoliday, TeamAbsence
 
 
 class OdooLeave(LeavePort):
@@ -92,9 +97,10 @@ class OdooLeave(LeavePort):
             "request_date_from_period": request.date_from_period,
             "request_date_to_period": request.date_to_period,
         })
+        days, hours = self._working_time(employee, leave)
         return LeaveDuration(
-            number_of_days=float(leave.number_of_days),
-            number_of_hours=float(leave.number_of_hours),
+            number_of_days=float(days),
+            number_of_hours=float(hours),
             request_unit=leave.leave_type_request_unit or "day",
             half_day_applied=bool(leave.request_unit_half),
             starts_at=leave.date_from or None,
@@ -125,18 +131,101 @@ class OdooLeave(LeavePort):
         import pytz  # có sẵn trong Odoo
 
         employee = self._employee()
-        # Ngày lễ lưu theo giờ UTC; quy ranh giới ngày theo múi giờ của nhân viên để 01/01 ở Việt Nam
-        # (17:00 ngày 31/12 theo UTC) không bị rơi ra ngoài khoảng tra.
         tz = pytz.timezone(employee._get_tz() or "UTC")
-
-        def to_utc(local_naive):
-            return tz.localize(local_naive).astimezone(pytz.utc).replace(tzinfo=None)
 
         def local_date(utc_naive):
             return pytz.utc.localize(utc_naive).astimezone(tz).date()
 
-        holidays = employee._get_public_holidays(
-            to_utc(datetime.combine(date_from, time.min)), to_utc(datetime.combine(date_to, time.max)),
-        ).sorted("date_from")
+        holidays = employee._get_public_holidays(*self._utc_bounds(employee, date_from, date_to)).sorted("date_from")
         return [PublicHoliday(name=h.name, date_from=local_date(h.date_from), date_to=local_date(h.date_to))
                 for h in holidays]
+
+    @staticmethod
+    def _utc_bounds(employee, date_from, date_to):
+        """Đầu và cuối khoảng theo UTC. Odoo lưu giờ UTC, nên phải quy ranh giới ngày theo múi giờ của
+        nhân viên: 01/01 ở Việt Nam bắt đầu từ 17:00 ngày 31/12 theo UTC."""
+        import pytz  # có sẵn trong Odoo
+
+        tz = pytz.timezone(employee._get_tz() or "UTC")
+        return tuple(tz.localize(datetime.combine(day, at)).astimezone(pytz.utc).replace(tzinfo=None)
+                     for day, at in ((date_from, time.min), (date_to, time.max)))
+
+    def _working_time(self, employee, virtual):
+        """Số ngày và số giờ làm việc của một đơn nghỉ ảo, tính cả những ngày đã có đơn khác.
+
+        Đơn đã duyệt của chính người hỏi cũng nằm trong lịch vắng mặt, nên ``number_of_days`` của bản
+        ghi ảo trừ luôn những ngày đó: hỏi ba ngày mà đã có đơn duyệt hai ngày thì ra 1.
+        ``_get_durations`` bỏ qua lịch vắng mặt của các đơn nằm trong tập bản ghi đang tính, nên đưa
+        các đơn đó vào cùng tập để có đúng số ngày. Trùng lịch là việc của ``own_leaves``."""
+        own = self._own_active_leaves(employee, virtual.request_date_from, virtual.request_date_to)
+        return (virtual + own)._get_durations()[virtual.id]
+
+    def _own_active_leaves(self, employee, date_from, date_to):
+        return self.env["hr.leave"].search([
+            ("employee_id", "=", employee.id),
+            ("state", "in", ACTIVE_LEAVE_STATES),
+            ("request_date_from", "<=", date_to),
+            ("request_date_to", ">=", date_from),
+        ], order="request_date_from, id")
+
+    def _colleagues_domain(self, employee, date_from, date_to):
+        """Đơn của đồng nghiệp cùng phòng trong ``hr.leave.report.calendar``: nhân viên không đọc được
+        ``hr.leave`` của người khác (DEC-08). Báo cáo này có cả đơn bị từ chối nên phải tự lọc trạng thái.
+        Nơi gọi phải chặn trước trường hợp chưa có phòng ban: so với ``False`` sẽ khớp mọi người như vậy."""
+        start, end = self._utc_bounds(employee, date_from, date_to)
+        return [
+            ("department_id", "=", employee.department_id.id),
+            ("employee_id", "!=", employee.id),
+            ("employee_id.active", "=", True),
+            ("state", "in", ACTIVE_LEAVE_STATES),
+            ("start_datetime", "<", end),
+            ("stop_datetime", ">", start),
+        ]
+
+    def working_days(self, date_from, date_to):
+        """HTA-20. Bản ghi ảo như ``duration``, với loại phép ảo tính theo ngày vì lúc này người dùng
+        chưa chọn loại phép."""
+        employee = self._employee()
+        virtual = self.env["hr.leave"].new({
+            "employee_id": employee.id,
+            "holiday_status_id": self.env["hr.leave.type"].new({"request_unit": "day"}),
+            "request_date_from": date_from,
+            "request_date_to": date_to,
+        })
+        days, _hours = self._working_time(employee, virtual)
+        return float(days)
+
+    def own_leaves(self, date_from, date_to):
+        """HTA-20. Lọc theo nhân viên chứ không dựa riêng vào record rule: quản lý và cán bộ nhân sự
+        đọc được đơn của người khác, mà đây chỉ hỏi đơn của chính họ."""
+        return [
+            OwnLeave(leave_type=leave.holiday_status_id.name, date_from=leave.request_date_from,
+                     date_to=leave.request_date_to, state=leave.state)
+            for leave in self._own_active_leaves(self._employee(), date_from, date_to)
+        ]
+
+    def colleagues_off(self, date_from, date_to):
+        """HTA-20. Để cơ sở dữ liệu đếm, không kéo tên ai lên bộ nhớ."""
+        employee = self._employee()
+        if not employee.department_id:
+            return 0
+        [(count,)] = self.env["hr.leave.report.calendar"]._read_group(
+            self._colleagues_domain(employee, date_from, date_to), aggregates=["employee_id:count_distinct"])
+        return count
+
+    def team_absences(self, date_from, date_to):
+        """HTA-64. Chỉ đọc tên và hai mốc giờ của báo cáo; loại phép và lý do đã bị Odoo giới hạn cho
+        nhóm nhân sự, ở đây cán bộ nhân sự hỏi cũng không trả (BR-08)."""
+        import pytz  # có sẵn trong Odoo
+
+        employee = self._employee()
+        if not employee.department_id:
+            raise LeaveCalculatorError("NO_DEPARTMENT")
+        tz = pytz.timezone(employee._get_tz() or "UTC")
+
+        def day(moment):
+            return pytz.utc.localize(moment).astimezone(tz).date()
+
+        rows = self.env["hr.leave.report.calendar"].search(self._colleagues_domain(employee, date_from, date_to))
+        absences = [TeamAbsence(row.employee_id.name, day(row.start_datetime), day(row.stop_datetime)) for row in rows]
+        return sorted(absences, key=lambda a: (a.date_from, a.employee_name, a.date_to))
