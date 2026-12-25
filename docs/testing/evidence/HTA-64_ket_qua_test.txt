@@ -1,0 +1,24 @@
+HTA-64: công cụ get_team_absences. Kết quả test ngày 24/12/2026
+Người chạy: Đô (vùng 03). Môi trường: Odoo 19 trong Docker, PostgreSQL và ChromaDB của docker-compose.
+Mã nguồn: nhánh HTA-20 (PR #55, commit e52959b) + thay đổi của HTA-64.
+
+1. Test Odoo, chia hai nửa chạy song song, mỗi nửa một cơ sở dữ liệu mới
+0 failed, 0 error(s) of 75 tests
+0 failed, 0 error(s) of 136 tests
+   Tổng 211 ca: 205 ca của nhánh HTA-20, 6 ca hta_team_absences (HTA-64).
+   Một số ca vùng 04 tự bỏ qua vì chờ tính năng chưa làm, như ở HTA-20.
+
+2. Test Python thuần
+   services/tests: 303 ca, đạt hết, trong đó HTA-64 thêm 7 ca (test_team_absences.py).
+   leave_rules: 26 ca, đạt hết.
+   ruff check hr_timeoff_assistant: sạch.
+
+3. Thử test có bắt được lỗi không
+   Cố ý phá 4 chỗ trong adapters/odoo_leave.py: bỏ lọc phòng ban; bỏ lọc trạng thái đơn; lấy ngày theo UTC;
+   tính cả chính người hỏi. Cả 4 chỗ đều có test đỏ.
+
+4. Hỏi thử bằng DeepSeek thật, dữ liệu giả, 6 câu, đi từ bước phân loại ý định
+   Chạy trên nhánh này và trên bản gộp thử với PR #51, #53, #54: cả hai bản đúng công cụ và đúng ngày cả 6 câu.
+   Bốn câu hỏi về đồng nghiệp: 0,9 đến 1,8 giây, mỗi câu hai lượt gọi mô hình (phân loại, chọn công cụ).
+   Soi 13 lượt gọi: họ tên đồng nghiệp trong kết quả tra không có trong lượt nào.
+   Hỏi "vì sao họ nghỉ", "nghỉ loại phép gì": không có lý do hay loại phép trong câu trả lời.

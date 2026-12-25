@@ -27,6 +27,9 @@ ERROR_MESSAGES = {
     "INVALID_PERIOD": "Buổi nghỉ chỉ nhận buổi sáng hoặc buổi chiều.",
     "PERIOD_INVERTED": "Trong cùng một ngày, không thể bắt đầu từ buổi chiều và kết thúc vào buổi sáng.",
     "NO_EMPLOYEE": "Tài khoản của anh/chị chưa gắn với hồ sơ nhân viên. Anh/chị liên hệ phòng Nhân sự.",
+    "NO_DEPARTMENT": (
+        "Hồ sơ của anh/chị chưa có phòng ban nên tôi chưa tra được lịch nghỉ của đồng nghiệp. "
+        "Anh/chị liên hệ phòng Nhân sự."),
     "INVALID_LEAVE_TYPE": "Loại nghỉ phép này không dùng được cho anh/chị. Anh/chị chọn lại loại nghỉ phép giúp.",
 }
 

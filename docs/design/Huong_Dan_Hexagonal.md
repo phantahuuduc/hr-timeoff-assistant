@@ -3,7 +3,7 @@
 | | |
 |------------------|--------------------------------------------------------------------------|
 | Chủ sở hữu | Đô — vùng 03, Architecture |
-| Phiên bản | 1.3 — 24/12/2026 (HTA-20 chuyển sang Đô, ghi tệp thật; bản 1.2 HTA-15: tên tệp thật của phần nạp tài liệu; bản 1.1 HTA-28 do Đô làm, thêm quy tắc đặt khóa cho tên người) |
+| Phiên bản | 1.4 — 24/12/2026 (HTA-64: cách hiện họ tên cho người dùng, DEC-16; bản 1.3 HTA-20 chuyển sang Đô, ghi tệp thật; bản 1.2 HTA-15: tên tệp thật của phần nạp tài liệu; bản 1.1 HTA-28 do Đô làm, thêm quy tắc đặt khóa cho tên người) |
 | Dành cho | Mọi thành viên viết mã trong `hr_timeoff_assistant/`, và công cụ AI mà thành viên dùng |
 | Căn cứ | DEC-14; SDS mục 2.1 |
 
@@ -75,9 +75,10 @@ Ticket sắp tới:
 | HTA-21 Đơn của tôi | Tín | Công cụ ở `application/tools/`, thêm một phương thức vào `LeavePort` |
 | HTA-23 Bản nháp, thẻ xác nhận | Đức | Công cụ ở `application/tools/`, bản nháp sau cổng `DraftStore` |
 | HTA-24, 25 Gửi và rút đơn | Tín | `application/leave_service.py`. Mô hình không gọi được |
-| HTA-26 Đơn chờ duyệt | Đô | Cổng `ApprovalPort`, chỉ đọc |
+| HTA-26 Đơn chờ duyệt | Đô | Cổng `ApprovalPort`, chỉ đọc; khai `direct_answer=True` vì có họ tên |
 | HTA-27 Tóm tắt chatter | Khiêm | Bốn chỉ số ở `domain/approval_summary.py`, `message_post` ở `models/` |
 | HTA-28 Lọc dữ liệu | Đô | `application/prompt_builder.py`. Công cụ trả tên người thì đặt dưới khóa `employee_name` để được lọc |
+| HTA-64 Đồng nghiệp đang nghỉ | Đô | `application/tools/team_absences.py`, `LeavePort.team_absences()`. Cần hiện họ tên thì khai `direct_answer=True` (DEC-16) |
 | HTA-29 Nhật ký | Hiếu | Che tham số ở `application/tool_loop.py` (`mask_arguments`), ghi ở `adapters/odoo_call_log.py` |
 
 ## 4. Thêm một công cụ, từng bước

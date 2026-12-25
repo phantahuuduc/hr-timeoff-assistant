@@ -65,10 +65,11 @@ class FakeLeave(LeavePort):
     """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
 
     def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=(),
-                 own_leaves=(), colleagues=0):
+                 own_leaves=(), colleagues=0, absences=()):
         self._balances, self._days, self._error = list(balances), days, error
         self._leave_types, self._holidays = list(leave_types), list(holidays)
         self._own_leaves, self._colleagues = list(own_leaves), colleagues
+        self._absences = list(absences)
 
     def _fail(self):
         if self._error:
@@ -105,6 +106,11 @@ class FakeLeave(LeavePort):
     def colleagues_off(self, date_from, date_to):
         self._fail()
         return self._colleagues
+
+    def team_absences(self, date_from, date_to):
+        self._fail()
+        self.team_range = (date_from, date_to)
+        return self._absences
 
 
 class MemoryDrafts(DraftStore):
