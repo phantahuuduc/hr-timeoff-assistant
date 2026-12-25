@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.23 |
+| Phiên bản hiện hành | 1.26 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1253,7 +1253,7 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 3. Lấy số dư tại **ngày bắt đầu nghỉ**, không phải hôm nay, vì phép năm nay có thể hết hạn trước ngày đó.
 4. Lưu bản nháp qua `DraftStore.create()`, trả `draft_id` và `pending_action` theo mục 7.4. Danh sách `warnings` để rỗng cho tới HTA-73.
 
-Công cụ tạm để `expose_to_model = False` cho tới khi có thẻ xác nhận (HTA-67) và `chat/confirm` (HTA-24), để trợ lý không mời người dùng bấm một nút chưa có.
+Công cụ tạm để `expose_to_model = False`: thẻ xác nhận đã có (HTA-67) nhưng chưa có `chat/confirm` và `chat/cancel`. HTA-24 bật công cụ cùng lúc với hai endpoint đó.
 
 **Tóm tắt: chatbot được phép và không được phép gọi thao tác nào**
 
@@ -1403,6 +1403,8 @@ AssistantSystray                 (đăng ký vào systray của web client)
 
 Quy tắc bất biến của giao diện: khi `pendingAction` khác `null`, ô nhập bị vô hiệu hóa. Người dùng phải xử lý thẻ xác nhận trước khi hỏi tiếp. Điều này tránh tình huống bản nháp bị bỏ quên trong khi hội thoại đã chuyển sang chủ đề khác, rồi người dùng vô tình bấm xác nhận một đơn không còn phù hợp.
 
+`isActing` (boolean) là trạng thái đang chờ máy chủ xử lý nút trên thẻ: khóa cả hai nút để bấm đúp không gửi hai lần. Kết quả hiện thành một tin nhắn trong khung chat. Lỗi mà bấm lại cũng vô ích (`DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED`, `LEAVE_NOT_WITHDRAWABLE`, `FORBIDDEN`) thì gỡ thẻ và mở ô nhập. Lỗi khác, gồm `LEAVE_VALIDATION_FAILED` và mất mạng, giữ thẻ để người dùng thử lại hoặc hủy (HTA-67).
+
 ## **6.3. Mô tả wireframe**
 
 **Panel hội thoại — trạng thái bình thường**
@@ -1464,6 +1466,8 @@ Quy tắc bất biến của giao diện: khi `pendingAction` khác `null`, ô n
 │  └──────────────────────────────────┘  │
 └────────────────────────────────────────┘
 ```
+
+Thẻ rút đơn (`kind = withdraw_leave`) dùng cùng khung, chỉ khác tiêu đề, không có vùng số dư, nút trái là **Giữ đơn** và nút phải là **Xác nhận rút**. Không ghi "Hủy" ở nút trái vì dễ hiểu nhầm là hủy đơn. Bấm **Giữ đơn** chỉ gỡ thẻ, không gọi máy chủ (HTA-67).
 
 Thiết kế thẻ tuân thủ ba quy tắc: không nút nào được đặt làm mặc định để tránh bấm nhầm bằng phím Enter; nút **Hủy** đặt bên trái và nút hành động đặt bên phải theo thói quen đọc; vùng cảnh báo nằm ngay phía trên hai nút, là thứ cuối cùng người dùng đọc trước khi quyết định.
 
@@ -1595,6 +1599,8 @@ Bảng 7.3 nêu tham số vào và mã lỗi. Bảng dưới ghép thêm **hình
 | `/config/public` | — | `{assistant_enabled, provider_configured, rate_limit_per_hour}` |
 
 Trong `summary` của `create_leave`: `reason` chỉ có khi người dùng nêu lý do; `balance_before` và `balance_after` là số dư tại ngày bắt đầu nghỉ, bằng `null` khi loại phép không cần cấp phép, và có thể âm khi vượt số dư; `balance_unit` là `day` hoặc `hour`, chỉ có khi số dư khác `null`, vì Odoo tính số dư theo giờ với loại phép đơn vị giờ (HTA-23).
+
+`summary` của `withdraw_leave` gồm `leave_type`, `date_from`, `date_to`, `number_of_days`, cùng kiểu với `create_leave` (HTA-67). Đơn đã duyệt thì công cụ không trả thẻ (5.4.2).
 
 `pending_action` là `null` ở mọi lượt không cần xác nhận. Khi khác `null`, trường `kind` nhận đúng một trong hai giá trị: `create_leave` (gửi đơn mới, có `draft_id`) hoặc `withdraw_leave` (rút đơn chờ duyệt, có `leave_id`). Giao diện dựa vào `kind` để biết bấm nút sẽ gọi `chat/confirm` hay `chat/withdraw`.
 
@@ -2069,3 +2075,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.21 | 24/12/2026 | Đô (vùng 03) | HTA-26: công cụ `get_pending_approvals` (5.4.2), cổng `ApprovalPort` (2.1.2, 5.4.1), liên kết nội bộ trong khung chat (6.4) |
 | 1.22 | 24/12/2026 | Đô (vùng 03) | DEC-17: `message.citations` là bản chụp JSON thay cho `citation_ids`, kèm cách thống kê REQ-RAG-06 (3.3.2, chương 4); khuôn `citations` ở 7.4 dùng `document_id`, `chunk_index` thay cho `chunk_id` |
 | 1.23 | 24/12/2026 | Đô (vùng 03) | HTA-72: thêm 5.6 về câu hỏi nối tiếp; 5.2 thêm phần hội thoại trước vào prompt phân loại; 5.4.3 cho công cụ hiện thẻ chạy sau một lần tra cứu; `ConversationStore.recent()` (2.1.2, 2.3) |
+| 1.26 | 26/12/2026 | Đức (vùng 01) | HTA-67: thẻ xác nhận. Trạng thái `isActing` và cách xử lý từng mã lỗi (6.2), thẻ rút đơn (6.3), khuôn `summary` của `withdraw_leave` (7.4); việc bật `prepare_leave_request` chuyển sang HTA-24 (5.4.2). Bản 1.24, 1.25 nằm ở PR #65, #66 |
