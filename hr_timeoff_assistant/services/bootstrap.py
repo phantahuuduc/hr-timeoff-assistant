@@ -15,12 +15,18 @@ from .adapters.docx_ingestion import (
     validate_policy_file,
 )
 from .adapters.llm_factory import create_llm_client
+from .adapters.odoo_approval_summary import compute_approval_metrics, post_chatter_summary
 from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
 from .adapters.odoo_drafts import OdooDraftStore
 from .adapters.odoo_leave import OdooLeave
 from .adapters.odoo_session import OdooSession
 from .adapters.odoo_usage import OdooUsageMeter
+from .application.approval_summary import (
+    ApprovalSummary,
+    format_approval_summary_html,
+    summary_as_dict,
+)
 from .application.chat_service import ChatService
 from .application.embedding_service import EmbeddingService
 from .application.indexing_service import IndexingError, IndexingService, explain
@@ -40,11 +46,13 @@ __all__ = [
     "KnowledgeError",
     "PolicySource",
     "chat_service",
+    "compute_approval_summary",
     "embedding_service",
     "extract_docx_blocks",
     "extract_docx_text",
     "indexing_service",
     "knowledge_index",
+    "post_approval_summary",
     "tool_context",
     "validate_policy_file",
 ]
@@ -96,3 +104,24 @@ def indexing_service(env) -> IndexingService:
         return IndexingService(embedding_service(env), knowledge_index(env))
     except LlmNotConfigured as exc:
         raise IndexingError(explain(exc), store_untouched=True) from exc
+
+
+# --- tóm tắt ngữ cảnh duyệt đơn (HTA-27, dùng lại cho HTA-76) ----------------
+
+
+def compute_approval_summary(leave, *, as_of=None) -> ApprovalSummary:
+    """Tính 4 chỉ số ngữ cảnh của đơn nghỉ bằng ORM (không ``sudo()``)."""
+    return ApprovalSummary(**compute_approval_metrics(leave, as_of=as_of))
+
+
+def post_approval_summary(leave, *, as_of=None) -> bool:
+    """Đăng ghi chú tóm tắt 4 chỉ số lên chatter khi đơn đang ở ``confirm`` (idempotent)."""
+    if leave.state != "confirm":
+        return False
+    summary = compute_approval_summary(leave, as_of=as_of)
+    return post_chatter_summary(leave, format_approval_summary_html(summary))
+
+
+def approval_summary_dict(leave, *, as_of=None) -> dict:
+    """Dict 4 chỉ số dùng cho công cụ ``summarize_leave_request`` (HTA-76)."""
+    return summary_as_dict(compute_approval_summary(leave, as_of=as_of))
