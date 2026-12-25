@@ -42,7 +42,8 @@
                                         type="object"
                                         string="Kiểm tra kết nối"
                                         class="btn-secondary"
-                                        icon="fa-plug"/>
+                                        icon="fa-plug"
+                                        noSaveDialog="true"/>
                             </div>
                         </div>
                         <div class="text-warning mt8">Mô hình chọn ở đây mới được lưu, chưa áp dụng vào câu trả lời.</div>

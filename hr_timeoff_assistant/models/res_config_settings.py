@@ -147,11 +147,21 @@ class ResConfigSettings(models.TransientModel):
         model_name = self.hta_model or DEFAULT_MODEL.get(provider, "")
         params = self.env["ir.config_parameter"].sudo()
         key_env = PROVIDER_KEY_ENV.get(provider)
-        api_key = (
-            (self.hta_api_key_input or "").strip()
-            or (os.environ.get(key_env) if key_env else None)
-            or (params.get_param(KEY_PARAMS[provider]) if provider in KEY_PARAMS else None)
-        )
+        typed_key = (self.hta_api_key_input or "").strip()
+        env_key = os.environ.get(key_env) if key_env else None
+        saved_key = params.get_param(KEY_PARAMS[provider]) if provider in KEY_PARAMS else None
+        if typed_key:
+            api_key = typed_key
+            key_source = "khóa vừa gõ trên form"
+        elif env_key:
+            api_key = env_key
+            key_source = f"biến môi trường {key_env}"
+        elif saved_key:
+            api_key = saved_key
+            key_source = "khóa đã lưu trong Settings"
+        else:
+            api_key = None
+            key_source = None
         try:
             result = test_connection(
                 provider,
@@ -163,13 +173,18 @@ class ResConfigSettings(models.TransientModel):
             # Bản ghi tạm còn nằm trong cơ sở dữ liệu tới khi Odoo dọn, không để khóa sót ở đó.
             if self.hta_api_key_input:
                 self.hta_api_key_input = False
+        message = result.message
+        if key_source:
+            message = f"{message} Nguồn khóa: {key_source}."
+        if typed_key:
+            message = f"{message} Khóa này chưa được lưu, anh/chị gõ lại rồi bấm Save."
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
                 "title": "Kiểm tra kết nối AI",
-                "message": result.message,
+                "message": message,
                 "type": "success" if result.ok else "danger",
-                "sticky": False,
+                "sticky": bool(typed_key),
             },
         }

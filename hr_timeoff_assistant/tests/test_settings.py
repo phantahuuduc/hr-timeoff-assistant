@@ -163,8 +163,36 @@ class TestAssistantSettings(TransactionCase):
                     {"hta_provider": "deepseek", "hta_model": "deepseek-flash", "hta_api_key_input": KEY}
                 )
                 with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
-                    settings.action_test_connection()
+                    action = settings.action_test_connection()
                 self.assertFalse(settings.hta_api_key_input)
                 settings.invalidate_recordset()
                 self.assertFalse(settings.hta_api_key_input)
                 self.assertFalse(self.params.get_param(KEY_PARAMS["deepseek"]))
+                self.assertTrue(action["params"]["sticky"])
+                self.assertIn("Khóa này chưa được lưu, anh/chị gõ lại rồi bấm Save", action["params"]["message"])
+                self.assertIn("khóa vừa gõ trên form", action["params"]["message"])
+                self.assertNotIn(KEY, action["params"]["message"])
+
+    def test_action_test_connection_reports_key_source_for_env_and_saved(self):
+        fake = FakeLlmClient(replies=["OK"])
+        self.params.set_param(KEY_PARAMS["deepseek"], KEY)
+        settings = self.Settings.create({"hta_provider": "deepseek", "hta_model": "deepseek-flash"})
+        with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "env-key-only"}, clear=False):
+            with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                env_action = settings.action_test_connection()
+        self.assertFalse(env_action["params"]["sticky"])
+        self.assertIn("biến môi trường DEEPSEEK_API_KEY", env_action["params"]["message"])
+        self.assertNotIn("env-key-only", env_action["params"]["message"])
+
+        env_clean = {k: v for k, v in os.environ.items() if k != "DEEPSEEK_API_KEY"}
+        with patch.dict(os.environ, env_clean, clear=True):
+            with patch.object(type(settings), "_test_connection_llm_factory", return_value=lambda: fake):
+                saved_action = settings.action_test_connection()
+        self.assertFalse(saved_action["params"]["sticky"])
+        self.assertIn("khóa đã lưu trong Settings", saved_action["params"]["message"])
+        self.assertNotIn(KEY, saved_action["params"]["message"])
+
+    def test_settings_view_button_uses_no_save_dialog(self):
+        view = self.env.ref("hr_timeoff_assistant.res_config_settings_view_form")
+        self.assertIn('name="action_test_connection"', view.arch)
+        self.assertIn('noSaveDialog="true"', view.arch)
