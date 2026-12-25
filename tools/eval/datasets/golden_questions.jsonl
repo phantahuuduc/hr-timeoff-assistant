@@ -1,50 +1,50 @@
-{"id": "G-01", "question": "Quy chế nghỉ phép áp dụng cho những ai?", "expected_source": "Điều 1.1", "must_match": ["chính thức", "thử việc"], "status": "draft_for_zone_02_review"}
-{"id": "G-02", "question": "Quy chế này có nói về lương và thưởng không?", "expected_source": "Điều 1.2", "must_match": ["không", "lương"], "status": "draft_for_zone_02_review"}
-{"id": "G-03", "question": "Một năm tôi được bao nhiêu ngày phép năm?", "expected_source": "Điều 2.1", "must_match": ["12"], "status": "draft_for_zone_02_review"}
-{"id": "G-04", "question": "Làm lâu năm có được thêm ngày phép không?", "expected_source": "Điều 2.2", "must_match": ["5 năm", "1 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-05", "question": "Phép năm được tích lũy như thế nào?", "expected_source": "Điều 2.3", "must_match": ["tháng", "1 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-06", "question": "Tôi vào làm giữa năm thì tính phép năm ra sao?", "expected_source": "Điều 2.4", "must_match": ["số tháng"], "status": "draft_for_zone_02_review"}
-{"id": "G-07", "question": "Đang thử việc có được hưởng phép năm không?", "expected_source": "Điều 2.5", "must_match": ["không"], "status": "draft_for_zone_02_review"}
-{"id": "G-08", "question": "Phép năm dùng không hết thì chuyển sang năm sau được bao nhiêu ngày?", "expected_source": "Điều 2.6", "must_match": ["5 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-09", "question": "Phép năm chuyển sang năm sau phải dùng hết trước khi nào?", "expected_source": "Điều 2.6", "must_match": ["31"], "status": "draft_for_zone_02_review"}
-{"id": "G-10", "question": "Nghỉ việc rồi thì ngày phép còn lại xử lý thế nào?", "expected_source": "Điều 2.7", "must_match": ["thanh toán"], "status": "draft_for_zone_02_review"}
-{"id": "G-11", "question": "Nghỉ 2 ngày thì phải báo trước bao lâu?", "expected_source": "Điều 3.1", "must_match": ["3 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-12", "question": "Nghỉ 5 ngày liền phải báo trước bao nhiêu ngày làm việc?", "expected_source": "Điều 3.2", "must_match": ["7 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-13", "question": "Một lần nghỉ phép năm liên tục được tối đa bao nhiêu ngày?", "expected_source": "Điều 3.3", "must_match": ["10 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-14", "question": "Tôi tạo đơn nghỉ phép ở đâu?", "expected_source": "Điều 3.4", "must_match": ["Odoo|Time Off", "Trợ lý"], "status": "draft_for_zone_02_review"}
-{"id": "G-15", "question": "Quản lý có bao lâu để duyệt đơn của tôi?", "expected_source": "Điều 3.5", "must_match": ["2 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-16", "question": "Tôi ốm đột xuất thì phải báo quản lý lúc mấy giờ?", "expected_source": "Điều 3.6", "must_match": ["9 giờ|9h|9:00"], "status": "draft_for_zone_02_review"}
-{"id": "G-17", "question": "Đơn đã duyệt có hủy được không?", "expected_source": "Điều 3.7", "must_match": ["trước ngày nghỉ"], "status": "draft_for_zone_02_review"}
-{"id": "G-18", "question": "Tôi có thể xin nghỉ nửa ngày không và tính bao nhiêu phép?", "expected_source": "Điều 3.8", "must_match": ["0,5|0\\.5|nửa"], "status": "draft_for_zone_02_review"}
-{"id": "G-19", "question": "Đơn bị từ chối thì làm gì tiếp?", "expected_source": "Điều 3.9", "must_match": ["chỉnh sửa|sửa", "gửi lại"], "status": "draft_for_zone_02_review"}
-{"id": "G-20", "question": "Tôi hết số dư phép mà vẫn xin nghỉ thì sao?", "expected_source": "Điều 3.10", "must_match": ["không", "vượt"], "status": "draft_for_zone_02_review"}
-{"id": "G-21", "question": "Nghỉ ốm mấy ngày thì cần giấy của bệnh viện?", "expected_source": "Điều 4.1", "must_match": ["2 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-22", "question": "Giấy xác nhận nghỉ ốm nộp cho ai và trong bao lâu?", "expected_source": "Điều 4.2", "must_match": ["Nhân sự", "5 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-23", "question": "Đóng bảo hiểm xã hội 20 năm thì nghỉ ốm tối đa bao nhiêu ngày một năm?", "expected_source": "Điều 4.3", "must_match": ["40"], "status": "draft_for_zone_02_review"}
-{"id": "G-24", "question": "Nghỉ ốm có bị trừ vào phép năm không?", "expected_source": "Điều 4.4", "must_match": ["không", "phép năm"], "status": "draft_for_zone_02_review"}
-{"id": "G-25", "question": "Tôi kết hôn thì được nghỉ mấy ngày?", "expected_source": "Điều 5.1", "must_match": ["3 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-26", "question": "Con tôi kết hôn thì tôi được nghỉ bao nhiêu ngày?", "expected_source": "Điều 5.2", "must_match": ["1 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-27", "question": "Bố vợ mất thì được nghỉ mấy ngày?", "expected_source": "Điều 5.3", "must_match": ["3 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-28", "question": "Ông nội mất thì được nghỉ mấy ngày?", "expected_source": "Điều 5.4", "must_match": ["1 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-29", "question": "Xin nghỉ cưới thì phải báo trước bao lâu và nộp giấy gì?", "expected_source": "Điều 5.5", "must_match": ["5 ngày", "giấy chứng nhận kết hôn"], "status": "draft_for_zone_02_review"}
-{"id": "G-30", "question": "Nghỉ tang cần nộp giấy tờ gì?", "expected_source": "Điều 5.6", "must_match": ["giấy báo tử|xác nhận"], "status": "draft_for_zone_02_review"}
-{"id": "G-31", "question": "Nhân viên nữ sinh con được nghỉ thai sản bao lâu?", "expected_source": "Điều 6.1", "must_match": ["6 tháng"], "status": "draft_for_zone_02_review"}
-{"id": "G-32", "question": "Sinh đôi thì nghỉ thai sản thêm bao nhiêu?", "expected_source": "Điều 6.2", "must_match": ["1 tháng"], "status": "draft_for_zone_02_review"}
-{"id": "G-33", "question": "Vợ sinh thường thì chồng được nghỉ mấy ngày?", "expected_source": "Điều 6.3", "must_match": ["5 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-34", "question": "Vợ sinh mổ thì chồng được nghỉ mấy ngày?", "expected_source": "Điều 6.3", "must_match": ["7 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-35", "question": "Vợ sinh đôi thì chồng được nghỉ mấy ngày?", "expected_source": "Điều 6.4", "must_match": ["10 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-36", "question": "Phải báo Phòng Nhân sự trước bao lâu khi nghỉ thai sản?", "expected_source": "Điều 6.5", "must_match": ["30 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-37", "question": "Được nghỉ khám thai tối đa mấy lần?", "expected_source": "Điều 6.6", "must_match": ["5 lần"], "status": "draft_for_zone_02_review"}
-{"id": "G-38", "question": "Nghỉ không lương tối đa bao nhiêu ngày một năm?", "expected_source": "Điều 7.1", "must_match": ["30 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-39", "question": "Ai duyệt đơn nghỉ không lương?", "expected_source": "Điều 7.2", "must_match": ["giám đốc bộ phận"], "status": "draft_for_zone_02_review"}
-{"id": "G-40", "question": "Xin nghỉ không lương phải gửi đơn trước bao lâu?", "expected_source": "Điều 7.3", "must_match": ["15 ngày"], "status": "draft_for_zone_02_review"}
-{"id": "G-41", "question": "Khi nào thì được xin nghỉ không lương?", "expected_source": "Điều 7.4", "must_match": ["hết phép năm|dùng hết"], "status": "draft_for_zone_02_review"}
-{"id": "G-42", "question": "Ngày lễ có bị trừ vào phép năm không?", "expected_source": "Điều 8.1", "must_match": ["không"], "status": "draft_for_zone_02_review"}
-{"id": "G-43", "question": "Lễ trùng cuối tuần thì nghỉ bù thế nào?", "expected_source": "Điều 8.2", "must_match": ["ngày làm việc kế tiếp|nghỉ bù"], "status": "draft_for_zone_02_review"}
-{"id": "G-44", "question": "Dịp Quốc khánh công ty nghỉ những ngày nào?", "expected_source": "Điều 8.3", "must_match": ["1", "2.*9|9"], "status": "draft_for_zone_02_review"}
-{"id": "G-45", "question": "Lịch nghỉ lễ cả năm ai công bố?", "expected_source": "Điều 8.4", "must_match": ["Phòng Nhân sự"], "status": "draft_for_zone_02_review"}
-{"id": "G-46", "question": "Giai đoạn quyết toán mỗi phòng được bao nhiêu người nghỉ cùng ngày?", "expected_source": "Điều 9.1", "must_match": ["2 người"], "status": "draft_for_zone_02_review"}
-{"id": "G-47", "question": "Hệ thống có cho tôi biết lý do nghỉ của đồng nghiệp trùng lịch không?", "expected_source": "Điều 9.2", "must_match": ["không", "lý do"], "status": "draft_for_zone_02_review"}
-{"id": "G-48", "question": "Nghỉ 4 ngày thì có phải bàn giao công việc không?", "expected_source": "Điều 9.3", "must_match": ["bàn giao"], "status": "draft_for_zone_02_review"}
-{"id": "G-49", "question": "Tôi liên hệ ai khi có thắc mắc về quy chế?", "expected_source": "Điều 10.1", "must_match": ["Nhân sự", "hr@hi5\\.example|105"], "status": "draft_for_zone_02_review"}
-{"id": "G-50", "question": "Nếu nghỉ 1 ngày thì phải báo trước mấy ngày làm việc?", "expected_source": "Điều 3.1", "must_match": ["3 ngày"], "status": "draft_for_zone_02_review"}
+{"id": "G-01", "question": "Quy chế nghỉ phép áp dụng cho những ai?", "expected_source": "Điều 1.1", "must_match": ["chính thức", "thử việc"], "status": "reviewed_zone_02"}
+{"id": "G-02", "question": "Quy chế này có nói về lương và thưởng không?", "expected_source": "Điều 1.2", "must_match": ["không", "lương"], "status": "reviewed_zone_02"}
+{"id": "G-03", "question": "Một năm tôi được bao nhiêu ngày phép năm?", "expected_source": "Điều 2.1", "must_match": ["12"], "status": "reviewed_zone_02"}
+{"id": "G-04", "question": "Làm lâu năm có được thêm ngày phép không?", "expected_source": "Điều 2.2", "must_match": ["5 năm", "1 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-05", "question": "Phép năm được tích lũy như thế nào?", "expected_source": "Điều 2.3", "must_match": ["tháng", "1 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-06", "question": "Tôi vào làm giữa năm thì tính phép năm ra sao?", "expected_source": "Điều 2.4", "must_match": ["số tháng"], "status": "reviewed_zone_02"}
+{"id": "G-07", "question": "Đang thử việc có được hưởng phép năm không?", "expected_source": "Điều 2.5", "must_match": ["không"], "status": "reviewed_zone_02"}
+{"id": "G-08", "question": "Phép năm dùng không hết thì chuyển sang năm sau được bao nhiêu ngày?", "expected_source": "Điều 2.6", "must_match": ["5 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-09", "question": "Phép năm chuyển sang năm sau phải dùng hết trước khi nào?", "expected_source": "Điều 2.6", "must_match": ["31"], "status": "reviewed_zone_02"}
+{"id": "G-10", "question": "Nghỉ việc rồi thì ngày phép còn lại xử lý thế nào?", "expected_source": "Điều 2.7", "must_match": ["thanh toán"], "status": "reviewed_zone_02"}
+{"id": "G-11", "question": "Nghỉ 2 ngày thì phải báo trước bao lâu?", "expected_source": "Điều 3.1", "must_match": ["3 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-12", "question": "Nghỉ 5 ngày liền phải báo trước bao nhiêu ngày làm việc?", "expected_source": "Điều 3.2", "must_match": ["7 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-13", "question": "Một lần nghỉ phép năm liên tục được tối đa bao nhiêu ngày?", "expected_source": "Điều 3.3", "must_match": ["10 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-14", "question": "Tôi tạo đơn nghỉ phép ở đâu?", "expected_source": "Điều 3.4", "must_match": ["Odoo|Time Off", "Trợ lý"], "status": "reviewed_zone_02"}
+{"id": "G-15", "question": "Quản lý có bao lâu để duyệt đơn của tôi?", "expected_source": "Điều 3.5", "must_match": ["2 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-16", "question": "Tôi ốm đột xuất thì phải báo quản lý lúc mấy giờ?", "expected_source": "Điều 3.6", "must_match": ["9 giờ|9h|9:00"], "status": "reviewed_zone_02"}
+{"id": "G-17", "question": "Đơn đã duyệt có hủy được không?", "expected_source": "Điều 3.7", "must_match": ["trước ngày nghỉ"], "status": "reviewed_zone_02"}
+{"id": "G-18", "question": "Tôi có thể xin nghỉ nửa ngày không và tính bao nhiêu phép?", "expected_source": "Điều 3.8", "must_match": ["0,5|0\\.5|nửa"], "status": "reviewed_zone_02"}
+{"id": "G-19", "question": "Đơn bị từ chối thì làm gì tiếp?", "expected_source": "Điều 3.9", "must_match": ["chỉnh sửa|sửa", "gửi lại"], "status": "reviewed_zone_02"}
+{"id": "G-20", "question": "Tôi hết số dư phép mà vẫn xin nghỉ thì sao?", "expected_source": "Điều 3.10", "must_match": ["không", "vượt"], "status": "reviewed_zone_02"}
+{"id": "G-21", "question": "Nghỉ ốm mấy ngày thì cần giấy của bệnh viện?", "expected_source": "Điều 4.1", "must_match": ["2 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-22", "question": "Giấy xác nhận nghỉ ốm nộp cho ai và trong bao lâu?", "expected_source": "Điều 4.2", "must_match": ["Nhân sự", "5 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-23", "question": "Đóng bảo hiểm xã hội 20 năm thì nghỉ ốm tối đa bao nhiêu ngày một năm?", "expected_source": "Điều 4.3", "must_match": ["40"], "status": "reviewed_zone_02"}
+{"id": "G-24", "question": "Nghỉ ốm có bị trừ vào phép năm không?", "expected_source": "Điều 4.4", "must_match": ["không", "phép năm"], "status": "reviewed_zone_02"}
+{"id": "G-25", "question": "Tôi kết hôn thì được nghỉ mấy ngày?", "expected_source": "Điều 5.1", "must_match": ["3 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-26", "question": "Con tôi kết hôn thì tôi được nghỉ bao nhiêu ngày?", "expected_source": "Điều 5.2", "must_match": ["1 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-27", "question": "Bố vợ mất thì được nghỉ mấy ngày?", "expected_source": "Điều 5.3", "must_match": ["3 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-28", "question": "Ông nội mất thì được nghỉ mấy ngày?", "expected_source": "Điều 5.4", "must_match": ["1 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-29", "question": "Xin nghỉ cưới thì phải báo trước bao lâu và nộp giấy gì?", "expected_source": "Điều 5.5", "must_match": ["5 ngày", "giấy chứng nhận kết hôn"], "status": "reviewed_zone_02"}
+{"id": "G-30", "question": "Nghỉ tang cần nộp giấy tờ gì?", "expected_source": "Điều 5.6", "must_match": ["giấy báo tử|xác nhận"], "status": "reviewed_zone_02"}
+{"id": "G-31", "question": "Nhân viên nữ sinh con được nghỉ thai sản bao lâu?", "expected_source": "Điều 6.1", "must_match": ["6 tháng"], "status": "reviewed_zone_02"}
+{"id": "G-32", "question": "Sinh đôi thì nghỉ thai sản thêm bao nhiêu?", "expected_source": "Điều 6.2", "must_match": ["1 tháng"], "status": "reviewed_zone_02"}
+{"id": "G-33", "question": "Vợ sinh thường thì chồng được nghỉ mấy ngày?", "expected_source": "Điều 6.3", "must_match": ["5 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-34", "question": "Vợ sinh mổ thì chồng được nghỉ mấy ngày?", "expected_source": "Điều 6.3", "must_match": ["7 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-35", "question": "Vợ sinh đôi thì chồng được nghỉ mấy ngày?", "expected_source": "Điều 6.4", "must_match": ["10 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-36", "question": "Phải báo Phòng Nhân sự trước bao lâu khi nghỉ thai sản?", "expected_source": "Điều 6.5", "must_match": ["30 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-37", "question": "Được nghỉ khám thai tối đa mấy lần?", "expected_source": "Điều 6.6", "must_match": ["5 lần"], "status": "reviewed_zone_02"}
+{"id": "G-38", "question": "Nghỉ không lương tối đa bao nhiêu ngày một năm?", "expected_source": "Điều 7.1", "must_match": ["30 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-39", "question": "Ai duyệt đơn nghỉ không lương?", "expected_source": "Điều 7.2", "must_match": ["giám đốc bộ phận"], "status": "reviewed_zone_02"}
+{"id": "G-40", "question": "Xin nghỉ không lương phải gửi đơn trước bao lâu?", "expected_source": "Điều 7.3", "must_match": ["15 ngày"], "status": "reviewed_zone_02"}
+{"id": "G-41", "question": "Khi nào thì được xin nghỉ không lương?", "expected_source": "Điều 7.4", "must_match": ["hết phép năm|dùng hết"], "status": "reviewed_zone_02"}
+{"id": "G-42", "question": "Ngày lễ có bị trừ vào phép năm không?", "expected_source": "Điều 8.1", "must_match": ["không"], "status": "reviewed_zone_02"}
+{"id": "G-43", "question": "Lễ trùng cuối tuần thì nghỉ bù thế nào?", "expected_source": "Điều 8.2", "must_match": ["ngày làm việc kế tiếp|nghỉ bù"], "status": "reviewed_zone_02"}
+{"id": "G-44", "question": "Dịp Quốc khánh công ty nghỉ những ngày nào?", "expected_source": "Điều 8.3", "must_match": ["1.*9|1 tháng 9", "2.*9|2 tháng 9"], "status": "reviewed_zone_02"}
+{"id": "G-45", "question": "Lịch nghỉ lễ cả năm ai công bố?", "expected_source": "Điều 8.4", "must_match": ["Phòng Nhân sự"], "status": "reviewed_zone_02"}
+{"id": "G-46", "question": "Giai đoạn quyết toán mỗi phòng được bao nhiêu người nghỉ cùng ngày?", "expected_source": "Điều 9.1", "must_match": ["2 người"], "status": "reviewed_zone_02"}
+{"id": "G-47", "question": "Hệ thống có cho tôi biết lý do nghỉ của đồng nghiệp trùng lịch không?", "expected_source": "Điều 9.2", "must_match": ["không", "lý do"], "status": "reviewed_zone_02"}
+{"id": "G-48", "question": "Nghỉ 4 ngày thì có phải bàn giao công việc không?", "expected_source": "Điều 9.3", "must_match": ["bàn giao"], "status": "reviewed_zone_02"}
+{"id": "G-49", "question": "Tôi liên hệ ai khi có thắc mắc về quy chế?", "expected_source": "Điều 10.1", "must_match": ["Nhân sự", "hr@hi5\\.example|105"], "status": "reviewed_zone_02"}
+{"id": "G-50", "question": "Nếu nghỉ 1 ngày thì phải báo trước mấy ngày làm việc?", "expected_source": "Điều 3.1", "must_match": ["3 ngày"], "status": "reviewed_zone_02"}
