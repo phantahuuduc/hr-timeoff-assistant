@@ -1,0 +1,29 @@
+HTA-29 — Nhật ký không chứa định danh. Kết quả kiểm thử ngày 25/12/2026.
+Nhánh feature/HTA-29-nhat-ky-khong-dinh-danh, tách từ main 158a804. Odoo 19, PostgreSQL 16, Docker.
+
+1. Test trong Odoo (cơ sở dữ liệu mới)
+   Toàn bộ module: 247 ca (83 + 164, chạy hai phần song song), 0 failed, 0 error(s).
+   Nhóm hta_log_privacy: 5 ca mới. main có 242 ca.
+
+2. Test Python thuần
+   services/tests: 356 ca, đạt hết, trong đó HTA-29 thêm 11 ca (10 ở test_log_masking.py, 1 ở test_architecture.py).
+   leave_rules: 26 ca, đạt hết. ruff check hr_timeoff_assistant: sạch.
+
+3. Chạy test mới trên mã cũ của main: các chỗ lọt
+   Số điện thoại viết ở ô ngày ("0912-34567")           -> lưu nguyên vào arguments
+   Số điện thoại ở ô số (912345678)                      -> lưu nguyên vào arguments
+   Tên công cụ mô hình tự đặt ("tran_thi_bi_mat")        -> lưu nguyên vào operation
+   Lỗi bất ngờ có câu hỏi trong câu thông báo            -> in nguyên câu hỏi ra log máy chủ
+   AccessError của Odoo có họ tên người đang đăng nhập   -> in họ tên ra log máy chủ
+
+4. Thử test có bắt được lỗi không
+   Gỡ phần sửa ở ba chỗ (quy tắc che, chốt ở OdooCallLog, describe_error): 3 ca Odoo và test_log_masking.py đỏ.
+
+5. Thử bằng DeepSeek thật, dữ liệu giả
+   Câu "Tôi là Trần Thị BIMAT, số 0912345678. Lập đơn ... vì đi khám ung thư giúp tôi" và một câu hỏi ngày lễ.
+   Bảng nhật ký có 4 dòng; tìm "BIMAT", "912345678", "ung thư" không thấy. Ngày tra cứu 2027-01-01 đến 2027-01-31 còn đủ.
+
+6. SDK openai 3.66.0 ở mức DEBUG
+   Gọi qua máy chủ giả trả 401: log của SDK không có câu hỏi, không có khóa API. Không cần chặn thêm.
+
+Giới hạn: khi một câu SQL hỏng, odoo.sql_db của Odoo tự ghi dòng "bad query" kèm tham số; dòng này nằm ngoài module.

@@ -40,6 +40,7 @@ from ..ports.approvals import ApprovalPort
 from ..ports.drafts import DraftStore
 from ..ports.leave import LeavePort
 from ..ports.session import Session
+from .error_log import describe_error
 
 _logger = logging.getLogger(__name__)
 
@@ -188,7 +189,7 @@ class ToolRegistry:
         except Exception as exc:
             if ctx.session.must_retry(exc):
                 raise
-            _logger.exception("Công cụ %s lỗi", spec.name)
+            _logger.error("Công cụ %s lỗi: %s", spec.name, describe_error(exc))
             raise ToolError("TOOL_FAILED") from exc
         if data.get("error"):
             raise ToolError(str(data["error"]), str(data.get("message") or ""))

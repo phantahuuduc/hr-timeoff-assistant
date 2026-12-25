@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.4 — 24/12/2026 (thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.5 — 25/12/2026 (T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -57,6 +57,8 @@ Trạng thái:
 |---|---|---|---|---|
 | T-SEC-01 | Không `sudo()` khi đọc dữ liệu cá nhân | `services/tests/test_architecture.py` (`test_only_the_call_log_uses_sudo`) | thuần Python | DEC-14, Đô |
 | T-SEC-02 | Hội thoại riêng tư | `tests/test_security.py` | `hta_security` | HTA-05, Đô |
+| T-SEC-04 | Lọc dữ liệu gửi ra ngoài | `tests/test_outbound_filter.py`, `services/tests/test_prompt_builder.py` | `hta_privacy` | HTA-28, Đô |
+| T-SEC-05 | Nhật ký không chứa định danh | `tests/test_log_privacy.py`, `services/tests/test_log_masking.py` | `hta_log_privacy` | HTA-29, Đô |
 | T-SEC-06 | Không có công cụ duyệt | `services/tests/test_architecture.py` (`test_nothing_approves_or_refuses`) | thuần Python | DEC-14, Đô |
 | T-SEC-09 | Quản trị đọc hội thoại thì ghi nhật ký | `tests/test_admin_read_audit.py` | `hta_audit` | HTA-52, Đức |
 | T-CHAT-01 | Gửi, nhận tin nhắn | `tests/test_chat_controller.py` | `hta_chat` | HTA-10, Đô |
@@ -95,8 +97,6 @@ Trạng thái:
 |---|---|---|---|---|
 | T-CORE-02 | Khóa API không hiện lại dạng rõ | HTA-07 | Tín | Trang Settings chưa có trên nhánh nào |
 | T-SEC-03 | Không đọc số dư người khác | HTA-19 | Khiêm | |
-| T-SEC-04 | Lọc dữ liệu gửi ra ngoài | HTA-28 | Đô | Đang ở PR #45 |
-| T-SEC-05 | Nhật ký không chứa định danh | HTA-29 | Đô | |
 | T-DOC-01, 02, 03 | Nạp DOCX, thay bản cũ, trạng thái tài liệu | HTA-14 | Khiêm | |
 | T-RAG-01, 02 | Có trích dẫn, ngưỡng từ chối | HTA-16 | Khiêm | |
 | T-RAG-03, 04 | Tách đoạn, embedding và kho vector | HTA-15 | Đô | |

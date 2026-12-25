@@ -34,6 +34,7 @@ from ..models.res_config_settings import (
 from ..services import bootstrap
 from ..services.adapters.llm_factory import LlmNotConfigured, create_llm_client
 from ..services.application.chat_service import ChatError
+from ..services.application.error_log import describe_error
 from ..services.application.fallback import internal_reply
 from ..services.application.rate_limiter import ChatLimits
 from ..services.application.tools import registry
@@ -140,8 +141,9 @@ class ChatController(http.Controller):
                     return _error(exc.code, exc.message, conversation_id=exc.conversation_id)
         except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
             raise
-        except Exception:
-            _logger.exception("Trợ lý: lỗi không lường trước")
+        except Exception as exc:
+            # Không dùng _logger.exception: câu báo lỗi có thể chép lại câu hỏi hoặc họ tên (BR-11).
+            _logger.error("Trợ lý: lỗi không lường trước: %s", describe_error(exc))
             code, reply = internal_reply()
             return _error(code, reply)
 
