@@ -9,12 +9,20 @@
  */
 import { Component, useEffect, useRef } from "@odoo/owl";
 import { CitationBlock } from "./citation_block";
+import { ConfirmationCard } from "./confirmation_card";
 import { splitLinks } from "./message_links";
 
 export class MessageList extends Component {
     static template = "hr_timeoff_assistant.MessageList";
-    static components = { CitationBlock };
-    static props = { messages: Array, isLoading: Boolean };
+    static components = { CitationBlock, ConfirmationCard };
+    static props = {
+        messages: Array,
+        isLoading: Boolean,
+        pendingAction: { type: [Object, { value: null }] },
+        isActing: Boolean,
+        onConfirm: Function,
+        onCancel: Function,
+    };
 
     setup() {
         this.splitLinks = splitLinks;
@@ -27,7 +35,7 @@ export class MessageList extends Component {
                     el.scrollTop = el.scrollHeight;
                 }
             },
-            () => [this.props.messages.length, this.props.isLoading]
+            () => [this.props.messages.length, this.props.isLoading, this.props.pendingAction]
         );
     }
 }
