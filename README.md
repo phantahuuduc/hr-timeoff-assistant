@@ -137,7 +137,7 @@ docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-in
 
 ### 5. Cấu hình trợ lý
 
-Vào **Settings → Trợ lý nghỉ phép**: nhà cung cấp, khóa API (nếu không đặt trong `.env`), mô hình, ngưỡng tương đồng (chưa có tác dụng tới khi xong HTA-78; hiện trợ lý dùng ngưỡng hợp với mô hình embedding), hạn mức mỗi người mỗi giờ (mặc định 60). Bấm **Kiểm tra kết nối**.
+Vào **Settings → Trợ lý nghỉ phép**: nhà cung cấp, khóa API (nếu không đặt trong `.env`), mô hình, ngưỡng tương đồng (chưa có tác dụng tới khi xong HTA-78; hiện trợ lý dùng ngưỡng hợp với mô hình embedding), hạn mức mỗi người mỗi giờ (mặc định 60), ngưỡng cảnh báo nhiều người cùng phòng nghỉ một ngày (mặc định 30%). Bấm **Kiểm tra kết nối**.
 
 ### 6. Nạp tài liệu quy chế
 
