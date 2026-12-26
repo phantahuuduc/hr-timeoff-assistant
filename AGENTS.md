@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 264 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 274 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 264 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 274 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -287,6 +287,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ tóm tắt ngữ cảnh 4 chỉ số trên chatter | `hta_approval_summary` | 6 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Chỉ nhật ký không chứa định danh | `hta_log_privacy` | 5 |
+| Chỉ màn hình nhật ký | `hta_log_views` | 10 |
 | Chỉ trang cài đặt | `hta_settings` | 17 |
 | Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 20 |
@@ -389,5 +390,6 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.13 | 25/12/2026 | Hiếu (vùng 04) | HTA-19: thêm nhãn `hta_leave_balance` (4 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 246 ca (9.4) |
 | 2.14 | 25/12/2026 | Hiếu (vùng 04) | HTA-27: thêm nhãn `hta_approval_summary` (6 ca), bỏ ca `test_appr_02` cũ ở vùng 04 (31 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 251 ca (9.4) |
 | 2.15 | 26/12/2026 | Đô (vùng 03) | HTA-29: quy tắc ghi nhật ký và ghi lỗi (7); nhãn `hta_log_privacy` (5 ca), tổng 264 ca (9.4) |
+| 2.16 | 26/12/2026 | Đô (vùng 03) | HTA-53: nhãn `hta_log_views` (10 ca), tổng 274 ca (9.4) |
 | 2.17 | 26/12/2026 | Đức (vùng 01) | HTA-67: nhãn `hta_card` (4 ca), tổng 255 ca (9.4). Bản 2.15, 2.16 dành cho PR #65, #66 |
 | 2.18 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: `hta_knowledge` thành 20 ca, tổng 259 ca (9.4) |

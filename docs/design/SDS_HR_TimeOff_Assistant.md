@@ -559,6 +559,8 @@ class AssistantConversation(models.Model):
 
 Tiêu đề phiên lấy từ 60 ký tự đầu của tin nhắn đầu tiên, để HR và quản trị viên nhận ra nội dung phiên mà không cần mở ra đọc. Phiên tự đóng khi quá 24 giờ không hoạt động, do tác vụ `ir.cron` xử lý.
 
+**Tên hiển thị khác tiêu đề (HTA-53).** `name` là 60 ký tự đầu của câu hỏi đầu tiên. Odoo đọc tên của trường liên kết bằng quyền hệ thống, nên ai đọc được nhật ký hay đơn nghỉ đều đọc được câu hỏi, dù không có quyền mở phiên. Vì vậy `_compute_display_name` chỉ trả tiêu đề cho chủ phiên; người khác, kể cả quản trị, thấy `Phiên #<số>`. Quản trị vẫn đọc được `name` khi mở thẳng phiên, và lần đọc đó có nhật ký (8.2.1).
+
 ### **3.3.2. `hr.timeoff.assistant.message` — Tin nhắn**
 
 ```python
@@ -676,11 +678,14 @@ class AssistantLog(models.Model):
     user_id = fields.Many2one("res.users", required=True, index=True)
     conversation_id = fields.Many2one("hr.timeoff.assistant.conversation",
                                       ondelete="set null", index=True)
+    # chỉ ghi "Phiên #12", cột này hiện trên màn hình nhật ký (6.5)
+    conversation_label = fields.Char(compute="_compute_conversation_label")
     kind = fields.Selection([("tool", "Gọi công cụ"),
                              ("llm", "Gọi mô hình"),
                              ("embed", "Sinh embedding"),
                              ("rate_limited", "Vượt hạn mức"),
-                             ("provider_error", "Lỗi nhà cung cấp")],
+                             ("provider_error", "Lỗi nhà cung cấp"),
+                             ("admin_read", "Quản trị đọc hội thoại")],
                             required=True, index=True)
     operation = fields.Char(string="Tên thao tác", required=True, index=True)
     arguments = fields.Json(string="Tham số đã lọc")
@@ -1505,6 +1510,19 @@ Thiết kế thẻ tuân thủ ba quy tắc: không nút nào được đặt l�
 | Bàn phím | Enter gửi tin nhắn; Shift+Enter xuống dòng; Esc thu nhỏ panel. |
 | Khả năng tiếp cận | Mọi nút có `aria-label`; vùng tin nhắn có `role="log"` và `aria-live="polite"`. |
 
+## **6.5. Màn hình nhật ký (HTA-53)**
+
+`views/assistant_log_views.xml`, menu **Time Off → Trợ lý nghỉ phép → Nhật ký trợ lý**. Đáp ứng REQ-OBS-01.
+
+| **Phần** | **Thiết kế** |
+|---|---|
+| Ai mở được | Cán bộ nhân sự (`hr_holidays.group_hr_holidays_user`) và quản trị hệ thống (`base.group_system`), trùng ma trận 8.1. Menu đặt cạnh Tài liệu chính sách, không đặt trong Configuration của Time Off, vì mục đó chỉ dành cho `group_hr_holidays_manager` nên cán bộ nhân sự không thấy. |
+| Danh sách | Thời điểm, người dùng, loại, tên thao tác, thành công, mã lỗi, thời lượng (ms), phiên hội thoại. Hai cột token ẩn sẵn. Dòng thất bại hiện màu đỏ. |
+| Lọc | Người dùng, công cụ, mã lỗi (ô tìm kiếm); gọi công cụ, quản trị đọc hội thoại; thành công, thất bại; hôm nay, 7 ngày qua, hoặc theo tháng, quý, năm. Mở ra là lọc sẵn "Gọi công cụ". |
+| Gom nhóm | Công cụ, trạng thái, người dùng, loại, ngày. |
+| Chỉ đọc | View tắt nút tạo, sửa, xóa, nhân bản. Chốt thật nằm ở ACL: không nhóm nào có quyền ghi (8.1). |
+| Phiên hội thoại | Chỉ hiện số phiên qua `conversation_label`, không dùng thẳng `conversation_id`: cán bộ nhân sự không có quyền mở phiên của người khác nên bấm Xuất dữ liệu sẽ báo lỗi quyền. |
+
 # **CHƯƠNG 7: THIẾT KẾ LỚP CONTROLLER**
 
 ## **7.1. Khuôn mẫu chung**
@@ -2136,5 +2154,6 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.22 | 24/12/2026 | Đô (vùng 03) | DEC-17: `message.citations` là bản chụp JSON thay cho `citation_ids`, kèm cách thống kê REQ-RAG-06 (3.3.2, chương 4); khuôn `citations` ở 7.4 dùng `document_id`, `chunk_index` thay cho `chunk_id` |
 | 1.23 | 24/12/2026 | Đô (vùng 03) | HTA-72: thêm 5.6 về câu hỏi nối tiếp; 5.2 thêm phần hội thoại trước vào prompt phân loại; 5.4.3 cho công cụ hiện thẻ chạy sau một lần tra cứu; `ConversationStore.recent()` (2.1.2, 2.3) |
 | 1.24 | 25/12/2026 | Đô (vùng 03) | HTA-29: thêm 8.2.2 về quy tắc che nhật ký, chốt cuối ở `OdooCallLog` và cách ghi lỗi vào log máy chủ; 3.2 thêm `log_masking.py`, `error_log.py` |
+| 1.25 | 25/12/2026 | Đô (vùng 03) | HTA-53: thêm 6.5 về màn hình nhật ký; tên hiển thị của phiên hội thoại chỉ chủ phiên thấy tiêu đề (3.3.1); 3.3.5 thêm `conversation_label` và loại `admin_read` |
 | 1.26 | 26/12/2026 | Đức (vùng 01) | HTA-67: thẻ xác nhận. Trạng thái `isActing` và cách xử lý từng mã lỗi (6.2), thẻ rút đơn (6.3), khuôn `summary` của `withdraw_leave` (7.4); việc bật `prepare_leave_request` chuyển sang HTA-24 (5.4.2). Bản 1.24, 1.25 nằm ở PR #65, #66 |
 | 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |
