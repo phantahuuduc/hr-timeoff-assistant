@@ -1,6 +1,7 @@
 """Bản giả của các cổng, dùng cho test Python thuần (NFR-16, DEC-14)."""
 
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import date, datetime
 
 from ..adapters.odoo_session import OdooSession
@@ -8,8 +9,9 @@ from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveDuration
 from ..ports.approvals import ApprovalPort, ApprovalSummary
 from ..ports.conversation import ConversationStore, PastMessage
-from ..ports.drafts import DraftStore
+from ..ports.drafts import DraftStore, StoredDraft
 from ..ports.leave import LeaveBalance, LeavePort
+from ..ports.leave_writer import CreatedLeave, LeaveWriter
 
 
 class FakeCursor:
@@ -144,12 +146,36 @@ class FakeApprovals(ApprovalPort):
 
 
 class MemoryDrafts(DraftStore):
-    def __init__(self):
+    def __init__(self, *stored: StoredDraft):
         self.rows = []
+        self.stored = {draft.id: draft for draft in stored}
+        self.closed = []
 
     def create(self, draft):
         self.rows.append(draft)
         return len(self.rows)
+
+    def lock(self, draft_id):
+        return self.stored.get(draft_id)
+
+    def close(self, draft_id, state, leave_id=None):
+        self.stored[draft_id] = replace(self.stored[draft_id], state=state, leave_id=leave_id)
+        self.closed.append((draft_id, state, leave_id))
+
+
+class FakeLeaveWriter(LeaveWriter):
+    def __init__(self, error=None, state="confirm"):
+        self.error, self.state = error, state
+        self.created = []
+
+    def create(self, draft):
+        if self.error:
+            raise self.error
+        self.created.append(draft)
+        return CreatedLeave(id=88, state=self.state, url=self.url(88))
+
+    def url(self, leave_id):
+        return f"/odoo/time-off/{leave_id}"
 
 
 class MemoryConversations(ConversationStore):
@@ -174,6 +200,10 @@ class MemoryConversations(ConversationStore):
     def add_reply(self, conversation_id, result):
         self.data[conversation_id].append({"role": "assistant", "body": result["answer"],
                                            "tools": tuple(c["name"] for c in result["tool_calls"])})
+        return len(self.data[conversation_id])
+
+    def add_notice(self, conversation_id, text):
+        self.data[conversation_id].append({"role": "assistant", "body": text})
         return len(self.data[conversation_id])
 
     def messages(self, conversation_id, limit):
