@@ -1,5 +1,5 @@
 """Trang cài đặt trợ lý: Settings → Nhân sự → Trợ lý nghỉ phép
-(HTA-07, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05; SDS 7.1, 7.4).
+(HTA-07, HTA-74, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05, REQ-LEAVE-05; SDS 3.3.8, 7.1, 7.4).
 
 Mọi giá trị lưu ở ``ir.config_parameter`` với tiền tố ``hr_timeoff_assistant.``. Khóa API không bao giờ
 hiển thị lại: ô nhập luôn trống khi mở trang, để trống khi lưu nghĩa là giữ khóa cũ (T-CORE-02).
@@ -11,12 +11,14 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 from ..services.bootstrap import test_connection
+from ..services.domain.team_absence_warning import DEFAULT_PERCENT
 
 PREFIX = "hr_timeoff_assistant."
 PARAM_ENABLED = PREFIX + "assistant_enabled"
 PARAM_RATE_LIMIT = PREFIX + "rate_limit_per_user_hour"
 PARAM_PROVIDER = PREFIX + "ai_provider"
 PARAM_MODEL = PREFIX + "model"
+PARAM_TEAM_ABSENCE = PREFIX + "team_absence_percent"
 
 DEFAULT_RATE_LIMIT = 60  # REQ-CORE-05
 PROVIDERS = [("deepseek", "DeepSeek"), ("openai", "OpenAI"), ("claude", "Claude (Anthropic)")]
@@ -74,6 +76,11 @@ class ResConfigSettings(models.TransientModel):
         config_parameter=PREFIX + "similarity_threshold",
         default=0.62,
     )
+    hta_team_absence_percent = fields.Integer(
+        string="Ngưỡng cảnh báo nhiều người cùng nghỉ (%)",
+        config_parameter=PARAM_TEAM_ABSENCE,
+        default=DEFAULT_PERCENT,
+    )
 
     @api.depends("hta_provider")
     def _compute_hta_api_key_set(self):
@@ -89,7 +96,7 @@ class ResConfigSettings(models.TransientModel):
             self.hta_model = DEFAULT_MODEL[self.hta_provider]
 
     @api.constrains("hta_rate_limit_per_user_hour", "hta_temperature", "hta_max_output_tokens",
-                    "hta_similarity_threshold", "hta_provider", "hta_model")
+                    "hta_similarity_threshold", "hta_provider", "hta_model", "hta_team_absence_percent")
     def _check_hta_values(self):
         for rec in self:
             if rec.hta_rate_limit_per_user_hour < 1:
@@ -100,6 +107,8 @@ class ResConfigSettings(models.TransientModel):
                 raise ValidationError("Số token đầu ra tối đa phải lớn hơn 0.")
             if not 0.0 <= rec.hta_similarity_threshold <= 1.0:
                 raise ValidationError("Ngưỡng tương đồng phải nằm trong khoảng 0,0 đến 1,0.")
+            if not 1 <= rec.hta_team_absence_percent <= 100:
+                raise ValidationError("Ngưỡng cảnh báo nhiều người cùng nghỉ phải từ 1 đến 100 phần trăm.")
             if rec.hta_provider and rec.hta_model and not rec.hta_model.startswith(MODEL_PREFIX[rec.hta_provider]):
                 raise ValidationError("Mô hình trợ lý không thuộc nhà cung cấp AI đã chọn.")
 
