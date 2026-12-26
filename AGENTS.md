@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.17 — 26/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.18 — 26/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -263,17 +263,18 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 255 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 259 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 255 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 259 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
 | Chỉ trường mở rộng trên `hr.leave` | `hta_leave` | 6 |
 | Chỉ endpoint `chat/send`, `chat/history` | `hta_chat` | 25 |
 | Chỉ tài nguyên widget (SCSS, JS, template) | `hta_assets` | 3 |
+| Chỉ thẻ xác nhận (cần Chrome, CI tự bỏ qua) | `hta_card` | 4 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
@@ -386,4 +387,5 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.12 | 24/12/2026 | Đô (vùng 03) | HTA-72: `hta_chat` thành 25 ca, tổng 236 ca (9.4) |
 | 2.13 | 25/12/2026 | Hiếu (vùng 04) | HTA-19: thêm nhãn `hta_leave_balance` (4 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 246 ca (9.4) |
 | 2.14 | 25/12/2026 | Hiếu (vùng 04) | HTA-27: thêm nhãn `hta_approval_summary` (6 ca), bỏ ca `test_appr_02` cũ ở vùng 04 (31 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 251 ca (9.4) |
-| 2.17 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: `hta_knowledge` thành 20 ca, tổng 255 ca (9.4). Bản 2.15 và 2.16 nằm ở PR #65 và #66 |
+| 2.17 | 26/12/2026 | Đức (vùng 01) | HTA-67: nhãn `hta_card` (4 ca), tổng 255 ca (9.4). Bản 2.15, 2.16 dành cho PR #65, #66 |
+| 2.18 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: `hta_knowledge` thành 20 ca, tổng 259 ca (9.4) |
