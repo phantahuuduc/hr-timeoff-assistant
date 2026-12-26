@@ -77,11 +77,13 @@ def check(service: EmbeddingService) -> bool:
     chunks = split(extract_docx_blocks((HERE / "eval/fixtures/quy_che_mau.docx").read_bytes()))
     started = time.perf_counter()
     vectors = service.embed([chunk.index_text for chunk in chunks])
-    print(f"1. Quy chế mẫu: {len(chunks)} đoạn, vector {len(vectors[0])} chiều, {time.perf_counter() - started:.1f} giây")
+    print(f"1. Quy chế mẫu: {len(chunks)} đoạn, vector {len(vectors[0])} chiều, "
+          f"{time.perf_counter() - started:.1f} giây")
 
     def ranked(question: str) -> list[tuple[float, str]]:
         query = service.embed_query(question)
-        scores = [(dot(query, vector), article(chunk.section_title)) for vector, chunk in zip(vectors, chunks, strict=True)]
+        scores = [(dot(query, vector), article(chunk.section_title))
+                  for vector, chunk in zip(vectors, chunks, strict=True)]
         return sorted(scores, reverse=True)[:TOP_K]
 
     first = found = kept = 0
@@ -103,8 +105,8 @@ def check(service: EmbeddingService) -> bool:
 
     refusal = questions("refusal_questions.jsonl")
     blocked = sum(ranked(item["question"])[0][0] < service.min_score for item in refusal)
-    print(f"4. Ngưỡng {service.min_score}: giữ {kept}/{len(golden)} câu có đáp án, chặn {blocked}/{len(refusal)} câu ngoài "
-          "quy chế; câu lọt qua do bước trả lời từ chối (REQ-RAG-04)")
+    print(f"4. Ngưỡng {service.min_score}: giữ {kept}/{len(golden)} câu có đáp án, "
+          f"chặn {blocked}/{len(refusal)} câu ngoài quy chế; câu lọt qua do bước trả lời từ chối (REQ-RAG-04)")
     return found >= MIN_FOUND and kept >= MIN_KEPT
 
 
