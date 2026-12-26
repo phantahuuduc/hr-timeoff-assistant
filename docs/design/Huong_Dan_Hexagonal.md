@@ -3,7 +3,7 @@
 | | |
 |------------------|--------------------------------------------------------------------------|
 | Chủ sở hữu | Đô — vùng 03, Architecture |
-| Phiên bản | 1.5 — 24/12/2026 (HTA-26: ghi tệp thật của `ApprovalPort`; bản 1.4 HTA-64: cách hiện họ tên cho người dùng, DEC-16; bản 1.3 HTA-20 chuyển sang Đô, ghi tệp thật; bản 1.2 HTA-15: tên tệp thật của phần nạp tài liệu; bản 1.1 HTA-28 do Đô làm, thêm quy tắc đặt khóa cho tên người) |
+| Phiên bản | 1.6 — 25/12/2026 (HTA-29 do Đô làm, ghi tệp thật và cách ghi nhật ký; bản 1.5 HTA-26: ghi tệp thật của `ApprovalPort`; bản 1.4 HTA-64: cách hiện họ tên cho người dùng, DEC-16; bản 1.3 HTA-20 chuyển sang Đô, ghi tệp thật; bản 1.2 HTA-15: tên tệp thật của phần nạp tài liệu; bản 1.1 HTA-28 do Đô làm, thêm quy tắc đặt khóa cho tên người) |
 | Dành cho | Mọi thành viên viết mã trong `hr_timeoff_assistant/`, và công cụ AI mà thành viên dùng |
 | Căn cứ | DEC-14; SDS mục 2.1 |
 
@@ -79,7 +79,7 @@ Ticket sắp tới:
 | HTA-27 Tóm tắt chatter | Khiêm | Bốn chỉ số ở `domain/approval_summary.py`, `message_post` ở `models/` |
 | HTA-28 Lọc dữ liệu | Đô | `application/prompt_builder.py`. Công cụ trả tên người thì đặt dưới khóa `employee_name` để được lọc |
 | HTA-64 Đồng nghiệp đang nghỉ | Đô | `application/tools/team_absences.py`, `LeavePort.team_absences()`. Cần hiện họ tên thì khai `direct_answer=True` (DEC-16) |
-| HTA-29 Nhật ký | Hiếu | Che tham số ở `application/tool_loop.py` (`mask_arguments`), ghi ở `adapters/odoo_call_log.py` |
+| HTA-29 Nhật ký | Đô | Quy tắc ở `domain/log_masking.py`, che tham số ở `application/tool_loop.py` (`mask_arguments`), chốt cuối ở `adapters/odoo_call_log.py`. Ghi lỗi thì dùng `describe_error()` ở `application/error_log.py` |
 
 ## 4. Thêm một công cụ, từng bước
 

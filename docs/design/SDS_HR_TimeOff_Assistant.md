@@ -422,6 +422,7 @@ hr_timeoff_assistant/
 │   │   ├── date_normalizer.py      # chuẩn hóa ngày tương đối tiếng Việt (HTA-22)
 │   │   ├── leave_request.py        # kiểm tra khoảng ngày xin nghỉ (HTA-54)
 │   │   ├── tool_schema.py          # kiểm tra tham số công cụ (HTA-18)
+│   │   ├── log_masking.py          # giá trị nào được ghi vào nhật ký (HTA-29)
 │   │   ├── chunker.py              # chuẩn hóa và cắt văn bản thành đoạn (HTA-15)
 │   │   └── approval_summary.py     # bốn chỉ số ngữ cảnh cho người duyệt (HTA-27)
 │   │
@@ -451,6 +452,7 @@ hr_timeoff_assistant/
 │   │   ├── rate_limiter.py         # hạn mức tần suất theo người dùng
 │   │   ├── budget_guard.py         # kiểm soát ngân sách token
 │   │   ├── fallback.py             # câu trả lời dự phòng theo tình huống
+│   │   ├── error_log.py            # mô tả lỗi cho log máy chủ, không kèm dữ liệu cá nhân (HTA-29)
 │   │   └── tools/
 │   │       ├── leave_balance.py    # get_leave_balance (HTA-19)
 │   │       ├── leave_types.py      # get_leave_types (HTA-63)
@@ -880,7 +882,7 @@ Chỉ mục: `user_id`, `state`, `expires_at`.
 | `conversation_id` | INTEGER | FK → conversation ON DELETE SET NULL | — | Phiên liên quan; đặt NULL khi phiên bị xóa để giữ nhật ký. |
 | `kind` | VARCHAR | NOT NULL | — | `tool`, `llm`, `embed`, `rate_limited`, `provider_error`, `admin_read` (quản trị đọc dữ liệu hội thoại của người khác, mục 8.2.1). |
 | `operation` | VARCHAR | NOT NULL | — | Tên công cụ hoặc tên tác vụ mô hình. |
-| `arguments` | JSONB | — | — | Tham số sau khi đã lọc bỏ thông tin định danh cá nhân. |
+| `arguments` | JSONB | — | — | Tham số sau khi đã lọc bỏ thông tin định danh cá nhân, theo quy tắc ở mục 8.2.2. |
 | `success` | BOOLEAN | NOT NULL | TRUE | Kết quả thao tác. |
 | `error_code` | VARCHAR | — | — | Mã lỗi nội bộ, tra cứu tại Phụ lục B. |
 | `duration_ms` | INTEGER | — | 0 | Thời lượng thực thi. |
@@ -1694,7 +1696,7 @@ Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. L�
 | Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_TIMEOUT` (đã thử lại 1 lần) | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
 | Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_NOT_CONFIGURED` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
 | Khóa API sai hoặc hết tiền | `LlmClient` | `PROVIDER_ERROR`, câu chỉ sang mục Time Off, không mời thử lại; controller ghi nhật ký `provider_error` | Hiện câu dự phòng |
-| Lỗi lập trình bất ngờ ở endpoint của trợ lý, kể cả lỗi SQL | `ChatController._run` | Handler chạy trong savepoint: lỗi giữa chừng thì hoàn tác mọi thứ đã ghi trong lượt đó, trả `INTERNAL_ERROR`, traceback chỉ ghi log server. Riêng xung đột ghi đồng thời (`PG_CONCURRENCY_EXCEPTIONS_TO_RETRY`) ném lên để Odoo tự chạy lại yêu cầu | Hiện câu dự phòng; không có gì được lưu |
+| Lỗi lập trình bất ngờ ở endpoint của trợ lý, kể cả lỗi SQL | `ChatController._run` | Handler chạy trong savepoint: lỗi giữa chừng thì hoàn tác mọi thứ đã ghi trong lượt đó, trả `INTERNAL_ERROR`; log server ghi loại lỗi và vị trí trong mã, không ghi câu thông báo (8.2.2). Riêng xung đột ghi đồng thời (`PG_CONCURRENCY_EXCEPTIONS_TO_RETRY`) ném lên để Odoo tự chạy lại yêu cầu | Hiện câu dự phòng; không có gì được lưu |
 | Truy hồi dưới ngưỡng `min_score` (5.3.3) | `RagService`, trước khi sinh văn bản | `status = ok`, `answer` là câu "chưa có căn cứ", `citations` rỗng | Hiện câu trả lời bình thường, không có khối nguồn |
 | Mô hình trả tham số sai lược đồ | Orchestrator | thử lại 1 lần, rồi câu dự phòng | Như trên |
 | Mô hình gọi `submit_leave_request` | Orchestrator | từ chối, ghi nhật ký `TOOL_NOT_ALLOWED` | Người dùng không thấy gì bất thường; đơn không được tạo |
@@ -1794,6 +1796,32 @@ REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người kh�
 - `search` / `search_count` với điều kiện trên `content` (ví dụ `[("content", "ilike", "lương")]`) không trả nội dung nhưng cho biết có hay không. Đường này không ghi nhật ký; nhóm chấp nhận cho MVP, cùng lý do với `search_fetch` / `fetch`.
 - Danh sách hội thoại trên backend (nếu sau này có view) đọc nhiều phiên một lúc, nên sinh nhiều dòng nhật ký — mỗi phiên của người khác một dòng. Đó là đúng yêu cầu "mỗi lần đọc một bản ghi", không phải lỗi.
 
+### **8.2.2. Nhật ký không chứa định danh (HTA-29)**
+
+REQ-SEC-04 và BR-11: nhật ký đủ để lần ra sự cố, nhưng không giữ câu hỏi, họ tên, số điện thoại, căn cước, địa chỉ hay lý do nghỉ. Người hỏi vẫn truy được qua `user_id`, theo REQ-OBS-01.
+
+**Bảng `hr_timeoff_assistant_log`.** `ToolLoop.mask_arguments` che tham số trước khi ghi:
+
+| Tham số mô hình điền | Ghi vào nhật ký |
+|---|---|
+| Giá trị của lựa chọn có sẵn (`enum`, viết dạng mã thường không dấu như `confirm`), đúng/sai | Giữ nguyên |
+| Ngày có thật dạng `YYYY-MM-DD` ở tham số khai `format: date` | Giữ nguyên |
+| Số đúng khai báo, từ 999.999 trở xuống (mã bản ghi, số dòng) | Giữ nguyên |
+| Chữ tự do, danh sách, số dài hơn, giá trị sai khai báo | `***` |
+| Tham số không có trong khai báo | Bỏ, kể cả tên tham số |
+| Tên công cụ không có trong sổ đăng ký | `unknown_tool` |
+
+`message.tool_calls` dùng cùng bản đã che.
+
+`OdooCallLog` là chốt cuối cho mọi nơi gọi, gồm cả `chat/confirm` và `chat/withdraw` sau này (HTA-24, HTA-25): chữ tự do, số dài, giá trị lồng nhau thành `***`; mã lỗi không đúng dạng `CHU_HOA` thành `UNKNOWN_ERROR`. Chốt này không biết khai báo của công cụ nên vẫn để lọt một từ viết thường không dấu. Vì vậy nơi gọi vẫn phải che, chỉ truyền mã bản ghi và ngày.
+
+**Log máy chủ.** Odoo ghi họ tên người dùng vào câu báo lỗi quyền, PostgreSQL chép cả dòng dữ liệu vào câu báo lỗi ràng buộc. `ToolRegistry` và `ChatController` vì vậy không dùng `_logger.exception`, mà ghi `describe_error()` (`application/error_log.py`): loại lỗi và vị trí trong mã, theo cả chuỗi nguyên nhân, không kèm câu thông báo. Muốn xem câu thông báo thì tái hiện lỗi trên máy phát triển. `test_architecture.py` báo đỏ khi tầng `application/` hoặc `controllers/` dùng lại `_logger.exception` hay `exc_info`.
+
+**Giới hạn đã biết:**
+
+- Khi một câu SQL hỏng, `odoo.sql_db` của Odoo tự ghi dòng `bad query` kèm tham số. Dòng này nằm ngoài module, nhóm không chặn.
+- Ngày được giữ nguyên vì cần để truy vết. Người dùng hỏi về một ngày nào thì ngày đó có trong nhật ký.
+
 ## **8.3. Mô hình đe dọa và biện pháp**
 
 | **Đe dọa** | **Kịch bản** | **Biện pháp thiết kế** |
@@ -1821,7 +1849,7 @@ REQ-SEC-03 cho nhóm `base.group_system` đọc hội thoại của người kh�
 | ChromaDB không kết nối được | `KnowledgeIndex` | Ghi nhật ký, nhánh tri thức trả dự phòng; nhánh công cụ vẫn chạy bình thường | "Tôi tạm thời chưa tra được tài liệu quy chế. Anh/chị vui lòng thử lại sau hoặc hỏi bộ phận nhân sự. Các câu hỏi về số dư và đơn nghỉ vẫn dùng bình thường." |
 | Không truy hồi được đoạn nào | `RagService` | Không gọi mô hình sinh văn bản | "Tôi chưa tìm thấy căn cứ trong tài liệu quy chế để trả lời câu này. Anh/chị vui lòng hỏi bộ phận nhân sự để có câu trả lời chính xác." |
 | Mô hình sinh tham số sai lược đồ | `ToolRegistry` | Gửi lại kèm mô tả lỗi, tối đa 1 lần | Nếu vẫn sai: "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?" |
-| Lỗi lập trình bất ngờ ở endpoint | `ChatController._run` | Ghi traceback vào log server, trả `INTERNAL_ERROR` | "Trợ lý tạm thời gặp sự cố. Anh/chị vui lòng thử lại sau. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
+| Lỗi lập trình bất ngờ ở endpoint | `ChatController._run` | Ghi loại lỗi và vị trí trong mã vào log server (8.2.2), trả `INTERNAL_ERROR` | "Trợ lý tạm thời gặp sự cố. Anh/chị vui lòng thử lại sau. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
 | Tài khoản chưa gắn hồ sơ nhân sự | Công cụ | Trả mã `NO_EMPLOYEE` | "Tài khoản của anh/chị chưa được gắn hồ sơ nhân sự. Anh/chị liên hệ HR giúp nhé." |
 | Bản nháp hết hạn | `LeaveRequestService` | Chuyển trạng thái `expired` | "Thông tin đơn đã quá hạn xác nhận. Anh/chị cho tôi lập lại nhé." |
 | Odoo từ chối tạo đơn | `LeaveRequestService` | Bắt `ValidationError`, giữ bản nháp | Diễn giải nguyên nhân bằng tiếng Việt, kèm gợi ý sửa |
@@ -2057,7 +2085,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
 | `ALREADY_RATED` | Controller | Đã đánh giá tin nhắn này | Thông báo nhẹ, không coi là lỗi |
 | `PROVIDER_ERROR` | `LlmClient` | Lỗi mạng hoặc lỗi từ nhà cung cấp, kể cả khóa sai | Trả câu dự phòng theo nhánh đang chạy (`services/application/fallback.py`); khóa sai thì không mời thử lại |
-| `INTERNAL_ERROR` | `ChatController._run` | Lỗi lập trình bất ngờ, không phải lỗi nhà cung cấp AI | Câu dự phòng chung; traceback chỉ ghi log server, không bao giờ gửi về trình duyệt |
+| `INTERNAL_ERROR` | `ChatController._run` | Lỗi lập trình bất ngờ, không phải lỗi nhà cung cấp AI | Câu dự phòng chung; loại lỗi và vị trí trong mã chỉ ghi log server, không bao giờ gửi về trình duyệt |
 | `PROVIDER_TIMEOUT` | `LlmClient` | Quá 20 giây | Như trên |
 | `PROVIDER_RATE_LIMITED` | `LlmClient` | Nhà cung cấp trả 429 | Không thử lại ngay; tạm dừng gọi 10 phút nếu lặp lại (mục 9.1) |
 | `PROVIDER_NOT_CONFIGURED` | `LlmClient` | Chưa chọn nhà cung cấp hoặc chưa có khóa API | Không gọi mạng; trả câu "Trợ lý chưa được cấu hình" (mục 9.1) |
@@ -2107,5 +2135,6 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.21 | 24/12/2026 | Đô (vùng 03) | HTA-26: công cụ `get_pending_approvals` (5.4.2), cổng `ApprovalPort` (2.1.2, 5.4.1), liên kết nội bộ trong khung chat (6.4) |
 | 1.22 | 24/12/2026 | Đô (vùng 03) | DEC-17: `message.citations` là bản chụp JSON thay cho `citation_ids`, kèm cách thống kê REQ-RAG-06 (3.3.2, chương 4); khuôn `citations` ở 7.4 dùng `document_id`, `chunk_index` thay cho `chunk_id` |
 | 1.23 | 24/12/2026 | Đô (vùng 03) | HTA-72: thêm 5.6 về câu hỏi nối tiếp; 5.2 thêm phần hội thoại trước vào prompt phân loại; 5.4.3 cho công cụ hiện thẻ chạy sau một lần tra cứu; `ConversationStore.recent()` (2.1.2, 2.3) |
+| 1.24 | 25/12/2026 | Đô (vùng 03) | HTA-29: thêm 8.2.2 về quy tắc che nhật ký, chốt cuối ở `OdooCallLog` và cách ghi lỗi vào log máy chủ; 3.2 thêm `log_masking.py`, `error_log.py` |
 | 1.26 | 26/12/2026 | Đức (vùng 01) | HTA-67: thẻ xác nhận. Trạng thái `isActing` và cách xử lý từng mã lỗi (6.2), thẻ rút đơn (6.3), khuôn `summary` của `withdraw_leave` (7.4); việc bật `prepare_leave_request` chuyển sang HTA-24 (5.4.2). Bản 1.24, 1.25 nằm ở PR #65, #66 |
 | 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |

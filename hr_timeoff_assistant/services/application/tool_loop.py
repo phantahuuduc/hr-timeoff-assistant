@@ -16,13 +16,14 @@ import time
 from typing import Any
 
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
+from ..domain.log_masking import MASK, is_loggable
+from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
 from .context_builder import EMPTY_CONTEXT, ChatContext
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
-MASK = "***"
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
@@ -144,10 +145,12 @@ class ToolLoop:
             error_code = exc.code
             raise
         finally:
-            masked = mask_arguments(self.registry.get(name), arguments)
-            self.log.record("tool", name, arguments=masked, error_code=error_code, duration_ms=_elapsed(started))
-            out["tool_calls"].append({"name": name if self.registry.get(name) else "unknown_tool",
-                                      "arguments": masked, "error_code": error_code})
+            known = self.registry.get(name)
+            masked = mask_arguments(known, arguments)
+            # Tên lạ là chữ mô hình tự nghĩ ra, có thể chứa họ tên: không lưu (HTA-29).
+            shown = name if known else "unknown_tool"
+            self.log.record("tool", shown, arguments=masked, error_code=error_code, duration_ms=_elapsed(started))
+            out["tool_calls"].append({"name": shown, "arguments": masked, "error_code": error_code})
 
     def _raw_answer(self, data: dict | None) -> str:
         """Kết quả thô khi hết lượt gọi mô hình. Vẫn qua ``sanitize`` như phần gửi cho mô hình."""
@@ -195,9 +198,10 @@ def _raw_lines(value: Any) -> list[str]:
 
 
 def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:
-    """Giữ tham số có dạng cố định (ngày, số, lựa chọn), thay chuỗi tự do bằng ``***``.
+    """Tham số được phép lưu: đúng khai báo, và là lựa chọn có sẵn, ngày, đúng/sai hoặc số ngắn (HTA-29).
 
-    Tham số ngoài lược đồ bị bỏ hẳn: đó là thứ mô hình tự nghĩ ra, có thể chứa bất kỳ điều gì."""
+    Còn lại thay bằng ``***``. Tham số ngoài lược đồ bị bỏ hẳn: đó là thứ mô hình tự nghĩ ra, ngay cả
+    tên tham số cũng có thể chứa bất kỳ điều gì."""
     if spec is None:
         return {}
     masked = {}
@@ -205,11 +209,6 @@ def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:
         prop = spec.properties.get(key)
         if prop is None or value is None:
             continue
-        safe = (isinstance(value, (bool, int, float))
-                or (isinstance(value, str) and (value in prop.get("enum", ()) or _is_date(prop, value))))
-        masked[key] = value if safe else MASK
+        fixed = "enum" in prop or prop.get("format") == "date" or (prop["type"] != "string" and is_loggable(value))
+        masked[key] = value if fixed and value_problem(prop, value) is None else MASK
     return masked
-
-
-def _is_date(prop: dict, value: str) -> bool:
-    return prop.get("format") == "date" and len(value) == 10 and value.replace("-", "").isdigit()

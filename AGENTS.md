@@ -156,7 +156,7 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 - Chỉ `git add` đúng các tệp mình sửa. **Không dùng `git add .`** hay `git add -A`.
 - Không dùng `sudo()` để đọc dữ liệu cá nhân. Không dùng `sudo()` để lách record rule.
 - Mọi kết quả công cụ đi qua `sanitize()` trước khi vào prompt. Danh sách khóa cấm dùng đúng tên trường Odoo 19: `identification_id`, `ssnid`, `passport_id`, `bank_account_ids`, `primary_bank_account_id`, `wage`, `private_name`… Công cụ trả tên người thì đặt dưới khóa `employee_name`: bộ lọc không nhận ra tên người nằm dưới một khóa lạ (SDS 5.5). Cần hiện tên cho người hỏi thì khai `direct_answer=True` và tự soạn `answer`, để kết quả không tới mô hình (DEC-16).
-- Nhật ký không lưu nguyên văn câu hỏi của người dùng (BR-11).
+- Nhật ký không lưu nguyên văn câu hỏi của người dùng (BR-11). Gọi `CallLog.record` thì chỉ truyền mã bản ghi, ngày và lựa chọn có sẵn, không truyền lý do nghỉ hay họ tên. Trong lúc xử lý câu hỏi, ghi lỗi bằng `describe_error(exc)`, không dùng `_logger.exception` (SDS 8.2.2).
 - Quyền của 4 model trợ lý theo đúng SDS 8.1 và `security/ir.model.access.csv`. Không nhóm nào có quyền xóa nhật ký.
 
 ## 8. Git và Pull Request
@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 259 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 264 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 259 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 264 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -286,6 +286,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ đơn chờ người hỏi duyệt | `hta_approvals` | 9 |
 | Chỉ tóm tắt ngữ cảnh 4 chỉ số trên chatter | `hta_approval_summary` | 6 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
+| Chỉ nhật ký không chứa định danh | `hta_log_privacy` | 5 |
 | Chỉ trang cài đặt | `hta_settings` | 17 |
 | Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 20 |
@@ -387,5 +388,6 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.12 | 24/12/2026 | Đô (vùng 03) | HTA-72: `hta_chat` thành 25 ca, tổng 236 ca (9.4) |
 | 2.13 | 25/12/2026 | Hiếu (vùng 04) | HTA-19: thêm nhãn `hta_leave_balance` (4 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 246 ca (9.4) |
 | 2.14 | 25/12/2026 | Hiếu (vùng 04) | HTA-27: thêm nhãn `hta_approval_summary` (6 ca), bỏ ca `test_appr_02` cũ ở vùng 04 (31 ca), cập nhật `hta_settings` (17 ca từ HTA-79), tổng 251 ca (9.4) |
+| 2.15 | 26/12/2026 | Đô (vùng 03) | HTA-29: quy tắc ghi nhật ký và ghi lỗi (7); nhãn `hta_log_privacy` (5 ca), tổng 264 ca (9.4) |
 | 2.17 | 26/12/2026 | Đức (vùng 01) | HTA-67: nhãn `hta_card` (4 ca), tổng 255 ca (9.4). Bản 2.15, 2.16 dành cho PR #65, #66 |
 | 2.18 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: `hta_knowledge` thành 20 ca, tổng 259 ca (9.4) |
