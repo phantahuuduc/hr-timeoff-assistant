@@ -249,15 +249,14 @@ class TestChatController(HttpCase):
         self.assertEqual(result["error"]["code"], "PROVIDER_NOT_CONFIGURED")
         self.assertIn("quản trị viên", result["error"]["message"])
 
-    def test_deepseek_chat_uses_openai_key_only_for_embedding(self):
-        """DEC-15: khóa DeepSeek cho chat, khóa OpenAI cho embedding, không lẫn sang nhau."""
+    def test_deepseek_chat_never_gets_the_openai_key(self):
+        """DEC-15, DEC-18: khóa DeepSeek chỉ cho chat, khóa OpenAI chỉ cho embedding (nếu chọn)."""
         keys = {"AI_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "khoa-chat", "OPENAI_API_KEY": "khoa-embedding"}
         with patch.dict(os.environ, keys):
             client = REAL_LLM_CLIENT(ChatController(), self.env)
         self.assertEqual(type(client).__name__, "DeepSeekClient")
-        self.assertEqual((client._api_key, client._embedder._api_key), ("khoa-chat", "khoa-embedding"))
-        with patch.dict(os.environ, {**keys, "OPENAI_API_KEY": ""}):
-            self.assertIsNone(REAL_LLM_CLIENT(ChatController(), self.env)._embedder)
+        self.assertEqual(client._api_key, "khoa-chat")
+        self.assertNotIn("khoa-embedding", [str(value) for value in vars(client).values()])
 
     def test_key_saved_for_another_provider_is_never_used(self):
         """Khóa OpenAI trong Settings không được gửi sang DeepSeek, kể cả khi Settings đã đổi sang DeepSeek."""

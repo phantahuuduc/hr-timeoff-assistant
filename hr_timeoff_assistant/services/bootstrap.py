@@ -15,6 +15,7 @@ from .adapters.docx_ingestion import (
     validate_policy_file,
 )
 from .adapters.llm_factory import create_llm_client
+from .adapters.local_embedding import DEFAULT_URL, LocalEmbedder
 from .adapters.odoo_approvals import OdooApprovals
 from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
@@ -88,15 +89,34 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
 # --- kho tri thức (HTA-15) ---------------------------------------------------
 
 
+# Tên phần kho dành cho từng nhà cung cấp embedding. Đổi nhà cung cấp là sang phần kho khác, còn trống, nên
+# phải lập chỉ mục lại tài liệu; đổi về thì phần kho cũ vẫn còn.
+EMBED_SPACES = {"local": "e5small", "openai": "policy"}
+
+
+def _embed_provider() -> str:
+    """``local`` (mặc định, DEC-18): mô hình chạy trong Docker, không cần khóa. ``openai``: cần khóa OpenAI."""
+    return (os.environ.get("EMBED_PROVIDER") or "local").strip().lower()
+
+
 def knowledge_index(env) -> KnowledgeIndex:
     """Mỗi cơ sở dữ liệu Odoo một collection riêng (REQ-RAG-02). Chưa nối mạng cho tới lời gọi đầu tiên."""
+    # Gõ sai EMBED_PROVIDER thì embedding_service báo lỗi; ở đây không ném, để vẫn xóa được tài liệu.
+    space = EMBED_SPACES.get(_embed_provider(), "policy")
     return ChromaKnowledgeIndex(env.cr.dbname, host=os.environ.get("CHROMA_HOST") or "chroma",
-                                port=int(os.environ.get("CHROMA_PORT") or 8000))
+                                port=int(os.environ.get("CHROMA_PORT") or 8000), space=space)
 
 
 def embedding_service(env) -> EmbeddingService:
-    """Embedding luôn dùng OpenAI, dù phần chat dùng nhà cung cấp nào (DEC-15). Chưa có khóa thì ném
-    ``LlmNotConfigured``. Biến môi trường được ưu tiên, sau đó tới khóa OpenAI lưu ở trang Settings (HTA-07)."""
+    """Nhà cung cấp embedding không phụ thuộc phần chat (DEC-18). Chưa nối mạng cho tới lời gọi đầu tiên.
+
+    Chọn ``openai`` mà chưa có khóa thì ném ``LlmNotConfigured``. Biến môi trường được ưu tiên, sau đó tới khóa
+    OpenAI lưu ở trang Settings (HTA-07)."""
+    provider = _embed_provider()
+    if provider not in EMBED_SPACES:
+        raise LlmNotConfigured("EMBED_PROVIDER chỉ nhận local hoặc openai (DEC-18).")
+    if provider == "local":
+        return EmbeddingService(LocalEmbedder(os.environ.get("EMBED_URL") or DEFAULT_URL))
     # Import ở đây vì models/assistant_document.py import tệp này.
     from ..models.res_config_settings import KEY_PARAMS
 

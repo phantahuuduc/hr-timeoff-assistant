@@ -46,9 +46,9 @@ Toàn bộ dữ liệu nghiệp vụ vẫn nằm trong bảng chuẩn của `hr_
 │  ChatController                                         │
 │  └── Orchestrator                                       │
 │        ├── IntentRouter    (quy chế / dữ liệu / ngoài phạm vi)
-│        ├── RagService ─────► ChromaDB  (dịch vụ riêng)  │
+│        ├── RagService ─────► embedding, ChromaDB (dịch vụ riêng)
 │        ├── ToolRegistry ───► Odoo ORM  (hr, hr_holidays)│
-│        └── LlmClient ──────► OpenAI hoặc Claude API     │
+│        └── LlmClient ──────► DeepSeek API               │
 └───────────────────────┬────────────────────────────────┘
                         │
 ┌───────────────────────▼────────────────────────────────┐
@@ -66,8 +66,8 @@ Một lượt hội thoại: phân loại ý định → nhánh tri thức hoặ
 | Ngôn ngữ | Python | 3.12 trong ảnh Docker; Odoo 19 hỗ trợ 3.10–3.14 |
 | Cơ sở dữ liệu | PostgreSQL | 16 |
 | Giao diện | OWL + SCSS | đi kèm Odoo 19 |
-| Mô hình ngôn ngữ | DeepSeek (chat), OpenAI (embedding) | theo DEC-15 trong `docs/design/Decision_Log.md` |
-| Embedding | OpenAI `text-embedding-3-small` | 1536 chiều |
+| Mô hình ngôn ngữ | DeepSeek (chat) | theo DEC-15 trong `docs/design/Decision_Log.md` |
+| Embedding | `intfloat/multilingual-e5-small` chạy trong Docker (Text Embeddings Inference), không cần khóa | 384 chiều, theo DEC-18 |
 | Vector store | ChromaDB (máy chủ) + `chromadb-client` | 1.5.9 |
 | Đọc tài liệu | `python-docx` (DOCX); `pypdf` có sẵn trong Odoo (PDF) | 1.2.0 |
 | Đóng gói | Docker Compose + `Dockerfile` kế thừa `odoo:19.0` | |
@@ -75,8 +75,9 @@ Một lượt hội thoại: phân loại ý định → nhánh tri thức hoặ
 ## Yêu cầu hệ thống
 
 - Docker Engine và Docker Compose v2
-- Một khóa API DeepSeek cho phần chat (DEC-15). Khóa OpenAI chỉ cần cho phần tra quy chế, chưa có vẫn chat được. Mỗi nhóm tự đăng ký, tự chịu chi phí
-- 4 GB RAM trống cho ba container
+- Một khóa API DeepSeek cho phần chat (DEC-15). Phần tra quy chế không cần khóa (DEC-18). Mỗi nhóm tự đăng ký, tự chịu chi phí
+- 5 GB RAM trống cho bốn container (dịch vụ `embedding` dùng khoảng 1,2 GB)
+- Lần đầu tải thêm khoảng 730 MB cho dịch vụ `embedding`: ảnh Docker 240 MB, mô hình 490 MB
 
 ## Cài đặt
 
@@ -95,7 +96,7 @@ cd hr-timeoff-assistant
 cp .env.example .env
 ```
 
-Mở `.env`, điền `DB_PASSWORD` và `DEEPSEEK_API_KEY`, để `AI_PROVIDER=deepseek`. `OPENAI_API_KEY` điền sau cũng được. Tệp `.env` nằm trong `.gitignore`, không bao giờ commit.
+Mở `.env`, điền `DB_PASSWORD` và `DEEPSEEK_API_KEY`, để `AI_PROVIDER=deepseek`. Không cần `OPENAI_API_KEY`. Máy Mac chip M điền thêm `EMBED_IMAGE_TAG=cpu-arm64-1.10`. Tệp `.env` nằm trong `.gitignore`, không bao giờ commit.
 
 **Đã có `.env` từ trước:** sửa `AI_PROVIDER=openai` thành `AI_PROVIDER=deepseek`, thêm dòng `DEEPSEEK_API_KEY=`, rồi chạy `docker compose up -d` để container nhận giá trị mới.
 
@@ -113,7 +114,15 @@ Dòng cuối là `ĐẠT` thì khóa dùng được.
 docker compose up -d --build
 ```
 
-Ba container: `odoo` (cổng 8069), `db` (PostgreSQL 16), `chroma` (cổng 8000).
+Bốn container: `odoo` (cổng 8069), `db` (PostgreSQL 16), `chroma` (cổng 8000), `embedding` (tạo vector, không mở cổng ra ngoài).
+
+Lần đầu, `embedding` cần vài phút để tải mô hình; Odoo và phần chat dùng được ngay trong lúc chờ. Kiểm tra phần này (không cần khóa nào):
+
+```bash
+docker compose run --rm --no-deps -v "${PWD}/tools:/mnt/tools" odoo python3 /mnt/tools/thu_embedding.py
+```
+
+Script tự chờ mô hình tải xong, rồi thử 50 câu hỏi vàng trên quy chế mẫu. Dòng cuối là `ĐẠT` thì phần tra quy chế chạy đúng trên máy bạn.
 
 ### 4. Tạo cơ sở dữ liệu và cài module
 
@@ -128,11 +137,11 @@ docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-in
 
 ### 5. Cấu hình trợ lý
 
-Vào **Settings → Trợ lý nghỉ phép**: nhà cung cấp, khóa API (nếu không đặt trong `.env`), mô hình, ngưỡng tương đồng (mặc định 0,62), hạn mức mỗi người mỗi giờ (mặc định 60). Bấm **Kiểm tra kết nối**.
+Vào **Settings → Trợ lý nghỉ phép**: nhà cung cấp, khóa API (nếu không đặt trong `.env`), mô hình, ngưỡng tương đồng (chưa có tác dụng tới khi xong HTA-78; hiện trợ lý dùng ngưỡng hợp với mô hình embedding), hạn mức mỗi người mỗi giờ (mặc định 60). Bấm **Kiểm tra kết nối**.
 
 ### 6. Nạp tài liệu quy chế
 
-Vào **Nhân sự → Cấu hình → Tài liệu chính sách**, tạo bản ghi, đính kèm tệp **DOCX** (tối đa 20 MB), bấm **Lập chỉ mục**. PDF chỉ dùng khi đã xem trước các đoạn tách ra: thử nghiệm cho thấy PDF tiếng Việt có thể bị vỡ dấu khi trích văn bản (POC-13).
+Vào **Nhân sự → Cấu hình → Tài liệu chính sách**, tạo bản ghi, đính kèm tệp **DOCX** (tối đa 20 MB), bấm **Lập chỉ mục**. Có thể thử bằng `tools/eval/fixtures/quy_che_mau.docx`. PDF chỉ dùng khi đã xem trước các đoạn tách ra: thử nghiệm cho thấy PDF tiếng Việt có thể bị vỡ dấu khi trích văn bản (POC-13).
 
 ## Sử dụng
 

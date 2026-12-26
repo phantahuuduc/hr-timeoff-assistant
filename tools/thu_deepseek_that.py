@@ -11,8 +11,8 @@ cài sẵn thư viện openai:
 
     docker compose run --rm --no-deps -v "${PWD}/tools:/mnt/tools" odoo python3 /mnt/tools/thu_deepseek_that.py
 
-Script gửi 30 câu mẫu của T-INT-01, 10 câu ranh giới giữa công cụ và quy chế, một câu hỏi có gọi
-công cụ, và thử embedding nếu có OPENAI_API_KEY.
+Script gửi 30 câu mẫu của T-INT-01, 10 câu ranh giới giữa công cụ và quy chế, và một câu hỏi có gọi
+công cụ. Phần embedding thử bằng tools/thu_embedding.py (DEC-18).
 """
 from __future__ import annotations
 
@@ -44,8 +44,8 @@ SAMPLE_FILES = {
 MIN_ACCURACY = 0.9  # ngưỡng của T-INT-01, áp cho từng bộ câu
 
 
-def check(key: str, embed_key: str) -> bool:
-    client = create_llm_client("deepseek", api_key=key, embed_api_key=embed_key or None)
+def check(key: str) -> bool:
+    client = create_llm_client("deepseek", api_key=key)
     print(f"Mô hình: {client.model}")
 
     # Gọi thử một câu trước: khóa sai thì dừng ngay, không gửi tiếp 30 câu.
@@ -64,12 +64,6 @@ def check(key: str, embed_key: str) -> bool:
     answer = client.generate(system, history, [TOOL])
     print(f"3. Trả lời từ kết quả công cụ: {answer['text']!r}; "
           f"token vào {answer['token_in']}, ra {answer['token_out']}")
-
-    if embed_key:
-        vectors = client.embed(["Nghỉ phép năm", "Nghỉ cưới được mấy ngày"])
-        print(f"4. Embedding (OpenAI): {len(vectors)} vector, mỗi vector {len(vectors[0])} chiều")
-    else:
-        print("4. Embedding: bỏ qua, chưa có OPENAI_API_KEY")
     return classified and "9" in answer["text"]
 
 
@@ -95,7 +89,7 @@ def main() -> int:
         print("Chưa có biến môi trường DEEPSEEK_API_KEY. Xem hướng dẫn ở đầu tệp này.")
         return 1
     try:
-        passed = check(key, os.environ.get("OPENAI_API_KEY", "").strip())
+        passed = check(key)
     except LlmError as exc:
         # Câu lỗi đã được lọc, không chứa khóa (services/adapters/openai_llm.py, translate_openai_error).
         print(f"CHƯA ĐẠT: {exc.code} — {exc}")

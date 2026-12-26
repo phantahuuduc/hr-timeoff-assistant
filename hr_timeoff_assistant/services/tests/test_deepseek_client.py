@@ -1,4 +1,4 @@
-"""DeepSeekClient: khuôn gửi đi, khuôn nhận về, đổi lỗi, ủy quyền embedding (HTA-62, DEC-15).
+"""DeepSeekClient: khuôn gửi đi, khuôn nhận về, đổi lỗi (HTA-62, DEC-15).
 
 Truy vết: HTA-62 → DEC-15, NFR-04, NFR-14 → SDS 5.1, 9.1 → T-CHAT-02 (lỗi nhà cung cấp ra đúng mã).
 
@@ -15,7 +15,6 @@ from unittest import mock
 
 from services.adapters.deepseek_llm import BASE_URL, DeepSeekClient
 from services.adapters.llm_factory import create_llm_client
-from services.adapters.openai_llm import OpenAIClient
 from services.application.tool_loop import ToolLoop
 from services.application.tool_registry import ToolRegistry
 from services.ports.call_log import CallLog
@@ -185,38 +184,21 @@ class TestDeepSeekErrors(unittest.TestCase):
 
 
 class TestDeepSeekEmbedding(unittest.TestCase):
-    def test_goes_to_openai_not_deepseek(self):
-        openai_sdk = FakeSdk(SimpleNamespace(data=[SimpleNamespace(index=0, embedding=[1.0, 0.5])]))
-        client, sdk = _client(embedder=OpenAIClient(api_key="khoa-khac", sdk_client=openai_sdk))
-        self.assertEqual(client.embed(["đoạn văn"]), [[1.0, 0.5]])
-        self.assertEqual(openai_sdk.requests[0]["model"], "text-embedding-3-small")
-        self.assertEqual(sdk.requests, [])
-
-    def test_timeout_is_not_retried_at_two_levels(self):
-        openai_sdk = FakeSdk(*(_timeout() for _ in range(4)))
-        client, _ = _client(embedder=OpenAIClient(api_key="khoa-khac", sdk_client=openai_sdk))
-        with self.assertRaises(LlmTimeout):
-            client.embed(["đoạn văn"])
-        self.assertEqual(len(openai_sdk.requests), 2)
-
-    def test_without_openai_key_only_embedding_is_unavailable(self):
-        client, _ = _client(_reply("Chào anh/chị."))
-        self.assertEqual(client.generate("hệ thống", USER)["text"], "Chào anh/chị.")
+    def test_deepseek_never_embeds(self):
+        """DEC-18: vector lấy từ bootstrap.embedding_service, không gửi đoạn quy chế sang DeepSeek."""
+        client, sdk = _client()
         with self.assertRaises(LlmNotConfigured):
             client.embed(["đoạn văn"])
+        self.assertEqual(sdk.requests, [])
 
 
 class TestDeepSeekConfiguration(unittest.TestCase):
-    def test_factory_keeps_the_two_keys_apart(self):
-        client = create_llm_client("deepseek", api_key="khoa-chat", embed_api_key="khoa-embedding")
+    def test_factory_needs_the_deepseek_key(self):
+        client = create_llm_client("deepseek", api_key="khoa-chat")
         self.assertIsInstance(client, DeepSeekClient)
-        self.assertEqual((client._api_key, client._embedder._api_key), ("khoa-chat", "khoa-embedding"))
-        self.assertIsNone(create_llm_client("deepseek", api_key="khoa-chat")._embedder)
-        # Chỉ có khóa embedding thì chưa đủ để chat.
+        self.assertEqual(client._api_key, "khoa-chat")
         with self.assertRaises(LlmNotConfigured):
-            create_llm_client("deepseek", api_key="", embed_api_key="khoa-embedding")
-        # OpenAI tự lo cả hai phần nên bỏ qua khóa embedding riêng.
-        self.assertIsInstance(create_llm_client("openai", api_key=FAKE_KEY, embed_api_key="x"), OpenAIClient)
+            create_llm_client("deepseek", api_key="")
 
     def test_sdk_points_to_deepseek_without_its_own_retry(self):
         built = []
