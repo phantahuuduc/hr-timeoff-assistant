@@ -4,7 +4,7 @@ Truy vết: HTA-15 → DEC-18 → SDS 5.3.1, 5.3.2 → T-RAG-04.
 
 Cách chạy, giống nhau trên Windows (PowerShell), macOS và Linux, đứng ở thư mục repo:
 
-    docker compose up -d
+    docker compose up -d --build
     docker compose run --rm --no-deps -v "${PWD}/tools:/mnt/tools" odoo python3 /mnt/tools/thu_embedding.py
 
 Lần đầu script chờ dịch vụ ``embedding`` tải xong mô hình (khoảng 490 MB). Sau đó script đọc quy chế mẫu
@@ -116,7 +116,7 @@ def main() -> int:
         wait_until_ready(service)
         passed = check(service)
     except LlmError as exc:
-        print(f"CHƯA ĐẠT: {exc}\nXem lý do bằng lệnh: docker compose logs embedding")
+        print(f"CHƯA ĐẠT: {exc}\nCách xử lý: docs/testing/Huong_Dan_Test_Ca_Nhom.md mục 3.1")
         return 1
     print("ĐẠT" if passed else "CHƯA ĐẠT")
     return 0 if passed else 1

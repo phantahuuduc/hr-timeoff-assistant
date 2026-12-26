@@ -50,7 +50,7 @@ Từ DEC-18, phần tạo vector chạy ngay trong Docker. Không ai cần khóa
 
 ```bash
 git pull
-docker compose up -d
+docker compose up -d --build
 ```
 
 Lần đầu tải khoảng 730 MB, nên dùng mạng ổn định. Các lần sau không cần mạng.
@@ -77,6 +77,7 @@ Script tự chờ mô hình tải xong. Kết quả mong đợi, giống nhau tr
 |---|---|
 | Script đứng lâu ở dòng "Đang chờ dịch vụ embedding" | `docker compose logs embedding`. Đang `Downloading` thì đợi. Mất mạng thì dịch vụ tự chạy lại |
 | `docker compose ps -a` thấy `embedding` tắt với mã 137 | Docker thiếu RAM. Tắt bớt container của dự án khác, hoặc tăng bộ nhớ trong Docker Desktop lên ít nhất 5 GB, rồi `docker compose up -d` |
+| Báo "Chưa cài thư viện openai" | Ảnh Odoo trên máy đã cũ. Chạy lại bước 1, nhớ có `--build`. Gói này chỉ dùng để gọi dịch vụ trong Docker, không gọi OpenAI |
 | Mac chip M báo `no matching manifest` | Chưa thêm `EMBED_IMAGE_TAG` ở bước 1 |
 | Odoo báo dịch vụ embedding chưa sẵn sàng | Chạy bước 2 cho tới khi `ĐẠT`, rồi bấm **Lập chỉ mục** lại |
 | Số ở dòng 2 hoặc 4 khác bảng trên | Gửi nguyên kết quả cho Đô |
