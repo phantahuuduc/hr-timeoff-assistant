@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.5 — 25/12/2026 (T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.6 — 26/12/2026 (T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -41,6 +41,48 @@ Số ca trên `main` ngày 24/12/2026: 26 ca luật nghiệp vụ, 207 ca lõi, 
 | Chỉ một ca thuần Python | `cd hr_timeoff_assistant` rồi `python -m unittest services.tests.test_fallback` | như Windows |
 
 Danh sách nhãn `hta_…` và số ca của từng nhãn: `AGENTS.md` mục 9.4. Luôn so số ca đã chạy với bảng đó. Odoo chạy 0 ca mà vẫn báo thành công là lỗi môi trường (xem `AGENTS.md` 9.6), không phải test đạt.
+
+### 3.1 Thử phần tra quy chế trên máy mình
+
+Từ DEC-18, phần tạo vector chạy ngay trong Docker. Không ai cần khóa OpenAI. Các lệnh dưới đây giống nhau trên Windows (PowerShell), macOS và Linux, đứng ở thư mục repo.
+
+**Bước 1. Lấy mã và bật dịch vụ.** Máy Mac chip M thêm dòng `EMBED_IMAGE_TAG=cpu-arm64-1.10` vào `.env` trước. Máy khác không phải sửa `.env`.
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Lần đầu tải khoảng 730 MB, nên dùng mạng ổn định. Các lần sau không cần mạng.
+
+**Bước 2. Chạy script kiểm tra.**
+
+```bash
+docker compose run --rm --no-deps -v "${PWD}/tools:/mnt/tools" odoo python3 /mnt/tools/thu_embedding.py
+```
+
+Script tự chờ mô hình tải xong. Kết quả mong đợi, giống nhau trên mọi máy (chỉ thời gian là khác):
+
+```
+1. Quy chế mẫu: 11 đoạn, vector 384 chiều, 1.3 giây
+2. Tìm đúng điều khoản: đứng đầu 47/50, trong 5 đoạn đầu 50/50
+3. Một câu hỏi: thường 41 ms, chậm nhất 93 ms
+4. Ngưỡng 0.85: giữ 50/50 câu có đáp án, chặn 7/20 câu ngoài quy chế; …
+ĐẠT
+```
+
+**Bước 3. Thử trong Odoo.** Đăng nhập bằng tài khoản HR, mở **Tài liệu chính sách**, tạo bản ghi, đính kèm `tools/eval/fixtures/quy_che_mau.docx`, bấm **Lập chỉ mục**. Trạng thái phải thành **Đã lập chỉ mục**, số đoạn là 11. Hỏi trợ lý về quy chế thì chờ HTA-16 (PR #52).
+
+| Gặp | Làm |
+|---|---|
+| Script đứng lâu ở dòng "Đang chờ dịch vụ embedding" | `docker compose logs embedding`. Đang `Downloading` thì đợi. Mất mạng thì dịch vụ tự chạy lại |
+| `docker compose ps -a` thấy `embedding` tắt với mã 137 | Docker thiếu RAM. Tắt bớt container của dự án khác, hoặc tăng bộ nhớ trong Docker Desktop lên ít nhất 5 GB, rồi `docker compose up -d` |
+| Báo "Chưa cài thư viện openai" | Ảnh Odoo trên máy đã cũ. Chạy lại bước 1, nhớ có `--build`. Gói này chỉ dùng để gọi dịch vụ trong Docker, không gọi OpenAI |
+| Mac chip M báo `no matching manifest` | Chưa thêm `EMBED_IMAGE_TAG` ở bước 1 |
+| Odoo báo dịch vụ embedding chưa sẵn sàng | Chạy bước 2 cho tới khi `ĐẠT`, rồi bấm **Lập chỉ mục** lại |
+| Số ở dòng 2 hoặc 4 khác bảng trên | Gửi nguyên kết quả cho Đô |
+
+`tools/run_tests.py` và CI dùng embedding giả, không cần dịch vụ này.
 
 ## 4. Từng ca kiểm thử: đã có chưa, ở đâu, ai viết
 

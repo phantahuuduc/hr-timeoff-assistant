@@ -1,0 +1,59 @@
+HTA-15, DEC-18: embedding chuyển sang multilingual-e5-small chạy trong Docker. Kết quả ngày 26/12/2026
+Người chạy: Đô (vùng 03). Máy: Windows 11, Docker Desktop, CPU i7, Docker được cấp 7,6 GB RAM.
+Mã nguồn: main 8694848 (đã có #62, #63, #64) + thay đổi của PR này.
+
+1. Test Odoo, chia hai nửa chạy song song, mỗi nửa một cơ sở dữ liệu mới
+0 failed, 0 error(s) of 87 tests
+0 failed, 0 error(s) of 168 tests
+   Tổng 255 ca: 251 ca của main, thêm 4 ca hta_knowledge. Embedding trong test là bản giả, CI không cần tải mô hình.
+
+2. Test Python thuần
+   services/tests: 360 ca, leave_rules: 26 ca, đạt hết. ruff sạch.
+
+3. Thử test có bắt được lỗi không
+   Cố ý phá 10 chỗ (bỏ tiền tố passage, dùng nhầm tiền tố cho câu hỏi, đổi ngưỡng, không sắp kết quả theo index, không kiểm
+   thiếu vector, đổi sai lỗi 5xx, đổi sai lỗi quá thời gian chờ, đổi kiểu mã hóa, ngưỡng cố định, câu hỏi mã hóa như đoạn văn):
+   10/10 lần có test đỏ.
+
+4. Chạy như máy của một thành viên chưa có gì: volume embedding-data trống, không có OPENAI_API_KEY
+   docker compose up -d
+   docker compose run --rm --no-deps -v "${PWD}/tools:/mnt/tools" odoo python3 /mnt/tools/thu_embedding.py
+
+   Mô hình: intfloat/multilingual-e5-small
+   Đang chờ dịch vụ embedding. Lần đầu phải tải mô hình, mất vài phút tùy mạng…
+   1. Quy chế mẫu: 11 đoạn, vector 384 chiều, 1.3 giây
+   2. Tìm đúng điều khoản: đứng đầu 47/50, trong 5 đoạn đầu 50/50
+   3. Một câu hỏi: thường 41 ms, chậm nhất 93 ms
+   4. Ngưỡng 0.85: giữ 50/50 câu có đáp án, chặn 7/20 câu ngoài quy chế; câu lọt qua do bước trả lời từ chối (REQ-RAG-04)
+   ĐẠT
+
+   Dịch vụ dùng 1,14 GB RAM; volume 465 MB; khởi động lại khi đã có mô hình mất 4 giây.
+   Ảnh Docker đã có sẵn trên máy từ lần đo trước, nên lần này chỉ tải mô hình.
+
+5. Lập chỉ mục thật trong Odoo bằng tài khoản HR, tệp quy_che_mau.docx, không có khóa OpenAI
+   Dịch vụ đang chạy: trạng thái indexed, 11 đoạn.
+     "Nghỉ cưới được mấy ngày?"      -> Điều 5. Nghỉ việc riêng, 0,882 (đạt ngưỡng 0,85)
+     "Phép năm được bao nhiêu ngày?" -> Điều 2. Nghỉ phép năm, 0,879 (đạt ngưỡng)
+     "Giá vé máy bay đi Đà Nẵng?"    -> điểm cao nhất 0,758 (dưới ngưỡng, bị chặn)
+   Dịch vụ tắt: trạng thái failed, form hiện "Dịch vụ embedding chưa sẵn sàng. Lần chạy đầu tiên cần vài phút để tải mô hình;
+     anh/chị đợi rồi bấm Lập chỉ mục lại. Vẫn lỗi thì liên hệ quản trị viên."
+
+6. Độ dài đoạn: 853 đoạn tách từ các tệp Word trong docs/, đếm bằng bộ mã hóa của chính mô hình
+   Trung vị 213 token, dài nhất 367. Mô hình nhận tối đa 512 nên không đoạn nào bị cắt.
+
+7. So hai mô hình miễn phí trước khi chọn (cùng quy chế mẫu, cùng cách tách đoạn; bộ câu hỏi trước khi #63 rà lại)
+                                    multilingual-e5-small     bge-m3
+   Đứng đầu                         47/50                     46/50
+   Trong 5 đoạn đầu                 50/50                     49/50
+   RAM                              khoảng 1,2 GB             khoảng 2,3 GB
+   Một câu hỏi                      22-41 ms                  64-81 ms
+   Ngưỡng 0,62 của OpenAI           giữ 50/50, chặn 0/20      giữ 39/50, chặn 15/20
+   Ngưỡng hợp với mô hình           0,85: 50/50, chặn 7/20    0,53: 48/50, chặn 5/20
+   Bỏ tiền tố query/passage thì e5-small còn 41/50 câu đứng đầu.
+   bge-m3 ở cấu hình mặc định bị tắt vì hết bộ nhớ trên máy này.
+
+8. Chưa đo được
+   Quy chế mẫu chỉ có 11 đoạn; quy chế thật dài hơn thì kết quả có thể khác. Ngưỡng 0,85 được chọn trên chính bộ câu hỏi này.
+   text-embedding-3-small của OpenAI: nhóm chưa có khóa nên chưa so được.
+   Máy Mac chip M và Linux: chưa chạy thử, cần thành viên dùng máy đó xác nhận.
+   Bước mô hình tự từ chối câu ngoài quy chế: đo ở HTA-16, HTA-70.

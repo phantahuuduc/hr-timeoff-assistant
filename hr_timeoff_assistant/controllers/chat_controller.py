@@ -45,8 +45,6 @@ _logger = logging.getLogger(__name__)
 PARAM_FORBIDDEN_KEYS = "hr_timeoff_assistant.forbidden_keys"
 # Biến môi trường (tệp .env) được ưu tiên hơn Settings, như .env.example đã ghi.
 PROVIDER_KEY_ENV = {"openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY", "deepseek": "DEEPSEEK_API_KEY"}
-# DeepSeek không có embedding nên phần này luôn dùng khóa OpenAI (DEC-15).
-EMBED_KEY_ENV = "OPENAI_API_KEY"
 
 ERROR_MESSAGES = {
     "EMPTY_MESSAGE": "Anh/chị chưa nhập nội dung câu hỏi.",
@@ -167,4 +165,4 @@ class ChatController(http.Controller):
         api_key = os.environ.get(key_env) if key_env else None
         if not api_key and provider in KEY_PARAMS:
             api_key = params.get_param(KEY_PARAMS[provider])
-        return create_llm_client(provider, api_key=api_key or None, embed_api_key=os.environ.get(EMBED_KEY_ENV) or None)
+        return create_llm_client(provider, api_key=api_key or None)

@@ -9,8 +9,8 @@ Phần trong tệp này KHÔNG phụ thuộc nhà cung cấp:
 - quy tắc thử lại: chỉ thử lại 1 lần khi quá thời gian chờ (MAX_RETRY = 1);
 - ``FakeLlmClient`` cho toàn bộ bộ kiểm thử (NFR-16: không cần internet, không tốn token).
 
-Cài đặt cho nhà cung cấp thật nằm ở ``adapters/`` (DeepSeek cho chat, OpenAI cho
-embedding: DEC-15). SDK của nhà cung cấp chỉ được import trong lớp
+Cài đặt cho nhà cung cấp thật nằm ở ``adapters/`` (DeepSeek cho chat: DEC-15). Embedding của nhánh tra
+quy chế đi qua cổng riêng ``ports/embedding.py`` (DEC-18). SDK của nhà cung cấp chỉ được import trong lớp
 cài đặt đó, không import ở nơi khác (AGENTS.md mục 3).
 """
 
@@ -108,6 +108,8 @@ class LlmClient(ABC):
 
     TIMEOUT = 20  # giây, NFR-04
     MAX_RETRY = 1  # chỉ thử lại khi quá thời gian chờ
+    # Ngưỡng tương đồng khi lớp này làm cổng ``Embedder``: 0,62 cho text-embedding-3-small (POC-12).
+    min_score = 0.62
 
     # --- API công khai -------------------------------------------------
 
@@ -137,6 +139,10 @@ class LlmClient(ABC):
         if len(vectors) != len(texts):
             raise LlmBadResponse(f"Nhận {len(vectors)} vector cho {len(texts)} đoạn văn.")
         return [list(map(float, v)) for v in vectors]
+
+    def embed_query(self, text: str) -> list[float]:
+        """Vector của một câu hỏi. Mặc định mã hóa như một đoạn văn, đúng với mô hình của OpenAI."""
+        return self.embed([text])[0]
 
     # --- lớp con cài đặt ------------------------------------------------
 
