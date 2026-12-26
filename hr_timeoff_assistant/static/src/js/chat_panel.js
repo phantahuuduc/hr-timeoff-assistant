@@ -9,18 +9,27 @@
  *
  * HTA-07: trợ lý đang tắt, chưa cấu hình hoặc hết lượt hỏi thì khóa ô nhập (REQ-CORE-02, REQ-CORE-05).
  *
- * Bất biến của SDS 6.2 "có ``pendingAction`` thì khóa ô nhập" chưa bật ở đây: thẻ xác nhận là việc
- * của HTA-23. Khóa ô nhập mà chưa có thẻ để bấm thì người dùng bị kẹt, nên hai việc đi cùng nhau.
+ * HTA-67: có ``pendingAction`` thì hiện thẻ xác nhận và khóa ô nhập (SDS 6.2). Nhờ vậy mỗi lúc chỉ có một thẻ:
+ * muốn đổi ngày thì phải hủy thẻ cũ trước, không gửi nhầm hai đơn.
  */
 import { Component, onMounted, onWillUnmount, useRef, useState } from "@odoo/owl";
 import { ConnectionLostError, rpc } from "@web/core/network/rpc";
 import { _t } from "@web/core/l10n/translation";
 import { MessageList } from "./message_list";
+import { splitLinks } from "./message_links";
 
 const ROUTE = "/hr_timeoff_assistant/chat";
 const CONFIG_ROUTE = "/hr_timeoff_assistant/config/public";
 // Khớp MAX_MESSAGE_CHARS của chat_controller.py (SDS 7.3). Máy chủ vẫn kiểm lại.
 export const MAX_MESSAGE_CHARS = 2000;
+
+// Loại thẻ → endpoint ghi dữ liệu và định danh gửi kèm (SDS 7.4).
+const CARDS = {
+    create_leave: { route: "confirm", idKey: "draft_id" },
+    withdraw_leave: { route: "withdraw", idKey: "leave_id" },
+};
+// Gặp các mã này thì bấm lại cũng vô ích, nên gỡ thẻ. Lỗi khác giữ thẻ để thử lại hoặc hủy.
+const FINAL_ERRORS = ["DRAFT_EXPIRED", "DRAFT_ALREADY_PROCESSED", "LEAVE_NOT_WITHDRAWABLE", "FORBIDDEN"];
 
 export class ChatPanel extends Component {
     static template = "hr_timeoff_assistant.ChatPanel";
@@ -42,6 +51,7 @@ export class ChatPanel extends Component {
             draft: "",
             isLoading: false,
             pendingAction: null,
+            isActing: false, // đang chờ máy chủ xử lý nút trên thẻ
             error: null,
             notice: null, // lý do trợ lý không nhận câu hỏi, theo Settings
             isRateLimited: false,
@@ -64,7 +74,7 @@ export class ChatPanel extends Component {
     }
 
     get isBlocked() {
-        return Boolean(this.state.notice) || this.state.isRateLimited;
+        return Boolean(this.state.notice) || this.state.isRateLimited || Boolean(this.state.pendingAction);
     }
 
     get canSend() {
@@ -140,7 +150,8 @@ export class ChatPanel extends Component {
                 const data = res.data;
                 this.state.conversationId = data.conversation_id;
                 this.pushMessage("assistant", data.answer, data.message_id, data.citations || []);
-                this.state.pendingAction = data.pending_action || null;
+                // Loại thẻ lạ thì bỏ qua: khóa ô nhập mà không có nút bấm là người dùng bị kẹt.
+                this.state.pendingAction = CARDS[data.pending_action?.kind] ? data.pending_action : null;
             } else {
                 // Lỗi nhà cung cấp vẫn kèm conversation_id: tin của người dùng đã lưu ở máy chủ.
                 if (res.error?.conversation_id) {
@@ -178,7 +189,7 @@ export class ChatPanel extends Component {
     }
 
     newConversation() {
-        if (this.state.isLoading) {
+        if (this.state.isLoading || this.state.isActing) {
             return;
         }
         // Phiên mới chỉ được tạo ở máy chủ khi gửi câu đầu tiên (conversation_id rỗng).
@@ -188,6 +199,62 @@ export class ChatPanel extends Component {
         this.state.error = null;
         this.loadConfig();
         this.focusInput();
+    }
+
+    // --- thẻ xác nhận (HTA-67, REQ-FUNC-04, REQ-FUNC-05) ---------------------------
+
+    confirmPending() {
+        const action = this.state.pendingAction;
+        const { route, idKey } = CARDS[action.kind];
+        return this.act(route, { [idKey]: action[idKey] }, (data) => this.successMessage(action, data));
+    }
+
+    cancelPending() {
+        const action = this.state.pendingAction;
+        if (action.kind === "withdraw_leave") {
+            // Chưa ghi gì ở máy chủ nên chỉ cần gỡ thẻ.
+            this.closeCard("assistant", _t("Đơn nghỉ được giữ nguyên."));
+            return;
+        }
+        return this.act("cancel", { draft_id: action.draft_id }, () => _t("Đã hủy, chưa có đơn nào được gửi."));
+    }
+
+    async act(route, params, describe) {
+        if (this.state.isActing) {
+            return;
+        }
+        this.state.isActing = true;
+        try {
+            const res = await rpc(`${ROUTE}/${route}`, params);
+            if (res.status === "ok") {
+                this.closeCard("assistant", describe(res.data));
+            } else if (FINAL_ERRORS.includes(res.error?.code)) {
+                this.closeCard("error", res.error.message || this.genericError());
+            } else {
+                this.pushMessage("error", res.error?.message || this.genericError());
+            }
+        } catch (error) {
+            this.pushMessage("error", this.networkError(error));
+        } finally {
+            this.state.isActing = false;
+        }
+    }
+
+    closeCard(role, text) {
+        this.state.pendingAction = null;
+        this.pushMessage(role, text);
+    }
+
+    successMessage(action, data) {
+        if (action.kind === "withdraw_leave") {
+            return _t("Đã rút đơn nghỉ.");
+        }
+        // Loại phép không cần duyệt thì Odoo duyệt ngay khi tạo.
+        const text = data.state === "confirm"
+            ? _t("Đã gửi đơn nghỉ, đơn đang chờ duyệt.")
+            : _t("Đã tạo đơn nghỉ.");
+        const link = `[Mở đơn](${data.url})`;
+        return splitLinks(link)[0].href ? `${text} ${link}` : text;
     }
 
     // --- tiện ích ----------------------------------------------------------------

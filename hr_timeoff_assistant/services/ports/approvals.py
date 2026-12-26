@@ -1,4 +1,5 @@
-"""Cổng: đơn nghỉ đang chờ **người đang hỏi** duyệt, chỉ đọc (HTA-26, DEC-14, SDS 2.1.2).
+"""Cổng: đơn nghỉ đang chờ **người đang hỏi** duyệt và tóm tắt ngữ cảnh 4 chỉ số
+(HTA-26, HTA-27, DEC-14, SDS 2.1.2).
 
 Tách khỏi ``LeavePort`` vì đây là dữ liệu của người khác. Không phương thức nào nhận mã nhân viên hay mã
 người duyệt, và không có phương thức duyệt hay từ chối đơn (BR-01, BR-03).
@@ -9,6 +10,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import date
+
+SUMMARY_MARKER = "[Tóm tắt ngữ cảnh duyệt đơn]"
 
 
 @dataclass(frozen=True)
@@ -27,9 +30,35 @@ class PendingApproval:
     url: str  # đường dẫn nội bộ mở form đơn
 
 
+@dataclass(frozen=True)
+class ApprovalSummary:
+    """Bốn chỉ số ngữ cảnh của một đơn nghỉ chờ duyệt (toàn bộ do ORM tính, HTA-27)."""
+
+    leave_type: str
+    requires_allocation: bool
+    remaining_balance: float | None  # None khi loại phép không yêu cầu cấp phép
+    recent_approved_count: int  # số đơn đã duyệt trong 90 ngày gần nhất
+    overlapping_colleagues_count: int  # số đồng nghiệp cùng phòng nghỉ trùng ngày (không kèm lý do)
+    min_notice_days: int  # số ngày báo trước tối thiểu trên loại phép
+    actual_notice_days: int  # số ngày báo trước thực tế
+    request_unit: str = "day"  # "day", "half_day" hoặc "hour" từ hr.leave.type.request_unit
+
+    @property
+    def is_late_notice(self) -> bool:
+        return self.min_notice_days > 0 and self.actual_notice_days < self.min_notice_days
+
+
 class ApprovalPort(ABC):
     @abstractmethod
     def pending(self) -> list[PendingApproval]:
         """Đơn đang chờ và hệ thống cho phép người hỏi duyệt lúc này, sắp theo ngày bắt đầu nghỉ.
 
         Không gồm đơn của chính người hỏi, trừ khi họ được đặt làm người duyệt của chính mình."""
+
+    @abstractmethod
+    def summary(self, leave_id: int, *, as_of: date | None = None) -> ApprovalSummary:
+        """Tính 4 chỉ số ngữ cảnh duyệt đơn cho bản ghi ``hr.leave`` có ``id = leave_id``."""
+
+    @abstractmethod
+    def post_summary(self, leave_id: int, html_body: str) -> bool:
+        """Đăng ghi chú tóm tắt lên chatter khi đơn đang ở trạng thái ``confirm`` (idempotent)."""

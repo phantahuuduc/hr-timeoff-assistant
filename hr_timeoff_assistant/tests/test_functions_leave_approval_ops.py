@@ -278,31 +278,6 @@ class TestApproval(HtaCommon):
             C.call_tool(self.env(user=self.u_b), C.TOOL_PENDING)
         self.assertEqual(caught.exception.code, "TOOL_NOT_ALLOWED")
 
-    @unittest.skipUnless(C.has_module(C.PATH_APPROVAL_SUMMARY), "Chờ HTA-26 (tóm tắt ngữ cảnh trong chatter)")
-    def test_appr_02_context_summary_in_chatter(self):
-        """REQ-APPR-01: đơn vào confirm -> chatter có thông điệp bốn chỉ số, khớp ORM."""
-        d = C.future_monday(32)
-        self.new_leave(self.emp_b, self.lt_free, d, d)
-        leave = self.new_leave(self.emp_a, self.lt_alloc, d, d + timedelta(days=1))
-        msgs = leave.sudo().message_ids.filtered(lambda m: "<li" in (m.body or ""))
-        self.assertTrue(msgs, "Chatter chưa có thông điệp tóm tắt")
-        items = etree.HTML(msgs[0].body).xpath("//li")
-        self.assertEqual(len(items), 4, "Phải có đúng bốn chỉ số")
-        numbers = [
-            float(x.replace(",", "."))
-            for li in items
-            for x in re.findall(r"\d+(?:[.,]\d+)?", li.text_content())[:1]
-        ]
-        expected = [
-            leave.number_of_days,
-            C.odoo_balance(self.emp_a, self.lt_alloc),
-            1.0,
-            float(self.env["hr.leave"].sudo().search_count(
-                [("employee_id", "=", self.emp_a.id), ("state", "in", ("confirm", "validate1"))]
-            )),
-        ]
-        self.assertEqual(numbers, expected)
-
 
 @tagged("post_install", "-at_install")
 class TestObservabilityOps(HtaCommon):

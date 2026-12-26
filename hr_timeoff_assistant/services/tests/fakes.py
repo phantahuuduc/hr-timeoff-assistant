@@ -6,7 +6,7 @@ from datetime import date, datetime
 from ..adapters.odoo_session import OdooSession
 from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveDuration
-from ..ports.approvals import ApprovalPort
+from ..ports.approvals import ApprovalPort, ApprovalSummary
 from ..ports.conversation import ConversationStore, PastMessage
 from ..ports.drafts import DraftStore
 from ..ports.leave import LeaveBalance, LeavePort
@@ -115,11 +115,32 @@ class FakeLeave(LeavePort):
 
 
 class FakeApprovals(ApprovalPort):
-    def __init__(self, approvals=()):
+    def __init__(self, approvals=(), summaries=None):
         self._approvals = list(approvals)
+        self._summaries = dict(summaries or {})
+        self.posted = {}
 
     def pending(self):
         return self._approvals
+
+    def summary(self, leave_id, *, as_of=None):
+        if leave_id in self._summaries:
+            return self._summaries[leave_id]
+        return ApprovalSummary(
+            leave_type="Phép năm",
+            requires_allocation=True,
+            remaining_balance=5.0,
+            recent_approved_count=0,
+            overlapping_colleagues_count=0,
+            min_notice_days=0,
+            actual_notice_days=3,
+        )
+
+    def post_summary(self, leave_id, html_body):
+        if leave_id in self.posted:
+            return False
+        self.posted[leave_id] = html_body
+        return True
 
 
 class MemoryDrafts(DraftStore):

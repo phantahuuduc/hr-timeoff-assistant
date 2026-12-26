@@ -31,6 +31,9 @@
             "hr_timeoff_assistant/static/src/js/**/*.js",
             "hr_timeoff_assistant/static/src/xml/**/*.xml",
         ],
+        "web.assets_tests": [
+            "hr_timeoff_assistant/static/tests/tours/**/*.js",
+        ],
     },
     "installable": True,
     "application": True,

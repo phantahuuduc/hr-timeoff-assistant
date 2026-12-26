@@ -8,6 +8,7 @@ from . import test_leave_calculator
 from . import test_admin_read_audit
 from . import test_tool_dispatch
 from . import test_leave_port
+from . import test_leave_balance
 from . import test_info_tools
 from . import test_leave_conflict
 from . import test_team_absences
@@ -24,3 +25,5 @@ from . import test_settings
 from . import test_error_paths
 from . import test_draft_flow
 from . import test_cross_account
+from . import test_approval_summary
+from . import test_confirmation_card
