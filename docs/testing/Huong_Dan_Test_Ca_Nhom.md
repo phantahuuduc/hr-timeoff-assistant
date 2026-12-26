@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.7 — 26/12/2026 (T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.9 — 26/12/2026 (T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 dành cho PR #69; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -112,6 +112,7 @@ Trạng thái:
 | T-FUNC-09 | Sổ đăng ký công cụ | `services/tests/test_tool_registry.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-13 | Mô hình không tự gửi được đơn | `services/tests/test_tool_loop.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-14 | Tra loại phép và ngày lễ | `services/tests/test_info_tools.py`, `tests/test_info_tools.py` | `hta_info_tools` | HTA-63, Đức |
+| T-FUNC-04, 05, 06; T-SEC-07 | Xác nhận tạo đơn, bản nháp hết hạn, Odoo từ chối, chống tạo đơn trùng | `services/tests/test_leave_service.py`, `tests/test_leave_confirm.py` | `hta_confirm` | HTA-24, Tín |
 | T-FUNC-15 | Đồng nghiệp đang nghỉ | `services/tests/test_team_absences.py`, `tests/test_team_absences.py` | `hta_team_absences` | HTA-64, Đô |
 | T-APPR-01 | Đơn chờ duyệt | `services/tests/test_approvals.py`, `tests/test_approvals.py` | `hta_approvals` | HTA-26, Đô |
 | T-OBS-01 | Nhật ký gọi công cụ và màn hình xem | `tests/test_tool_dispatch.py`, `tests/test_log_views.py` | `hta_tools`, `hta_log_views` | HTA-18, HTA-53, Đô |
@@ -126,7 +127,6 @@ Trạng thái:
 | Mã | Đã kiểm | Còn thiếu | Ticket, người viết phần còn thiếu |
 |---|---|---|---|
 | T-CORE-01 | Module cài được (`tests/test_install.py`, `hta_install`) | Gỡ module, đếm `hr.leave` trước và sau. Script ở PR #41 | HTA-03, Tín (script: HTA-31, Hiếu) |
-| T-SEC-07 | Có `UNIQUE(leave_id)` trong `pg_constraint`, bản nháp thứ hai bị chặn (`tests/test_models.py`) | Gọi `chat/confirm` hai lần liên tiếp chỉ ra 1 đơn | HTA-24, Tín |
 | T-SEC-08 | ACL bốn model, nhân viên không xóa, không đọc nhật ký (`tests/test_security.py`) | Model cấu hình chỉ `base.group_system` truy cập | HTA-07, Tín |
 | T-CHAT-03 | Tệp widget nằm trong `web.assets_backend` (`tests/test_assets.py`) | Kịch bản tay qua ba menu | Tay, xem mục 5 |
 | T-FUNC-01 | `OdooLeave.balances()` đọc đúng số dư (`tests/test_leave_port.py`, `hta_leave_port`) | Công cụ `get_leave_balance` khớp màn hình Time Off trên 30 ca | HTA-19, Khiêm |
@@ -143,7 +143,6 @@ Trạng thái:
 | T-RAG-01, 02 | Có trích dẫn, ngưỡng từ chối | HTA-16 | Khiêm | |
 | T-RAG-03, 04 | Tách đoạn, embedding và kho vector | HTA-15 | Đô | |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | HTA-23 | Đức | |
-| T-FUNC-04, 05, 06 | Xác nhận tạo đơn, bản nháp hết hạn, Odoo từ chối | HTA-24 | Tín | |
 | T-FUNC-07 | Xem đơn của mình | HTA-21 | Tín | |
 | T-FUNC-10, 11, 12 | Rút đơn chờ duyệt, không rút đơn đã duyệt, không rút đơn người khác | HTA-25 | Tín | |
 | T-APPR-02 | Tóm tắt ngữ cảnh trên chatter | HTA-27 | Khiêm | |

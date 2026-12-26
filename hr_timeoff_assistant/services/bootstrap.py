@@ -21,6 +21,7 @@ from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
 from .adapters.odoo_drafts import OdooDraftStore
 from .adapters.odoo_leave import OdooLeave
+from .adapters.odoo_leave_writer import OdooLeaveWriter
 from .adapters.odoo_session import OdooSession
 from .adapters.odoo_usage import OdooUsageMeter
 from .application.approval_summary import (
@@ -32,6 +33,7 @@ from .application.chat_service import ChatService
 from .application.connection_test import ConnectionTestResult, test_llm_connection
 from .application.embedding_service import EmbeddingService
 from .application.indexing_service import IndexingError, IndexingService, explain
+from .application.leave_service import LeaveRequestService
 from .application.orchestrator import Orchestrator
 from .application.prompt_builder import forbidden_keys
 from .application.rate_limiter import ChatLimits
@@ -57,6 +59,7 @@ __all__ = [
     "extract_docx_text",
     "indexing_service",
     "knowledge_index",
+    "leave_request_service",
     "post_approval_summary",
     "test_connection",
     "tool_context",
@@ -84,6 +87,15 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
 
     return ChatService(OdooConversationStore(env), assistant_for, call_log_for,
                        OdooUsageMeter(env), limits)
+
+
+def leave_request_service(env) -> LeaveRequestService:
+    """Gửi hoặc hủy bản nháp khi người dùng bấm nút trên thẻ (HTA-24). Không cần cấu hình AI."""
+    return LeaveRequestService(
+        OdooSession(env), OdooDraftStore(env), OdooLeave(env), OdooLeaveWriter(env),
+        OdooConversationStore(env),
+        log_for=lambda conversation_id: OdooCallLog(env, conversation_id),
+        post_summary=lambda leave_id: post_approval_summary(env["hr.leave"].browse(leave_id)))
 
 
 # --- kho tri thức (HTA-15) ---------------------------------------------------

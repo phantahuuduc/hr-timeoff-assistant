@@ -48,6 +48,10 @@ class OdooConversationStore(ConversationStore):
             "draft_id": pending.get("draft_id") or False,  # chỉ thẻ lập đơn mới có (HTA-23)
         }).id
 
+    def add_notice(self, conversation_id, text):
+        return self.message_model.create(
+            {"conversation_id": conversation_id, "role": "assistant", "content": text}).id
+
     def _latest(self, conversation_id, limit):
         rows = self.message_model.search(
             [("conversation_id", "=", conversation_id)], order="create_date desc, id desc", limit=limit)

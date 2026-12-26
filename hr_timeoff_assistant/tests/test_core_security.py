@@ -5,13 +5,14 @@ import os
 import re
 import unittest
 
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError
 from odoo.modules import get_module_path
 from odoo.tests.common import tagged
 from odoo.tools import mute_logger
 
 from ..services.adapters.fake_llm import FakeLlmClient
 from ..services.adapters.odoo_call_log import OdooCallLog
+from ..services.application.chat_service import ChatError
 from ..services.application.prompt_builder import FORBIDDEN_KEYS, sanitize
 from ..services.application.tool_loop import ToolLoop
 from ..services.application.tool_registry import ToolError, ToolRegistry
@@ -158,16 +159,14 @@ class TestSecurity(HtaCommon):
         defs = " ".join(r[0] for r in self.env.cr.fetchall())
         self.assertIn("leave_id", defs, "Thiếu UNIQUE(leave_id)")
 
-        if not C.can_confirm_draft():  # nửa sau chờ HTA-24
-            return
         d = C.future_monday(14)
         env_a = self.as_user(self.u_a)
         draft = C.call_tool(env_a, C.TOOL_PREPARE, leave_type_name=self.lt_free.name, date_from=str(d), date_to=str(d))
         before = self.leave_count()
-        confirm = self.env[C.M_DRAFT].with_user(self.u_a).browse(draft["draft_id"]).action_confirm
-        confirm()
-        with self.assertRaises((UserError, ValidationError)):
-            confirm()
+        C.confirm_draft(env_a, draft["draft_id"])
+        with self.assertRaises(ChatError) as caught:
+            C.confirm_draft(env_a, draft["draft_id"])
+        self.assertEqual(caught.exception.code, "DRAFT_ALREADY_PROCESSED")
         self.assertEqual(self.leave_count(), before + 1)
 
     # ---- T-SEC-08 ----

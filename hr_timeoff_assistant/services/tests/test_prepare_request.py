@@ -93,13 +93,9 @@ class TestPrepareLeaveRequest(unittest.TestCase):
         self.assertRefused("DATE_RANGE_INVERTED", "trước ngày bắt đầu", date_to="2026-12-01")
         self.assertRefused("NO_EMPLOYEE", "hồ sơ nhân viên", leave=FakeLeave(error=LeaveCalculatorError("NO_EMPLOYEE")))
 
-    def test_not_offered_to_the_model_before_confirm_exists(self):
-        """HTA-24 bật công cụ này cùng lúc với chat/confirm, và sửa ca này."""
-        context = fake_context()
-        self.assertNotIn("prepare_leave_request", [d["name"] for d in registry.declarations(context)])
-        with self.assertRaises(ToolError) as caught:
-            registry.dispatch(context, "prepare_leave_request", {})
-        self.assertEqual(caught.exception.code, "TOOL_NOT_ALLOWED")
+    def test_offered_to_the_model(self):
+        """HTA-24 bật công cụ cùng lúc với chat/confirm và chat/cancel."""
+        self.assertIn("prepare_leave_request", [d["name"] for d in registry.declarations(fake_context())])
 
 
 if __name__ == "__main__":

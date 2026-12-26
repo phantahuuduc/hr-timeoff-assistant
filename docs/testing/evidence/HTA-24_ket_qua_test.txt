@@ -1,0 +1,19 @@
+HTA-24: xác nhận và hủy bản nháp, tạo đơn nghỉ. Kết quả test ngày 26/12/2026
+Người chạy: Tín (vùng 05), Claude Code hỗ trợ. Môi trường: Odoo 19 trong Docker, Windows 11.
+Mã nguồn: main 30b933c + thay đổi của HTA-24.
+
+1. python tools/run_tests.py (đủ như CI)
+leave_rules: 26 ca đạt. services/tests: 388 ca đạt.
+2026-12-26 12:26:09,210 1 INFO hta_test odoo.tests.result: 0 failed, 0 error(s) of 292 tests when loading database 'hta_test'
+Tự bỏ qua, không thuộc HTA-24: 4 ca hta_card (ảnh Docker không có Chrome), test_rag_01, test_rag_02,
+test_chroma_down_rag_query_returns_fallback, test_func_07, test_ops_01.
+
+2. Bấm tay trên trình duyệt, cơ sở dữ liệu mới, tài khoản nhân viên thường, mô hình DeepSeek thật
+- "Tạo đơn nghỉ phép năm ngày 11/01/2027 đến 12/01/2027, việc gia đình": hiện thẻ 2 ngày, số dư 12 còn 10.
+- Gửi bản nháp đó từ yêu cầu khác trước, rồi bấm nút trên thẻ: báo đơn đã gửi, liên kết Mở đơn bấm được, không có đơn thứ hai.
+- "Tạo đơn nghỉ phép năm ngày 18/01/2027", bấm Xác nhận gửi: "Đã gửi đơn nghỉ, đơn đang chờ duyệt. Mở đơn".
+- Tải lại trang: hai tin "Đã gửi đơn nghỉ" vẫn còn (ảnh HTA-24_lich_su_sau_khi_tai_lai.jpg).
+- Mở /odoo/time-off/1: đúng ngày và lý do, chờ duyệt, có dấu "Tạo từ trợ lý" và tóm tắt cho người duyệt.
+
+3. Hai giao dịch thật cùng xác nhận một bản nháp (odoo shell, chạy trên main 8694848, phần khóa không đổi từ đó)
+   B: tạo đơn. A lần 1: SerializationFailure 40001. A chạy lại: DRAFT_ALREADY_PROCESSED. Tổng số đơn: 1.

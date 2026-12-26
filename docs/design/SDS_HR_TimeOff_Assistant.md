@@ -134,7 +134,8 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
-| `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23). Khóa và đổi trạng thái thêm ở HTA-24 |
+| `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24) |
+| `LeaveWriter` (`ports/leave_writer.py`) | Tạo đơn nghỉ từ bản nháp của người bấm nút | `OdooLeaveWriter`; bản giả `FakeLeaveWriter` | Đã có `create` (HTA-24). Không nằm trong `ToolContext`, nên công cụ không có đường nào ghi `hr.leave` (BR-02) |
 | `ApprovalPort` (`ports/approvals.py`) | Đơn đang chờ người hỏi duyệt, chỉ đọc | `OdooApprovals`; bản giả `FakeApprovals` | Đã có `pending()` (HTA-26). HTA-27 thêm bốn chỉ số ngữ cảnh vào đây |
 | `Embedder` (`ports/embedding.py`) | Tạo vector cho đoạn quy chế và cho câu hỏi; ngưỡng tương đồng hợp với mô hình | `LocalEmbedder`; `OpenAIClient`; bản giả `FakeLlmClient` | Đã có (DEC-18) |
 | `KnowledgeIndex` | Nạp, tìm, xóa đoạn văn bản | `ChromaKnowledgeIndex`; bản giả `FakeKnowledgeIndex` | Đã có |
@@ -168,7 +169,7 @@ Tài liệu, ticket và PR viết trước bản 1.8 dùng tên cũ. Tra ở b�
 | `services/log_service.py`, lớp `LogService` | `adapters/odoo_call_log.py`, lớp `OdooCallLog`, sau cổng `CallLog` |
 | `services/tool_registry.py`, `tool_loop.py`, `orchestrator.py`, `intent_router.py`, `prompt_builder.py`, `tools/` | `services/application/`; phần kiểm tra tham số tách ra `domain/tool_schema.py` |
 | Tham số `env` của công cụ | `ctx` kiểu `ToolContext`, gồm `ctx.session`, `ctx.leave` và `ctx.drafts` |
-| `draft.action_submit()` (chưa viết) | `LeaveRequestService.submit(draft_id)` ở `application/`, làm ở HTA-24 |
+| `draft.action_submit()`, `draft.action_confirm()` | `LeaveRequestService.submit(draft_id)` ở `application/leave_service.py` (HTA-24) |
 
 ### **2.1.5. Được gì, mất gì**
 
@@ -292,6 +293,18 @@ Mô hình chọn prepare_leave_request
 ```
 
 Ba lần kiểm tra ở bước [4] là ba lớp bảo vệ độc lập: lớp một chống truy cập chéo tài khoản, lớp hai chống tạo đơn trùng khi người dùng bấm hai lần hoặc trình duyệt gửi lại yêu cầu, lớp ba chống việc xác nhận một bản nháp đã cũ mà bối cảnh có thể đã thay đổi.
+
+**Quy tắc của `LeaveRequestService` (HTA-24):**
+
+- Bản nháp bị khóa dòng (`SELECT … FOR NO KEY UPDATE`) trước khi đọc trạng thái. Hai yêu cầu xác nhận cùng lúc thì yêu cầu sau chờ, nhận lỗi tuần tự hóa của PostgreSQL, được Odoo chạy lại và trả `DRAFT_ALREADY_PROCESSED`.
+- Lập bản nháp mới thì bản nháp còn `pending` trong **cùng phiên hội thoại** chuyển sang `cancelled`. Người dùng đổi ngày rồi bấm thẻ cũ sẽ nhận `DRAFT_ALREADY_PROCESSED`, không ra hai đơn.
+- Nhân viên trên đơn lấy từ người đang bấm nút, không lấy từ bản nháp, vì người dùng sửa được bản nháp của mình qua RPC.
+- Odoo từ chối thì đơn được hoàn tác, bản nháp giữ `pending`. Nguyên nhân được tra lại từ dữ liệu theo thứ tự: trùng đơn đã có, ngày bắt buộc đi làm, thiếu số dư. Không trả câu lỗi gốc của Odoo, vì câu đó có thể có họ tên và theo ngôn ngữ của người dùng.
+- Loại phép `no_validation` thì Odoo tự duyệt ngay khi tạo, nên `state` trả về là `validate`.
+- Tóm tắt cho người duyệt (`post_approval_summary`) hỏng thì chỉ ghi cảnh báo, đơn vẫn được giữ.
+- Tạo đơn xong thì lưu câu "Đã gửi đơn nghỉ…" kèm liên kết Mở đơn vào lịch sử của phiên, để tải lại trang vẫn thấy. Chỉ lưu khi phiên thuộc người bấm nút.
+- Bấm lại bản nháp đã gửi thì câu báo lỗi có liên kết tới đơn đã tạo; đơn không còn thì chỉ sang mục Time Off.
+- Nhật ký `kind = tool`, thao tác `submit_leave_request` hoặc `cancel_leave_draft`, chỉ có mã bản nháp, mã đơn và ngày.
 
 ## **2.5. Luồng lập chỉ mục tài liệu**
 
@@ -467,6 +480,7 @@ hr_timeoff_assistant/
 │   ├── adapters/                   # cài đặt cổng
 │   │   ├── odoo_session.py         # Session
 │   │   ├── odoo_leave.py           # LeavePort, dùng hr_holidays
+│   │   ├── odoo_leave_writer.py    # LeaveWriter, tạo hr.leave khi người dùng đã bấm (HTA-24)
 │   │   ├── odoo_approvals.py       # ApprovalPort, dùng hr_holidays (HTA-26)
 │   │   ├── odoo_conversation.py    # ConversationStore
 │   │   ├── odoo_call_log.py        # CallLog, che PII
@@ -523,7 +537,8 @@ hr_timeoff_assistant/
     ├── common.py                   # lớp cơ sở, đối tượng LLM giả lập
     ├── test_security.py            # kiểm thử chéo tài khoản
     ├── test_tools.py               # đối chiếu số liệu với Odoo
-    ├── test_draft_flow.py          # luồng xác nhận hai bước
+    ├── test_draft_flow.py          # lập bản nháp (HTA-23)
+    ├── test_leave_confirm.py       # xác nhận và hủy bản nháp (HTA-24)
     ├── test_rag.py                 # ngưỡng tin cậy, trích dẫn
     ├── test_intent.py              # độ chính xác phân loại
     └── test_controllers.py         # HttpCase cho các endpoint
@@ -1279,7 +1294,7 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 3. Lấy số dư tại **ngày bắt đầu nghỉ**, không phải hôm nay, vì phép năm nay có thể hết hạn trước ngày đó.
 4. Lưu bản nháp qua `DraftStore.create()`, trả `draft_id` và `pending_action` theo mục 7.4. Danh sách `warnings` để rỗng cho tới HTA-73.
 
-Công cụ tạm để `expose_to_model = False`: thẻ xác nhận đã có (HTA-67) nhưng chưa có `chat/confirm` và `chat/cancel`. HTA-24 bật công cụ cùng lúc với hai endpoint đó.
+Công cụ được đưa cho mô hình từ HTA-24, cùng lúc với `chat/confirm` và `chat/cancel`.
 
 **Tóm tắt: chatbot được phép và không được phép gọi thao tác nào**
 
@@ -1397,7 +1412,7 @@ Việc rút gọn do Python làm. Gọi mô hình để tóm tắt thì mỗi ti
 - Con số đi sau "còn", "được", "đã", "mấy" là số dư hay quy định, không phải số ngày muốn nghỉ.
 - Chỉ ghép khi chắc ý. Các trường hợp khác lấy ngày của câu mới; mô hình điền khác thì trợ lý hỏi lại.
 
-**Việc còn mở.** HTA-16: nhánh tri thức nhận `context` nhưng chưa dùng; câu hỏi nối tiếp về quy chế ("còn nghỉ tang thì sao?") cần thêm bối cảnh trước khi truy hồi. HTA-24, HTA-67: đổi ngày hay loại phép thì trợ lý lập bản nháp mới, bản cũ vẫn chờ xác nhận tới khi hết hạn; phải chốt cách khóa thẻ cũ để không gửi hai đơn.
+**Việc còn mở.** HTA-16: nhánh tri thức nhận `context` nhưng chưa dùng; câu hỏi nối tiếp về quy chế ("còn nghỉ tang thì sao?") cần thêm bối cảnh trước khi truy hồi. Đổi ngày hay loại phép thì trợ lý lập bản nháp mới và bản cũ trong cùng phiên bị hủy (HTA-24, mục 2.4).
 
 # **CHƯƠNG 6: THIẾT KẾ GIAO DIỆN NGƯỜI DÙNG**
 
@@ -1618,7 +1633,7 @@ Trường `message` trong khối lỗi luôn là câu tiếng Việt hiển th�
 | `/chat/send` | `message` (chuỗi, 1–2000 ký tự), `conversation_id?` | Phiên đăng nhập, độ dài, hạn mức, quyền sở hữu phiên | `EMPTY_MESSAGE`, `MESSAGE_TOO_LONG`, `ASSISTANT_DISABLED`, `RATE_LIMITED`, `FORBIDDEN`, `PROVIDER_ERROR`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`, `PROVIDER_NOT_CONFIGURED`, `INTERNAL_ERROR` |
 | `/chat/history` | `conversation_id`, `limit` (≤ 50) | Quyền sở hữu phiên | `FORBIDDEN`, `NOT_FOUND`, `INTERNAL_ERROR` |
 | `/chat/confirm` | `draft_id` | Quyền sở hữu bản nháp, trạng thái `pending`, chưa hết hạn | `FORBIDDEN`, `DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED`, `LEAVE_VALIDATION_FAILED` |
-| `/chat/cancel` | `draft_id` | Quyền sở hữu bản nháp | `FORBIDDEN`, `DRAFT_ALREADY_PROCESSED` |
+| `/chat/cancel` | `draft_id` | Quyền sở hữu bản nháp, trạng thái `pending` | `FORBIDDEN`, `DRAFT_EXPIRED`, `DRAFT_ALREADY_PROCESSED` |
 | `/chat/withdraw` | `leave_id` | Đơn thuộc người gọi (`employee_id.user_id == env.user`), trạng thái `confirm` hoặc `validate1`; xóa bằng `unlink()` dưới quyền người gọi, ghi nhật ký `kind = tool` | `FORBIDDEN`, `NOT_FOUND`, `LEAVE_NOT_WITHDRAWABLE` |
 | `/chat/feedback` | `message_id`, `rating`, `comment?` | Quyền sở hữu tin nhắn, chưa đánh giá | `FORBIDDEN`, `ALREADY_RATED` |
 | `/config/public` | — | Chỉ phiên đăng nhập | — |
@@ -1719,7 +1734,7 @@ Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. L�
 | Mô hình trả tham số sai lược đồ | Orchestrator | thử lại 1 lần, rồi câu dự phòng | Như trên |
 | Mô hình gọi `submit_leave_request` | Orchestrator | từ chối, ghi nhật ký `TOOL_NOT_ALLOWED` | Người dùng không thấy gì bất thường; đơn không được tạo |
 | Bản nháp quá 15 phút | `/chat/confirm` | `DRAFT_EXPIRED` | Mời hỏi lại để lập bản nháp mới |
-| Bấm xác nhận hai lần | `/chat/confirm` | `DRAFT_ALREADY_PROCESSED` | Không tạo đơn thứ hai; trỏ tới đơn đã tạo |
+| Bấm xác nhận hai lần | `/chat/confirm` | `DRAFT_ALREADY_PROCESSED` | Không tạo đơn thứ hai; câu trả lời kèm liên kết mở đơn đã tạo |
 | Odoo từ chối đơn (trùng lịch, thiếu số dư) | `/chat/confirm` | `LEAVE_VALIDATION_FAILED` kèm lý do đã dịch | Hiện lý do, giữ bản nháp để sửa |
 | Rút đơn đã duyệt | `/chat/withdraw` | `LEAVE_NOT_WITHDRAWABLE` | Hiện liên kết mở form đơn để người dùng tự hủy |
 | Bản nháp hoặc đơn của người khác | mọi endpoint ghi | `FORBIDDEN` | Thông điệp chung, không tiết lộ bản ghi có tồn tại hay không |
@@ -2099,7 +2114,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
 | `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ; không áp dụng cho công cụ `exact_dates = False` | Không chạy công cụ, hỏi lại ngày cụ thể |
 | `DRAFT_EXPIRED` | `LeaveRequestService` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
-| `DRAFT_ALREADY_PROCESSED` | `LeaveRequestService` | Bản nháp đã gửi hoặc đã hủy | Thông báo đã xử lý, không tạo đơn mới |
+| `DRAFT_ALREADY_PROCESSED` | `LeaveRequestService` | Bản nháp đã gửi, đã hủy, hoặc đã được thay bằng bản nháp mới hơn | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
 | `ALREADY_RATED` | Controller | Đã đánh giá tin nhắn này | Thông báo nhẹ, không coi là lỗi |
 | `PROVIDER_ERROR` | `LlmClient` | Lỗi mạng hoặc lỗi từ nhà cung cấp, kể cả khóa sai | Trả câu dự phòng theo nhánh đang chạy (`services/application/fallback.py`); khóa sai thì không mời thử lại |
@@ -2157,3 +2172,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.25 | 25/12/2026 | Đô (vùng 03) | HTA-53: thêm 6.5 về màn hình nhật ký; tên hiển thị của phiên hội thoại chỉ chủ phiên thấy tiêu đề (3.3.1); 3.3.5 thêm `conversation_label` và loại `admin_read` |
 | 1.26 | 26/12/2026 | Đức (vùng 01) | HTA-67: thẻ xác nhận. Trạng thái `isActing` và cách xử lý từng mã lỗi (6.2), thẻ rút đơn (6.3), khuôn `summary` của `withdraw_leave` (7.4); việc bật `prepare_leave_request` chuyển sang HTA-24 (5.4.2). Bản 1.24, 1.25 nằm ở PR #65, #66 |
 | 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |
+| 1.29 | 26/12/2026 | Tín (vùng 05) | HTA-24: quy tắc của `LeaveRequestService` (2.4); cổng `LeaveWriter`, `DraftStore` thêm `lock` và `close`, `ConversationStore` thêm `add_notice` (2.1.2); thẻ mới thay thẻ cũ trong cùng phiên (5.6); bật `prepare_leave_request` cho mô hình (5.4.2); câu báo kết quả lưu vào lịch sử; `/chat/cancel` có thể trả `DRAFT_EXPIRED` (7.3). Bản 1.28 dành cho PR #69 (HTA-74) |
