@@ -23,6 +23,25 @@ services:
       # Chroma 1.x lưu dữ liệu ở /data (rust/frontend/sample_configs/docker_single_node.yaml, thẻ 1.5.9)
       - chroma-data:/data
 
+  embedding:
+    # Tạo vector cho nhánh tra quy chế, không cần khóa API (DEC-18). Lần chạy đầu tự tải mô hình khoảng 490 MB
+    # từ Hugging Face vào volume embedding-data; các lần sau không cần mạng.
+    # Máy Mac chip M: đặt EMBED_IMAGE_TAG=cpu-arm64-1.10 trong .env.
+    image: ghcr.io/huggingface/text-embeddings-inference:${EMBED_IMAGE_TAG:-cpu-1.10}
+    # Đổi mô hình thì đổi cả adapters/local_embedding.py, bootstrap.EMBED_SPACES, rồi lập chỉ mục lại.
+    command: >-
+      --model-id intfloat/multilingual-e5-small
+      --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3
+      --max-batch-tokens 1024
+      --max-client-batch-size 32
+      --tokenization-workers 2
+      --auto-truncate
+    mem_limit: 2g
+    # Mất mạng giữa lúc tải mô hình thì tự chạy lại.
+    restart: on-failure
+    volumes:
+      - embedding-data:/data
+
   odoo:
     build: .
     depends_on:
@@ -41,6 +60,8 @@ services:
       AI_PROVIDER: ${AI_PROVIDER:-deepseek}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-}
+      EMBED_PROVIDER: ${EMBED_PROVIDER:-local}
+      EMBED_URL: ${EMBED_URL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
@@ -50,4 +71,5 @@ services:
 volumes:
   db-data:
   chroma-data:
+  embedding-data:
   odoo-data:

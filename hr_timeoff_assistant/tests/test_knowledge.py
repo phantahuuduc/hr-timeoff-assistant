@@ -22,7 +22,7 @@ from ..services.adapters.fake_llm import FakeLlmClient
 from ..services.application.embedding_service import EmbeddingService
 from ..services.application.indexing_service import IndexingService
 from ..services.ports.knowledge import KnowledgeError, KnowledgeItem, PolicySource
-from ..services.ports.llm import LlmBadResponse
+from ..services.ports.llm import LlmBadResponse, LlmNotConfigured
 from .common import AssistantCase
 
 MODEL_LOG = "odoo.addons.hr_timeoff_assistant.models.assistant_document"
@@ -203,25 +203,66 @@ class TestKnowledge(AssistantCase):
         params.set_param(KEY_PARAMS["deepseek"], "khoa-deepseek")
         params.set_param(KEY_PARAMS["openai"], False)
         document = self.new_document()
-        with patch.dict(os.environ, {"OPENAI_API_KEY": "", "AI_PROVIDER": "deepseek"}), mute_logger(MODEL_LOG), \
+        with patch.dict(os.environ, {"EMBED_PROVIDER": "openai", "OPENAI_API_KEY": "", "AI_PROVIDER": "deepseek"}), \
+                mute_logger(MODEL_LOG), \
                 patch.object(assistant_document, "indexing_service", bootstrap.indexing_service):
             document.action_index()  # không được mang khóa DeepSeek sang OpenAI
         self.assertEqual(document.state, "failed")
         self.assertIn("OPENAI_API_KEY", document.error_message)
 
     def test_openai_key_from_settings_is_used_while_chat_uses_deepseek(self):
-        """Khóa nhập ở trang cài đặt (HTA-07) dùng được cho embedding, không cần đổi nhà cung cấp chat (DEC-15)."""
+        """Khóa nhập ở trang cài đặt (HTA-07) dùng được cho embedding, không cần đổi nhà cung cấp chat (DEC-18)."""
         Settings = self.env["res.config.settings"]
         for provider in ("openai", "deepseek"):  # lưu sau cùng là DeepSeek
             Settings.create({"hta_provider": provider, "hta_model": DEFAULT_MODEL[provider],
                              "hta_api_key_input": f"khoa-{provider}"}).set_values()
         for env_key, expected in (("", "khoa-openai"), ("khoa-moi-truong", "khoa-moi-truong")):
-            with self.subTest(expected), patch.dict(os.environ, {"OPENAI_API_KEY": env_key}):
+            env = {"EMBED_PROVIDER": "openai", "OPENAI_API_KEY": env_key}
+            with self.subTest(expected), patch.dict(os.environ, env):
                 # Cán bộ nhân sự bấm nút, không có quyền đọc tham số hệ thống.
                 service = bootstrap.embedding_service(self.env(user=self.user_hr.id))
-                self.assertEqual(service._llm._api_key, expected)
+                self.assertEqual(service._embedder._api_key, expected)
+
+    def test_default_embedding_needs_no_key(self):
+        """DEC-18: máy của thành viên không có khóa nào vẫn dùng được mô hình chạy trong Docker."""
+        self.env["ir.config_parameter"].sudo().set_param(KEY_PARAMS["openai"], False)
+        with patch.dict(os.environ, {"EMBED_PROVIDER": "", "EMBED_URL": "", "OPENAI_API_KEY": ""}):
+            service = bootstrap.embedding_service(self.env(user=self.user_hr.id))
+        self.assertEqual((type(service._embedder).__name__, service.min_score), ("LocalEmbedder", 0.85))
+
+    def test_embedding_service_not_ready_is_explained(self):
+        """Dịch vụ còn đang tải mô hình: tài liệu báo rõ lý do, không hiện lỗi kỹ thuật."""
+        document = self.new_document()
+        env = {"EMBED_PROVIDER": "local", "EMBED_URL": "http://127.0.0.1:1"}
+        with patch.dict(os.environ, env), mute_logger(MODEL_LOG), \
+                patch("odoo.addons.hr_timeoff_assistant.services.application.embedding_service.time.sleep"), \
+                patch.object(assistant_document, "indexing_service", bootstrap.indexing_service):
+            document.action_index()
+        self.assertEqual(document.state, "failed")
+        self.assertIn("Dịch vụ embedding chưa sẵn sàng", document.error_message)
+        self.assertNotIn("127.0.0.1", document.error_message)
+
+    def test_wrong_provider_name_does_not_block_deleting(self):
+        document = self.new_document()
+        document.action_index()
+        with patch.dict(os.environ, {"EMBED_PROVIDER": "opnai"}):
+            with self.assertRaises(LlmNotConfigured):
+                bootstrap.embedding_service(self.env)
+            self.assertTrue(bootstrap.knowledge_index(self.env))
+        document.unlink()
 
     # --- kho vector -------------------------------------------------------------
+
+    def test_two_embedding_models_never_share_a_collection(self):
+        """Vector 384 và 1536 chiều để chung một collection thì Chroma báo lỗi, tài liệu không nạp lại được."""
+        database = f"test_{uuid.uuid4().hex}"
+        host = os.environ.get("CHROMA_HOST") or "chroma"
+        source = PolicySource(1, "Quy chế", "leave", "2027-01-01")
+        for space, size in (("policy", 1536), ("e5small", 384)):
+            index = ChromaKnowledgeIndex(database, host=host, space=space)
+            self.addCleanup(index.drop)
+            index.upsert([KnowledgeItem(source, 0, "", space)], [[1.0] * size])
+            self.assertEqual([h.item.text for h in index.search([1.0] * size, [1])], [space])
 
     def test_two_databases_never_mix(self):
         other = self.new_index()
