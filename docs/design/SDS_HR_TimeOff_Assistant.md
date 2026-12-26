@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.26 |
+| Phiên bản hiện hành | 1.27 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -21,7 +21,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 24/12/2026 |
+| Ngày cập nhật cuối | 26/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -81,7 +81,7 @@ Mỗi mục thiết kế đều tham chiếu ngược về mã yêu cầu trong 
 |---|---|---|
 | Dùng RAG thay vì fine-tuning mô hình | Fine-tune một mô hình nhỏ trên bộ quy chế công ty | Quy chế thay đổi vài lần mỗi năm; RAG chỉ cần nạp lại tài liệu, fine-tune phải huấn luyện lại. RAG còn cho phép trích dẫn nguồn, fine-tune thì không. |
 | Dùng ChromaDB thay vì `pgvector` | Cài extension `pgvector` cho PostgreSQL của Odoo | Môi trường học tập thường dùng ảnh Docker PostgreSQL chuẩn, cài extension cần quyền quản trị cơ sở dữ liệu và có thể không khả thi. ChromaDB chạy nhúng ngay lần đầu, không cần cấu hình. Điểm đánh đổi là phải đồng bộ hai kho, xử lý bằng quy tắc xóa sạch rồi nạp lại. |
-| Nhà cung cấp AI qua lớp `LlmClient`: DeepSeek cho chat, OpenAI cho embedding (DEC-15) | Claude API; mô hình chạy cục bộ | Baseline môn học là OpenAI hoặc Claude. OpenAI dùng một khóa cho cả sinh văn bản và embedding; Claude cần thêm nhà cung cấp embedding. Lớp `LlmClient` cho phép đổi nhà cung cấp bằng cấu hình. Mô hình cục bộ cần GPU, vượt điều kiện phần cứng của nhóm. |
+| Chat qua lớp `LlmClient`: DeepSeek (DEC-15). Embedding qua cổng `Embedder`: mô hình mở `multilingual-e5-small` chạy trong Docker (DEC-18) | Claude API; OpenAI cho embedding; mô hình chat chạy cục bộ | Baseline môn học là OpenAI hoặc Claude. OpenAI dùng một khóa cho cả sinh văn bản và embedding; Claude cần thêm nhà cung cấp embedding. Lớp `LlmClient` cho phép đổi nhà cung cấp bằng cấu hình. Mô hình chat cục bộ cần GPU, vượt điều kiện phần cứng của nhóm; mô hình embedding nhỏ thì chạy được trên CPU. |
 | Bản nháp đơn lưu thành bảng riêng | Tạo thẳng `hr.leave` rồi cho người dùng xác nhận | Odoo 19 không có trạng thái nháp: `hr.leave` tạo ra là vào ngay trạng thái `confirm` (chờ duyệt) và người duyệt nhận việc (POC-02). Bảng nháp riêng giữ cho dữ liệu nghiệp vụ sạch, và bản nháp bỏ quên tự hết hạn sau 15 phút. |
 | Widget đặt ở systray thay vì một menu riêng | Thêm menu **Trợ lý** trong ứng dụng Nhân sự | Người dùng cần hỏi ngay khi đang làm việc khác. Một menu riêng buộc họ rời màn hình hiện tại, đúng cái bất tiện mà dự án muốn loại bỏ. |
 | Bản tóm tắt cho người duyệt tính bằng ORM, không qua mô hình | Nhờ mô hình ngôn ngữ viết đoạn tóm tắt | Bốn chỉ số trong bản tóm tắt là căn cứ để duyệt đơn, sai một con số là sai quyết định. Truy vấn ORM cho kết quả tất định, mô hình ngôn ngữ thì không. |
@@ -136,6 +136,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23). Khóa và đổi trạng thái thêm ở HTA-24 |
 | `ApprovalPort` (`ports/approvals.py`) | Đơn đang chờ người hỏi duyệt, chỉ đọc | `OdooApprovals`; bản giả `FakeApprovals` | Đã có `pending()` (HTA-26). HTA-27 thêm bốn chỉ số ngữ cảnh vào đây |
+| `Embedder` (`ports/embedding.py`) | Tạo vector cho đoạn quy chế và cho câu hỏi; ngưỡng tương đồng hợp với mô hình | `LocalEmbedder`; `OpenAIClient`; bản giả `FakeLlmClient` | Đã có (DEC-18) |
 | `KnowledgeIndex` | Nạp, tìm, xóa đoạn văn bản | `ChromaKnowledgeIndex`; bản giả `FakeKnowledgeIndex` | Đã có |
 
 Cổng nào chưa có ticket cần thì chưa viết.
@@ -188,7 +189,7 @@ Hướng dẫn từng bước cho thành viên: `docs/design/Huong_Dan_Hexagonal
 | `RagService` | `services/application/rag_service.py` | Sinh embedding câu hỏi, truy hồi k đoạn, kiểm tra ngưỡng, dựng prompt, gọi mô hình, gom trích dẫn | Không ghi dữ liệu nghiệp vụ |
 | `chunker` | `services/domain/chunker.py` | Chuẩn hóa, cắt chunk 400 token chồng lấn 60, gắn tiêu đề mục | Không đọc tệp, không gọi mạng |
 | `docx_ingestion` | `services/adapters/docx_ingestion.py` | Trích văn bản từ DOCX (PDF ở mức Should, POC-13) | Không cắt đoạn |
-| `EmbeddingService` | `services/application/embedding_service.py` | Sinh vector theo lô 20 qua `LlmClient`, thử lại khi lỗi | Không quyết định nghiệp vụ |
+| `EmbeddingService` | `services/application/embedding_service.py` | Sinh vector theo lô 20 qua cổng `Embedder`, thử lại khi lỗi | Không quyết định nghiệp vụ |
 | `IndexingService` | `services/application/indexing_service.py` | Tách đoạn, tạo embedding, nạp kho; lỗi thì dọn và đổi thành câu báo cho HR | Không biết Odoo hay ChromaDB |
 | `KnowledgeIndex` | `services/ports/knowledge.py`; cài đặt ở `adapters/chroma_index.py` | Nạp, truy vấn, xóa đoạn theo `document_id` | Không biết gì về Odoo model |
 | `ToolRegistry` | `services/application/tool_registry.py` | Đăng ký công cụ bằng decorator, sinh khai báo JSON Schema, kiểm tra tham số, thực thi | Không gọi mô hình |
@@ -222,9 +223,9 @@ Người dùng gõ câu hỏi
         ├── out_of_scope ──► [4a] trả lời từ chối lịch sự, dừng
         │
         ├── policy_query ──► [4b] NHÁNH TRI THỨC
-        │                     ├─ EmbeddingService.embed(câu hỏi)
+        │                     ├─ EmbeddingService.embed_query(câu hỏi)
         │                     ├─ KnowledgeIndex.search(k=5, tài liệu còn hiệu lực)
-        │                     ├─ điểm cao nhất < 0,62 ──► trả "chưa có
+        │                     ├─ điểm cao nhất < ngưỡng ──► trả "chưa có
         │                     │                            căn cứ", dừng
         │                     ├─ PromptBuilder.build_rag()
         │                     ├─ LlmClient.generate()
@@ -471,7 +472,8 @@ hr_timeoff_assistant/
 │   │   ├── llm_factory.py          # chọn nhà cung cấp AI
 │   │   ├── fake_llm.py             # bản giả của LlmClient
 │   │   ├── deepseek_llm.py         # chat (DEC-15)
-│   │   ├── openai_llm.py           # embedding, hoặc cả chat khi AI_PROVIDER=openai
+│   │   ├── local_embedding.py      # Embedder, mô hình chạy trong Docker (DEC-18)
+│   │   ├── openai_llm.py           # khi chọn AI_PROVIDER=openai hoặc EMBED_PROVIDER=openai
 │   │   ├── claude_llm.py           # HTA-66
 │   │   ├── docx_ingestion.py       # kiểm tra và đọc DOCX (HTA-14)
 │   │   ├── fake_knowledge.py       # bản giả của KnowledgeIndex (HTA-15)
@@ -898,9 +900,9 @@ ChromaDB không phải cơ sở dữ liệu quan hệ nên không có lược đ
 
 | **Thuộc tính** | **Kiểu** | **Vai trò** |
 |---|---|---|
-| Tên collection | chuỗi | `hr_timeoff_policy_<tên_database_odoo>` — tách biệt nhiều cơ sở dữ liệu trên cùng một máy chủ ChromaDB. |
+| Tên collection | chuỗi | `hr_timeoff_e5small_<tên_database_odoo>`, hoặc `hr_timeoff_policy_<tên_database_odoo>` khi `EMBED_PROVIDER=openai` — tách biệt nhiều cơ sở dữ liệu trên cùng một máy chủ ChromaDB, và tách hai mô hình embedding vì vector khác số chiều (DEC-18). |
 | `id` | chuỗi | `doc<document_id>_c<chunk_index>` — trùng với `vector_id` lưu trong PostgreSQL. |
-| `embedding` | vector 1536 chiều | Sinh bằng `text-embedding-3-small` (theo DEC-02, DEC-15). Đổi mô hình embedding thì phải xóa collection và lập chỉ mục lại mọi tài liệu. |
+| `embedding` | vector 384 chiều | Sinh bằng `multilingual-e5-small` (DEC-18); 1536 chiều nếu chọn `text-embedding-3-small`. Đổi `EMBED_PROVIDER` là sang collection khác, còn trống, nên phải lập chỉ mục lại mọi tài liệu. |
 | `document` | chuỗi | Nội dung đoạn đã gắn tiêu đề mục. |
 | `metadata.document_id` | số nguyên | Điều kiện lọc bắt buộc trong mọi truy vấn; cũng dùng để xóa toàn bộ chunk của một tài liệu bằng một lệnh. |
 | `metadata.chunk_index` | số nguyên | Thứ tự đoạn trong tài liệu. |
@@ -938,11 +940,11 @@ class LlmClient(ABC):
 # services/adapters/deepseek_llm.py
 class DeepSeekClient(LlmClient):
     """Chat Completions qua SDK openai với base_url của DeepSeek.
-    Không có embedding: embed() ủy quyền cho embedder (OpenAIClient)."""
+    Không có embedding: nhánh tra quy chế dùng cổng Embedder (5.3.1)."""
     TIMEOUT = 20
     MAX_RETRY = 1
 
-    def __init__(self, *, api_key, embedder=None, model=None, sdk_client=None):
+    def __init__(self, *, api_key, model=None, sdk_client=None):
         ...
 
 
@@ -960,8 +962,8 @@ class OpenAIClient(LlmClient):
 # services/adapters/claude_llm.py
 class ClaudeClient(LlmClient):
     """Messages API: input_schema + strict=True, disable_parallel_tool_use=True;
-    stop_reason == 'tool_use'. Không có embedding: embed() ủy quyền cho
-    nhà cung cấp embedding cấu hình riêng."""
+    stop_reason == 'tool_use'. Không có embedding: nhánh tra
+    quy chế dùng cổng Embedder (5.3.1)."""
     TIMEOUT = 20
     MAX_RETRY = 1
 
@@ -971,7 +973,7 @@ class FakeLlmClient(LlmClient):
     """Trả kịch bản dựng sẵn; dùng trong toàn bộ bộ kiểm thử."""
 ```
 
-Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, thử lại và chuẩn hóa đầu ra (`arguments` luôn là dict); lớp con chỉ cài `_classify`, `_generate`, `_embed`. Nhà cung cấp được chọn qua `create_llm_client(AI_PROVIDER, api_key=..., embed_api_key=...)` trong `adapters/llm_factory.py`. Theo DEC-15, chat dùng `DeepSeekClient`, embedding dùng `OpenAIClient`.
+Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, thử lại và chuẩn hóa đầu ra (`arguments` luôn là dict); lớp con chỉ cài `_classify`, `_generate`, `_embed`. Nhà cung cấp được chọn qua `create_llm_client(AI_PROVIDER, api_key=...)` trong `adapters/llm_factory.py`. Theo DEC-15, chat dùng `DeepSeekClient`. Embedding không đi qua nhà cung cấp chat mà qua cổng `Embedder` (mục 5.3.1, DEC-18).
 
 **`DeepSeekClient` (HTA-62, theo DEC-15).** Cài ở `services/adapters/deepseek_llm.py`. DeepSeek nhận đúng khuôn Chat Completions nên dùng lại SDK `openai`, chỉ đổi `base_url`:
 
@@ -980,7 +982,7 @@ Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, th�
 | Phân loại | Prompt ở mục 5.2, mô hình `deepseek-flash`, `response_format = json_object`, `temperature = 0` để cùng một câu luôn ra cùng một nhãn. Kết quả rỗng hoặc bị cắt thì ném `LlmBadResponse`, không coi là `out_of_scope` |
 | Sinh câu trả lời, gọi công cụ | Công cụ khai theo khuôn `function`; mỗi lượt chỉ lấy lời gọi đầu tiên (mục 5.4.3). `finish_reason` là `length` hoặc `insufficient_system_resource` thì ném `LlmBadResponse` |
 | Tắt suy luận | Gửi `thinking = disabled`: trả lời nhanh hơn và không phải gửi lại `reasoning_content` ở lượt sau |
-| Embedding | Chuyển cho `OpenAIClient` với khóa `OPENAI_API_KEY`. Chưa có khóa này thì chat vẫn chạy, `embed()` ném `PROVIDER_NOT_CONFIGURED` |
+| Embedding | DeepSeek không có. `embed()` ném `PROVIDER_NOT_CONFIGURED`; nhánh tra quy chế lấy vector từ `bootstrap.embedding_service` (DEC-18) |
 | Đổi mô hình | Biến môi trường `DEEPSEEK_MODEL` |
 | Lỗi | Đổi như `OpenAIClient` ở bảng dưới; thêm HTTP 402 (hết số dư) → `LlmAuthError`, dùng câu dự phòng không mời thử lại |
 | Thử với khóa thật | `tools/thu_deepseek_that.py` chạy 30 câu của T-INT-01 và 10 câu ranh giới giữa công cụ với quy chế, cách chạy ghi ở đầu tệp |
@@ -992,7 +994,7 @@ Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, th�
 | Phân loại | Responses API, `instructions` = prompt ở mục 5.2, mô hình `gpt-6-luna`. `text.format` là `json_schema` strict với đúng hai khóa `intent` (enum ba nhãn) và `confidence`. Không dùng `json_object`, vì chế độ đó đòi chữ "JSON" trong `input` mà chữ này chỉ có ở `instructions`. Phản hồi có `status = "incomplete"` (bị cắt, thường do hết `max_output_tokens`) hoặc rỗng thì ném `LlmBadResponse` thay vì coi là `out_of_scope`, để không từ chối nhầm câu hỏi đúng. Hạn mức `max_output_tokens` của phân loại là 2048 vì mô hình suy luận tính cả token suy luận; `tools/thu_openai_that.py` in số token thật để chốt lại |
 | Sinh câu trả lời, gọi công cụ | Responses API, mô hình `gpt-6.2-sol`. Công cụ khai `strict=True`, `parallel_tool_calls=False`. Vì `strict` buộc mọi tham số nằm trong `required`, tham số tùy chọn được khai thành "kiểu đó hoặc `null`"; `ToolRegistry.prepare` bỏ tham số không bắt buộc mang `null` (mục 5.4.1), nên công cụ nhận đúng như khi không truyền. Phản hồi bị cắt (`status = "incomplete"`) ném `LlmBadResponse`, không trả câu dở dang như câu hoàn chỉnh |
 | Lịch sử lượt 2 | Lời gọi công cụ thành phần tử `function_call`, kết quả thành `function_call_output`, nối bằng `call_id` |
-| Embedding | Embeddings API, `text-embedding-3-small` |
+| Embedding | Embeddings API, `text-embedding-3-small`, chỉ dùng khi `EMBED_PROVIDER=openai` |
 | Đổi mô hình | Biến môi trường `OPENAI_MODEL_GENERATE`, `OPENAI_MODEL_CLASSIFY`, `OPENAI_MODEL_EMBED`, không cần sửa mã |
 | Thử lại | SDK đặt `max_retries=0`; chỉ lớp cha thử lại đúng 1 lần khi quá 20 giây |
 | Lưu trữ phía OpenAI | `store=False`: OpenAI không giữ nội dung hội thoại nhân sự. Hệ thống không dùng `previous_response_id`, lịch sử đã nằm trong Odoo (mục 4.3) |
@@ -1050,24 +1052,38 @@ Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ 
 | Cắt bảng | `chunker.split` | Cắt theo dòng, lặp lại dòng tiêu đề bảng, không chồng lấn | "Nghỉ cưới \| 3" đứng một mình thì không biết 3 là gì. |
 | Ước lượng token | `chunker.estimate_tokens` | 2,2 ký tự một token | Đo bằng bộ mã hóa thật trên 634 đoạn tiếng Việt: 90% lệch dưới 18%. Không phải cài thêm `tiktoken` vào ảnh Odoo. |
 | Gắn ngữ cảnh | `chunker.split` | Thêm `section_title` vào đầu mỗi chunk | Một đoạn viết "được nghỉ 03 ngày" không có nghĩa nếu tách khỏi tiêu đề "Nghỉ việc riêng hưởng nguyên lương". |
-| Sinh vector | `EmbeddingService` | Lô 20 đoạn, thử lại tối đa 2 lần, chờ 1 rồi 2 giây | Cân bằng giữa số lượt gọi mạng và rủi ro mất cả lô khi lỗi. Khóa sai thì không thử lại. Quá thời gian chờ thì chỉ thử lại một lần (đã có trong `LlmClient`), để nút bấm không treo quá lâu. |
+| Sinh vector | `EmbeddingService` | Lô 20 đoạn, thử lại tối đa 2 lần, chờ 1 rồi 2 giây | Cân bằng giữa số lượt gọi mạng và rủi ro mất cả lô khi lỗi. Khóa sai hoặc quá thời gian chờ thì tầng này không thử lại, để nút bấm không treo quá lâu (`LlmClient` đã tự thử lại một lần khi quá thời gian chờ). |
 | Nạp kho | `KnowledgeIndex.upsert` | Kèm metadata đầy đủ | Metadata là cơ sở để lọc theo tài liệu và để dựng khối trích dẫn. |
+
+**Nhà cung cấp embedding (DEC-18).** `bootstrap.embedding_service(env)` chọn theo biến `EMBED_PROVIDER`, không phụ thuộc nhà cung cấp chat:
+
+| Việc | `local` (mặc định) | `openai` |
+|---|---|---|
+| Lớp cài đặt | `LocalEmbedder` (`adapters/local_embedding.py`) | `OpenAIClient` |
+| Mô hình | `intfloat/multilingual-e5-small`, giấy phép MIT, 384 chiều | `text-embedding-3-small`, 1536 chiều |
+| Chạy ở đâu | Dịch vụ `embedding` trong docker-compose (Text Embeddings Inference), trên CPU, khoảng 1,2 GB RAM | Máy chủ OpenAI |
+| Khóa API | Không cần | `OPENAI_API_KEY` hoặc khóa OpenAI ở Settings |
+| Câu hỏi và đoạn quy chế | Mã hóa khác nhau: tiền tố `query: ` và `passage: `. Vì vậy câu hỏi phải gọi `embed_query()`, không gọi `embed()` | Mã hóa như nhau |
+| Ngưỡng `min_score` | 0,85 | 0,62 |
+| Chưa sẵn sàng | Ném `EmbeddingUnavailable`; form tài liệu báo đợi tải mô hình rồi bấm lại | Ném lỗi theo bảng ở 5.1 |
+
+Tiền tố nằm trong `LocalEmbedder`, nơi gọi không phải biết. Lần chạy đầu dịch vụ tự tải mô hình khoảng 490 MB vào volume `embedding-data`, sau đó chạy không cần mạng. Dịch vụ `odoo` không khai `depends_on` tới `embedding`: chat và các công cụ vẫn chạy khi embedding chưa sẵn sàng, và CI không phải tải mô hình. Thử trên máy mình bằng `tools/thu_embedding.py`.
 
 ### **5.3.2. Giai đoạn truy hồi và sinh câu trả lời**
 
 ```python
 # services/application/rag_service.py (rút gọn)
-SIMILARITY_THRESHOLD = 0.62   # cấu hình được qua ir.config_parameter
 TOP_K = 5
+# Ngưỡng lấy từ embedding.min_score vì mỗi mô hình có thang điểm riêng (DEC-18)
 # ChromaKnowledgeIndex đổi khoảng cách cosine của Chroma thành điểm: score = 1 - distance
 # (Chroma trả khoảng cách, không trả độ tương đồng — POC-12)
 
 def answer(self, question, history, document_ids):
-    vector = self.embedding.embed([question])[0]
+    vector = self.embedding.embed_query(question)
     # document_ids: get_retrievable_documents().ids, lấy từ Odoo ở mỗi lượt hỏi
     hits = self.index.search(vector, document_ids, k=TOP_K)
 
-    if not hits or hits[0].score < SIMILARITY_THRESHOLD:
+    if not hits or hits[0].score < self.embedding.min_score:
         return self.fallback.no_grounding()        # REQ-RAG-04
 
     prompt = self.prompt_builder.build_rag(question, hits, history)
@@ -1106,10 +1122,13 @@ Quy tắc 1 được viết nhấn mạnh có chủ đích. Mô hình ngôn ng�
 
 | **Điểm tương đồng cao nhất** | **Hành vi** |
 |---|---|
-| ≥ 0,80 | Trả lời bình thường, trích dẫn các đoạn có điểm ≥ 0,70. |
-| 0,62 – 0,79 | Trả lời kèm câu lưu ý rằng quy định tìm được có thể chưa bao quát hết trường hợp, khuyến nghị xác nhận lại với HR. |
-| < 0,62 | Không gọi mô hình sinh văn bản. Trả thông điệp chưa tìm thấy căn cứ. |
+| Từ ngưỡng `min_score` trở lên | Gọi mô hình sinh câu trả lời, trích dẫn các đoạn đạt ngưỡng. Mô hình vẫn phải trả lời "chưa có căn cứ" nếu các đoạn không đủ (quy tắc 2 của prompt). |
+| Dưới ngưỡng | Không gọi mô hình sinh văn bản. Trả thông điệp chưa tìm thấy căn cứ. |
 | Không có kết quả | Như trên, kèm gợi ý HR bổ sung tài liệu nếu đây là câu hỏi thường gặp. |
+
+Ngưỡng theo mô hình: 0,85 cho `multilingual-e5-small`, 0,62 cho `text-embedding-3-small`. Điểm của E5 dồn ở mức cao, câu không liên quan vẫn được khoảng 0,76, nên dùng nhầm 0,62 thì không chặn được câu nào.
+
+**Ngưỡng một mình không đủ để từ chối.** Đo ngày 26/12/2026 trên quy chế mẫu, ngưỡng 0,85 giữ đủ 50/50 câu có đáp án nhưng chỉ chặn 7/20 câu ngoài quy chế: câu "Nghỉ chăm con ốm được mấy ngày một năm?" rất giống Điều 4 về nghỉ ốm dù quy chế không quy định. Các câu còn lại dựa vào bước mô hình tự nhận là thiếu căn cứ, nên bước đó bắt buộc phải có (HTA-16) và phải đo riêng (HTA-70). Số đo: `docs/testing/evidence/HTA-15_embedding_e5_ket_qua_test.txt`.
 
 ## **5.4. Function Calling**
 
@@ -1614,8 +1633,8 @@ Trong `summary` của `create_leave`: `reason` chỉ có khi người dùng nêu
 Trình duyệt  →  POST /chat/send  {"message": "Nghỉ 5 ngày liên tục có cần báo trước không?"}
 Controller   →  kiểm tra phiên, độ dài, hạn mức  →  lưu tin người dùng
 Orchestrator →  IntentRouter.classify()  →  "policy_query"
-             →  EmbeddingService.embed()  →  KnowledgeIndex.search(k=5)
-             →  khoảng cách gần nhất 0,21 (≤ 0,38 nên đạt ngưỡng)
+             →  EmbeddingService.embed_query()  →  KnowledgeIndex.search(k=5)
+             →  điểm cao nhất 0,88 (≥ 0,85 nên đạt ngưỡng)
              →  PromptBuilder.build_rag()  →  LlmClient.generate()
 Controller   ←  {"status":"ok","data":{"message_id":128,"answer":"Theo quy chế…",
                  "citations":[{"document_id":7,"chunk_index":4,"title":"Quy chế nhân sự 2026","page":12, …}],
@@ -1676,7 +1695,7 @@ Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. L�
 | Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_NOT_CONFIGURED` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
 | Khóa API sai hoặc hết tiền | `LlmClient` | `PROVIDER_ERROR`, câu chỉ sang mục Time Off, không mời thử lại; controller ghi nhật ký `provider_error` | Hiện câu dự phòng |
 | Lỗi lập trình bất ngờ ở endpoint của trợ lý, kể cả lỗi SQL | `ChatController._run` | Handler chạy trong savepoint: lỗi giữa chừng thì hoàn tác mọi thứ đã ghi trong lượt đó, trả `INTERNAL_ERROR`, traceback chỉ ghi log server. Riêng xung đột ghi đồng thời (`PG_CONCURRENCY_EXCEPTIONS_TO_RETRY`) ném lên để Odoo tự chạy lại yêu cầu | Hiện câu dự phòng; không có gì được lưu |
-| Truy hồi dưới ngưỡng 0,62 | `RagService`, trước khi sinh văn bản | `status = ok`, `answer` là câu "chưa có căn cứ", `citations` rỗng | Hiện câu trả lời bình thường, không có khối nguồn |
+| Truy hồi dưới ngưỡng `min_score` (5.3.3) | `RagService`, trước khi sinh văn bản | `status = ok`, `answer` là câu "chưa có căn cứ", `citations` rỗng | Hiện câu trả lời bình thường, không có khối nguồn |
 | Mô hình trả tham số sai lược đồ | Orchestrator | thử lại 1 lần, rồi câu dự phòng | Như trên |
 | Mô hình gọi `submit_leave_request` | Orchestrator | từ chối, ghi nhật ký `TOOL_NOT_ALLOWED` | Người dùng không thấy gì bất thường; đơn không được tạo |
 | Bản nháp quá 15 phút | `/chat/confirm` | `DRAFT_EXPIRED` | Mời hỏi lại để lập bản nháp mới |
@@ -1850,6 +1869,13 @@ services:
     volumes:
       - chroma-data:/data               # Chroma 1.x lưu ở /data, không phải /chroma/chroma
 
+  embedding:                            # tạo vector, không cần khóa (DEC-18)
+    image: ghcr.io/huggingface/text-embeddings-inference:${EMBED_IMAGE_TAG:-cpu-1.10}
+    command: --model-id intfloat/multilingual-e5-small ...   # đủ tham số trong docker-compose.yml
+    mem_limit: 2g
+    volumes:
+      - embedding-data:/data            # mô hình tải một lần, khoảng 490 MB
+
   odoo:
     build: .                            # Dockerfile: FROM odoo:19.0 + thư viện module
     depends_on:
@@ -1866,6 +1892,8 @@ services:
       AI_PROVIDER: ${AI_PROVIDER:-deepseek}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-}
+      EMBED_PROVIDER: ${EMBED_PROVIDER:-local}
+      EMBED_URL: ${EMBED_URL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     volumes:
       - ./hr_timeoff_assistant:/mnt/extra-addons/hr_timeoff_assistant
@@ -1874,6 +1902,7 @@ services:
 volumes:
   db-data:
   chroma-data:
+  embedding-data:
   odoo-data:
 ```
 
@@ -1882,7 +1911,7 @@ volumes:
 | **Bước** | **Thao tác** | **Kiểm chứng** |
 |---|---|---|
 | 1 | Sao chép `.env.example` thành `.env`, điền `DB_PASSWORD` | Tệp `.env` tồn tại và không nằm trong Git |
-| 2 | `docker compose up -d` | Ba container ở trạng thái running |
+| 2 | `docker compose up -d` | Bốn container ở trạng thái running; lần đầu `embedding` cần vài phút để tải mô hình |
 | 3 | Truy cập `localhost:8069`, tạo cơ sở dữ liệu | Màn hình đăng nhập hiện ra |
 | 4 | Bấm **Update Apps List**, cài **HR & Time Off Assistant** (tự kéo theo `hr_holidays`) | Menu Time Off và biểu tượng trợ lý ở systray xuất hiện |
 | 5 | Settings → Trợ lý nghỉ phép: chọn nhà cung cấp, nhập API key, bấm **Kiểm tra kết nối** | Thông báo thành công kèm thời gian phản hồi |
@@ -1899,7 +1928,10 @@ volumes:
 | `AI_PROVIDER` | Không | `deepseek` | `deepseek` (DEC-15) hoặc `openai` (DEC-02). `claude` chờ HTA-66. |
 | `DEEPSEEK_API_KEY` | Không | — | Khóa cho phần chat; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings. Settings lưu khóa riêng cho từng nhà cung cấp ở `hr_timeoff_assistant.api_key_deepseek`, `api_key_openai`, `api_key_claude`; trợ lý chỉ đọc khóa của bên đang dùng, để khóa của bên này không bị gửi sang bên kia. |
 | `DEEPSEEK_MODEL` | Không | `deepseek-flash` | Đổi mô hình chat mà không sửa mã. |
-| `OPENAI_API_KEY` | Không | — | Khóa cho embedding (nhánh tra quy chế), và cho cả chat khi `AI_PROVIDER=openai`. Để trống thì embedding đọc khóa OpenAI lưu ở Settings (`hr_timeoff_assistant.api_key_openai`), kể cả khi chat đang dùng nhà cung cấp khác. |
+| `EMBED_PROVIDER` | Không | `local` | `local`: mô hình chạy trong Docker, không cần khóa. `openai`: `text-embedding-3-small`. Đổi thì phải lập chỉ mục lại (DEC-18). |
+| `EMBED_URL` | Không | `http://embedding:80` | Địa chỉ dịch vụ embedding khi không chạy trong Compose. |
+| `EMBED_IMAGE_TAG` | Không | `cpu-1.10` | Máy Mac chip M đặt `cpu-arm64-1.10`. |
+| `OPENAI_API_KEY` | Không | — | Chỉ cần khi `AI_PROVIDER=openai` hoặc `EMBED_PROVIDER=openai`. Để trống thì embedding đọc khóa OpenAI lưu ở Settings (`hr_timeoff_assistant.api_key_openai`), kể cả khi chat đang dùng nhà cung cấp khác. |
 | `ANTHROPIC_API_KEY` | Không | — | Chỉ cần khi dùng Claude. |
 
 ## **10.4. Tích hợp liên tục**
@@ -2076,3 +2108,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.22 | 24/12/2026 | Đô (vùng 03) | DEC-17: `message.citations` là bản chụp JSON thay cho `citation_ids`, kèm cách thống kê REQ-RAG-06 (3.3.2, chương 4); khuôn `citations` ở 7.4 dùng `document_id`, `chunk_index` thay cho `chunk_id` |
 | 1.23 | 24/12/2026 | Đô (vùng 03) | HTA-72: thêm 5.6 về câu hỏi nối tiếp; 5.2 thêm phần hội thoại trước vào prompt phân loại; 5.4.3 cho công cụ hiện thẻ chạy sau một lần tra cứu; `ConversationStore.recent()` (2.1.2, 2.3) |
 | 1.26 | 26/12/2026 | Đức (vùng 01) | HTA-67: thẻ xác nhận. Trạng thái `isActing` và cách xử lý từng mã lỗi (6.2), thẻ rút đơn (6.3), khuôn `summary` của `withdraw_leave` (7.4); việc bật `prepare_leave_request` chuyển sang HTA-24 (5.4.2). Bản 1.24, 1.25 nằm ở PR #65, #66 |
+| 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |

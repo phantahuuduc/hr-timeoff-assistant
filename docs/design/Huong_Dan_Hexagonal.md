@@ -68,7 +68,7 @@ Ticket sắp tới:
 | Ticket | Người làm | Đặt ở đâu |
 |------------------------------|------------|----------------------------------------------------------|
 | HTA-14 Nạp DOCX | Khiêm | Model ở `models/`. Đọc DOCX ở `adapters/docx_ingestion.py` |
-| HTA-15 Tách đoạn, embedding | Đô | Cắt đoạn ở `domain/chunker.py`, các bước ở `application/indexing_service.py`. ChromaDB ở `adapters/chroma_index.py`, sau cổng `KnowledgeIndex` |
+| HTA-15 Tách đoạn, embedding | Đô | Cắt đoạn ở `domain/chunker.py`, các bước ở `application/indexing_service.py`. ChromaDB ở `adapters/chroma_index.py`, sau cổng `KnowledgeIndex`. Mô hình embedding ở `adapters/local_embedding.py`, sau cổng `Embedder` (DEC-18) |
 | HTA-16 Hỏi đáp có trích dẫn | Khiêm | `application/rag_service.py` |
 | HTA-19 Số dư | Khiêm | Công cụ ở `application/tools/`. Số dư đã có sẵn `ctx.leave.balances()` |
 | HTA-20 Xung đột lịch | Đô | `application/tools/leave_conflict.py`, ba phương thức mới trong `LeavePort` |

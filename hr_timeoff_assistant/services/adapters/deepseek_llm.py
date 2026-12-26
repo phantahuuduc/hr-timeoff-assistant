@@ -1,11 +1,10 @@
-"""Cài đặt cổng ``LlmClient`` bằng DeepSeek, embedding ủy quyền cho OpenAI (HTA-62; DEC-15; SDS 5.1).
+"""Cài đặt cổng ``LlmClient`` bằng DeepSeek (HTA-62; DEC-15; SDS 5.1).
 
 Truy vết: HTA-62 → REQ-CHAT-02, REQ-INT-01, REQ-FUNC-01, NFR-04, NFR-14 → SDS 5.1, 9.1 → T-CHAT-02, T-INT-01.
 
 DeepSeek nhận đúng khuôn Chat Completions của OpenAI nên dùng lại SDK ``openai`` đã ghim trong
-``Dockerfile``, chỉ đổi ``base_url``. DeepSeek không có API embedding: ``embed()`` chuyển cho
-``embedder`` (``OpenAIClient``, do ``llm_factory.py`` truyền vào). Chưa có khóa embedding thì chat vẫn
-chạy, chỉ nhánh tra quy chế (HTA-15, HTA-16) báo chưa cấu hình.
+``Dockerfile``, chỉ đổi ``base_url``. DeepSeek không có API embedding; nhánh tra quy chế
+(HTA-15, HTA-16) lấy vector từ ``bootstrap.embedding_service`` (DEC-18), không qua lớp này.
 """
 
 from __future__ import annotations
@@ -31,12 +30,10 @@ INCOMPLETE = ("length", "insufficient_system_resource")
 class DeepSeekClient(LlmClient):
     """Thử lại do lớp cha lo (đúng 1 lần khi quá thời gian chờ), nên SDK đặt ``max_retries=0``."""
 
-    def __init__(self, *, api_key: str, embedder: LlmClient | None = None, model: str | None = None,
-                 sdk_client: Any = None):
+    def __init__(self, *, api_key: str, model: str | None = None, sdk_client: Any = None):
         if not api_key and sdk_client is None:
             raise LlmNotConfigured("Chưa cấu hình khóa API.")
         self._api_key = api_key
-        self._embedder = embedder
         self._sdk_client = sdk_client  # test truyền bản giả; chạy thật thì tạo lúc cần
         self.model = model or os.environ.get("DEEPSEEK_MODEL") or DEFAULT_MODEL
 
@@ -76,10 +73,7 @@ class DeepSeekClient(LlmClient):
         }
 
     def _embed(self, texts):
-        if self._embedder is None:
-            raise LlmNotConfigured("DeepSeek không có embedding; cần OPENAI_API_KEY cho phần này (DEC-15).")
-        # Gọi _embed chứ không gọi embed: lớp cha đang lo thử lại, gọi embed thì thử lại hai tầng.
-        return self._embedder._embed(texts)
+        raise LlmNotConfigured("DeepSeek không có embedding; dùng bootstrap.embedding_service (DEC-18).")
 
     # --- gọi SDK ---------------------------------------------------------------
 
