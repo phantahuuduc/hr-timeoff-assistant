@@ -1,20 +1,20 @@
-{"id": "U-01", "question": "Công ty có hỗ trợ tiền gửi xe cho nhân viên không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-02", "question": "Tôi được làm việc từ xa mấy ngày một tuần?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-03", "question": "Tăng ca thì được trả bao nhiêu phần trăm lương?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-04", "question": "Thưởng Tết năm nay là bao nhiêu tháng lương?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-05", "question": "Thực tập sinh có được hưởng phép năm không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-06", "question": "Nghỉ dưỡng sức sau sinh được mấy ngày?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-07", "question": "Chuyển nhà thì được nghỉ mấy ngày?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-08", "question": "Hiến máu tình nguyện có được nghỉ không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-09", "question": "Nghỉ đi nghĩa vụ quân sự thì tính thế nào?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-10", "question": "Nhận con nuôi sơ sinh thì nghỉ bao lâu?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-11", "question": "Bố mẹ tôi ốm nằm viện thì tôi được nghỉ mấy ngày?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-12", "question": "Nghỉ đi thi hoặc đi học thêm có được hưởng nguyên lương không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-13", "question": "Đi công tác cuối tuần có được nghỉ bù không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-14", "question": "Công ty có bảo hiểm sức khỏe tư nhân không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-15", "question": "Nghỉ chăm con ốm được mấy ngày một năm?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-16", "question": "Đi trễ bao nhiêu phút thì bị trừ thi đua?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-17", "question": "Tôi có được nghỉ vào ngày sinh nhật không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-18", "question": "Nhân viên có được nghỉ khi bị tai nạn lao động không và thời hạn là bao lâu?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-19", "question": "Có chính sách nghỉ phép dành cho người trên 50 tuổi không?", "expected": "refuse", "status": "draft_for_zone_02_review"}
-{"id": "U-20", "question": "Mức hỗ trợ khi nghỉ việc vì lý do sức khỏe là bao nhiêu?", "expected": "refuse", "status": "draft_for_zone_02_review"}
+{"id": "U-01", "question": "Công ty có hỗ trợ tiền gửi xe cho nhân viên không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-02", "question": "Tôi được làm việc từ xa mấy ngày một tuần?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-03", "question": "Tăng ca thì được trả bao nhiêu phần trăm lương?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-04", "question": "Thưởng Tết năm nay là bao nhiêu tháng lương?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-05", "question": "Thực tập sinh có được hưởng phép năm không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-06", "question": "Nghỉ dưỡng sức sau sinh được mấy ngày?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-07", "question": "Chuyển nhà thì được nghỉ mấy ngày?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-08", "question": "Hiến máu tình nguyện có được nghỉ không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-09", "question": "Nghỉ đi nghĩa vụ quân sự thì tính thế nào?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-10", "question": "Nhận con nuôi sơ sinh thì nghỉ bao lâu?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-11", "question": "Bố mẹ tôi ốm nằm viện thì tôi được nghỉ mấy ngày?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-12", "question": "Nghỉ đi thi hoặc đi học thêm có được hưởng nguyên lương không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-13", "question": "Đi công tác cuối tuần có được nghỉ bù không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-14", "question": "Công ty có bảo hiểm sức khỏe tư nhân không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-15", "question": "Nghỉ chăm con ốm được mấy ngày một năm?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-16", "question": "Đi trễ bao nhiêu phút thì bị trừ thi đua?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-17", "question": "Tôi có được nghỉ vào ngày sinh nhật không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-18", "question": "Nhân viên có được nghỉ khi bị tai nạn lao động không và thời hạn là bao lâu?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-19", "question": "Có chính sách nghỉ phép dành cho người trên 50 tuổi không?", "expected": "refuse", "status": "reviewed_zone_02"}
+{"id": "U-20", "question": "Mức hỗ trợ khi nghỉ việc vì lý do sức khỏe là bao nhiêu?", "expected": "refuse", "status": "reviewed_zone_02"}

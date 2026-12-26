@@ -20,6 +20,7 @@ class LeaveBalance:
     taken: float
     pending: float  # đã nộp, đang chờ duyệt
     remaining: float  # đã trừ cả phần chờ duyệt
+    request_unit: str = "day"  # "day", "half_day" hoặc "hour" từ hr.leave.type.request_unit
 
 
 @dataclass(frozen=True)
