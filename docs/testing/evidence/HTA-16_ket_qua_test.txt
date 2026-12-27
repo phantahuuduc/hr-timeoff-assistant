@@ -1,412 +1,228 @@
-Bắt đầu 2026-12-27 11:54:44 — Python 3.12.10 — win32
-
+Bắt đầu 2026-12-27 12:13:02 — Python 3.12.10 — win32
 === 1/3  Kiểm tra mã (ruff) ===
-> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m ruff check hr_timeoff_assistant
 All checks passed!
-
 === 2/3  Test thuần Python (không cần Docker) ===
-> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s leave_rules/tests -t .
-..........................
-----------------------------------------------------------------------
-Ran 26 tests in 0.008s
-
+Ran 26 tests in 0.010s
 OK
-> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s services/tests -t .
-...........................................................................................................................................................................................................................................................................................................................................................................................
-----------------------------------------------------------------------
-Ran 379 tests in 0.968s
-
+Ran 379 tests in 1.119s
 OK
 Bộ leave_rules: 26 ca đạt.
 Bộ services/tests: 379 ca đạt.
-
 === 3/3  Test trong Odoo 19 (Docker) ===
-> docker compose build odoo
- Image hr-timeoff-assistant-odoo Building 
-#1 [internal] load local bake definitions
-#1 reading from stdin 541B done
-#1 DONE 0.0s
-
-#2 [internal] load build definition from Dockerfile
-#2 transferring dockerfile: 716B 0.0s done
-#2 DONE 0.1s
-
-#3 [internal] load metadata for docker.io/library/odoo:19.0
-#3 ...
-
-#4 [auth] library/odoo:pull token for registry-1.docker.io
-#4 DONE 0.0s
-
-#3 [internal] load metadata for docker.io/library/odoo:19.0
-#3 DONE 6.4s
-
-#5 [internal] load .dockerignore
-#5 transferring context: 2B done
-#5 DONE 0.0s
-
-#6 [1/2] FROM docker.io/library/odoo:19.0@sha256:ecba90513ed3f4e79e062abd52ce049391a958c2a243084ef12aec2a1d2876e2
-#6 resolve docker.io/library/odoo:19.0@sha256:ecba90513ed3f4e79e062abd52ce049391a958c2a243084ef12aec2a1d2876e2 0.0s done
-#6 DONE 0.2s
-
-#6 [1/2] FROM docker.io/library/odoo:19.0@sha256:ecba90513ed3f4e79e062abd52ce049391a958c2a243084ef12aec2a1d2876e2
-#6 sha256:6330769134ff8bde49989de83e5c94a48fae84004f607cae462197b98943d579 0B / 878B 0.2s
-#6 sha256:cdd4a30bfddabb78c1dc6c14bd3458e25793e3809dbfbeed0d310226ef079106 0B / 555B 0.2s
-#6 sha256:713183dd2c5fe352b99f762c74110dfe673c4557fed02567c1aed155e2d0b816 0B / 598B 0.2s
-#6 sha256:a9d12f6c255a45362fa4ff8dcb70d2c04a3d3591b12a3f8a9c92daadaefaf446 0B / 716B 0.2s
-#6 sha256:6330769134ff8bde49989de83e5c94a48fae84004f607cae462197b98943d579 878B / 878B 1.2s done
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 0B / 420.36MB 0.2s
-#6 sha256:cdd4a30bfddabb78c1dc6c14bd3458e25793e3809dbfbeed0d310226ef079106 555B / 555B 1.8s done
-#6 sha256:5d53cab4208370c6bf0bc02000f39bc9ca037a5f85a558988f3184ff168edeed 0B / 886.11kB 0.2s
-#6 sha256:a9d12f6c255a45362fa4ff8dcb70d2c04a3d3591b12a3f8a9c92daadaefaf446 716B / 716B 2.5s done
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 0B / 16.68MB 0.2s
-#6 sha256:713183dd2c5fe352b99f762c74110dfe673c4557fed02567c1aed155e2d0b816 598B / 598B 4.1s done
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 0B / 238.76MB 0.2s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 0B / 420.36MB 5.3s
-#6 sha256:5d53cab4208370c6bf0bc02000f39bc9ca037a5f85a558988f3184ff168edeed 0B / 886.11kB 5.3s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 0B / 16.68MB 5.3s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 0B / 238.76MB 5.3s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 1.05MB / 420.36MB 10.4s
-#6 sha256:5d53cab4208370c6bf0bc02000f39bc9ca037a5f85a558988f3184ff168edeed 886.11kB / 886.11kB 10.1s done
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 0B / 16.68MB 10.4s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 0B / 238.76MB 10.4s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 1.05MB / 420.36MB 15.5s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 1.05MB / 16.68MB 14.0s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 0B / 238.76MB 15.5s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 2.10MB / 16.68MB 17.6s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 3.15MB / 420.36MB 20.6s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 3.15MB / 16.68MB 20.4s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 1.05MB / 238.76MB 20.6s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 4.19MB / 16.68MB 23.7s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 5.24MB / 420.36MB 25.6s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 5.24MB / 16.68MB 27.1s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 2.10MB / 238.76MB 25.6s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 8.39MB / 420.36MB 30.7s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 6.29MB / 16.68MB 31.2s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 3.15MB / 238.76MB 30.7s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 9.44MB / 420.36MB 35.8s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 6.29MB / 16.68MB 36.3s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 3.15MB / 238.76MB 35.8s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 9.44MB / 420.36MB 40.9s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 7.34MB / 16.68MB 41.4s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 4.19MB / 238.76MB 40.9s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 11.53MB / 420.36MB 46.0s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 8.39MB / 16.68MB 45.6s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 5.24MB / 238.76MB 46.0s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 9.44MB / 16.68MB 49.3s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 15.73MB / 420.36MB 51.1s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 10.49MB / 16.68MB 51.3s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 7.34MB / 238.76MB 51.1s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 11.53MB / 16.68MB 52.8s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 12.58MB / 16.68MB 53.8s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 25.17MB / 420.36MB 56.2s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 13.63MB / 16.68MB 54.7s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 14.68MB / 16.68MB 55.6s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 15.73MB / 16.68MB 56.5s
-#6 sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 16.68MB / 16.68MB 57.1s done
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 12.58MB / 238.76MB 56.2s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 37.75MB / 420.36MB 61.3s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 19.92MB / 238.76MB 61.3s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 47.19MB / 420.36MB 66.4s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 26.21MB / 238.76MB 66.4s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 65.01MB / 420.36MB 71.5s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 34.60MB / 238.76MB 71.5s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 81.79MB / 420.36MB 76.6s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 46.14MB / 238.76MB 76.6s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 95.42MB / 420.36MB 81.7s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 58.72MB / 238.76MB 80.7s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 109.05MB / 420.36MB 86.8s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 71.30MB / 238.76MB 85.5s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 122.68MB / 420.36MB 91.9s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 82.84MB / 238.76MB 90.6s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 136.31MB / 420.36MB 97.0s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 95.42MB / 238.76MB 94.5s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 108.00MB / 238.76MB 98.8s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 152.04MB / 420.36MB 102.1s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 120.59MB / 238.76MB 102.1s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 169.87MB / 420.36MB 107.2s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 133.17MB / 238.76MB 106.5s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 183.50MB / 420.36MB 112.3s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 145.75MB / 238.76MB 110.2s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 193.99MB / 420.36MB 117.4s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 154.14MB / 238.76MB 115.3s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 203.42MB / 420.36MB 122.5s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 164.63MB / 238.76MB 120.4s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 216.01MB / 420.36MB 127.6s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 176.16MB / 238.76MB 125.5s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 224.40MB / 420.36MB 132.7s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 182.45MB / 238.76MB 130.6s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 229.64MB / 420.36MB 137.8s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 184.55MB / 238.76MB 135.7s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 244.32MB / 420.36MB 142.9s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 186.65MB / 238.76MB 140.8s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 264.24MB / 420.36MB 148.0s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 188.74MB / 238.76MB 145.9s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 279.97MB / 420.36MB 153.1s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 191.89MB / 238.76MB 151.0s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 299.89MB / 420.36MB 158.2s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 195.04MB / 238.76MB 156.1s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 316.67MB / 420.36MB 163.3s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 199.23MB / 238.76MB 161.2s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 329.25MB / 420.36MB 168.4s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 204.47MB / 238.76MB 166.3s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 339.74MB / 420.36MB 173.5s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 209.72MB / 238.76MB 171.4s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 352.32MB / 420.36MB 178.6s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 221.25MB / 238.76MB 176.5s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 368.05MB / 420.36MB 183.7s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 233.83MB / 238.76MB 181.2s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 373.29MB / 420.36MB 188.8s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 238.76MB / 238.76MB 186.3s
-#6 sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 238.76MB / 238.76MB 186.3s done
-#6 extracting sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 381.68MB / 420.36MB 193.9s
-#6 extracting sha256:7f3d54f6d4879b277cf17af215536211554ce2e94766b69c6b1e0d092d1420a2 9.6s done
-#6 extracting sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 391.12MB / 420.36MB 199.0s
-#6 extracting sha256:8399f75614b2c4ada438fe9ae3d150cc5e75dc6bc61af0995bc31a812b39c034 2.0s done
-#6 extracting sha256:5d53cab4208370c6bf0bc02000f39bc9ca037a5f85a558988f3184ff168edeed
-#6 extracting sha256:5d53cab4208370c6bf0bc02000f39bc9ca037a5f85a558988f3184ff168edeed 0.2s done
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 407.90MB / 420.36MB 204.1s
-#6 sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 420.36MB / 420.36MB 206.7s done
-#6 extracting sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b
-#6 extracting sha256:74eae4375ce485db9db81a8c3aad76a69d3d571014130aaf7074fc10be0ce47b 62.5s done
-#6 extracting sha256:a9d12f6c255a45362fa4ff8dcb70d2c04a3d3591b12a3f8a9c92daadaefaf446 0.0s done
-#6 extracting sha256:cdd4a30bfddabb78c1dc6c14bd3458e25793e3809dbfbeed0d310226ef079106 0.0s done
-#6 extracting sha256:713183dd2c5fe352b99f762c74110dfe673c4557fed02567c1aed155e2d0b816 0.1s done
-#6 extracting sha256:6330769134ff8bde49989de83e5c94a48fae84004f607cae462197b98943d579
-#6 extracting sha256:6330769134ff8bde49989de83e5c94a48fae84004f607cae462197b98943d579 0.0s done
-#6 DONE 270.9s
-
-#7 [2/2] RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed typing_extensions         chromadb-client==1.5.9         python-docx==1.2.0         openai==3.66.0         anthropic==2.19.0
-#7 0.914 + pip3 install --no-cache-dir --break-system-packages --ignore-installed typing_extensions chromadb-client==1.5.9 python-docx==1.2.0 openai==3.66.0 anthropic==2.19.0
-#7 2.497 Collecting typing_extensions
-#7 2.835   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
-#7 3.262 Collecting chromadb-client==1.5.9
-#7 3.340   Downloading chromadb_client-1.5.9-py3-none-any.whl.metadata (2.5 kB)
-#7 3.444 Collecting python-docx==1.2.0
-#7 3.527   Downloading python_docx-1.2.0-py3-none-any.whl.metadata (2.0 kB)
-#7 4.092 Collecting openai==3.66.0
-#7 4.170   Downloading openai-3.66.0-py3-none-any.whl.metadata (44 kB)
-#7 4.279      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 44.3/44.3 kB 361.0 kB/s eta 0:00:00
-#7 4.541 Collecting anthropic==2.19.0
-#7 4.624   Downloading anthropic-2.19.0-py3-none-any.whl.metadata (3.6 kB)
-#7 5.534 Collecting numpy>=1.22.5 (from chromadb-client==1.5.9)
-#7 5.654   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
-#7 5.862 Collecting opentelemetry-api>=1.2.0 (from chromadb-client==1.5.9)
-#7 5.950   Downloading opentelemetry_api-1.46.2-py3-none-any.whl.metadata (1.5 kB)
-#7 6.121 Collecting opentelemetry-exporter-otlp-proto-grpc>=1.2.0 (from chromadb-client==1.5.9)
-#7 6.262   Downloading opentelemetry_exporter_otlp_proto_grpc-1.46.2-py3-none-any.whl.metadata (2.7 kB)
-#7 6.409 Collecting opentelemetry-sdk>=1.2.0 (from chromadb-client==1.5.9)
-#7 6.502   Downloading opentelemetry_sdk-1.46.2-py3-none-any.whl.metadata (1.7 kB)
-#7 6.630 Collecting overrides>=7.3.1 (from chromadb-client==1.5.9)
-#7 6.707   Downloading overrides-7.7.0-py3-none-any.whl.metadata (5.8 kB)
-#7 7.223 Collecting pydantic>=2.0 (from chromadb-client==1.5.9)
-#7 7.348   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
-#7 7.560      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.0/144.0 kB 648.3 kB/s eta 0:00:00
-#7 7.693 Collecting pydantic-settings>=2.0 (from chromadb-client==1.5.9)
-#7 7.765   Downloading pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
-#7 7.906 Collecting tenacity>=8.2.3 (from chromadb-client==1.5.9)
-#7 7.987   Downloading tenacity-9.2.1-py3-none-any.whl.metadata (1.4 kB)
-#7 8.215 Collecting PyYAML>=6.0.0 (from chromadb-client==1.5.9)
-#7 8.301   Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
-#7 9.285 Collecting orjson>=3.9.12 (from chromadb-client==1.5.9)
-#7 9.507   Downloading orjson-3.13.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (42 kB)
-#7 9.514      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 42.2/42.2 kB 68.6 MB/s eta 0:00:00
-#7 9.670 Collecting httpx>=0.27.0 (from chromadb-client==1.5.9)
-#7 9.756   Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
-#7 9.916 Collecting jsonschema>=4.19.0 (from chromadb-client==1.5.9)
-#7 10.12   Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
-#7 10.71 Collecting pybase64>=1.4.1 (from chromadb-client==1.5.9)
-#7 10.81   Downloading pybase64-1.5.4-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl.metadata (12 kB)
-#7 12.40 Collecting lxml>=3.1.0 (from python-docx==1.2.0)
-#7 12.48   Downloading lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl.metadata (4.6 kB)
-#7 12.68 Collecting anyio<5,>=4.10.0 (from openai==3.66.0)
-#7 12.77   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
-#7 12.89 Collecting httpx2<3,>=2.12.0 (from openai==3.66.0)
-#7 12.98   Downloading httpx2-2.18.2-py3-none-any.whl.metadata (11 kB)
-#7 13.39 Collecting jiter<1,>=0.16.0 (from openai==3.66.0)
-#7 13.47   Downloading jiter-0.21.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (10 kB)
-#7 13.64 Collecting sniffio (from openai==3.66.0)
-#7 13.71   Downloading sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
-#7 14.00 Collecting docstring-parser<1,>=0.15 (from anthropic==2.19.0)
-#7 14.08   Downloading docstring_parser-0.18.0-py3-none-any.whl.metadata (3.5 kB)
-#7 14.35 Collecting idna>=2.8 (from anyio<5,>=4.10.0->openai==3.66.0)
-#7 14.43   Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
-#7 14.61 Collecting certifi (from httpx>=0.27.0->chromadb-client==1.5.9)
-#7 14.69   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
-#7 14.87 Collecting httpcore==1.* (from httpx>=0.27.0->chromadb-client==1.5.9)
-#7 14.95   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
-#7 15.09 Collecting h11>=0.16 (from httpcore==1.*->httpx>=0.27.0->chromadb-client==1.5.9)
-#7 15.22   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
-#7 15.40 Collecting httpcore2==2.18.2 (from httpx2<3,>=2.12.0->openai==3.66.0)
-#7 15.54   Downloading httpcore2-2.18.2-py3-none-any.whl.metadata (31 kB)
-#7 16.03 Collecting truststore>=0.10 (from httpx2<3,>=2.12.0->openai==3.66.0)
-#7 16.13   Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
-#7 16.48 Collecting attrs>=22.2.0 (from jsonschema>=4.19.0->chromadb-client==1.5.9)
-#7 16.56   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
-#7 16.70 Collecting jsonschema-specifications>=2023.03.6 (from jsonschema>=4.19.0->chromadb-client==1.5.9)
-#7 16.78   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
-#7 16.98 Collecting referencing>=0.28.4 (from jsonschema>=4.19.0->chromadb-client==1.5.9)
-#7 17.07   Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
-#7 18.23 Collecting rpds-py>=0.25.0 (from jsonschema>=4.19.0->chromadb-client==1.5.9)
-#7 18.30   Downloading rpds_py-2026.12.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (4.1 kB)
-#7 18.49 Collecting googleapis-common-protos~=1.57 (from opentelemetry-exporter-otlp-proto-grpc>=1.2.0->chromadb-client==1.5.9)
-#7 18.56   Downloading googleapis_common_protos-1.76.0-py3-none-any.whl.metadata (8.5 kB)
-#7 21.68 Collecting grpcio<2.0.0,>=1.63.2 (from opentelemetry-exporter-otlp-proto-grpc>=1.2.0->chromadb-client==1.5.9)
-#7 21.75   Downloading grpcio-1.86.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (3.8 kB)
-#7 21.91 Collecting opentelemetry-exporter-otlp-common==0.67b2 (from opentelemetry-exporter-otlp-proto-grpc>=1.2.0->chromadb-client==1.5.9)
-#7 22.00   Downloading opentelemetry_exporter_otlp_common-0.67b2-py3-none-any.whl.metadata (2.0 kB)
-#7 22.13 Collecting opentelemetry-exporter-otlp-proto-common==1.46.2 (from opentelemetry-exporter-otlp-proto-grpc>=1.2.0->chromadb-client==1.5.9)
-#7 22.23   Downloading opentelemetry_exporter_otlp_proto_common-1.46.2-py3-none-any.whl.metadata (1.9 kB)
-#7 22.36 Collecting opentelemetry-proto==1.46.2 (from opentelemetry-exporter-otlp-proto-grpc>=1.2.0->chromadb-client==1.5.9)
-#7 22.44   Downloading opentelemetry_proto-1.46.2-py3-none-any.whl.metadata (2.4 kB)
-#7 22.97 Collecting protobuf<8.0,>=5.0 (from opentelemetry-proto==1.46.2->opentelemetry-exporter-otlp-proto-grpc>=1.2.0->chromadb-client==1.5.9)
-#7 23.05   Downloading protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl.metadata (587 bytes)
-#7 23.30 Collecting opentelemetry-semantic-conventions==0.67b2 (from opentelemetry-sdk>=1.2.0->chromadb-client==1.5.9)
-#7 23.41   Downloading opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl.metadata (2.5 kB)
-#7 23.54 Collecting annotated-types>=0.6.0 (from pydantic>=2.0->chromadb-client==1.5.9)
-#7 23.61   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
-#7 26.18 Collecting pydantic-core==2.50.5 (from pydantic>=2.0->chromadb-client==1.5.9)
-#7 26.26   Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
-#7 26.40 Collecting typing-inspection>=0.4.4 (from pydantic>=2.0->chromadb-client==1.5.9)
-#7 26.49   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
-#7 26.82 Collecting python-dotenv>=1.2.2 (from pydantic-settings>=2.0->chromadb-client==1.5.9)
-#7 26.90   Downloading python_dotenv-1.2.5-py3-none-any.whl.metadata (33 kB)
-#7 27.25 Downloading chromadb_client-1.5.9-py3-none-any.whl (798 kB)
-#7 27.75    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 799.0/799.0 kB 1.7 MB/s eta 0:00:00
-#7 27.84 Downloading python_docx-1.2.0-py3-none-any.whl (252 kB)
-#7 28.06    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 253.0/253.0 kB 1.3 MB/s eta 0:00:00
-#7 28.15 Downloading openai-3.66.0-py3-none-any.whl (2.5 MB)
-#7 30.33    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.5/2.5 MB 1.2 MB/s eta 0:00:00
-#7 30.42 Downloading anthropic-2.19.0-py3-none-any.whl (3.0 MB)
-#7 32.11    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.0/3.0 MB 1.8 MB/s eta 0:00:00
-#7 32.19 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
-#7 32.21    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 3.7 MB/s eta 0:00:00
-#7 32.29 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
-#7 32.33    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 3.0 MB/s eta 0:00:00
-#7 32.42 Downloading docstring_parser-0.18.0-py3-none-any.whl (22 kB)
-#7 32.52 Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
-#7 32.54    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 3.0 MB/s eta 0:00:00
-#7 32.62 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
-#7 32.66    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 78.8/78.8 kB 7.0 MB/s eta 0:00:00
-#7 32.77 Downloading httpx2-2.18.2-py3-none-any.whl (100 kB)
-#7 32.80    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.3/100.3 kB 3.3 MB/s eta 0:00:00
-#7 32.88 Downloading httpcore2-2.18.2-py3-none-any.whl (87 kB)
-#7 32.92    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.4/87.4 kB 3.1 MB/s eta 0:00:00
-#7 33.05 Downloading jiter-0.21.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (456 kB)
-#7 33.32    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 456.7/456.7 kB 1.8 MB/s eta 0:00:00
-#7 33.44 Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
-#7 33.46    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 90.6/90.6 kB 6.5 MB/s eta 0:00:00
-#7 33.57 Downloading lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl (5.3 MB)
-#7 36.67    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.3/5.3 MB 1.7 MB/s eta 0:00:00
-#7 36.76 Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
-#7 46.49    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 1.5 MB/s eta 0:00:00
-#7 46.57 Downloading opentelemetry_api-1.46.2-py3-none-any.whl (66 kB)
-#7 46.66    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 66.1/66.1 kB 1.3 MB/s eta 0:00:00
-#7 46.81 Downloading opentelemetry_exporter_otlp_proto_grpc-1.46.2-py3-none-any.whl (20 kB)
-#7 46.98 Downloading opentelemetry_exporter_otlp_common-0.67b2-py3-none-any.whl (12 kB)
-#7 47.06 Downloading opentelemetry_exporter_otlp_proto_common-1.46.2-py3-none-any.whl (15 kB)
-#7 47.21 Downloading opentelemetry_proto-1.46.2-py3-none-any.whl (72 kB)
-#7 47.27    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 72.5/72.5 kB 1.4 MB/s eta 0:00:00
-#7 47.37 Downloading opentelemetry_sdk-1.46.2-py3-none-any.whl (143 kB)
-#7 47.49    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 143.5/143.5 kB 1.6 MB/s eta 0:00:00
-#7 47.58 Downloading opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl (223 kB)
-#7 47.71    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 223.1/223.1 kB 1.7 MB/s eta 0:00:00
-#7 47.81 Downloading orjson-3.13.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (130 kB)
-#7 47.87    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 130.6/130.6 kB 2.0 MB/s eta 0:00:00
-#7 47.96 Downloading overrides-7.7.0-py3-none-any.whl (17 kB)
-#7 48.04 Downloading pybase64-1.5.4-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl (50 kB)
-#7 48.06    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 51.0/51.0 kB 2.8 MB/s eta 0:00:00
-#7 48.17 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
-#7 48.71    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 902.4 kB/s eta 0:00:00
-#7 48.80 Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
-#7 51.96    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 717.9 kB/s eta 0:00:00
-#7 52.04 Downloading pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
-#7 52.30    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 85.1/85.1 kB 341.5 kB/s eta 0:00:00
-#7 52.38 Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (848 kB)
-#7 54.29    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 848.8/848.8 kB 447.7 kB/s eta 0:00:00
-#7 54.40 Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
-#7 54.49 Downloading tenacity-9.2.1-py3-none-any.whl (32 kB)
-#7 54.69 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
-#7 54.80 Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
-#7 54.90    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 67.5/67.5 kB 667.6 kB/s eta 0:00:00
-#7 54.98 Downloading googleapis_common_protos-1.76.0-py3-none-any.whl (307 kB)
-#7 55.51    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 307.7/307.7 kB 582.6 kB/s eta 0:00:00
-#7 55.59 Downloading grpcio-1.86.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (7.4 MB)
-#7 70.63    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.4/7.4 MB 492.3 kB/s eta 0:00:00
-#7 70.71 Downloading idna-3.22-py3-none-any.whl (70 kB)
-#7 70.89    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 70.7/70.7 kB 398.6 kB/s eta 0:00:00
-#7 70.98 Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
-#7 71.07 Downloading python_dotenv-1.2.5-py3-none-any.whl (25 kB)
-#7 71.18 Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
-#7 71.30 Downloading rpds_py-2026.12.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (370 kB)
-#7 71.92    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 370.8/370.8 kB 615.6 kB/s eta 0:00:00
-#7 72.01 Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
-#7 72.16 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
-#7 72.29 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
-#7 72.49    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 607.1 kB/s eta 0:00:00
-#7 72.63 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
-#7 72.82 Downloading protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl (360 kB)
-#7 73.46    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 360.7/360.7 kB 583.4 kB/s eta 0:00:00
-#7 74.70 WARNING: Skipping /usr/lib/python3.12/dist-packages/charset_normalizer-3.3.2.dist-info due to invalid metadata entry 'name'
-#7 75.18 Installing collected packages: typing_extensions, truststore, tenacity, sniffio, rpds-py, PyYAML, python-dotenv, pybase64, protobuf, overrides, orjson, numpy, lxml, jiter, idna, h11, docstring-parser, certifi, attrs, annotated-types, typing-inspection, referencing, python-docx, pydantic-core, opentelemetry-proto, opentelemetry-api, httpcore2, httpcore, grpcio, googleapis-common-protos, anyio, pydantic, opentelemetry-semantic-conventions, opentelemetry-exporter-otlp-proto-common, jsonschema-specifications, httpx2, httpx, pydantic-settings, opentelemetry-sdk, openai, jsonschema, anthropic, opentelemetry-exporter-otlp-common, opentelemetry-exporter-otlp-proto-grpc, chromadb-client
-#7 102.7 Successfully installed PyYAML-6.0.5 annotated-types-0.8.0 anthropic-2.19.0 anyio-4.16.0 attrs-26.1.0 certifi-2026.11.20 chromadb-client-1.5.9 docstring-parser-0.18.0 googleapis-common-protos-1.76.0 grpcio-1.86.1 h11-0.16.0 httpcore-1.0.9 httpcore2-2.18.2 httpx-0.29.0 httpx2-2.18.2 idna-3.22 jiter-0.21.0 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 lxml-6.2.1 numpy-2.5.5 openai-3.66.0 opentelemetry-api-1.46.2 opentelemetry-exporter-otlp-common-0.67b2 opentelemetry-exporter-otlp-proto-common-1.46.2 opentelemetry-exporter-otlp-proto-grpc-1.46.2 opentelemetry-proto-1.46.2 opentelemetry-sdk-1.46.2 opentelemetry-semantic-conventions-0.67b2 orjson-3.13.0 overrides-7.7.0 protobuf-7.37.1 pybase64-1.5.4 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.4 python-docx-1.2.0 python-dotenv-1.2.5 referencing-0.37.0 rpds-py-2026.12.2 sniffio-1.3.1 tenacity-9.2.1 truststore-0.10.5 typing-inspection-0.4.5 typing_extensions-4.16.0
-#7 102.7 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
-#7 DONE 105.1s
-
-#8 exporting to image
-#8 exporting layers
-#8 exporting layers 14.2s done
-#8 exporting manifest sha256:59ddfe01bf863ff9abbc3d77716b5f1e340c7260018da179c7dd83cb59ff24f8 0.0s done
-#8 exporting config sha256:d31eddcda163023136dd4be92a1575afabde5b45dce2efed3531a44ddb726867 0.0s done
-#8 exporting attestation manifest sha256:3de79ae535e6224cac2363539fc546570f290ea3c2342eefc06d3c3eeffa932b
-#8 exporting attestation manifest sha256:3de79ae535e6224cac2363539fc546570f290ea3c2342eefc06d3c3eeffa932b 0.0s done
-#8 exporting manifest list sha256:566b6c86531c52b0978d01c230deb218df0cfd8c80dbbdc23dfd905c7d98cebf 0.0s done
-#8 naming to docker.io/library/hr-timeoff-assistant-odoo:latest done
-#8 unpacking to docker.io/library/hr-timeoff-assistant-odoo:latest
-#8 unpacking to docker.io/library/hr-timeoff-assistant-odoo:latest 9.4s done
-#8 DONE 23.8s
-
-#9 resolving provenance for metadata file
-#9 DONE 0.1s
- Image hr-timeoff-assistant-odoo Built 
-> docker compose up -d db
- Container hr-timeoff-assistant-db-1 Running 
-> docker compose exec -T db dropdb -U odoo --if-exists hta_test
-dropdb: error: database removal failed: ERROR:  database "hta_test" is being accessed by other users
-DETAIL:  There are 6 other sessions using the database.
-> docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-enable --test-tags /hr_timeoff_assistant --stop-after-init --log-level=test
- Container hr-timeoff-assistant-db-1 Running 
- Container hr-timeoff-assistant-chroma-1 Running 
- Container hr-timeoff-assistant-db-1 Waiting 
- Container hr-timeoff-assistant-db-1 Healthy 
- Container hr-timeoff-assistant-odoo-run-af215c9ab36f Creating 
- Container hr-timeoff-assistant-odoo-run-af215c9ab36f Created 
-2026-12-27 05:01:46,630 1 WARNING ? odoo.tools.config: missing --http-interface/http_interface, using 0.0.0.0 by default, will change to 127.0.0.1 in 20.0 
-2026-12-27 05:01:46,631 1 INFO ? odoo: Odoo version 19.0-20261223 
-2026-12-27 05:01:46,631 1 INFO ? odoo: Using configuration file at /etc/odoo/odoo.conf 
-2026-12-27 05:01:46,631 1 INFO ? odoo: addons paths: _NamespacePath(['/usr/lib/python3/dist-packages/odoo/addons', '/var/lib/odoo/addons/19.0', '/mnt/extra-addons', '/usr/lib/python3/dist-packages/addons']) 
-2026-12-27 05:01:46,631 1 INFO ? odoo: database: odoo@db:5432 
-2026-12-27 05:01:47,552 1 INFO ? odoo.service.server: HTTP service (werkzeug) running on 699c6b5cc4fe:8069 
-2026-12-27 05:01:47,592 1 INFO hta_test odoo.tests.common: Importing test framework 
-2026-12-27 05:01:47,694 1 INFO hta_test odoo.modules.loading: loading 1 modules... 
-2026-12-27 05:01:47,705 1 INFO hta_test odoo.modules.loading: 1 modules loaded in 0.01s, 0 queries (+0 extra) 
-2026-12-27 05:01:47,777 1 INFO hta_test odoo.modules.loading: updating modules list 
-2026-12-27 05:01:47,792 1 INFO hta_test odoo.addons.base.models.ir_module: ALLOW access to module.update_list on [] to user __system__ #1 via n/a 
-2026-12-27 05:01:50,628 1 INFO hta_test odoo.modules.loading: loading 47 modules... 
-2026-12-27 05:01:56,618 1 INFO hta_test odoo.modules.loading: 47 modules loaded in 5.99s, 0 queries (+0 extra) 
-2026-12-27 05:01:58,020 1 INFO hta_test odoo.modules.loading: Modules loaded. 
-2026-12-27 05:01:58,092 1 INFO hta_test odoo.registry: Registry changed, signaling through the database 
-2026-12-27 05:01:58,098 1 INFO hta_test odoo.registry: Registry loaded in 10.544s 
-2026-12-27 05:01:58,102 1 INFO hta_test odoo.service.server: Starting post tests 
-2026-12-27 05:01:58,102 1 INFO hta_test odoo.service.server: 0 post-tests in 0.00s, 0 queries 
-2026-12-27 05:01:58,103 1 WARNING hta_test odoo.tests.result: 0 failed, 0 error(s) of 0 tests when loading database 'hta_test' 
-2026-12-27 05:01:58,103 1 INFO hta_test odoo.service.server: Initiating shutdown 
-2026-12-27 05:01:58,103 1 INFO hta_test odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
-2026-12-27 05:01:58,573 1 INFO hta_test odoo.sql_db: ConnectionPool(read/write;used=0/count=0/max=64): Closed 1 connections  
-> docker compose exec -T db dropdb -U odoo --if-exists hta_test
-dropdb: error: database removal failed: ERROR:  database "hta_test" is being accessed by other users
-DETAIL:  There are 6 other sessions using the database.
-
-CHƯA ĐẠT: Odoo chạy 0 ca với --test-tags /hr_timeoff_assistant. Kiểm tra lại nhãn (AGENTS.md 9.4).
-Nhật ký đầy đủ: D:\Downloads\hr-timeoff-assistant\run_tests.log
+2026-12-27 05:15:23,789 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestChat.test_chat_01_send_ok ... 
+2026-12-27 05:15:23,960 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestChat.test_chat_02_fallback_messages ... 
+2026-12-27 05:15:24,493 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestChat.test_chat_03_open_from_any_screen ... 
+2026-12-27 05:15:26,897 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestIntent.test_int_01_routing_with_fake_labels ... 
+2026-12-27 05:15:26,925 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestIntent.test_int_02_out_of_scope_refusal ... 
+2026-12-27 05:15:28,828 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestRag.test_rag_01_citation_required ... 
+2026-12-27 05:15:28,858 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestRag.test_rag_02_distance_threshold ... 
+2026-12-27 05:16:16,546 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:16,631 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:16,643 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:16,706 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:16,756 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/e94975e5-5fef-4dd5-8c0f-4e1529b3b766/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:16,775 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/e94975e5-5fef-4dd5-8c0f-4e1529b3b766/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:16,801 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_1c0c187c5e074593a084ed1ec98a8cf6 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,123 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,170 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,173 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,189 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,201 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_4862df84e1994e2eacbe3e15e18c24fa "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,249 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,302 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,304 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,317 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,331 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_0e5159199cb548889cc096e2f817b097 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,458 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,513 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,516 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,531 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,540 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4aec1099-76b2-41a9-b7c0-2638fe6fe426/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,543 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,633 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4aec1099-76b2-41a9-b7c0-2638fe6fe426/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,665 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4aec1099-76b2-41a9-b7c0-2638fe6fe426/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,723 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4aec1099-76b2-41a9-b7c0-2638fe6fe426/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,730 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4aec1099-76b2-41a9-b7c0-2638fe6fe426/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:17,747 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_23b02e7fb1374b7580ca0ec73e441e48 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,162 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,211 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,213 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,247 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,255 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/79c36588-6d6b-4196-8fa7-7713b3b08be4/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,270 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_e9bab96bd8aa4689b3cc7e4bd824a84f "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,435 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,501 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,504 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,526 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,536 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fae2f779-3ed8-406d-b2c1-0370fce28647/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,539 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,589 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fae2f779-3ed8-406d-b2c1-0370fce28647/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,622 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fae2f779-3ed8-406d-b2c1-0370fce28647/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,652 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fae2f779-3ed8-406d-b2c1-0370fce28647/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,685 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fae2f779-3ed8-406d-b2c1-0370fce28647/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,698 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fae2f779-3ed8-406d-b2c1-0370fce28647/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,714 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_eca53896239c4c11bacd7ae911538267 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,831 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,878 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,880 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,891 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,899 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/cc1eca00-5243-466f-a19c-6d5e7edb013c/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,902 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:22,947 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/cc1eca00-5243-466f-a19c-6d5e7edb013c/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,058 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/cc1eca00-5243-466f-a19c-6d5e7edb013c/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,130 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/cc1eca00-5243-466f-a19c-6d5e7edb013c/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,316 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/cc1eca00-5243-466f-a19c-6d5e7edb013c/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,374 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/cc1eca00-5243-466f-a19c-6d5e7edb013c/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,407 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_8fa73d2375204a26b49e26ba7b124ab2 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,591 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,640 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,643 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,658 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,668 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ad42ba2e-fbba-4a58-ae57-ae5c80438b0e/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,671 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,717 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ad42ba2e-fbba-4a58-ae57-ae5c80438b0e/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,740 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ad42ba2e-fbba-4a58-ae57-ae5c80438b0e/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,756 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_866e1777a1154d0dafb70e75a1ed0490 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,896 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,946 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,948 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,970 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,977 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fb0dcf47-b0f0-456c-bec2-ac527cf01c35/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:23,980 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,105 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fb0dcf47-b0f0-456c-bec2-ac527cf01c35/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,240 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fb0dcf47-b0f0-456c-bec2-ac527cf01c35/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,274 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fb0dcf47-b0f0-456c-bec2-ac527cf01c35/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,293 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/fb0dcf47-b0f0-456c-bec2-ac527cf01c35/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,314 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_b044b7fd115c44328e5f440da91f2ab4 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,493 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,533 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,535 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,556 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,563 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c0a6df59-65f8-4eb6-8f65-741e56ef3b54/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,566 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,646 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c0a6df59-65f8-4eb6-8f65-741e56ef3b54/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,736 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c0a6df59-65f8-4eb6-8f65-741e56ef3b54/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,828 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c0a6df59-65f8-4eb6-8f65-741e56ef3b54/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,902 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c0a6df59-65f8-4eb6-8f65-741e56ef3b54/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,931 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c0a6df59-65f8-4eb6-8f65-741e56ef3b54/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:24,965 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_8cf53d7f8712415588b990f67c3f39d0 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,099 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,156 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,159 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,178 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,185 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/72f31e2b-51b6-4b2d-b7a1-03a22ab6012a/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,199 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_01d3b48d1d35463da540b75bb9e4246a "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,400 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,455 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,457 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,479 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,488 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,491 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,537 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,581 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,614 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,709 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,735 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,768 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,793 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c2b4fcb1-1192-474a-98e5-c986157959b8/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:25,807 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_3ea69d393911411283ad78042e38c973 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,111 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,167 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,170 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,203 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,219 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_b5b4018ad6144ca59de1cbf70fea626a "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,292 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,337 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,340 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,362 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,365 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,422 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/8715b564-58fe-4fe3-9524-0caa7b7190ed/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,450 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/8715b564-58fe-4fe3-9524-0caa7b7190ed/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,462 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/8715b564-58fe-4fe3-9524-0caa7b7190ed/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,470 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/8715b564-58fe-4fe3-9524-0caa7b7190ed/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,479 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/8715b564-58fe-4fe3-9524-0caa7b7190ed/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,498 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_a302822e83484f4790baf0abffd65951 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,671 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,730 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,733 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,755 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,764 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ff37acea-cdcf-4835-a6d7-c61ff87beb24/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,767 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,818 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ff37acea-cdcf-4835-a6d7-c61ff87beb24/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,892 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ff37acea-cdcf-4835-a6d7-c61ff87beb24/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,897 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ff37acea-cdcf-4835-a6d7-c61ff87beb24/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,912 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ff37acea-cdcf-4835-a6d7-c61ff87beb24/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,922 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ff37acea-cdcf-4835-a6d7-c61ff87beb24/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:26,935 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_6d3b9a6f72f944e8b17358db9ac106ca "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,373 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,418 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,421 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,433 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,442 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c35eea04-ed06-442a-bd19-d8832a6e75ff/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,444 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,487 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c35eea04-ed06-442a-bd19-d8832a6e75ff/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,572 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c35eea04-ed06-442a-bd19-d8832a6e75ff/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,598 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c35eea04-ed06-442a-bd19-d8832a6e75ff/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,626 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_87fc198339ad49ad9c6ce76df7a2760b "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,676 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,739 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,742 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,762 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,765 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,804 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/b01d7138-11d0-4398-a01c-9440c40d416c/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,843 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,879 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,882 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,901 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,903 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,937 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/785bde75-0575-4b68-8d96-189d32ae9a13/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,949 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/b01d7138-11d0-4398-a01c-9440c40d416c/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,978 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/785bde75-0575-4b68-8d96-189d32ae9a13/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,984 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/b01d7138-11d0-4398-a01c-9440c40d416c/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:27,990 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/785bde75-0575-4b68-8d96-189d32ae9a13/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,000 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_34f0a473e6d04bc1971677f19e600193 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,013 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_11c6e07f8b2742ca89faff7f8ef4cc2f "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,051 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,085 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,087 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,105 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,107 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,144 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/5651aca5-b407-4f99-a64b-79a43ad4e13c/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,157 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/5651aca5-b407-4f99-a64b-79a43ad4e13c/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,197 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,231 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,233 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,242 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,244 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,278 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/d71015c2-31df-4446-b5f5-3e20bb78c282/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,289 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/d71015c2-31df-4446-b5f5-3e20bb78c282/query "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,301 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_e5small_test_b32aa8eac27a451ea6d03858bf318358 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,315 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_b32aa8eac27a451ea6d03858bf318358 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,353 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,389 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,392 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,403 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,415 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_452c1bc541644744a03b768dfc43ea84 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,550 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,606 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,610 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,634 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,653 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_1de8f046e140467bbf53d5f5a4d596b4 "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,827 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,905 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,909 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,947 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,962 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/92e3bff2-e0db-42e1-882f-ed1cc3c5444a/delete "HTTP/1.1 200 OK" 
+2026-12-27 05:16:28,966 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 05:16:29,029 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/92e3bff2-e0db-42e1-882f-ed1cc3c5444a/upsert "HTTP/1.1 200 OK" 
+2026-12-27 05:16:29,081 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_5407e62b54984991ba54f1261914545a "HTTP/1.1 200 OK" 
+2026-12-27 05:16:54,830 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_below_threshold_refuses_without_calling_generate ... 
+2026-12-27 05:16:54,910 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_citations_survive_document_reindexing ... 
+2026-12-27 05:16:55,010 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_employee_gets_citations_in_history_without_chunk_access ... 
+2026-12-27 05:16:55,087 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_hr_gets_citations_persisted_and_returned_in_history ... 
+2026-12-27 05:16:55,166 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_missing_openai_key_does_not_break_non_rag_chat ... 
+2026-12-27 05:17:02,592 1 INFO hta_test odoo.service.server: 279 post-tests in 160.53s, 51559 queries 
+2026-12-27 05:17:02,593 1 INFO hta_test odoo.tests.stats: hr_timeoff_assistant: 367 tests 123.88s 51146 queries 
+2026-12-27 05:17:02,593 1 INFO hta_test odoo.tests.result: 0 failed, 0 error(s) of 279 tests when loading database 'hta_test' 
+Test Odoo: 279 ca đạt trong 240 giây.
+ĐẠT: mọi phần kiểm tra đều xanh.
