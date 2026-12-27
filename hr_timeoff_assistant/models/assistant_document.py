@@ -91,6 +91,25 @@ class AssistantDocument(models.Model):
     error_message = fields.Text(string="Thông điệp lỗi", readonly=True)
     retry_count = fields.Integer(string="Số lần thử lại", default=0, readonly=True)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records._bind_attachment()
+        return records
+
+    def write(self, vals):
+        res = super().write(vals)
+        if "attachment_id" in vals:
+            self._bind_attachment()
+        return res
+
+    def _bind_attachment(self):
+        """Gắn tệp đính kèm vào tài liệu để nhân viên đọc được khi bấm nguồn trích dẫn (REQ-RAG-03)."""
+        for rec in self:
+            attachment = rec.attachment_id
+            if attachment and (attachment.res_model != self._name or attachment.res_id != rec.id):
+                attachment.write({"res_model": self._name, "res_id": rec.id})
+
     @api.depends("attachment_id", "attachment_id.name")
     def _compute_file_type(self):
         for rec in self:

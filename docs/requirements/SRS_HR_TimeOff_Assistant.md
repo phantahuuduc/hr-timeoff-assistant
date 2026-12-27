@@ -11,7 +11,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.2 |
-| Phiên bản hiện hành | 1.4 |
+| Phiên bản hiện hành | 1.5 |
 | Ngày ban hành | 10/12/2026 |
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
@@ -23,7 +23,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | Tác giả | Khiêm (vùng 02), Đô (vùng 03) |
 | Người đóng góp | Đức (vùng 01), Hiếu (vùng 04), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 23/12/2026 |
+| Ngày cập nhật cuối | 27/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -46,6 +46,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | 1.2 | 15/12/2026 | Thêm mục 1.2.1 Phạm vi theo tính năng theo góp ý mentor: Danh sách phạm vi (Scope List) theo nhóm chức năng với In/Out Scope, ưu tiên High/Medium/Low, MVP; gom 58 yêu cầu thành 14 tính năng; với từng tính năng ghi phần trong phạm vi (có giới hạn bằng con số), ngoài phạm vi, căn cứ POC, điều kiện sẵn sàng demo và rủi ro khi demo; thêm danh sách kiểm tra trước buổi demo và các điểm cần nhóm chốt. Không đổi nội dung Chương 5. | Đô (vùng 03), chờ Khiêm (vùng 02) duyệt |
 | 1.3 | 20/12/2026 | Theo góp ý mentor: làm rõ chatbot chỉ đề xuất, không tự gửi hay xóa đơn. `submit_leave_request` không khai báo cho mô hình; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm endpoint `chat/withdraw` cho bước rút đơn (UC-04 bước 6–7, Phụ lục A, bảng endpoint, RTM REQ-FUNC-07). | Đô (vùng 03) |
 | 1.4 | 23/12/2026 | Đồng bộ 13 điểm lệch giữa SRS với SDS, `Testing_Strategy`, `AGENTS.md` và mã nguồn: sửa cột Mã Test Case sang mã `T-` thật; bỏ `write` kế thừa trên `hr.leave` (`REQ-APPR-04`); cập nhật hợp đồng 5 endpoint (`/chat/send`, `/chat/cancel`, `/chat/withdraw`, `/chat/feedback`, `/config/public`); sửa tên tệp (`prompt_builder.py`, `assistant_document.py`, `tools/approvals.py`), ghi chú `REQ-LEAVE-05` chờ SDS chốt, sửa `draft.compute_warnings()` thành trường `warnings`, và bổ sung model `hr.timeoff.assistant.admin.read.audit` (HTA-52). | Khiêm (vùng 02) |
+| 1.5 | 27/12/2026 | Cập nhật mô tả ngưỡng tương đồng (F-06, REQ-RAG-04, UC-01 bước 6a) theo mô hình embedding trong SDS 5.3.3 thay vì ghi cứng 0,62 (HTA-16, DEC-18). | Khiêm (vùng 02) |
 
 ## **Mục lục**
 

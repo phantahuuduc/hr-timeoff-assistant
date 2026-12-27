@@ -155,3 +155,16 @@ class TestRagIntegration(AssistantCase):
         result = service.send("Lương tháng này?")
         self.assertEqual(result["intent"], "out_of_scope")
         self.assertIn("ngoài phạm vi", result["answer"])
+
+    def test_employee_can_open_document_form_and_read_attachment(self):
+        """REQ-RAG-03: nhân viên bấm vào nguồn mở được form tài liệu và đọc được tệp, không lỗi AccessError."""
+        doc_as_emp = self.doc.with_user(self.user_a)
+        view = doc_as_emp.get_view(view_type="form")
+        self.assertNotIn('name="chunk_ids"', view["arch"])
+        self.assertNotIn('name="action_index"', view["arch"])
+
+        data = doc_as_emp.read(["name", "category", "version", "effective_date", "attachment_id", "file_type"])
+        self.assertEqual(data[0]["name"], "Quy chế nghỉ phép 2027")
+        self.assertTrue(doc_as_emp.attachment_id.datas)
+        self.assertEqual(doc_as_emp.attachment_id.res_model, "hr.timeoff.assistant.document")
+        self.assertEqual(doc_as_emp.attachment_id.res_id, self.doc.id)

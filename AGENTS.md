@@ -291,6 +291,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ trang cài đặt | `hta_settings` | 17 |
 | Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 20 |
+| Chỉ hỏi đáp quy chế có trích dẫn và ngưỡng RAG | `hta_rag` | 6 |
 | Chỉ bộ kiểm thử vùng 04 | chưa có nhãn riêng, chọn theo lớp như dòng dưới | 31 |
 | Chỉ kiểm thử đường lỗi (khóa sai, timeout, tắt Chroma) | `hta_error_paths` | 5 |
 | Chỉ bản nháp đơn nghỉ | `hta_draft` | 7 |
