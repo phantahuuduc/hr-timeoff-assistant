@@ -11,6 +11,7 @@ from . import test_leave_port
 from . import test_leave_balance
 from . import test_info_tools
 from . import test_leave_conflict
+from . import test_team_absence_warning
 from . import test_team_absences
 from . import test_approvals
 from . import test_policy_document

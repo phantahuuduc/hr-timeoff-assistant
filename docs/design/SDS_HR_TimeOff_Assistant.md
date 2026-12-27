@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.27 |
+| Phiên bản hiện hành | 1.28 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -135,7 +135,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23). Khóa và đổi trạng thái thêm ở HTA-24 |
-| `ApprovalPort` (`ports/approvals.py`) | Đơn đang chờ người hỏi duyệt, chỉ đọc | `OdooApprovals`; bản giả `FakeApprovals` | Đã có `pending()` (HTA-26). HTA-27 thêm bốn chỉ số ngữ cảnh vào đây |
+| `ApprovalPort` (`ports/approvals.py`) | Đơn đang chờ người hỏi duyệt, chỉ đọc | `OdooApprovals`; bản giả `FakeApprovals` | Đã có `pending()` (HTA-26), `summary()` và `post_summary()` (HTA-27), `team_load()` và `post_team_warning()` (HTA-74) |
 | `Embedder` (`ports/embedding.py`) | Tạo vector cho đoạn quy chế và cho câu hỏi; ngưỡng tương đồng hợp với mô hình | `LocalEmbedder`; `OpenAIClient`; bản giả `FakeLlmClient` | Đã có (DEC-18) |
 | `KnowledgeIndex` | Nạp, tìm, xóa đoạn văn bản | `ChromaKnowledgeIndex`; bản giả `FakeKnowledgeIndex` | Đã có |
 
@@ -409,7 +409,7 @@ hr_timeoff_assistant/
 │   ├── assistant_log.py            # nhật ký gọi công cụ và gọi mô hình
 │   ├── assistant_feedback.py       # đánh giá câu trả lời
 │   ├── assistant_tool.py           # cấu hình bật/tắt công cụ
-│   ├── hr_leave.py                 # kế thừa: đánh dấu nguồn gốc đơn
+│   ├── hr_leave.py                 # kế thừa: đánh dấu nguồn gốc đơn, cảnh báo nhiều người nghỉ
 │   ├── hr_leave_type.py            # kế thừa: số ngày báo trước tối thiểu
 │   ├── hr_employee.py              # kế thừa: trường tiện ích tra cứu
 │   └── res_config_settings.py      # trang cấu hình trong Settings
@@ -424,6 +424,7 @@ hr_timeoff_assistant/
 │   │   ├── tool_schema.py          # kiểm tra tham số công cụ (HTA-18)
 │   │   ├── log_masking.py          # giá trị nào được ghi vào nhật ký (HTA-29)
 │   │   ├── chunker.py              # chuẩn hóa và cắt văn bản thành đoạn (HTA-15)
+│   │   ├── team_absence_warning.py # ngưỡng và câu cảnh báo nhiều người cùng nghỉ (HTA-74)
 │   │   └── approval_summary.py     # bốn chỉ số ngữ cảnh cho người duyệt (HTA-27)
 │   │
 │   ├── ports/                      # lõi cần gì từ bên ngoài
@@ -718,7 +719,7 @@ class HrLeaveType(models.Model):
              "Trợ lý cảnh báo khi đơn không đáp ứng, nhưng không chặn.")
 ```
 
-Việc mở rộng bằng cách **thêm trường** thay vì **ghi đè phương thức** là quyết định có chủ đích. Module không override `create`, `write`, `action_approve`, `_action_validate` hay `_get_durations` của `hr_holidays`; tên trường không dùng tiền tố `x_` vì tiền tố này dành cho trường tạo thủ công (DEC-11); nhờ đó nâng cấp Odoo lên phiên bản vá lỗi không làm hỏng module, và gỡ module không làm thay đổi hành vi nghiệp vụ gốc (NFR-18).
+Việc mở rộng bằng cách **thêm trường** thay vì **ghi đè phương thức** là quyết định có chủ đích. Module không override `create`, `write`, `action_approve`, `_action_validate` hay `_get_durations` của `hr_holidays`; tên trường không dùng tiền tố `x_` vì tiền tố này dành cho trường tạo thủ công (DEC-11); nhờ đó nâng cấp Odoo lên phiên bản vá lỗi không làm hỏng module, và gỡ module không làm thay đổi hành vi nghiệp vụ gốc (NFR-18). Phương thức duy nhất được nối thêm là `activity_update()`, xem 3.3.8.
 
 ### **3.3.7. Phân loại nguồn tạo đơn và chống trùng dữ liệu**
 
@@ -756,6 +757,36 @@ Còn lại là rủi ro một bản nháp tạo ra hai đơn — người dùng 
 | 3 | Ràng buộc `UNIQUE(leave_id)` ở mức cơ sở dữ liệu, khai bằng `models.Constraint` (Odoo 19 bỏ qua `_sql_constraints` — POC-09) | Hai yêu cầu xác nhận chạy **đồng thời** vượt qua được lớp 1, vì PostgreSQL chỉ cho một giao dịch ghi thành công | Ràng buộc bảng |
 
 Lớp 3 là lớp cuối và là lớp duy nhất đứng vững trước tình huống đồng thời: hai lớp trên kiểm trong mã ứng dụng nên vẫn có khe hở giữa lúc đọc `state` và lúc ghi. Ca kiểm thử T-SEC-07 kiểm đúng điều này: truy vấn `pg_constraint` để xác nhận ràng buộc có thật trong bảng, rồi gọi xác nhận hai lần liên tiếp và khẳng định chỉ một đơn được tạo.
+
+### **3.3.8. Cảnh báo nhiều người cùng phòng nghỉ một ngày (HTA-74)**
+
+Đáp ứng REQ-LEAVE-05. Quản lý biết phòng sắp thiếu người trước khi duyệt; đơn vẫn được tạo bình thường.
+
+| Phần | Cách làm | Nơi đặt |
+|---|---|---|
+| Luật ngưỡng, câu cảnh báo | Python thuần, chỉ nhận ngày và con số | `domain/team_absence_warning.py` |
+| Đếm người nghỉ từng ngày | `ApprovalPort.team_load()` đọc `hr.leave.report.calendar` và `hr.employee.public` | `adapters/odoo_approvals.py` |
+| Nhãn trên form đơn | Trường `team_absence_warning`, **không lưu**, tính lại mỗi lần mở đơn | `models/hr_leave.py` |
+| Báo quản lý | Ghi chú trên chatter của đơn, gửi tới `leave_manager_id`; chưa đặt thì gửi trưởng bộ phận (`parent_id`) | `ApprovalPort.post_team_warning()` |
+| Ngưỡng | `hr_timeoff_assistant.team_absence_percent`, từ 1 đến 100, mặc định 30 | Trang Settings |
+
+**Cách đếm:**
+
+- Tử số là số người khác nhau có đơn `confirm`, `validate1` hoặc `validate` chạm vào ngày đó, tính cả người xin nghỉ. Nghỉ nửa ngày hay vài giờ cũng tính là một người, giống `check_leave_conflict`.
+- Mẫu số là số nhân viên đang làm việc của phòng ban, không gồm phòng ban con. Người đã lưu trữ hoặc đã chuyển phòng không có ở cả tử số lẫn mẫu số.
+- **Vượt** ngưỡng mới cảnh báo: phòng 10 người, 3 người nghỉ là đúng 30% nên chưa cảnh báo, người thứ tư thì cảnh báo.
+- Phải có từ 2 người nghỉ trở lên. Thiếu điều kiện này, phòng từ 3 người trở xuống bị cảnh báo ở mọi đơn.
+- Bỏ cuối tuần và ngày lễ theo lịch làm việc ghi trên đơn (`resource_calendar_id`). Không dùng `hr.leave.get_unusual_days()`: nhân viên chưa có hợp đồng (`contract_date_start` trống) thì Odoo 19 coi mọi ngày là ngày làm việc (`hr/models/hr_version.py`, `_is_overlapping_period`).
+
+**Lúc nào báo.** Module nối thêm vào `hr.leave.activity_update()`, luôn gọi `super()` trước (DEC-19). Odoo tự gọi hàm này ngay sau khi tạo đơn để báo người duyệt, nên cảnh báo chạy cho cả đơn tạo tay lẫn đơn do trợ lý tạo; `chat/confirm` không phải gọi thêm gì. Mỗi đơn chỉ báo một lần, nhờ dấu `WARNING_MARKER` trong ghi chú. Duyệt một đơn cũ không làm phát sinh cảnh báo.
+
+**Quyền và lỗi.** Odoo gọi `activity_update()` bằng `sudo()`, nên module trả về quyền người dùng (`sudo(False)`) trước khi đọc lịch của người khác. Câu cảnh báo chỉ có ngày và con số, không có tên, loại phép hay lý do (BR-08). Phần đăng cảnh báo chạy trong savepoint riêng: hỏng thì chỉ mất cảnh báo và có một dòng lỗi trong log máy chủ, đơn vẫn lưu.
+
+**Giới hạn đã biết:**
+
+- Sửa ngày của đơn đã gửi thì nhãn đổi theo, nhưng không gửi thêm thông báo.
+- Đơn nhập từ tệp (`import_file`) và đơn Odoo tạo hàng loạt (`leave_fast_create`) không báo quản lý, vì Odoo không gọi `activity_update()`; nhãn vẫn hiện.
+- Quản lý nhận thông báo qua email hay trong Odoo là theo lựa chọn **Notification** của từng tài khoản. Mặc định của Odoo là email.
 
 # **CHƯƠNG 4: THIẾT KẾ CƠ SỞ DỮ LIỆU**
 
@@ -2115,7 +2146,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | **Chương SDS** | **Yêu cầu SRS được hiện thực** |
 |---|---|
 | Chương 2 — Kiến trúc | REQ-CHAT-02, REQ-INT-01, REQ-FUNC-01, NFR-15 |
-| Chương 3 — Module Odoo | REQ-CORE-01 → 05, REQ-LEAVE-01, REQ-LEAVE-04 |
+| Chương 3 — Module Odoo | REQ-CORE-01 → 05, REQ-LEAVE-01, REQ-LEAVE-04, REQ-LEAVE-05 |
 | Chương 4 — Cơ sở dữ liệu | REQ-DOC-01 → 06, REQ-FUNC-04, REQ-OBS-01, REQ-CHAT-03 |
 | Chương 5 — Pipeline AI | REQ-INT-01 → 04, REQ-RAG-01 → 06, REQ-FUNC-01 → 08, REQ-SEC-05 |
 | Chương 6 — Giao diện | REQ-CHAT-01 → 07, REQ-LEAVE-02 |
@@ -2157,3 +2188,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.25 | 25/12/2026 | Đô (vùng 03) | HTA-53: thêm 6.5 về màn hình nhật ký; tên hiển thị của phiên hội thoại chỉ chủ phiên thấy tiêu đề (3.3.1); 3.3.5 thêm `conversation_label` và loại `admin_read` |
 | 1.26 | 26/12/2026 | Đức (vùng 01) | HTA-67: thẻ xác nhận. Trạng thái `isActing` và cách xử lý từng mã lỗi (6.2), thẻ rút đơn (6.3), khuôn `summary` của `withdraw_leave` (7.4); việc bật `prepare_leave_request` chuyển sang HTA-24 (5.4.2). Bản 1.24, 1.25 nằm ở PR #65, #66 |
 | 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |
+| 1.28 | 26/12/2026 | Đô (vùng 03) | HTA-74, DEC-19: thêm 3.3.8 về cảnh báo nhiều người cùng phòng nghỉ một ngày, chốt tên tệp cho REQ-LEAVE-05; `ApprovalPort` thêm `team_load()`, `post_team_warning()` (2.1.2); 3.3.6 ghi ngoại lệ `activity_update()` |

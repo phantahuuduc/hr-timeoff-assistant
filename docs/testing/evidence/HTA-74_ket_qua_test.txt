@@ -1,0 +1,22 @@
+HTA-74 — Cảnh báo khi nhiều người cùng phòng nghỉ một ngày. Kết quả kiểm thử ngày 26/12/2026.
+Nhánh feature/HTA-74-canh-bao-nhieu-nguoi-nghi, tách từ main 30b933c. Odoo 19, PostgreSQL 16, Docker.
+
+1. Test trong Odoo (cơ sở dữ liệu mới)
+   Toàn bộ module: 291 ca (87 + 204, chạy hai phần song song), 0 failed, 0 error(s).
+   Nhóm hta_team_warning: 17 ca mới. main có 274 ca.
+   12 ca tự bỏ qua như trên main: 4 ca hta_card thiếu websocket-client, còn lại chờ HTA-16, HTA-24 và get_my_leave_requests, 1 ca cần README.
+
+2. Test Python thuần
+   services/tests: 379 ca (8 ca mới), leave_rules: 26 ca, đạt hết. ruff check hr_timeoff_assistant: sạch.
+
+3. Lỗi tìm thấy khi viết test
+   Bản đầu lấy ngày làm việc bằng hr.leave.get_unusual_days(). Nhân viên chưa có hợp đồng thì Odoo coi thứ Bảy là
+   ngày làm việc, nên cảnh báo cả cuối tuần. Đã đổi sang lịch làm việc ghi trên đơn; ca
+   test_only_crowded_working_days_are_named đỏ ở bản cũ và xanh ở bản mới.
+
+4. Bấm thử trên trình duyệt (phòng 10 người, 3 đồng nghiệp đã xin nghỉ 04-05/01/2027, nhân viên xin nghỉ 04-06/01/2027)
+   Quản lý mở đơn: có dòng cảnh báo nền vàng, nêu 04/01 và 05/01 mỗi ngày 4/10 người (40%), không nêu 06/01.
+   Chatter có đúng một ghi chú cảnh báo. Nút duyệt vẫn hiện, đơn ở trạng thái chờ duyệt (chưa bấm duyệt trên web, phần này có trong test).
+   Trang Settings có ô ngưỡng, mặc định 30.
+   Tài khoản quản lý để mặc định nhận thông báo qua email thì hộp thư đến trong Odoo không có dòng này. Đặt Notification
+   là "Handle in Odoo" thì thông báo là loại inbox (có kiểm tra trong test).

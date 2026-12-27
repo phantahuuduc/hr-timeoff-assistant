@@ -1,5 +1,5 @@
 """Cổng: đơn nghỉ đang chờ **người đang hỏi** duyệt và tóm tắt ngữ cảnh 4 chỉ số
-(HTA-26, HTA-27, DEC-14, SDS 2.1.2).
+(HTA-26, HTA-27, HTA-74, DEC-14, SDS 2.1.2).
 
 Tách khỏi ``LeavePort`` vì đây là dữ liệu của người khác. Không phương thức nào nhận mã nhân viên hay mã
 người duyệt, và không có phương thức duyệt hay từ chối đơn (BR-01, BR-03).
@@ -10,6 +10,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import date
+
+from ..domain.team_absence_warning import TeamLoad
 
 SUMMARY_MARKER = "[Tóm tắt ngữ cảnh duyệt đơn]"
 
@@ -62,3 +64,13 @@ class ApprovalPort(ABC):
     @abstractmethod
     def post_summary(self, leave_id: int, html_body: str) -> bool:
         """Đăng ghi chú tóm tắt lên chatter khi đơn đang ở trạng thái ``confirm`` (idempotent)."""
+
+    @abstractmethod
+    def team_load(self, leave_id: int) -> TeamLoad:
+        """Mỗi ngày làm việc của đơn có bao nhiêu người cùng phòng nghỉ, tính cả người xin nghỉ (HTA-74).
+
+        Đơn đã bị từ chối hoặc hủy, hay người xin nghỉ chưa có phòng ban: trả ``TeamLoad()`` rỗng."""
+
+    @abstractmethod
+    def post_team_warning(self, leave_id: int, html_body: str) -> bool:
+        """Đăng cảnh báo lên chatter của đơn và báo quản lý trực tiếp. Mỗi đơn chỉ đăng một lần."""
