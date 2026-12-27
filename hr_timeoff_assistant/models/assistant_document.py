@@ -107,8 +107,16 @@ class AssistantDocument(models.Model):
         """Gắn tệp đính kèm vào tài liệu để nhân viên đọc được khi bấm nguồn trích dẫn (REQ-RAG-03)."""
         for rec in self:
             attachment = rec.attachment_id
-            if attachment and (attachment.res_model != self._name or attachment.res_id != rec.id):
+            if not attachment:
+                continue
+            att_sudo = attachment.sudo()
+            if att_sudo.res_model == self._name and att_sudo.res_id == rec.id:
+                continue
+            if attachment.has_access("write"):
                 attachment.write({"res_model": self._name, "res_id": rec.id})
+            elif not att_sudo.res_model and not att_sudo.res_id:
+                # Chỉ gắn tệp quy chế chung chưa thuộc bản ghi nào (không phải dữ liệu cá nhân).
+                att_sudo.write({"res_model": self._name, "res_id": rec.id})
 
     @api.depends("attachment_id", "attachment_id.name")
     def _compute_file_type(self):
