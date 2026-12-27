@@ -142,6 +142,12 @@ class FakeApprovals(ApprovalPort):
         self.posted[leave_id] = html_body
         return True
 
+    def team_load(self, leave_id):
+        raise NotImplementedError
+
+    def post_team_warning(self, leave_id, html_body):
+        raise NotImplementedError
+
 
 class MemoryDrafts(DraftStore):
     def __init__(self):

@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.7 — 26/12/2026 (T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.8 — 26/12/2026 (thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -117,6 +117,7 @@ Trạng thái:
 | T-OBS-01 | Nhật ký gọi công cụ và màn hình xem | `tests/test_tool_dispatch.py`, `tests/test_log_views.py` | `hta_tools`, `hta_log_views` | HTA-18, HTA-53, Đô |
 | T-LEAVE-01 | Đánh dấu đơn từ trợ lý | `tests/test_hr_leave.py` | `hta_leave` | HTA-06, Đô |
 | T-LEAVE-02 | Tính số ngày theo lịch | `tests/test_leave_calculator.py`, `services/tests/test_leave_calculator_validation.py` | `hta_leave_calc` | HTA-54, Đức |
+| T-LEAVE-03 | Cảnh báo nhiều người cùng phòng nghỉ | `services/tests/test_team_absence_warning.py`, `tests/test_team_absence_warning.py` | `hta_team_warning` | HTA-74, Đô |
 | T-ARCH-01 | Chiều phụ thuộc hexagonal | `services/tests/test_architecture.py` | thuần Python | DEC-14, Đô |
 | T-ARCH-02 | Cổng giữ luật bảo mật | `services/tests/test_architecture.py` | thuần Python | DEC-14, Đô |
 | T-OPS-02 | Bộ test tự động chạy xanh | CI `.github/workflows/`, `tools/run_tests.py` | — | HTA-51, Tín; HTA-60, Đức |

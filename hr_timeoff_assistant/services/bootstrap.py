@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Callable
 
@@ -31,6 +32,7 @@ from .application.approval_summary import (
 from .application.chat_service import ChatService
 from .application.connection_test import ConnectionTestResult, test_llm_connection
 from .application.embedding_service import EmbeddingService
+from .application.error_log import describe_error
 from .application.indexing_service import IndexingError, IndexingService, explain
 from .application.orchestrator import Orchestrator
 from .application.prompt_builder import forbidden_keys
@@ -38,6 +40,7 @@ from .application.rate_limiter import ChatLimits
 from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
 from .application.tools import registry as default_registry
+from .domain.team_absence_warning import DEFAULT_PERCENT, warning_html, warning_text
 from .ports.knowledge import KnowledgeError, KnowledgeIndex, PolicySource
 from .ports.llm import LlmClient, LlmNotConfigured
 
@@ -58,10 +61,14 @@ __all__ = [
     "indexing_service",
     "knowledge_index",
     "post_approval_summary",
+    "post_team_absence_warning",
+    "team_absence_warning",
     "test_connection",
     "tool_context",
     "validate_policy_file",
 ]
+
+_logger = logging.getLogger(__name__)
 
 
 def tool_context(env, conversation_id: int | None = None) -> ToolContext:
@@ -180,3 +187,38 @@ def test_connection(
         return create_llm_client(name, api_key=api_key or None, **options)
 
     return test_llm_connection(_build_client, model_name=model_name)
+
+
+# --- cảnh báo nhiều người cùng phòng nghỉ (HTA-74, SDS 3.3.8) -----------------
+
+
+def _team_absence_percent(env) -> int:
+    """Ngưỡng ở trang Settings. Tham số bị sửa tay thành giá trị lạ thì dùng mặc định."""
+    from ..models.res_config_settings import PARAM_TEAM_ABSENCE
+
+    # sudo() chỉ để đọc cấu hình chung, không phải dữ liệu cá nhân (SDS 7.1).
+    raw = env["ir.config_parameter"].sudo().get_param(PARAM_TEAM_ABSENCE)
+    try:
+        percent = int(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_PERCENT
+    return percent if 1 <= percent <= 100 else DEFAULT_PERCENT
+
+
+def team_absence_warning(leave) -> str:
+    """Câu cảnh báo tính theo dữ liệu lúc này; chuỗi rỗng khi chưa vượt ngưỡng."""
+    leave.ensure_one()
+    return warning_text(OdooApprovals(leave.env).team_load(leave.id), _team_absence_percent(leave.env))
+
+
+def post_team_absence_warning(leave) -> bool:
+    """Báo quản lý qua chatter nếu đơn làm phòng ban vượt ngưỡng.
+
+    Cảnh báo không được chặn việc tạo đơn (REQ-LEAVE-05): hỏng ở đây thì chỉ mất cảnh báo, đơn vẫn lưu."""
+    try:
+        with leave.env.cr.savepoint():
+            text = team_absence_warning(leave)
+            return bool(text) and OdooApprovals(leave.env).post_team_warning(leave.id, warning_html(text))
+    except Exception as exc:
+        _logger.error("Không đăng được cảnh báo nhiều người nghỉ cho đơn %s\n%s", leave.id, describe_error(exc))
+        return False

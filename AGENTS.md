@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.18 — 26/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.19 — 26/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -137,7 +137,7 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 | Nhóm quyền mới gắn `privilege_id` (`res.groups.privilege`) | `category_id` trực tiếp trên nhóm | Cách `hr_holidays` 19 dùng |
 | `<list>` trong view | `<tree>` | View Odoo 19 chỉ dùng `<list>` |
 
-- Không ghi đè `create`, `write`, `action_approve`, `_action_validate` của `hr.leave`.
+- Không ghi đè `create`, `write`, `action_approve`, `_action_validate` của `hr.leave`. Cần làm thêm việc khi có đơn mới thì nối vào `activity_update()` ở `models/hr_leave.py`, gọi `super()` trước (DEC-19).
 - Không chắc một model, trường hay phương thức có tồn tại trong Odoo 19 không thì mở mã nguồn nhánh 19.0 để kiểm tra. Không đoán, không dựa vào ví dụ của Odoo 16 hay 17.
 
 ### 6.2. Cách viết
@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 274 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 291 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 274 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 291 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -285,6 +285,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ lịch nghỉ của đồng nghiệp | `hta_team_absences` | 6 |
 | Chỉ đơn chờ người hỏi duyệt | `hta_approvals` | 9 |
 | Chỉ tóm tắt ngữ cảnh 4 chỉ số trên chatter | `hta_approval_summary` | 6 |
+| Chỉ cảnh báo nhiều người cùng phòng nghỉ | `hta_team_warning` | 17 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Chỉ nhật ký không chứa định danh | `hta_log_privacy` | 5 |
 | Chỉ màn hình nhật ký | `hta_log_views` | 10 |
@@ -393,3 +394,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.16 | 26/12/2026 | Đô (vùng 03) | HTA-53: nhãn `hta_log_views` (10 ca), tổng 274 ca (9.4) |
 | 2.17 | 26/12/2026 | Đức (vùng 01) | HTA-67: nhãn `hta_card` (4 ca), tổng 255 ca (9.4). Bản 2.15, 2.16 dành cho PR #65, #66 |
 | 2.18 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: `hta_knowledge` thành 20 ca, tổng 259 ca (9.4) |
+| 2.19 | 26/12/2026 | Đô (vùng 03) | HTA-74, DEC-19: chỗ nối khi cần làm thêm việc lúc có đơn mới (6.1); nhãn `hta_team_warning` (17 ca), tổng 291 ca (9.4) |
