@@ -11,7 +11,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.2 |
-| Phiên bản hiện hành | 1.4 |
+| Phiên bản hiện hành | 1.5 |
 | Ngày ban hành | 10/12/2026 |
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
@@ -23,7 +23,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | Tác giả | Khiêm (vùng 02), Đô (vùng 03) |
 | Người đóng góp | Đức (vùng 01), Hiếu (vùng 04), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 23/12/2026 |
+| Ngày cập nhật cuối | 27/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -46,6 +46,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | 1.2 | 15/12/2026 | Thêm mục 1.2.1 Phạm vi theo tính năng theo góp ý mentor: Danh sách phạm vi (Scope List) theo nhóm chức năng với In/Out Scope, ưu tiên High/Medium/Low, MVP; gom 58 yêu cầu thành 14 tính năng; với từng tính năng ghi phần trong phạm vi (có giới hạn bằng con số), ngoài phạm vi, căn cứ POC, điều kiện sẵn sàng demo và rủi ro khi demo; thêm danh sách kiểm tra trước buổi demo và các điểm cần nhóm chốt. Không đổi nội dung Chương 5. | Đô (vùng 03), chờ Khiêm (vùng 02) duyệt |
 | 1.3 | 20/12/2026 | Theo góp ý mentor: làm rõ chatbot chỉ đề xuất, không tự gửi hay xóa đơn. `submit_leave_request` không khai báo cho mô hình; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm endpoint `chat/withdraw` cho bước rút đơn (UC-04 bước 6–7, Phụ lục A, bảng endpoint, RTM REQ-FUNC-07). | Đô (vùng 03) |
 | 1.4 | 23/12/2026 | Đồng bộ 13 điểm lệch giữa SRS với SDS, `Testing_Strategy`, `AGENTS.md` và mã nguồn: sửa cột Mã Test Case sang mã `T-` thật; bỏ `write` kế thừa trên `hr.leave` (`REQ-APPR-04`); cập nhật hợp đồng 5 endpoint (`/chat/send`, `/chat/cancel`, `/chat/withdraw`, `/chat/feedback`, `/config/public`); sửa tên tệp (`prompt_builder.py`, `assistant_document.py`, `tools/approvals.py`), ghi chú `REQ-LEAVE-05` chờ SDS chốt, sửa `draft.compute_warnings()` thành trường `warnings`, và bổ sung model `hr.timeoff.assistant.admin.read.audit` (HTA-52). | Khiêm (vùng 02) |
+| 1.5 | 27/12/2026 | Cập nhật mô tả ngưỡng tương đồng (F-06, REQ-RAG-04, UC-01 bước 6a) theo mô hình embedding trong SDS 5.3.3 thay vì ghi cứng 0,62 (HTA-16, DEC-18). | Khiêm (vùng 02) |
 
 ## **Mục lục**
 
@@ -138,7 +139,7 @@ Bảng dưới đây là danh sách phạm vi theo yêu cầu chuẩn bị buổ
 | F-06 Hỏi đáp quy chế có trích dẫn | Tách đoạn tài liệu | Khoảng 400 token, chồng lấn 60; tiêu đề mục ở đầu đoạn; metadata đủ để trích dẫn | In | High | Có | REQ-RAG-01 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Sinh embedding và lưu kho vector | Theo lô 20 đoạn, thử lại tối đa 2 lần; ChromaDB, collection theo tên cơ sở dữ liệu | In | High | Có | REQ-RAG-02 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Trả lời kèm trích dẫn | Lấy 5 đoạn gần nhất; câu trả lời có tên tài liệu và số trang, bấm mở được tài liệu gốc | In | High | Có | REQ-RAG-03 |
-| F-06 Hỏi đáp quy chế có trích dẫn | Từ chối khi không có căn cứ | Độ tương đồng dưới 0,62 thì nói chưa tìm thấy quy định, không đưa con số hay điều khoản | In | High | Có | REQ-RAG-04 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Từ chối khi không có căn cứ | Độ tương đồng dưới ngưỡng của mô hình embedding (xem SDS 5.3.3) thì nói chưa tìm thấy quy định, không đưa con số hay điều khoản | In | High | Có | REQ-RAG-04 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Câu trả lời ngắn gọn | Tối đa 150 từ, gạch đầu dòng khi liệt kê, chỉ dùng thông tin trong ngữ cảnh | In | Medium | Không | REQ-RAG-05 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Thống kê đoạn được trích dẫn | Xếp hạng 10 tài liệu và 10 đoạn được trích nhiều nhất | In | Low | Không | REQ-RAG-06 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Trả lời từ kiến thức chung hoặc luật khi tài liệu công ty không có; tư vấn pháp lý | Chỉ trả lời từ tài liệu đã nạp (BR-04) | Out | — | — | — |
@@ -359,7 +360,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 - Tách đoạn theo ranh giới đoạn văn, khoảng **400 token**, chồng lấn **60 token**; tiêu đề mục gắn vào đầu mỗi đoạn; metadata gồm `document_id`, `title`, `category`, `page`, `chunk_index`.
 - Sinh embedding theo lô 20 đoạn, thử lại lô lỗi tối đa 2 lần; lưu ChromaDB 1.5.9, collection đặt theo tên cơ sở dữ liệu Odoo để các database không lẫn nhau.
 - Truy hồi **5** đoạn gần nhất; câu trả lời luôn kèm danh sách nguồn (tên tài liệu, số trang), bấm được để mở tài liệu gốc. Trả lời không có nguồn bị coi là lỗi.
-- Độ tương đồng cao nhất dưới **0,62** (khoảng cách cosine trên 0,38, POC-12) hoặc không truy hồi được đoạn nào: trợ lý nói chưa tìm thấy quy định liên quan và gợi ý liên hệ HR, **không** đưa ra con số hay điều khoản nào và **không** gọi mô hình sinh câu trả lời. Ngưỡng cấu hình được.
+- Độ tương đồng cao nhất dưới **ngưỡng của mô hình embedding (xem SDS 5.3.3)** hoặc không truy hồi được đoạn nào: trợ lý nói chưa tìm thấy quy định liên quan và gợi ý liên hệ HR, **không** đưa ra con số hay điều khoản nào và **không** gọi mô hình sinh câu trả lời. Ngưỡng cấu hình được.
 - *(Should)* Câu trả lời tối đa 150 từ, gạch đầu dòng khi liệt kê điều kiện, không mở đầu bằng câu xã giao.
 - *(Could)* Xếp hạng 10 tài liệu và 10 đoạn được trích nhiều nhất.
 
@@ -856,7 +857,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | REQ-RAG-01 | Là hệ thống, tôi cần tách tài liệu thành các đoạn có kích thước phù hợp để truy hồi được chính xác. | Bộ tách dùng chiến lược đệ quy theo ranh giới đoạn văn, kích thước mục tiêu 400 token với phần chồng lấn 60 token. Tiêu đề mục được gắn kèm vào đầu mỗi chunk để giữ ngữ cảnh. Metadata mỗi chunk gồm `document_id`, `title`, `category`, `page`, `chunk_index`. | M | Sprint 3 |
 | REQ-RAG-02 | Là hệ thống, tôi cần sinh và lưu embedding cho từng đoạn để tìm kiếm theo ngữ nghĩa thay vì theo từ khóa. | Dùng mô hình embedding của nhà cung cấp đã chọn (đề xuất `text-embedding-3-small`, 1536 chiều), nạp vào collection ChromaDB đặt tên theo cơ sở dữ liệu Odoo để nhiều database không lẫn nhau. Sinh theo lô 20 đoạn một lần; lô lỗi được thử lại tối đa 2 lần trước khi đánh dấu tài liệu `failed`. | M | Sprint 3 |
 | REQ-RAG-03 | Là Nhân viên, tôi muốn câu trả lời chính sách luôn kèm nguồn trích dẫn để tôi tự kiểm chứng được. | Truy hồi `k = 5` đoạn có độ tương đồng cao nhất. Câu trả lời hiển thị danh sách nguồn gồm tên tài liệu và số trang, mỗi nguồn bấm được để mở tài liệu gốc. Trả lời không có nguồn bị coi là lỗi nghiệp vụ. | M | Sprint 3 |
-| REQ-RAG-04 | Là Nhân viên, tôi muốn trợ lý nói thẳng là không biết thay vì bịa ra quy định không tồn tại. | Khi điểm tương đồng cao nhất thấp hơn ngưỡng 0,62 hoặc không truy hồi được đoạn nào, trợ lý trả lời rằng chưa tìm thấy quy định liên quan trong kho tài liệu hiện có và gợi ý liên hệ HR, không đưa ra bất kỳ con số hay điều khoản nào. Ngưỡng này cấu hình được. | M | Sprint 3 |
+| REQ-RAG-04 | Là Nhân viên, tôi muốn trợ lý nói thẳng là không biết thay vì bịa ra quy định không tồn tại. | Khi điểm tương đồng cao nhất thấp hơn ngưỡng của mô hình embedding (xem SDS 5.3.3) hoặc không truy hồi được đoạn nào, trợ lý trả lời rằng chưa tìm thấy quy định liên quan trong kho tài liệu hiện có và gợi ý liên hệ HR, không đưa ra bất kỳ con số hay điều khoản nào. Ngưỡng này cấu hình được. | M | Sprint 3 |
 | REQ-RAG-05 | Là Nhân viên, tôi muốn câu trả lời ngắn gọn và bám sát câu hỏi để không phải đọc lại cả trang quy chế. | Prompt hệ thống ràng buộc: chỉ dùng thông tin trong ngữ cảnh được cung cấp, trả lời tối đa 150 từ, dùng gạch đầu dòng khi liệt kê điều kiện, không mở đầu bằng câu xã giao, không nhắc lại câu hỏi. | S | Sprint 3 |
 | REQ-RAG-06 | Là Cán bộ nhân sự, tôi muốn biết đoạn tài liệu nào được trích dẫn nhiều nhất để đánh giá mức độ quan tâm của nhân viên. | Mỗi lần truy hồi ghi lại `document_id` và `chunk_index` được dùng. Màn hình thống kê xếp hạng 10 tài liệu và 10 đoạn được trích dẫn nhiều nhất trong kỳ. | C | Sprint 5 |
 
@@ -944,7 +945,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 
 **Luồng thay thế:**
 
-- **6a.** Điểm tương đồng dưới ngưỡng 0,62: hệ thống bỏ qua bước sinh câu trả lời, trả thông điệp chưa tìm thấy quy định liên quan và gợi ý liên hệ HR (REQ-RAG-04).
+- **6a.** Điểm tương đồng dưới ngưỡng của mô hình embedding (xem SDS 5.3.3): hệ thống bỏ qua bước sinh câu trả lời, trả thông điệp chưa tìm thấy quy định liên quan và gợi ý liên hệ HR (REQ-RAG-04).
 - **1a.** Người dùng bấm một gợi ý câu hỏi mẫu: nội dung được điền vào ô nhập, người dùng chỉnh rồi gửi (REQ-CHAT-05).
 - **4a.** Câu hỏi chứa cả thành phần dữ liệu cá nhân: bộ định tuyến chạy thêm nhánh công cụ và ghép kết quả (REQ-INT-02).
 
