@@ -209,16 +209,31 @@ class AssistantDocument(models.Model):
                 }
             )
 
+    def action_keep_indexed(self, message: str):
+        """Lập chỉ mục lại không thành nhưng đoạn cũ còn nguyên: trợ lý dùng tiếp, HR thấy cảnh báo."""
+        for rec in self:
+            rec.write(
+                {
+                    "state": "indexed",
+                    "error_message": "Lần lập chỉ mục gần nhất không thành công, trợ lý vẫn dùng nội dung "
+                                     f"đã nạp trước đó. Lý do: {message}",
+                    "retry_count": rec.retry_count + 1,
+                }
+            )
+
     def action_index(self, indexer=None, vector_store=None):
         """Trích DOCX, tách đoạn, tạo embedding, nạp ChromaDB, rồi vô hiệu hóa bản cũ cùng danh mục.
 
         Nút trên form gọi không tham số. Test truyền ``indexer(rec, blocks)`` và ``vector_store`` riêng.
         Chạy trong savepoint: lỗi giữa chừng thì không còn đoạn nào của lần này trong PostgreSQL, kho
-        vector được dọn theo, tài liệu thành ``failed`` kèm lý do (SDS 2.5).
+        vector được dọn theo, tài liệu thành ``failed`` kèm lý do (SDS 2.5). Riêng tài liệu đang dùng mà lỗi
+        trước khi đụng tới kho (tệp hỏng, OpenAI quá tải) thì giữ nguyên đoạn cũ và trạng thái ``indexed``.
         """
         for rec in self:
             store = vector_store or (knowledge_index(rec.env) if indexer is None else None)
             touched = bool(rec.chunk_ids)
+            in_use = touched and rec.is_retrievable()
+            untouched = False
             rec.action_mark_processing()
             try:
                 with rec.env.cr.savepoint():
@@ -229,11 +244,16 @@ class AssistantDocument(models.Model):
             except (DocumentValidationError, DocumentExtractionError, IndexingError, KnowledgeError) as exc:
                 _logger.warning("Lỗi nạp tài liệu quy chế #%s: %s", rec.id, exc)
                 message = str(exc)
+                untouched = isinstance(exc, (DocumentValidationError, DocumentExtractionError)) or getattr(
+                    exc, "store_untouched", False)
             except Exception:  # noqa: BLE001
                 _logger.exception("Lỗi không xác định khi lập chỉ mục tài liệu #%s", rec.id)
                 message = ("Không thể lập chỉ mục tài liệu do lỗi hệ thống. "
                            "Vui lòng thử lại hoặc liên hệ quản trị viên.")
             else:
+                continue
+            if in_use and untouched:
+                rec.action_keep_indexed(message)
                 continue
             if touched:
                 rec.chunk_ids.unlink()

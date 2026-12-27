@@ -1,0 +1,86 @@
+"""Bối cảnh các lượt trước, để trợ lý hiểu câu hỏi nối tiếp (HTA-72, SDS 5.6).
+
+Truy vết: HTA-72 → REQ-CHAT-04, REQ-SEC-05 → SDS 5.6 → T-CHAT-04, T-CHAT-05.
+
+Một lượt là một câu của người dùng cùng câu trả lời của trợ lý. Sáu lượt gần nhất gửi nguyên văn, các
+lượt cũ hơn rút thành một dòng liệt kê câu đã hỏi. Việc rút gọn do Python làm: gọi mô hình tóm tắt thì
+mỗi tin nhắn tốn thêm một lượt gọi, vượt giới hạn ba lượt của SDS 5.4.3.
+
+Mọi chữ lấy từ lịch sử đều qua ``sanitize`` (HTA-28). Câu trả lời có họ tên đồng nghiệp thì không gửi
+lại (DEC-16, SDS 5.5).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+
+from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
+from ..ports.conversation import PastMessage
+from ..ports.llm import CURRENT_QUESTION, PREVIOUS_TURNS
+from .prompt_builder import sanitize
+
+MAX_TURNS = 6  # REQ-CHAT-04
+MAX_MESSAGE_CHARS = 800
+# Phân loại ý định chỉ cần biết trợ lý vừa hỏi gì; gửi ít để bước này vẫn nhanh.
+CLASSIFY_TURNS = 2
+MAX_CLASSIFY_MESSAGE_CHARS = 250
+SUMMARY_QUESTIONS = 10
+MAX_SUMMARY_QUESTION_CHARS = 80
+
+WITHHELD_REPLY = "(Trợ lý đã hiện kết quả tra cứu cho người dùng. Nội dung có dữ liệu riêng nên không gửi lại ở đây.)"
+ROLE_NAMES = {"user": "Người dùng", "assistant": "Trợ lý"}
+
+
+@dataclass(frozen=True)
+class ChatContext:
+    """Phần của lịch sử được phép gửi cho mô hình, và ngày người dùng đã nêu."""
+
+    messages: tuple[dict, ...] = ()  # {"role", "content"}, cũ trước mới sau
+    summary: str = ""
+    dates: NormalizedDates | None = None
+
+    def for_classifier(self, text: str) -> str:
+        """Câu cần phân loại, kèm vài lượt trước. Không có lịch sử thì giữ nguyên câu."""
+        users = [i for i, m in enumerate(self.messages) if m["role"] == "user"]
+        recent = self.messages[users[-CLASSIFY_TURNS:][0]:] if users else self.messages[-1:]
+        if not recent:
+            return text
+        lines = [f"{ROLE_NAMES[m['role']]}: {_shorten(m['content'], MAX_CLASSIFY_MESSAGE_CHARS)}" for m in recent]
+        return "\n".join([PREVIOUS_TURNS, *lines, CURRENT_QUESTION, text])
+
+
+EMPTY_CONTEXT = ChatContext()
+
+
+def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]) -> ChatContext:
+    """``past``: tin nhắn trước câu hiện tại, cũ trước mới sau. ``is_private``: công cụ mang tên này có
+    trả dữ liệu không được gửi ra ngoài không."""
+    turns: list[list[PastMessage]] = []
+    for message in past:
+        if message.role == "user" or not turns:
+            turns.append([])
+        turns[-1].append(message)
+    older, recent = turns[:-MAX_TURNS], turns[-MAX_TURNS:]
+
+    dates = None
+    messages = []
+    for message in (m for turn in recent for m in turn):
+        if message.role == "user":
+            dates = continue_dates(dates, normalize_dates(message.text, message.on), message.text)
+        hidden = message.role == "assistant" and any(is_private(name) for name in message.tool_names)
+        content = WITHHELD_REPLY if hidden else _shorten(sanitize(message.text), MAX_MESSAGE_CHARS)
+        messages.append({"role": message.role, "content": content})
+    return ChatContext(tuple(messages), _summarize(older), dates)
+
+
+def _summarize(turns: list[list[PastMessage]]) -> str:
+    """Chỉ nhắc lại câu người dùng đã hỏi: số liệu trong câu trả lời cũ có thể không còn đúng."""
+    questions = [m.text for turn in turns for m in turn if m.role == "user"]
+    quoted = [f'"{_shorten(sanitize(q), MAX_SUMMARY_QUESTION_CHARS)}"' for q in questions[-SUMMARY_QUESTIONS:]]
+    return f"Trước đó người dùng đã hỏi: {'; '.join(quoted)}." if quoted else ""
+
+
+def _shorten(text: str, limit: int) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else f"{text[:limit - 1].rstrip()}…"

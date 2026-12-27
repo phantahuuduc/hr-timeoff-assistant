@@ -1,6 +1,7 @@
 """Kiểm thử HTA-16 — hỏi đáp quy chế có trích dẫn và kiểm tra ngưỡng trong Odoo 19.
 
-Truy vết: HTA-16 → REQ-RAG-03, REQ-RAG-04, REQ-RAG-05, BR-04, BR-05 → SDS 5.2, 7.4 → T-RAG-01, T-RAG-02.
+Truy vết: HTA-16 → REQ-RAG-03, REQ-RAG-04, REQ-RAG-05, BR-04, BR-05, DEC-17, DEC-18
+→ SDS 5.2, 5.3.3, 7.4 → T-RAG-01, T-RAG-02.
 """
 
 from odoo.tests import tagged
@@ -58,13 +59,12 @@ class TestRagIntegration(AssistantCase):
         return ChatService(store, lambda conversation_id: orch), store
 
     def test_hr_gets_citations_persisted_and_returned_in_history(self):
-        """T-RAG-01: HR hỏi câu khớp quy chế → lưu citation_ids và trả URL mở tài liệu."""
+        """T-RAG-01, DEC-17: HR hỏi câu khớp quy chế → lưu bản chụp JSON và trả URL mở tài liệu."""
         question = "Nghỉ kết hôn được mấy ngày?"
         llm = FakeLlmClient(
             intents={question: ("policy_query", 0.95)},
             replies=["Người lao động kết hôn được nghỉ 03 ngày hưởng nguyên lương [1]."],
         )
-        # Đặt cùng vector với câu hỏi để cosine = 1.0 (>= 0.62).
         self.index.upsert([self.item], llm.embed([question]))
         service, store = self._chat(self.user_hr, llm, self.index)
 
@@ -72,19 +72,21 @@ class TestRagIntegration(AssistantCase):
 
         self.assertIn("03 ngày", result["answer"])
         self.assertEqual(len(result["citations"]), 1)
+        self.assertEqual(result["citations"][0]["chunk_index"], 0)
         self.assertEqual(result["citations"][0]["url"], f"/odoo/hr.timeoff.assistant.document/{self.doc.id}")
         self.assertEqual(result["citations"][0]["title"], "Quy chế nghỉ phép 2027")
 
         message = self.env["hr.timeoff.assistant.message"].browse(result["message_id"])
-        self.assertEqual(message.citation_ids, self.chunk)
+        self.assertEqual(len(message.citations), 1)
+        self.assertEqual(message.citations[0]["vector_id"], self.chunk.vector_id)
 
         history = store.messages(result["conversation_id"], 50)
         assistant_msg = history[-1]
         self.assertEqual(len(assistant_msg["citations"]), 1)
         self.assertEqual(assistant_msg["citations"][0]["vector_id"], self.chunk.vector_id)
 
-    def test_employee_gets_citations_without_access_error(self):
-        """Nhân viên thường không có quyền đọc bảng chunk vẫn nhận citations trong chat/send không lỗi ACL."""
+    def test_employee_gets_citations_in_history_without_chunk_access(self):
+        """DEC-17: nhân viên thường không đọc được chunk nhưng mở lại lịch sử vẫn thấy đủ 1 nguồn."""
         question = "Nghỉ kết hôn được mấy ngày?"
         llm = FakeLlmClient(
             intents={question: ("policy_query", 0.95)},
@@ -98,20 +100,38 @@ class TestRagIntegration(AssistantCase):
         self.assertIn("03 ngày", result["answer"])
         self.assertEqual(len(result["citations"]), 1)
         self.assertEqual(result["citations"][0]["document_id"], self.doc.id)
-        # Khi đọc lại lịch sử, không ném AccessError dù quyền đọc bảng chunk được bật hay tắt.
+        self.assertEqual(result["citations"][0]["chunk_index"], 0)
+
         history = store.messages(result["conversation_id"], 50)
-        can_read_chunks = self.env(user=self.user_a)["hr.timeoff.assistant.chunk"].has_access("read")
-        expected_len = 1 if can_read_chunks else 0
-        self.assertEqual(len(history[-1]["citations"]), expected_len)
+        self.assertEqual(len(history[-1]["citations"]), 1)
+        self.assertEqual(history[-1]["citations"][0]["vector_id"], self.chunk.vector_id)
+
+    def test_citations_survive_document_reindexing(self):
+        """DEC-17: xóa chunk cũ khi lập chỉ mục lại tài liệu thì lịch sử vẫn còn nguyên nguồn."""
+        question = "Nghỉ kết hôn được mấy ngày?"
+        llm = FakeLlmClient(
+            intents={question: ("policy_query", 0.95)},
+            replies=["Được nghỉ 03 ngày [1]."],
+        )
+        self.index.upsert([self.item], llm.embed([question]))
+        service, store = self._chat(self.user_a, llm, self.index)
+
+        result = service.send(question)
+        # Giả lập lập chỉ mục lại tài liệu: các chunk cũ bị xóa.
+        self.chunk.unlink()
+
+        history = store.messages(result["conversation_id"], 50)
+        self.assertEqual(len(history[-1]["citations"]), 1)
+        self.assertEqual(history[-1]["citations"][0]["title"], "Quy chế nghỉ phép 2027")
+        self.assertEqual(history[-1]["citations"][0]["section_title"], "Điều 5. Nghỉ kết hôn")
 
     def test_below_threshold_refuses_without_calling_generate(self):
-        """T-RAG-02: câu hỏi không liên quan (điểm < 0.62) → từ chối, không gọi llm.generate."""
+        """T-RAG-02: câu hỏi không liên quan (điểm dưới ngưỡng) → từ chối, không gọi llm.generate."""
         question = "Quy định cấp cổ phiếu ưu đãi năm 2030?"
         llm = FakeLlmClient(
             intents={question: ("policy_query", 0.95)},
             replies=["Không được phép sinh câu này"],
         )
-        # Vector trực giao để cosine = 0.0 (< 0.62).
         q_vec = llm.embed([question])[0]
         llm.calls.clear()
         ortho = [-q_vec[1], q_vec[0]] + [0.0] * (len(q_vec) - 2)
@@ -125,7 +145,7 @@ class TestRagIntegration(AssistantCase):
         self.assertEqual([kind for kind, _ in llm.calls], ["classify", "embed"])
 
     def test_missing_openai_key_does_not_break_non_rag_chat(self):
-        """Thiếu OPENAI_API_KEY vẫn cho phép nhánh out_of_scope hoạt động nhờ khởi tạo lazy."""
+        """Thiếu cấu hình embedding vẫn cho phép nhánh out_of_scope hoạt động nhờ khởi tạo lazy."""
         def missing():
             raise LlmNotConfigured("Chưa cấu hình OPENAI_API_KEY.")
 

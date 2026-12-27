@@ -114,6 +114,15 @@ class TestSafetyRules(unittest.TestCase):
                     self.assertNotIn(name, {"action_approve", "action_refuse", "_action_validate"},
                                      f"{path.name}:{line}")
 
+    def test_errors_are_logged_without_their_message(self):  # BR-11
+        # Câu báo lỗi của Odoo và PostgreSQL có thể chứa họ tên, câu hỏi: ghi bằng describe_error().
+        for path in [*layer_files("application"), *(MODULE / "controllers").glob("*.py")]:
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Call):
+                    where = f"{path.name}:{node.lineno} dùng describe_error(exc), xem SDS 8.2.2"
+                    self.assertNotEqual(getattr(node.func, "attr", None), "exception", where)
+                    self.assertNotIn("exc_info", {k.arg for k in node.keywords}, where)
+
     def test_ports_cannot_ask_about_someone_else(self):  # BR-03
         for path in layer_files("ports"):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

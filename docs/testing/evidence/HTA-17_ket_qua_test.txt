@@ -1,0 +1,26 @@
+﻿test_cost_cap_stops_run (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_cost_cap_stops_run) ... [dừng] chạm giới hạn chi phí ở golden, còn 40 câu chưa chạy
+ok
+test_dataset_sizes_match_strategy (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_dataset_sizes_match_strategy) ... ok
+test_end_to_end_mock_run_writes_evidence (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_end_to_end_mock_run_writes_evidence) ... ok
+test_golden_scoring_needs_content_and_source (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_golden_scoring_needs_content_and_source) ... ok
+test_golden_sources_exist_in_sample_regulation (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_golden_sources_exist_in_sample_regulation) ... ok
+test_grade_agreement (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_grade_agreement) ... ok
+test_intent_labels_match_classifier (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_intent_labels_match_classifier) ... ok
+test_odoo_backend_extract_matches_chat_controller_contract (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_odoo_backend_extract_matches_chat_controller_contract) ... ok
+test_refusal_questions_not_answerable_from_regulation (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_refusal_questions_not_answerable_from_regulation) ... ok
+test_refusal_scoring (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_refusal_scoring) ... ok
+test_thresholds (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_thresholds) ... ok
+test_tool_items_use_known_tools (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_tool_items_use_known_tools) ... ok
+test_tool_scoring_variants (tools.eval.tests.test_scoring.TestEvalScoringAndDatasets.test_tool_scoring_variants) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 13 tests in 0.067s
+System.Management.Automation.RemoteException
+OK
+Bộ câu vàng: C:\Users\NGUYEN~1\AppData\Local\Temp\tmphoiy1gdp\grades_golden_20261225_091340.csv
+golden   10/10 (100%) ngưỡng >= 80% -> ĐẠT  [eval_golden_mock-oracle_20261225_091340.json]
+Bộ câu vàng: C:\Users\NGUYEN~1\AppData\Local\Temp\tmphu463_52\grades_golden_20261225_091340.csv
+golden   50/50 (100%) ngưỡng >= 80% -> ĐẠT  [eval_golden_mock-oracle_20261225_091340.json]
+refusal  20/20 (100%) ngưỡng >= 95% -> ĐẠT  [eval_refusal_mock-oracle_20261225_091340.json]
+tools    20/20 (100%) ngưỡng >= 17/20 -> ĐẠT  [eval_tools_mock-oracle_20261225_091340.json]
+intent   30/30 (100%) ngưỡng >= 90% -> ĐẠT  [eval_intent_mock-oracle_20261225_091340.json]

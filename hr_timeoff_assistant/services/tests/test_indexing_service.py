@@ -9,6 +9,7 @@ from ..adapters.fake_llm import FakeLlmClient
 from ..application.embedding_service import EmbeddingService
 from ..application.indexing_service import IndexingError, IndexingService
 from ..domain.chunker import Chunk
+from ..ports.embedding import EmbeddingUnavailable
 from ..ports.knowledge import KnowledgeError, KnowledgeItem, PolicySource
 from ..ports.llm import LlmAuthError, LlmBadResponse, LlmError, LlmNotConfigured, LlmRateLimited, LlmTimeout
 
@@ -83,9 +84,10 @@ class TestIndexing(unittest.TestCase):
         indexing.index(SOURCE, chunks(2))
         self.assertEqual(sorted(index.rows), ["doc7_c0", "doc7_c1"])
 
-    def test_failure_cleans_up_and_explains_in_vietnamese(self):
+    def test_embedding_failure_keeps_the_old_chunks_and_explains_in_vietnamese(self):
         other = PolicySource(8, "Nội quy", "rule", "2027-01-01")
         cases = ((LlmNotConfigured(SECRET), "OPENAI_API_KEY"), (LlmAuthError(SECRET), "từ chối khóa"),
+                 (EmbeddingUnavailable(SECRET), "chưa sẵn sàng"),
                  (LlmRateLimited(SECRET), "quá tải"), (LlmTimeout(SECRET), "Không tạo được embedding"))
         for error, expected in cases:
             index = FakeKnowledgeIndex()
@@ -95,7 +97,9 @@ class TestIndexing(unittest.TestCase):
                 service(FakeLlmClient(fail_with=error), index)[0].index(SOURCE, chunks(3))
             self.assertIn(expected, str(caught.exception))
             self.assertNotIn(SECRET, str(caught.exception))
-            self.assertEqual(list(index.rows), ["doc8_c0"])  # tài liệu khác không bị đụng
+            # Chưa có vector mới thì chưa xóa đoạn cũ: tài liệu đang dùng vẫn tra được.
+            self.assertTrue(caught.exception.store_untouched)
+            self.assertEqual(sorted(index.rows), ["doc7_c0", "doc7_c1", "doc7_c2", "doc8_c0"])
 
     def test_vector_store_down_midway_cleans_up(self):
         class BreaksOnSecondBatch(FakeKnowledgeIndex):
@@ -105,8 +109,9 @@ class TestIndexing(unittest.TestCase):
                 super().upsert(items, vectors)
 
         index = BreaksOnSecondBatch()
-        with self.assertRaisesRegex(IndexingError, "Kho tri thức"):
+        with self.assertRaisesRegex(IndexingError, "Kho tri thức") as caught:
             service(FakeLlmClient(), index)[0].index(SOURCE, chunks(25))
+        self.assertFalse(caught.exception.store_untouched)
         self.assertEqual(index.rows, {})
 
     def test_document_without_text_is_refused(self):
@@ -121,6 +126,9 @@ class TestChromaAdapter(unittest.TestCase):
         self.assertEqual(collection_name("hta_test"), "hr_timeoff_policy_hta_test")
         databases = ("công ty", "cong ty", "c_ng_ty", "a.b", "a_b", "x" * 300, "x" * 301, "-")
         names = [collection_name(db) for db in databases]
+        self.assertEqual(len(set(names)), len(names))
+        # Cùng cơ sở dữ liệu, khác mô hình embedding thì khác collection (DEC-18).
+        names += [collection_name(db, "e5small") for db in databases]
         self.assertEqual(len(set(names)), len(names))
         for name in names:
             self.assertRegex(name, r"^[A-Za-z0-9][A-Za-z0-9._-]{1,510}[A-Za-z0-9]$")

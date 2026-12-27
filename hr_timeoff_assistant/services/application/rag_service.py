@@ -1,8 +1,9 @@
 """Dịch vụ hỏi đáp quy chế có trích dẫn và kiểm tra ngưỡng tương đồng (RAG).
 
-Truy vết: HTA-16 → REQ-RAG-03, REQ-RAG-04, REQ-RAG-05, BR-04, BR-05 → SDS 5.2, 7.4 → T-RAG-01, T-RAG-02.
+Truy vết: HTA-16 → REQ-RAG-03, REQ-RAG-04, REQ-RAG-05, BR-04, BR-05, DEC-17, DEC-18
+→ SDS 5.2, 5.3.3, 7.4 → T-RAG-01, T-RAG-02.
 
-Lõi Python thuần: không import odoo, không biết ChromaDB hay OpenAI.
+Lõi Python thuần: không import odoo, không biết ChromaDB hay mô hình embedding cụ thể.
 Mọi truy cập bên ngoài đi qua ``LlmClient``, ``EmbeddingService``, ``KnowledgeIndex``
 và hàm ``allowed_document_ids`` do ``bootstrap.py`` truyền vào.
 """
@@ -16,7 +17,6 @@ from ..ports.llm import LlmClient
 from .embedding_service import EmbeddingService
 
 DEFAULT_TOP_K = 5  # REQ-RAG-03
-DEFAULT_MIN_SCORE = 0.62  # tương ứng distance <= 0.38 (score = 1 - distance)
 
 NO_DOCUMENTS_REPLY = (
     "Hiện chưa có tài liệu quy chế nào được lập chỉ mục trong hệ thống. "
@@ -44,6 +44,7 @@ def _format_citation(hit: KnowledgeHit) -> dict:
     doc_id = item.source.document_id
     return {
         "document_id": doc_id,
+        "chunk_index": item.chunk_index,
         "vector_id": item.vector_id,
         "title": item.source.title,
         "section_title": item.section_title,
@@ -76,7 +77,7 @@ class RagService:
         allowed_document_ids: Callable[[], Iterable[int]],
         *,
         k: int = DEFAULT_TOP_K,
-        min_score: float = DEFAULT_MIN_SCORE,
+        min_score: float | None = None,
     ):
         self.llm = llm
         self._embedding = embedding
@@ -96,11 +97,14 @@ class RagService:
         if not allowed_ids:
             return {"answer": NO_DOCUMENTS_REPLY, "citations": [], "token_in": 0, "token_out": 0}
 
-        query_vector = self._get_embedding().embed([question])[0]
+        # DEC-18: dùng embed_query() và ngưỡng min_score của mô hình embedding (khi không truyền đè).
+        embedding = self._get_embedding()
+        query_vector = embedding.embed_query(question)
+        min_score = embedding.min_score if self.min_score is None else self.min_score
         hits = self.index.search(query_vector, allowed_ids, k=self.k)
-        valid_hits = [hit for hit in hits if hit.score >= self.min_score]
+        valid_hits = [hit for hit in hits if hit.score >= min_score]
         if not valid_hits:
-            # T-RAG-02: dưới ngưỡng tương đồng (distance > 0.38) thì không gọi mô hình sinh câu trả lời.
+            # T-RAG-02: dưới ngưỡng tương đồng thì không gọi mô hình sinh câu trả lời.
             return {"answer": NO_GROUNDING_REPLY, "citations": [], "token_in": 0, "token_out": 0}
 
         context = _build_context(valid_hits)

@@ -1,0 +1,22 @@
+HTA-71 — Kết quả kiểm thử: trợ lý không tự nhận đã lập thẻ khi chưa có công cụ
+Truy vết: HTA-71 → REQ-FUNC-04, BR-02, BR-05 → SDS 5.4.3 → T-FUNC-13
+Ngày chạy: 24/12/2026. Nền: main 8a1a48d (#50).
+
+=== 1. Test thuần Python: python tools/run_tests.py --fast ===
+ruff: sạch. leave_rules: 26 ca đạt. services/tests: 286 ca đạt (thêm 4 ca TestAbilities).
+Chạy TestAbilities với tool_loop.py cũ: 3/4 ca đỏ, nên test bắt được lỗi.
+
+=== 2. Mô hình thật: DeepSeek (deepseek-flash), Odoo 19, cơ sở dữ liệu hta, qua chat/send ===
+Trước khi sửa (demo 24/12): "Tạo đơn nghỉ Paid Time Off ngày 11/01/2027" → trợ lý viết "Thẻ đơn nháp" bằng chữ và
+mời xác nhận; "Số dư Paid Time Off của tôi còn bao nhiêu ngày?" → hỏi lại loại phép dù câu hỏi đã ghi rõ.
+
+Sau khi sửa, mỗi câu là một phiên mới:
+- Tạo đơn nghỉ Paid Time Off ngày 11/01/2027: 3/3 lần nói chưa hỗ trợ và chỉ sang mục Time Off, không có thẻ.
+- Số dư Paid Time Off của tôi còn bao nhiêu ngày?: 3/3 lần nói chưa hỗ trợ, không hỏi vòng, không nêu số.
+- Tôi còn bao nhiêu ngày phép?: 2/2. Rút giúp tôi đơn nghỉ đang chờ duyệt: 2/2. Duyệt giúp tôi đơn: 2/2.
+- Công ty có những loại phép nào?, Từ nay đến hết tháng 5/2027 có ngày lễ nào?: vẫn gọi công cụ và trả lời, 2/2.
+pending_action luôn rỗng; số hr.leave giữ nguyên 12.
+
+Còn thấy:
+- "Tôi muốn nghỉ tuần sau": 2/2 lần nói rõ chưa lập được đơn, nhưng vẫn hỏi thêm loại phép và ngày.
+- Một lần mô hình viết sai chính tả tên loại phép ("Paed Time Off"), dữ liệu công cụ gửi đi vẫn đúng.

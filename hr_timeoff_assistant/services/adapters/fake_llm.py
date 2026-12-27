@@ -6,7 +6,7 @@ import hashlib
 import math
 from typing import Any, Callable, Iterable
 
-from ..ports.llm import FALLBACK_INTENT, LlmClient, LlmError
+from ..ports.llm import CURRENT_QUESTION, FALLBACK_INTENT, LlmClient, LlmError
 
 
 class FakeLlmClient(LlmClient):
@@ -46,6 +46,7 @@ class FakeLlmClient(LlmClient):
     def _classify(self, text, labels):
         self.calls.append(("classify", {"text": text, "labels": labels}))
         self._fail()
+        text = text.rpartition(f"{CURRENT_QUESTION}\n")[2]  # kịch bản chỉ ghi câu hiện tại
         found = self.intents(text) if callable(self.intents) else self.intents.get(text, FALLBACK_INTENT)
         intent, conf = found if isinstance(found, tuple) else (found, 1.0)
         return {"intent": intent, "confidence": conf}

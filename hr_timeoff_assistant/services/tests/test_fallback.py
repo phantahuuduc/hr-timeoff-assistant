@@ -49,7 +49,7 @@ class _FailingTools:
     def available(self):
         return True
 
-    def run(self, text):
+    def run(self, text, context):
         raise self.exc
 
 

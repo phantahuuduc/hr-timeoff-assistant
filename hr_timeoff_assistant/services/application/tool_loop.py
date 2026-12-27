@@ -15,13 +15,15 @@ import json
 import time
 from typing import Any
 
-from ..domain.date_normalizer import NormalizedDates, normalize_dates
+from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
+from ..domain.log_masking import MASK, is_loggable
+from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
+from .context_builder import EMPTY_CONTEXT, ChatContext
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
-MASK = "***"
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
@@ -31,6 +33,9 @@ ERROR_REPLIES = {
     "TOOL_NOT_ALLOWED": (
         "Tôi không tự thực hiện được thao tác này. Anh/chị cho tôi biết loại phép và ngày nghỉ, "
         "tôi sẽ chuẩn bị sẵn để anh/chị tự bấm xác nhận."),
+    # Dùng thay câu trên khi chưa có công cụ lập đơn: không được hứa "tôi sẽ chuẩn bị sẵn" (HTA-71).
+    "NOT_SUPPORTED": (
+        "Trợ lý chưa hỗ trợ thao tác này. Anh/chị vui lòng làm trực tiếp ở mục Time Off của Odoo."),
     "TOOL_FAILED": (
         "Tôi chưa lấy được dữ liệu nghỉ phép lúc này. Anh/chị xem trực tiếp ở mục Time Off của Odoo, "
         "hoặc thử lại sau ít phút."),
@@ -53,28 +58,44 @@ class ToolLoop:
         """Có công cụ nào cho người này không. Không có thì đừng gọi mô hình: nó sẽ bịa số liệu."""
         return bool(self.registry.declarations(self.ctx))
 
-    def run(self, text: str) -> dict:
-        """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token."""
-        dates = normalize_dates(text, self.today)
-        system = build_tools_prompt(self.today, dates.prompt_hint())
+    def is_private(self, name: str) -> bool:
+        """Câu trả lời dựng từ công cụ này có dữ liệu không được gửi ra ngoài, như họ tên đồng nghiệp
+        (DEC-16). Công cụ không còn trong sổ thì không rõ nó trả gì, nên cũng coi là riêng tư."""
+        spec = self.registry.get(name)
+        return spec is None or spec.direct_answer
+
+    def run(self, text: str, context: ChatContext = EMPTY_CONTEXT) -> dict:
+        """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token.
+
+        ``context``: các lượt trước (HTA-72). Ngày nêu ở lượt trước vẫn được đối chiếu với ngày mô hình điền."""
+        dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
         declarations = self.registry.declarations(self.ctx)
-        messages: list[dict] = [{"role": "user", "content": text}]
+        can_propose = self.registry.can_propose(self.ctx)
+        system = build_tools_prompt(self.today, dates.prompt_hint(), declarations=declarations,
+                                    can_propose=can_propose, summary=context.summary,
+                                    has_history=bool(context.messages))
+        messages: list[dict] = [*context.messages, {"role": "user", "content": text}]
         out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
         data: dict | None = None
 
         for _turn in range(MAX_MODEL_CALLS):
             reply = self._generate(system, messages, declarations, out)
             call = reply["tool_call"]
-            # Đã có kết quả thì lượt này chỉ để diễn đạt; mô hình đòi gọi tiếp cũng không chạy nữa.
-            if call is None or data is not None:
+            # Đã có kết quả thì lượt này để diễn đạt; mô hình đòi tra thêm cũng không chạy nữa. Riêng công cụ
+            # hiện thẻ thì chạy: thẻ trả thẳng cho người dùng, không tốn thêm lượt gọi mô hình (HTA-72).
+            if call is None or (data is not None and not self._shows_card(call["name"])):
                 out["answer"] = (reply["text"].strip() if call is None else "") or self._raw_answer(data)
                 return out
             try:
                 data = self._call_tool(call, dates, out)
+                if self.registry.get(call["name"]).direct_answer:
+                    out["answer"] = data["answer"]  # có thể có họ tên: không đưa vào messages (DEC-16)
+                    return out
                 content = json.dumps(sanitize(data, self.forbidden_keys), ensure_ascii=False, default=str)
             except ToolError as exc:
                 if exc.code != "INVALID_ARGUMENTS":
-                    out["answer"] = exc.message or ERROR_REPLIES.get(exc.code, ERROR_REPLIES["TOOL_FAILED"])
+                    code = "NOT_SUPPORTED" if exc.code == "TOOL_NOT_ALLOWED" and not can_propose else exc.code
+                    out["answer"] = exc.message or ERROR_REPLIES.get(code, ERROR_REPLIES["TOOL_FAILED"])
                     return out
                 content = json.dumps({"error": exc.code, "detail": exc.detail}, ensure_ascii=False)
             if data and data.get("pending_action"):
@@ -91,6 +112,10 @@ class ToolLoop:
         return out
 
     # --- từng bước ------------------------------------------------------------
+
+    def _shows_card(self, name: str) -> bool:
+        spec = self.registry.get(name)
+        return spec is not None and spec.requires_confirmation
 
     def _generate(self, system: str, messages: list[dict], declarations: list[dict], out: dict) -> dict:
         started = time.monotonic()
@@ -120,10 +145,12 @@ class ToolLoop:
             error_code = exc.code
             raise
         finally:
-            masked = mask_arguments(self.registry.get(name), arguments)
-            self.log.record("tool", name, arguments=masked, error_code=error_code, duration_ms=_elapsed(started))
-            out["tool_calls"].append({"name": name if self.registry.get(name) else "unknown_tool",
-                                      "arguments": masked, "error_code": error_code})
+            known = self.registry.get(name)
+            masked = mask_arguments(known, arguments)
+            # Tên lạ là chữ mô hình tự nghĩ ra, có thể chứa họ tên: không lưu (HTA-29).
+            shown = name if known else "unknown_tool"
+            self.log.record("tool", shown, arguments=masked, error_code=error_code, duration_ms=_elapsed(started))
+            out["tool_calls"].append({"name": shown, "arguments": masked, "error_code": error_code})
 
     def _raw_answer(self, data: dict | None) -> str:
         """Kết quả thô khi hết lượt gọi mô hình. Vẫn qua ``sanitize`` như phần gửi cho mô hình."""
@@ -171,9 +198,10 @@ def _raw_lines(value: Any) -> list[str]:
 
 
 def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:
-    """Giữ tham số có dạng cố định (ngày, số, lựa chọn), thay chuỗi tự do bằng ``***``.
+    """Tham số được phép lưu: đúng khai báo, và là lựa chọn có sẵn, ngày, đúng/sai hoặc số ngắn (HTA-29).
 
-    Tham số ngoài lược đồ bị bỏ hẳn: đó là thứ mô hình tự nghĩ ra, có thể chứa bất kỳ điều gì."""
+    Còn lại thay bằng ``***``. Tham số ngoài lược đồ bị bỏ hẳn: đó là thứ mô hình tự nghĩ ra, ngay cả
+    tên tham số cũng có thể chứa bất kỳ điều gì."""
     if spec is None:
         return {}
     masked = {}
@@ -181,11 +209,6 @@ def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:
         prop = spec.properties.get(key)
         if prop is None or value is None:
             continue
-        safe = (isinstance(value, (bool, int, float))
-                or (isinstance(value, str) and (value in prop.get("enum", ()) or _is_date(prop, value))))
-        masked[key] = value if safe else MASK
+        fixed = "enum" in prop or prop.get("format") == "date" or (prop["type"] != "string" and is_loggable(value))
+        masked[key] = value if fixed and value_problem(prop, value) is None else MASK
     return masked
-
-
-def _is_date(prop: dict, value: str) -> bool:
-    return prop.get("format") == "date" and len(value) == 10 and value.replace("-", "").isdigit()

@@ -5,12 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from ..ports.llm import LlmClient, LlmNotConfigured
+from .deepseek_llm import DeepSeekClient
 from .fake_llm import FakeLlmClient
 from .openai_llm import OpenAIClient
 
-# Khai thẳng ở đây (một chiều: llm_factory → openai_llm) để không vòng import, và để lớp chắc
+# Khai thẳng ở đây (một chiều: llm_factory → openai_llm, deepseek_llm) để không vòng import, và để lớp chắc
 # chắn được nạp: chỉ tạo tệp mà không ai import thì trợ lý luôn báo "chưa được cấu hình" (HTA-62).
-_PROVIDERS: dict[str, type[LlmClient]] = {"openai": OpenAIClient}
+_PROVIDERS: dict[str, type[LlmClient]] = {"openai": OpenAIClient, "deepseek": DeepSeekClient}
 
 
 def register_provider(name: str, cls: type[LlmClient]) -> None:
@@ -32,5 +33,5 @@ def create_llm_client(provider: str | None, *, api_key: str | None = None, **opt
         raise LlmNotConfigured("Chưa cấu hình khóa API.")
     cls = _PROVIDERS.get(name)
     if cls is None:
-        raise LlmNotConfigured(f"Chưa có cài đặt cho nhà cung cấp '{name}' (chờ chốt DEC-02).")
+        raise LlmNotConfigured(f"Chưa có cài đặt cho nhà cung cấp '{name}' (DEC-02, DEC-15).")
     return cls(api_key=api_key, **options)

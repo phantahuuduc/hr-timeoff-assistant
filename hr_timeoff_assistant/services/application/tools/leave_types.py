@@ -18,7 +18,7 @@ UNIT_LABELS = {"day": "ngày", "half_day": "nửa ngày", "hour": "giờ"}
     description=(
         "Liệt kê các loại nghỉ phép mà chính người đang hỏi được dùng để lập đơn, "
         "kèm đơn vị tính (ngày, nửa ngày, giờ) và việc có cần được cấp phép trước hay không. "
-        "Không trả số ngày còn lại; muốn biết số dư thì dùng get_leave_balance."
+        "Không trả số ngày còn lại."
     ),
     schema={"type": "object", "properties": {}, "required": []},
 )

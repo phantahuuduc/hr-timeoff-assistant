@@ -17,18 +17,20 @@ _logger = logging.getLogger(__name__)
 UNAVAILABLE = "Kho tri thức (ChromaDB) đang không dùng được. Vui lòng thử lại sau hoặc liên hệ quản trị viên."
 
 
-def collection_name(database: str) -> str:
-    """Mỗi cơ sở dữ liệu Odoo một collection. Chroma chỉ nhận chữ không dấu, số và ``._-``; tên có ký tự
+def collection_name(database: str, space: str = "policy") -> str:
+    """Mỗi cơ sở dữ liệu Odoo, mỗi mô hình embedding một collection: vector của hai mô hình khác số chiều,
+    Chroma không cho để chung (DEC-18). Chroma chỉ nhận chữ không dấu, số và ``._-``; tên có ký tự
     khác thì thay bằng ``_`` và thêm mã băm, để hai tên khác nhau không rơi vào cùng một collection."""
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", database).strip("_-")
     if safe != database or len(safe) > 100:
         safe = f"{safe[:100]}_{hashlib.sha256(database.encode()).hexdigest()[:8]}"
-    return f"hr_timeoff_policy_{safe}"
+    return f"hr_timeoff_{space}_{safe}"
 
 
 class ChromaKnowledgeIndex(KnowledgeIndex):
-    def __init__(self, database: str, *, host: str = "chroma", port: int = 8000, client: Any = None):
-        self._name = collection_name(database)
+    def __init__(self, database: str, *, host: str = "chroma", port: int = 8000, space: str = "policy",
+                 client: Any = None):
+        self._name = collection_name(database, space)
         self._host, self._port = host, port
         self._client = client
         self._collection: Any = None
@@ -83,7 +85,7 @@ class ChromaKnowledgeIndex(KnowledgeIndex):
 
                 self._client = chromadb.HttpClient(
                     host=self._host, port=self._port, settings=chromadb.Settings(anonymized_telemetry=False))
-            # embedding_function=None: vector do OpenAIClient tạo. Để mặc định thì Chroma tự tải mô hình về máy.
+            # embedding_function=None: vector do cổng Embedder tạo. Để mặc định thì Chroma tự tải mô hình về máy.
             self._collection = self._client.get_or_create_collection(
                 self._name, embedding_function=None, configuration={"hnsw": {"space": "cosine"}})
         return self._collection

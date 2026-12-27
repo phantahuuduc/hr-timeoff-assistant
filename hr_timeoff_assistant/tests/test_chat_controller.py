@@ -12,15 +12,17 @@ from odoo import fields
 from odoo.http import request
 from odoo.tests import HttpCase, new_test_user, tagged
 
-from ..controllers.chat_controller import PARAM_API_KEY, PARAM_PROVIDER, ChatController
+from ..controllers.chat_controller import ChatController
+from ..models.res_config_settings import KEY_PARAMS, PARAM_ENABLED, PARAM_PROVIDER, PARAM_RATE_LIMIT
 from ..services.adapters.fake_llm import FakeLlmClient
 from ..services.adapters.odoo_conversation import OdooConversationStore
 from ..services.application.intent_router import OUT_OF_SCOPE_REPLY
 from ..services.application.orchestrator import Orchestrator
-from ..services.ports.llm import LlmAuthError, LlmTimeout
+from ..services.ports.llm import LlmAuthError, LlmNotConfigured, LlmTimeout
 
 SEND = "/hr_timeoff_assistant/chat/send"
 HISTORY = "/hr_timeoff_assistant/chat/history"
+CONFIG = "/hr_timeoff_assistant/config/public"
 REAL_LLM_CLIENT = ChatController._llm_client
 
 
@@ -97,6 +99,37 @@ class TestChatController(HttpCase):
         second = self.call(SEND, message="Còn nghỉ tang thì sao?", conversation_id=first["conversation_id"])["data"]
         self.assertEqual(second["conversation_id"], first["conversation_id"])
         self.assertEqual(self.Conversation.browse(first["conversation_id"]).message_count, 4)
+
+    def test_follow_up_carries_earlier_messages_of_this_conversation_only(self):
+        # HTA-72, REQ-CHAT-04. Phiên khác của cùng người không được lẫn vào.
+        self.llm.intents = lambda text: ("data_action", 0.95)
+        self.llm.default_text = "Anh/chị dùng loại phép nào?"
+        self.call(SEND, login="hta_chat_a", message="Câu ở phiên khác")
+        first = self.call(SEND, message="Tôi muốn nghỉ thứ hai tuần sau, gọi 0912345678")["data"]
+        self.assertEqual([m["content"] for m in self.llm.calls[-1][1]["messages"]],
+                         ["Tôi muốn nghỉ thứ hai tuần sau, gọi 0912345678"])
+        self.call(SEND, message="Phép năm", conversation_id=first["conversation_id"])
+        sent = self.llm.calls[-1][1]
+        self.assertEqual([m["content"] for m in sent["messages"]], [
+            "Tôi muốn nghỉ thứ hai tuần sau, gọi [đã ẩn]", "Anh/chị dùng loại phép nào?", "Phép năm"])
+        self.assertIn("ở lượt trước", sent["system"])
+
+    def test_recent_messages_keep_order_local_date_and_tools(self):
+        conversation = self.Conversation.create({"user_id": self.user_a.id})
+        asked, replied = self.Message.create([
+            {"conversation_id": conversation.id, "role": "user", "content": "Mai tôi nghỉ"},
+            {"conversation_id": conversation.id, "role": "assistant", "content": "Vâng",
+             "tool_calls": [{"name": "get_leave_types", "arguments": {}, "error_code": None}]},
+        ])
+        # 23:30 ngày 21 theo UTC là 6:30 sáng ngày 22 ở Việt Nam.
+        self.env.cr.execute("UPDATE hr_timeoff_assistant_message SET create_date = %s WHERE id IN %s",
+                            ["2026-12-21 23:30:00", (asked.id, replied.id)])
+        self.env.invalidate_all()
+        store = OdooConversationStore(self.env(user=self.user_a))
+        past = store.recent(conversation.id, 50)
+        self.assertEqual([(m.role, m.text, m.on.isoformat(), m.tool_names) for m in past], [
+            ("user", "Mai tôi nghỉ", "2026-12-22", ()), ("assistant", "Vâng", "2026-12-22", ("get_leave_types",))])
+        self.assertEqual([m.role for m in store.recent(conversation.id, 1)], ["assistant"])
 
     def test_empty_and_too_long_messages_are_rejected(self):
         before = len(self.conversations_of(self.user_a))
@@ -207,13 +240,36 @@ class TestChatController(HttpCase):
     def test_missing_configuration_gives_not_configured(self):
         self.llm_factory = REAL_LLM_CLIENT  # đọc cấu hình thật
         self.env["ir.config_parameter"].sudo().set_param(PARAM_PROVIDER, False)
-        self.env["ir.config_parameter"].sudo().set_param(PARAM_API_KEY, False)
+        for key_param in KEY_PARAMS.values():
+            self.env["ir.config_parameter"].sudo().set_param(key_param, False)
         clean_env = {k: v for k, v in os.environ.items()
-                     if k not in ("AI_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")}
+                     if k not in ("AI_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")}
         with patch.dict(os.environ, clean_env, clear=True):
             result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
         self.assertEqual(result["error"]["code"], "PROVIDER_NOT_CONFIGURED")
         self.assertIn("quản trị viên", result["error"]["message"])
+
+    def test_deepseek_chat_never_gets_the_openai_key(self):
+        """DEC-15, DEC-18: khóa DeepSeek chỉ cho chat, khóa OpenAI chỉ cho embedding (nếu chọn)."""
+        keys = {"AI_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "khoa-chat", "OPENAI_API_KEY": "khoa-embedding"}
+        with patch.dict(os.environ, keys):
+            client = REAL_LLM_CLIENT(ChatController(), self.env)
+        self.assertEqual(type(client).__name__, "DeepSeekClient")
+        self.assertEqual(client._api_key, "khoa-chat")
+        self.assertNotIn("khoa-embedding", [str(value) for value in vars(client).values()])
+
+    def test_key_saved_for_another_provider_is_never_used(self):
+        """Khóa OpenAI trong Settings không được gửi sang DeepSeek, kể cả khi Settings đã đổi sang DeepSeek."""
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param(KEY_PARAMS["openai"], "khoa-openai")
+        params.set_param(KEY_PARAMS["deepseek"], False)
+        with patch.dict(os.environ, {"AI_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "", "OPENAI_API_KEY": ""}):
+            for saved in ("openai", "deepseek", False):
+                params.set_param(PARAM_PROVIDER, saved)
+                with self.assertRaises(LlmNotConfigured):
+                    REAL_LLM_CLIENT(ChatController(), self.env)
+            params.set_param(KEY_PARAMS["deepseek"], "khoa-deepseek")
+            self.assertEqual(REAL_LLM_CLIENT(ChatController(), self.env)._api_key, "khoa-deepseek")
 
     def test_anonymous_request_is_refused(self):
         response = self.url_open(
@@ -223,6 +279,62 @@ class TestChatController(HttpCase):
         )
         self.assertIn("error", response.json())
         self.assertFalse(self.Message.search([("content", "=", "Xin chào")]))
+
+    # --- HTA-07: công tắc, hạn mức và config/public ---------------------------
+
+    def set_param(self, key, value):
+        self.env["ir.config_parameter"].sudo().set_param(key, value)
+
+    def test_disabled_assistant_saves_nothing_and_skips_the_model(self):
+        self.set_param(PARAM_ENABLED, "False")
+        result = self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["error"]["code"], "ASSISTANT_DISABLED")
+        self.assertIn("Time Off", result["error"]["message"])
+        self.assertFalse(self.conversations_of(self.user_a))
+        self.assertEqual(self.llm.calls, [])
+        # Bật lại thì dùng được ngay, không cần khởi động lại.
+        self.set_param(PARAM_ENABLED, "True")
+        self.assertEqual(self.call(SEND, message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+
+    def test_hourly_limit_counts_across_conversations_and_is_logged(self):
+        self.set_param(PARAM_RATE_LIMIT, "2")
+        for _ in range(2):  # mỗi câu một phiên mới
+            self.assertEqual(self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+        calls = len(self.llm.calls)
+        result = self.call(SEND, message="Nghỉ cưới được mấy ngày?")
+        self.assertEqual(result["error"]["code"], "RATE_LIMITED")
+        self.assertRegex(result["error"]["message"], r"lúc \d\d:\d\d")
+        self.assertGreater(result["error"]["retry_after"], 3500)
+        self.assertLessEqual(result["error"]["retry_after"], 3600)
+        self.assertEqual(len(self.llm.calls), calls)
+        self.assertEqual(len(self.conversations_of(self.user_a)), 2)
+        log = self.env["hr.timeoff.assistant.log"].search(
+            [("user_id", "=", self.user_a.id), ("kind", "=", "rate_limited")])
+        self.assertEqual(log.mapped("error_code"), ["RATE_LIMITED"])
+        # Người khác không bị ảnh hưởng.
+        self.assertEqual(self.call(SEND, login="hta_chat_b", message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+
+    def test_questions_older_than_an_hour_do_not_count(self):
+        self.set_param(PARAM_RATE_LIMIT, "1")
+        self.call(SEND, login="hta_chat_a", message="Nghỉ cưới được mấy ngày?")
+        self.env.cr.execute(
+            "UPDATE hr_timeoff_assistant_message SET create_date = create_date - interval '61 minutes'")
+        self.env.invalidate_all()
+        self.assertEqual(self.call(SEND, message="Nghỉ cưới được mấy ngày?")["status"], "ok")
+
+    def test_public_config_returns_only_three_flags(self):
+        self.set_param(PARAM_ENABLED, "False")
+        self.set_param(PARAM_RATE_LIMIT, "15")
+        self.assertEqual(self.call(CONFIG, login="hta_chat_a")["data"], {
+            "assistant_enabled": False, "provider_configured": True, "rate_limit_per_hour": 15})
+        # Tham số hỏng thì quay về mặc định; chưa có khóa thì báo chưa cấu hình.
+        self.set_param(PARAM_ENABLED, False)
+        self.set_param(PARAM_RATE_LIMIT, "abc")
+        self.set_param(KEY_PARAMS["openai"], False)
+        self.llm_factory = REAL_LLM_CLIENT
+        with patch.dict(os.environ, {"AI_PROVIDER": "openai", "OPENAI_API_KEY": ""}):
+            data = self.call(CONFIG)["data"]
+        self.assertEqual(data, {"assistant_enabled": True, "provider_configured": False, "rate_limit_per_hour": 60})
 
     # --- chat/history -------------------------------------------------------
 

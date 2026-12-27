@@ -138,7 +138,7 @@ Bảng dưới đây là danh sách phạm vi theo yêu cầu chuẩn bị buổ
 | F-06 Hỏi đáp quy chế có trích dẫn | Tách đoạn tài liệu | Khoảng 400 token, chồng lấn 60; tiêu đề mục ở đầu đoạn; metadata đủ để trích dẫn | In | High | Có | REQ-RAG-01 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Sinh embedding và lưu kho vector | Theo lô 20 đoạn, thử lại tối đa 2 lần; ChromaDB, collection theo tên cơ sở dữ liệu | In | High | Có | REQ-RAG-02 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Trả lời kèm trích dẫn | Lấy 5 đoạn gần nhất; câu trả lời có tên tài liệu và số trang, bấm mở được tài liệu gốc | In | High | Có | REQ-RAG-03 |
-| F-06 Hỏi đáp quy chế có trích dẫn | Từ chối khi không có căn cứ | Độ tương đồng dưới 0,62 thì nói chưa tìm thấy quy định, không đưa con số hay điều khoản | In | High | Có | REQ-RAG-04 |
+| F-06 Hỏi đáp quy chế có trích dẫn | Từ chối khi không có căn cứ | Độ tương đồng dưới ngưỡng của mô hình embedding (xem SDS 5.3.3) thì nói chưa tìm thấy quy định, không đưa con số hay điều khoản | In | High | Có | REQ-RAG-04 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Câu trả lời ngắn gọn | Tối đa 150 từ, gạch đầu dòng khi liệt kê, chỉ dùng thông tin trong ngữ cảnh | In | Medium | Không | REQ-RAG-05 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Thống kê đoạn được trích dẫn | Xếp hạng 10 tài liệu và 10 đoạn được trích nhiều nhất | In | Low | Không | REQ-RAG-06 |
 | F-06 Hỏi đáp quy chế có trích dẫn | Trả lời từ kiến thức chung hoặc luật khi tài liệu công ty không có; tư vấn pháp lý | Chỉ trả lời từ tài liệu đã nạp (BR-04) | Out | — | — | — |
@@ -218,7 +218,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 - Module `hr_timeoff_assistant` phiên bản `19.0.1.0.0`, phụ thuộc `base`, `hr`, `hr_holidays`, `mail`, `web`; cài từ menu **Apps** sau khi bấm **Update Apps List**, trên cả cơ sở dữ liệu trống và cơ sở dữ liệu đã có dữ liệu nhân sự.
 - Gỡ module không để lại bảng mồ côi và không xóa bản ghi `hr.leave`, `hr.leave.type`, `hr.leave.allocation` nào.
-- Trang **Settings → Nhân sự → Trợ lý nghỉ phép**: nhập khóa API (ô mật khẩu, không hiển thị lại giá trị đã lưu), chọn mô hình từ danh sách, `temperature` trong khoảng 0,0–1,0, `max_output_tokens`. Mọi giá trị lưu ở `ir.config_parameter` với tiền tố `hr_timeoff_assistant.`.
+- Trang **Settings → Nhân sự → Trợ lý nghỉ phép**: chọn nhà cung cấp AI, nhập khóa API (ô mật khẩu, không hiển thị lại giá trị đã lưu, mỗi nhà cung cấp một khóa riêng), chọn mô hình từ danh sách, `temperature` trong khoảng 0,0–1,0, `max_output_tokens`. Mọi giá trị lưu ở `ir.config_parameter` với tiền tố `hr_timeoff_assistant.`.
 - Chưa có khóa API thì widget hội thoại báo "liên hệ quản trị viên" thay vì báo lỗi kỹ thuật.
 - *(Should)* Nút **Kiểm tra kết nối**: báo thành công kèm tên mô hình và thời gian phản hồi (mili giây), hoặc thất bại kèm nguyên nhân đã diễn giải (sai khóa, hết hạn mức, không ra được internet).
 - *(Should)* Bật/tắt từng công cụ nghiệp vụ; công cụ tắt không được gửi cho mô hình. Tắt công cụ ghi dữ liệu thì trợ lý vẫn tra cứu bình thường và nói rõ chức năng tạo đơn đang tắt.
@@ -359,7 +359,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 - Tách đoạn theo ranh giới đoạn văn, khoảng **400 token**, chồng lấn **60 token**; tiêu đề mục gắn vào đầu mỗi đoạn; metadata gồm `document_id`, `title`, `category`, `page`, `chunk_index`.
 - Sinh embedding theo lô 20 đoạn, thử lại lô lỗi tối đa 2 lần; lưu ChromaDB 1.5.9, collection đặt theo tên cơ sở dữ liệu Odoo để các database không lẫn nhau.
 - Truy hồi **5** đoạn gần nhất; câu trả lời luôn kèm danh sách nguồn (tên tài liệu, số trang), bấm được để mở tài liệu gốc. Trả lời không có nguồn bị coi là lỗi.
-- Độ tương đồng cao nhất dưới **0,62** (khoảng cách cosine trên 0,38, POC-12) hoặc không truy hồi được đoạn nào: trợ lý nói chưa tìm thấy quy định liên quan và gợi ý liên hệ HR, **không** đưa ra con số hay điều khoản nào và **không** gọi mô hình sinh câu trả lời. Ngưỡng cấu hình được.
+- Độ tương đồng cao nhất dưới **ngưỡng của mô hình embedding (xem SDS 5.3.3)** hoặc không truy hồi được đoạn nào: trợ lý nói chưa tìm thấy quy định liên quan và gợi ý liên hệ HR, **không** đưa ra con số hay điều khoản nào và **không** gọi mô hình sinh câu trả lời. Ngưỡng cấu hình được.
 - *(Should)* Câu trả lời tối đa 150 từ, gạch đầu dòng khi liệt kê điều kiện, không mở đầu bằng câu xã giao.
 - *(Could)* Xếp hạng 10 tài liệu và 10 đoạn được trích nhiều nhất.
 
@@ -856,7 +856,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 | REQ-RAG-01 | Là hệ thống, tôi cần tách tài liệu thành các đoạn có kích thước phù hợp để truy hồi được chính xác. | Bộ tách dùng chiến lược đệ quy theo ranh giới đoạn văn, kích thước mục tiêu 400 token với phần chồng lấn 60 token. Tiêu đề mục được gắn kèm vào đầu mỗi chunk để giữ ngữ cảnh. Metadata mỗi chunk gồm `document_id`, `title`, `category`, `page`, `chunk_index`. | M | Sprint 3 |
 | REQ-RAG-02 | Là hệ thống, tôi cần sinh và lưu embedding cho từng đoạn để tìm kiếm theo ngữ nghĩa thay vì theo từ khóa. | Dùng mô hình embedding của nhà cung cấp đã chọn (đề xuất `text-embedding-3-small`, 1536 chiều), nạp vào collection ChromaDB đặt tên theo cơ sở dữ liệu Odoo để nhiều database không lẫn nhau. Sinh theo lô 20 đoạn một lần; lô lỗi được thử lại tối đa 2 lần trước khi đánh dấu tài liệu `failed`. | M | Sprint 3 |
 | REQ-RAG-03 | Là Nhân viên, tôi muốn câu trả lời chính sách luôn kèm nguồn trích dẫn để tôi tự kiểm chứng được. | Truy hồi `k = 5` đoạn có độ tương đồng cao nhất. Câu trả lời hiển thị danh sách nguồn gồm tên tài liệu và số trang, mỗi nguồn bấm được để mở tài liệu gốc. Trả lời không có nguồn bị coi là lỗi nghiệp vụ. | M | Sprint 3 |
-| REQ-RAG-04 | Là Nhân viên, tôi muốn trợ lý nói thẳng là không biết thay vì bịa ra quy định không tồn tại. | Khi điểm tương đồng cao nhất thấp hơn ngưỡng 0,62 hoặc không truy hồi được đoạn nào, trợ lý trả lời rằng chưa tìm thấy quy định liên quan trong kho tài liệu hiện có và gợi ý liên hệ HR, không đưa ra bất kỳ con số hay điều khoản nào. Ngưỡng này cấu hình được. | M | Sprint 3 |
+| REQ-RAG-04 | Là Nhân viên, tôi muốn trợ lý nói thẳng là không biết thay vì bịa ra quy định không tồn tại. | Khi điểm tương đồng cao nhất thấp hơn ngưỡng của mô hình embedding (xem SDS 5.3.3) hoặc không truy hồi được đoạn nào, trợ lý trả lời rằng chưa tìm thấy quy định liên quan trong kho tài liệu hiện có và gợi ý liên hệ HR, không đưa ra bất kỳ con số hay điều khoản nào. Ngưỡng này cấu hình được. | M | Sprint 3 |
 | REQ-RAG-05 | Là Nhân viên, tôi muốn câu trả lời ngắn gọn và bám sát câu hỏi để không phải đọc lại cả trang quy chế. | Prompt hệ thống ràng buộc: chỉ dùng thông tin trong ngữ cảnh được cung cấp, trả lời tối đa 150 từ, dùng gạch đầu dòng khi liệt kê điều kiện, không mở đầu bằng câu xã giao, không nhắc lại câu hỏi. | S | Sprint 3 |
 | REQ-RAG-06 | Là Cán bộ nhân sự, tôi muốn biết đoạn tài liệu nào được trích dẫn nhiều nhất để đánh giá mức độ quan tâm của nhân viên. | Mỗi lần truy hồi ghi lại `document_id` và `chunk_index` được dùng. Màn hình thống kê xếp hạng 10 tài liệu và 10 đoạn được trích dẫn nhiều nhất trong kỳ. | C | Sprint 5 |
 
@@ -944,7 +944,7 @@ Mỗi yêu cầu được trình bày theo định dạng: Mã YC | User Story |
 
 **Luồng thay thế:**
 
-- **6a.** Điểm tương đồng dưới ngưỡng 0,62: hệ thống bỏ qua bước sinh câu trả lời, trả thông điệp chưa tìm thấy quy định liên quan và gợi ý liên hệ HR (REQ-RAG-04).
+- **6a.** Điểm tương đồng dưới ngưỡng của mô hình embedding (xem SDS 5.3.3): hệ thống bỏ qua bước sinh câu trả lời, trả thông điệp chưa tìm thấy quy định liên quan và gợi ý liên hệ HR (REQ-RAG-04).
 - **1a.** Người dùng bấm một gợi ý câu hỏi mẫu: nội dung được điền vào ô nhập, người dùng chỉnh rồi gửi (REQ-CHAT-05).
 - **4a.** Câu hỏi chứa cả thành phần dữ liệu cá nhân: bộ định tuyến chạy thêm nhánh công cụ và ghép kết quả (REQ-INT-02).
 
@@ -1235,7 +1235,7 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 | REQ-CORE-02 | UC-07 | `res.config.settings` kế thừa, view settings | `ir.config_parameter` | T-CORE-02 |
 | REQ-CORE-03 | UC-07 | `action_test_connection()`, `ports/llm.py` | `ir.config_parameter` | Chưa có mã T- |
 | REQ-CORE-04 | UC-07 | `tool_registry.py`, model cấu hình công cụ | `hr.timeoff.assistant.tool` | Chưa có mã T- |
-| REQ-CORE-05 | UC-01, UC-07 | `rate_limiter.py`, controller `chat/send` | `hr.timeoff.assistant.log` | Chưa có mã T- |
+| REQ-CORE-05 | UC-01, UC-07 | `rate_limiter.py`, controller `chat/send` | `hr.timeoff.assistant.log` | T-CORE-04 |
 | REQ-SEC-01 | UC-02, UC-03 | Toàn bộ `services/application/tools/*.py` | `hr.leave`, `hr.leave.allocation` | T-SEC-01, T-SEC-03, T-ARCH-02 |
 | REQ-SEC-02 | — | `security/ir.model.access.csv` | Tất cả model của module | T-SEC-08 |
 | REQ-SEC-03 | UC-01 | `security/security_rules.xml` | `hr.timeoff.assistant.conversation`, `...message`, `...draft`, `hr.timeoff.assistant.admin.read.audit` | T-SEC-02, T-SEC-09, T-FUNC-12 |

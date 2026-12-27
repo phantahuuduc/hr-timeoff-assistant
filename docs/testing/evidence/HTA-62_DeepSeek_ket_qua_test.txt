@@ -1,0 +1,67 @@
+HTA-62 — Kết quả kiểm thử: DeepSeek cho chat, OpenAI cho embedding (DEC-15)
+Truy vết: HTA-62 → DEC-15, NFR-04, NFR-14 → SDS 5.1, 5.2, 9.1 → T-CHAT-02, T-INT-01
+Ngày chạy: 24/12/2026. Nền: nhánh PR #36 (1d0684a, đã gồm main db940d9).
+
+=== 1. Test thuần Python mới: services/tests/test_deepseek_client.py (SDK giả, không gọi mạng) ===
+test_asks_for_json_without_thinking ... ok
+test_blank_or_truncated_is_an_error_not_a_refusal ... ok
+test_factory_keeps_the_two_keys_apart ... ok
+test_model_can_be_changed_without_code ... ok
+test_sdk_not_installed_is_not_configured ... ok
+test_sdk_points_to_deepseek_without_its_own_retry ... ok
+test_goes_to_openai_not_deepseek ... ok
+test_timeout_is_not_retried_at_two_levels ... ok
+test_without_openai_key_only_embedding_is_unavailable ... ok
+test_non_sdk_errors_are_not_swallowed ... ok
+test_sdk_errors_become_port_errors_without_key ... ok
+test_timeout_is_retried_once ... ok
+test_incomplete_answer_is_not_returned ... ok
+test_returns_first_tool_call_and_tokens ... ok
+test_tool_result_is_sent_back ... ok
+test_whole_tool_loop ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.003s
+
+OK
+
+=== 2. Toàn bộ test thuần Python và ruff ===
+Ran 223 tests in 0.158s
+OK
+Ran 26 tests in 0.003s
+OK
+All checks passed!
+
+=== 3. Test trong Odoo 19 (Docker), hai nửa chạy song song trên hai cơ sở dữ liệu mới ===
+0 failed, 0 error(s) of 61 tests
+0 failed, 0 error(s) of 50 tests
+Tổng: 61 + 50 = 111 ca.
+
+=== 4. DeepSeek thật: tools/thu_deepseek_that.py, SDK openai 3.66.0 trong ảnh Odoo (T-INT-01) ===
+Mô hình: deepseek-flash
+1. Phân loại, T-INT-01: đúng 30/30; thường 455 ms, chậm nhất 793 ms
+1. Phân loại, ranh giới công cụ và quy chế: đúng 10/10; thường 628 ms, chậm nhất 945 ms
+2. Gọi công cụ: {'name': 'get_leave_balance', 'arguments': {'leave_type_name': 'Phép năm'}, 'call_id': 'call_00_RqDJLHw53NenHBK4mqKI9077'}; token vào 332, ra 44
+3. Trả lời từ kết quả công cụ: 'Bạn còn **9 ngày phép năm** chưa sử dụng.'; token vào 399, ra 19
+4. Embedding: bỏ qua, chưa có OPENAI_API_KEY
+ĐẠT
+
+=== 5. Độ ổn định: gọi lặp lại phân loại bằng DeepSeek thật ===
+T-INT-01: 30 câu x 4 lần, đúng 120/120.
+Ranh giới công cụ và quy chế: 10 câu x 10 lần, đúng 100/100.
+
+=== 6. Trợ lý chạy trọn trong Odoo với DeepSeek thật (bản gộp thử với PR #45, #46, #47) ===
+Lần đầu, "Có những loại nghỉ phép nào?" và "Tháng 1 năm 2027 công ty nghỉ lễ ngày nào?" bị xếp vào
+policy_query nên hai công cụ của HTA-63 không được gọi. Đã mở rộng nhãn data_action trong prompt.
+Sau khi sửa: hai câu này gọi đúng get_leave_types, get_public_holidays và trả lời bằng dữ liệu Odoo.
+Câu loại phép vẫn có lần sai (9/10), nên đặt thêm temperature = 0 cho bước phân loại; mục 5 đo sau khi đặt.
+Một câu mẫu tự soạn về lương ngày lễ được thay, vì lương nằm ngoài phạm vi theo SRS nên nhãn cũ chưa rõ.
+
+Chưa chạy: embedding OpenAI thật, vì nhóm chưa có khóa OpenAI.
+
+=== 7. Chạy lại sau khi gộp main (#36, #45) và sửa theo góp ý của Tín ở PR #48, 24/12/2026 ===
+Sửa: khóa lưu trong Settings chỉ được dùng khi nhà cung cấp chọn ở đó trùng với AI_PROVIDER.
+Ca mới test_key_saved_for_another_provider_is_never_used: hỏng với mã cũ (LlmNotConfigured not raised), đạt với mã mới.
+Python thuần: 244 ca và 26 ca, OK. ruff: All checks passed!
+Odoo 19: 69 + 51 = 120 ca, 0 failed, 0 error(s).
+DeepSeek thật: T-INT-01 đúng 30/30, chậm nhất 968 ms; ranh giới công cụ và quy chế đúng 10/10. ĐẠT

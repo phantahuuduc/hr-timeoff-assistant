@@ -9,8 +9,8 @@ Phần trong tệp này KHÔNG phụ thuộc nhà cung cấp:
 - quy tắc thử lại: chỉ thử lại 1 lần khi quá thời gian chờ (MAX_RETRY = 1);
 - ``FakeLlmClient`` cho toàn bộ bộ kiểm thử (NFR-16: không cần internet, không tốn token).
 
-Cài đặt cho nhà cung cấp thật (OpenAI, Claude, ...) viết sau khi nhóm chốt lại
-DEC-02 theo tư vấn của mentor. SDK của nhà cung cấp chỉ được import trong lớp
+Cài đặt cho nhà cung cấp thật nằm ở ``adapters/`` (DeepSeek cho chat: DEC-15). Embedding của nhánh tra
+quy chế đi qua cổng riêng ``ports/embedding.py`` (DEC-18). SDK của nhà cung cấp chỉ được import trong lớp
 cài đặt đó, không import ở nơi khác (AGENTS.md mục 3).
 """
 
@@ -25,7 +25,11 @@ INTENT_LABELS = ("policy_query", "data_action", "out_of_scope")
 FALLBACK_INTENT = "out_of_scope"
 MESSAGE_ROLES = ("user", "assistant", "tool")
 
-# Prompt phân loại ý định (SDS 5.2). Nằm ở cổng vì lớp cài đặt ở adapters/ (OpenAI, Claude) cần
+# Hai dòng ngăn khi câu cần phân loại có kèm các lượt trước (HTA-72). Prompt dưới đây nhắc tới chúng.
+PREVIOUS_TURNS = "Hội thoại trước đó:"
+CURRENT_QUESTION = "Câu cần phân loại:"
+
+# Prompt phân loại ý định (SDS 5.2). Nằm ở cổng vì lớp cài đặt ở adapters/ (DeepSeek, OpenAI) cần
 # dùng làm system prompt mà không được import tầng application (DEC-14, HTA-62).
 CLASSIFY_PROMPT = """\
 Bạn là bộ phân loại ý định cho trợ lý nghỉ phép của một doanh nghiệp Việt Nam.
@@ -35,13 +39,22 @@ Bạn là bộ phân loại ý định cho trợ lý nghỉ phép của một do
 Ba nhãn hợp lệ:
 - policy_query : hỏi về quy định, chế độ, điều kiện, thủ tục nghỉ phép.
                  Ví dụ: "nghỉ cưới mấy ngày", "nghỉ ốm cần giấy gì".
-- data_action  : tra cứu hoặc thao tác trên dữ liệu của chính người hỏi.
+- data_action  : tra cứu hoặc thao tác trên dữ liệu nghỉ phép trong hệ thống:
+                 số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
+                 lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
+                 nghỉ phép hiện có, ngày lễ trên lịch công ty.
                  Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
-                 "đơn của tôi duyệt chưa".
+                 "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
+                 "sắp tới được nghỉ lễ ngày nào", "liệt kê các loại phép".
 - out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
 
 Nếu câu hỏi chứa cả yếu tố quy định và yếu tố dữ liệu cá nhân, trả về
 data_action và đặt confidence dưới 0.8 để hệ thống chạy thêm nhánh tri thức.
+Có thể có phần "Hội thoại trước đó:". Chỉ dùng phần đó để hiểu câu nối tiếp, và chỉ phân loại câu nằm sau
+dòng "Câu cần phân loại:". Câu trả lời ngắn cho điều trợ lý vừa hỏi ("phép năm", "thứ hai", "đúng rồi")
+hoặc câu hỏi tiếp ("thế còn tháng sau?") nhận nhãn của việc đang nói tới. Câu chỉ xin nghỉ, chọn loại
+phép hay nêu ngày thì không có yếu tố quy định, confidence từ 0.8 trở lên. Câu mới chuyển sang chủ đề
+khác thì phân loại theo chủ đề mới.
 Không giải thích. Không thêm chữ nào ngoài JSON."""
 
 
@@ -95,6 +108,8 @@ class LlmClient(ABC):
 
     TIMEOUT = 20  # giây, NFR-04
     MAX_RETRY = 1  # chỉ thử lại khi quá thời gian chờ
+    # Ngưỡng tương đồng khi lớp này làm cổng ``Embedder``: 0,62 cho text-embedding-3-small (POC-12).
+    min_score = 0.62
 
     # --- API công khai -------------------------------------------------
 
@@ -124,6 +139,10 @@ class LlmClient(ABC):
         if len(vectors) != len(texts):
             raise LlmBadResponse(f"Nhận {len(vectors)} vector cho {len(texts)} đoạn văn.")
         return [list(map(float, v)) for v in vectors]
+
+    def embed_query(self, text: str) -> list[float]:
+        """Vector của một câu hỏi. Mặc định mã hóa như một đoạn văn, đúng với mô hình của OpenAI."""
+        return self.embed([text])[0]
 
     # --- lớp con cài đặt ------------------------------------------------
 

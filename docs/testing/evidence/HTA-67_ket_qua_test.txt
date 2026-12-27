@@ -1,0 +1,27 @@
+HTA-67 — Kết quả kiểm thử: thẻ xác nhận tạo đơn và rút đơn
+Truy vết: HTA-67 → REQ-FUNC-04, REQ-FUNC-05, REQ-FUNC-07, BR-02 → SDS 6.1–6.3, 7.4 → T-CHAT-06, T-CHAT-03
+
+== Tour trên Chrome 158, Odoo 19.0 dựng từ mã nguồn, máy chủ trả dữ liệu giả theo SDS 7.4 ==
+Lệnh: odoo -u hr_timeoff_assistant --test-enable --test-tags hta_card,hta_assets
+2026-12-25 17:16:17,358 test_confirmation_card: Starting TestConfirmationCard.test_cancel ... 
+2026-12-25 17:16:19,378 test_confirmation_card.TestConfirmationCard.test_cancel.browser: tour succeeded 
+2026-12-25 17:16:21,281 test_confirmation_card: Starting TestConfirmationCard.test_confirm ... 
+2026-12-25 17:16:23,403 test_confirmation_card.TestConfirmationCard.test_confirm.browser: tour succeeded 
+2026-12-25 17:16:25,276 test_confirmation_card: Starting TestConfirmationCard.test_expired ... 
+2026-12-25 17:16:27,222 test_confirmation_card.TestConfirmationCard.test_expired.browser: tour succeeded 
+2026-12-25 17:16:29,280 test_confirmation_card: Starting TestConfirmationCard.test_withdraw ... 
+2026-12-25 17:16:31,501 test_confirmation_card.TestConfirmationCard.test_withdraw.browser: tour succeeded 
+2026-12-25 17:16:33,286 tests.result: 0 failed, 0 error(s) of 7 tests when loading database 'hta_ui' 
+
+== T-CHAT-03 và phím Enter (Playwright, cùng máy chủ) ==
+Đang có thẻ, bấm thêm Enter: thẻ còn nguyên, không gọi máy chủ
+Đổi menu Time Off, Employees, Discuss: thẻ còn, ô nhập vẫn khóa; không có lỗi JavaScript
+
+== Test thuần Python và ruff (python tools/run_tests.py --fast) ==
+All checks passed!
+Ran 26 tests in 0.004s
+OK
+Ran 355 tests in 0.318s
+OK
+
+Ảnh: HTA-67_the_xac_nhan.png

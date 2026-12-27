@@ -1,6 +1,7 @@
 """Kiểm thử HTA-16 — RagService và tích hợp Orchestrator._knowledge (Python thuần, không cần Odoo).
 
-Truy vết: HTA-16 → REQ-RAG-03, REQ-RAG-04, REQ-RAG-05, BR-04, BR-05 → SDS 5.2, 7.4 → T-RAG-01, T-RAG-02.
+Truy vết: HTA-16 → REQ-RAG-03, REQ-RAG-04, REQ-RAG-05, BR-04, BR-05, DEC-17, DEC-18
+→ SDS 5.2, 5.3.3, 7.4 → T-RAG-01, T-RAG-02.
 
 Chạy từ thư mục hr_timeoff_assistant:
     python -m unittest services.tests.test_rag_service
@@ -16,7 +17,6 @@ from ..application.embedding_service import EmbeddingService
 from ..application.intent_router import OUT_OF_SCOPE_REPLY
 from ..application.orchestrator import TOOLS_PENDING_REPLY, Orchestrator
 from ..application.rag_service import (
-    DEFAULT_MIN_SCORE,
     DEFAULT_TOP_K,
     NO_DOCUMENTS_REPLY,
     NO_GROUNDING_REPLY,
@@ -42,13 +42,29 @@ class _RecordingIndex(FakeKnowledgeIndex):
         return super().search(vector, allowed, k=k)
 
 
+class _ModelEmbedder:
+    """Giả lập mô hình embedding có embed_query() và ngưỡng min_score riêng (DEC-18)."""
+
+    def __init__(self, min_score: float = 0.85):
+        self.min_score = min_score
+        self.calls: list[str] = []
+
+    def embed(self, texts):
+        self.calls.append("embed")
+        return [[1.0, 0.0] for _ in texts]
+
+    def embed_query(self, question):
+        self.calls.append("embed_query")
+        return [1.0, 0.0]
+
+
 def _item(doc_id=10, chunk_index=0, section="Điều 5. Nghỉ kết hôn", text="Được nghỉ 03 ngày.", page=0):
     source = PolicySource(doc_id, "Quy chế nghỉ phép 2027", "leave", "2027-01-01")
     return KnowledgeItem(source=source, chunk_index=chunk_index, section_title=section, text=text, page=page)
 
 
 class TestRagService(unittest.TestCase):
-    def _service(self, llm, index, allowed_ids=(10,), *, min_score=DEFAULT_MIN_SCORE, embedding=None):
+    def _service(self, llm, index, allowed_ids=(10,), *, min_score=None, embedding=None):
         embed_svc = embedding if embedding is not None else EmbeddingService(llm, sleep=lambda _: None)
         return RagService(llm, embed_svc, index, lambda: allowed_ids, k=DEFAULT_TOP_K, min_score=min_score)
 
@@ -62,8 +78,23 @@ class TestRagService(unittest.TestCase):
         self.assertEqual(llm.calls, [])
         self.assertEqual(index.search_calls, [])
 
+    def test_uses_embed_query_and_embedder_min_score(self):
+        """DEC-18: gọi embed_query() và dùng ngưỡng min_score của mô hình khi không truyền đè."""
+        embedder = _ModelEmbedder(min_score=0.85)
+        llm = FakeLlmClient(replies=["Câu trả lời bị cấm"])
+        index = _RecordingIndex(hits=[KnowledgeHit(_item(), score=0.80)])
+
+        result = self._service(
+            llm, index, allowed_ids=(10,), embedding=EmbeddingService(embedder, sleep=lambda _: None)
+        ).answer("Câu hỏi ngoài quy chế?")
+
+        self.assertEqual(embedder.calls, ["embed_query"])
+        self.assertEqual(result["answer"], NO_GROUNDING_REPLY)
+        self.assertEqual(result["citations"], [])
+        self.assertEqual(llm.calls, [])
+
     def test_below_threshold_refuses_without_calling_generate(self):
-        """T-RAG-02: độ tương đồng < 0.62 (distance > 0.38) thì từ chối, không gọi llm.generate."""
+        """T-RAG-02: dưới ngưỡng tương đồng của mô hình thì từ chối, không gọi llm.generate."""
         llm = FakeLlmClient(replies=["Câu trả lời bị cấm"])
         index = _RecordingIndex(hits=[KnowledgeHit(_item(), score=0.61)])
         result = self._service(llm, index, allowed_ids=(10,)).answer("Công ty có cấp cổ phiếu không?")
@@ -72,10 +103,10 @@ class TestRagService(unittest.TestCase):
         self.assertEqual([kind for kind, _ in llm.calls], ["embed"])
         self.assertEqual(index.search_calls, [([10], 5)])
 
-    def test_grounded_answer_returns_citations_and_tokens(self):
-        """T-RAG-01: lọc đúng ngưỡng >= 0.62, trả câu trả lời kèm nguồn có URL mở tài liệu."""
+    def test_grounded_answer_returns_citations_with_chunk_index_and_tokens(self):
+        """T-RAG-01: lọc đúng ngưỡng, trả câu trả lời kèm nguồn có chunk_index và URL mở tài liệu."""
         llm = FakeLlmClient(replies=["Nhân viên kết hôn được nghỉ 03 ngày hưởng lương [1]."])
-        high_hit = KnowledgeHit(_item(doc_id=10, chunk_index=0, page=3), score=0.88)
+        high_hit = KnowledgeHit(_item(doc_id=10, chunk_index=2, page=3), score=0.88)
         low_hit = KnowledgeHit(_item(doc_id=11, chunk_index=1, text="Đoạn không liên quan."), score=0.45)
         index = _RecordingIndex(hits=[high_hit, low_hit])
 
@@ -89,7 +120,8 @@ class TestRagService(unittest.TestCase):
         self.assertEqual(len(result["citations"]), 1)
         citation = result["citations"][0]
         self.assertEqual(citation["document_id"], 10)
-        self.assertEqual(citation["vector_id"], "doc10_c0")
+        self.assertEqual(citation["chunk_index"], 2)
+        self.assertEqual(citation["vector_id"], "doc10_c2")
         self.assertEqual(citation["title"], "Quy chế nghỉ phép 2027")
         self.assertEqual(citation["section_title"], "Điều 5. Nghỉ kết hôn")
         self.assertEqual(citation["page"], 3)

@@ -26,7 +26,7 @@
             <header class="o_hta_header">
                 <span class="o_hta_title">Trợ lý nghỉ phép</span>
                 <button type="button" class="o_hta_icon_btn" t-on-click="newConversation"
-                        t-att-disabled="state.isLoading" title="Phiên mới" aria-label="Bắt đầu phiên mới">
+                        t-att-disabled="state.isLoading or state.isActing" title="Phiên mới" aria-label="Bắt đầu phiên mới">
                     <i class="fa fa-refresh"/>
                 </button>
                 <button type="button" class="o_hta_icon_btn" t-on-click="() => props.onClose()"
@@ -36,6 +36,7 @@
             </header>
 
             <div t-if="state.error" class="o_hta_banner" role="alert" t-esc="state.error"/>
+            <div t-if="state.notice" class="o_hta_banner" role="status" t-esc="state.notice"/>
 
             <t t-if="isEmpty">
                 <div class="o_hta_welcome">
@@ -50,14 +51,16 @@
                     </div>
                 </div>
             </t>
-            <MessageList t-else="" messages="state.messages" isLoading="state.isLoading"/>
+            <MessageList t-else="" messages="state.messages" isLoading="state.isLoading"
+                         pendingAction="state.pendingAction" isActing="state.isActing"
+                         onConfirm.bind="confirmPending" onCancel.bind="cancelPending"/>
 
             <footer class="o_hta_input">
                 <textarea t-ref="input" class="o_hta_textarea" rows="2"
-                          placeholder="Nhập câu hỏi… (Enter để gửi, Shift+Enter xuống dòng)"
+                          t-att-placeholder="state.pendingAction ? 'Anh/chị chọn trên thẻ trước khi hỏi tiếp' : 'Nhập câu hỏi… (Enter để gửi, Shift+Enter xuống dòng)'"
                           t-model="state.draft"
                           t-att-maxlength="maxChars"
-                          t-att-disabled="state.isLoading"
+                          t-att-disabled="state.isLoading or isBlocked"
                           t-on-keydown="onKeydown"
                           aria-label="Câu hỏi cho trợ lý"/>
                 <div class="o_hta_input_bar">
@@ -79,12 +82,18 @@
                 <div t-att-class="'o_hta_row o_hta_row_' + message.role">
                     <div t-att-class="'o_hta_bubble o_hta_bubble_' + message.role">
                         <i t-if="message.role === 'error'" class="fa fa-exclamation-triangle me-1"/>
-                        <span class="o_hta_body" t-esc="message.body"/>
+                        <span t-if="message.role === 'assistant'" class="o_hta_body"><t
+                            t-foreach="splitLinks(message.body)" t-as="part" t-key="part_index"><a
+                            t-if="part.href" t-att-href="part.href" t-esc="part.text"/><t
+                            t-else="" t-esc="part.text"/></t></span>
+                        <span t-else="" class="o_hta_body" t-esc="message.body"/>
                         <CitationBlock t-if="message.citations and message.citations.length"
                                        citations="message.citations"/>
                     </div>
                 </div>
             </t>
+            <ConfirmationCard t-if="props.pendingAction" action="props.pendingAction" isBusy="props.isActing"
+                              onConfirm="props.onConfirm" onCancel="props.onCancel"/>
             <div t-if="props.isLoading" class="o_hta_row o_hta_row_assistant">
                 <div class="o_hta_bubble o_hta_bubble_assistant o_hta_typing" aria-label="Trợ lý đang trả lời">
                     <span/><span/><span/>
@@ -93,10 +102,38 @@
         </div>
     </t>
 
+    <!-- Thẻ xác nhận (HTA-67, SDS 6.3): Hủy bên trái, nút hành động bên phải, cảnh báo ngay trên hai nút. -->
+    <t t-name="hr_timeoff_assistant.ConfirmationCard">
+        <section class="o_hta_card" role="group" t-att-aria-label="labels.title">
+            <h3 class="o_hta_card_title" t-esc="labels.title"/>
+            <dl class="o_hta_card_rows">
+                <t t-foreach="rows" t-as="row" t-key="row.label">
+                    <dt t-esc="row.label"/><dd t-esc="row.value"/>
+                </t>
+            </dl>
+            <dl t-if="balances.length" class="o_hta_card_rows o_hta_card_balances">
+                <t t-foreach="balances" t-as="row" t-key="row.label">
+                    <dt t-esc="row.label"/><dd t-att-class="{ 'text-danger': row.isNegative }" t-esc="row.value"/>
+                </t>
+            </dl>
+            <ul t-if="warnings.length" class="o_hta_card_warnings">
+                <li t-foreach="warnings" t-as="warning" t-key="warning_index">
+                    <i class="fa fa-exclamation-triangle me-1" role="img" aria-label="Cảnh báo"/><t t-esc="warning.text"/>
+                </li>
+            </ul>
+            <div class="o_hta_card_buttons">
+                <button type="button" class="btn btn-secondary btn-sm o_hta_card_cancel"
+                        t-on-click="() => props.onCancel()" t-att-disabled="props.isBusy" t-esc="labels.cancel"/>
+                <button type="button" class="btn btn-primary btn-sm o_hta_card_confirm"
+                        t-on-click="() => props.onConfirm()" t-att-disabled="props.isBusy" t-esc="labels.confirm"/>
+            </div>
+        </section>
+    </t>
+
     <t t-name="hr_timeoff_assistant.CitationBlock">
         <div class="o_hta_citations">
             <div class="o_hta_citations_title">Nguồn:</div>
-            <ul>
+            <ol>
                 <t t-foreach="props.citations" t-as="citation" t-key="citation_index">
                     <li>
                         <a t-if="citation.url" t-att-href="citation.url" target="_blank" rel="noopener">
@@ -107,7 +144,7 @@
                         <t t-if="citation.page">, trang <t t-esc="citation.page"/></t>
                     </li>
                 </t>
-            </ul>
+            </ol>
         </div>
     </t>
 

@@ -40,6 +40,17 @@ class AssistantConversation(models.Model):
                 text = text[:TITLE_LENGTH].rstrip() + "…"
             conversation.name = text or "Phiên hội thoại mới"
 
+    @api.depends("name", "user_id")
+    @api.depends_context("uid")
+    def _compute_display_name(self):
+        """Tiêu đề là chữ người dùng gõ, nên chỉ chủ phiên thấy. Người khác thấy số phiên (HTA-53).
+
+        Odoo đọc tên hiển thị của trường liên kết bằng quyền hệ thống. Ai đọc được nhật ký hay đơn nghỉ thì
+        đọc được tên phiên gắn ở đó, dù không có quyền mở phiên."""
+        for conversation in self:
+            own = conversation.user_id == self.env.user
+            conversation.display_name = conversation.name if own else f"Phiên #{conversation.id}"
+
     @api.depends("user_id")
     def _compute_employee(self):
         # employee_id của res.users là trường tính theo công ty đang chọn

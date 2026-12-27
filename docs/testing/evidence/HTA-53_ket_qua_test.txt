@@ -1,0 +1,21 @@
+HTA-53 — Màn hình nhật ký của trợ lý. Kết quả kiểm thử ngày 25/12/2026.
+Nhánh feature/HTA-53-man-hinh-nhat-ky, nối tiếp feature/HTA-29-nhat-ky-khong-dinh-danh (821f0be). Odoo 19, PostgreSQL 16, Docker.
+
+1. Test trong Odoo (cơ sở dữ liệu mới)
+   Toàn bộ module: 257 ca (83 + 174, chạy hai phần song song), 0 failed, 0 error(s).
+   Nhóm hta_log_views: 10 ca mới. Nhánh HTA-29 có 247 ca.
+
+2. Test Python thuần
+   services/tests: 356 ca, leave_rules: 26 ca, đạt hết. ruff check hr_timeoff_assistant: sạch.
+
+3. Lỗi có sẵn tìm thấy khi làm: tên phiên hội thoại lộ câu hỏi
+   Nhân viên hỏi "Tôi bị BIMAT, nghỉ được mấy ngày?". Cán bộ nhân sự mở phiên đó: bị chặn, đúng.
+   Cùng người đó đọc conversation_id ở nhật ký, hoặc assistant_conversation_id ở đơn nghỉ: thấy nguyên câu hỏi.
+   Sau khi sửa: chỉ thấy "Phiên #<số>". Chủ phiên vẫn thấy tiêu đề.
+
+4. Thử test có bắt được lỗi không
+   Gỡ phần sửa tên phiên và dùng lại cột conversation_id: test đỏ ở nhật ký, đơn nghỉ và xuất tệp.
+
+5. Bấm thử trên trình duyệt bằng tài khoản cán bộ nhân sự
+   Menu Trợ lý nghỉ phép có mục Nhật ký trợ lý. Danh sách lọc sẵn "Gọi công cụ", dòng thất bại màu đỏ.
+   Lọc 7 ngày qua và gom theo trạng thái ra đúng số dòng. Form chỉ đọc, không có nút Tạo, Sửa, Xóa.

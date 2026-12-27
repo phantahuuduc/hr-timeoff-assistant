@@ -44,6 +44,10 @@
                          invisible="state != 'failed' or not error_message">
                         <field name="error_message" readonly="1"/>
                     </div>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="state != 'indexed' or not error_message">
+                        <field name="error_message" readonly="1"/>
+                    </div>
                     <div class="oe_title">
                         <label for="name"/>
                         <h1>
@@ -123,4 +127,18 @@
             </p>
         </field>
     </record>
+
+    <!-- Menu dẫn tới màn hình Tài liệu chính sách (dành cho HR Officer và Admin) -->
+    <menuitem id="menu_assistant_root"
+              name="Trợ lý nghỉ phép"
+              parent="hr_holidays.menu_hr_holidays_root"
+              groups="hr_holidays.group_hr_holidays_user,base.group_system"
+              sequence="90"/>
+
+    <menuitem id="menu_assistant_document"
+              name="Tài liệu chính sách"
+              parent="menu_assistant_root"
+              action="action_assistant_document"
+              groups="hr_holidays.group_hr_holidays_user,base.group_system"
+              sequence="10"/>
 </odoo>

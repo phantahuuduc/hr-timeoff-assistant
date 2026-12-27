@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timezone
 
-from ..ports.conversation import ConversationStore
+from ..ports.conversation import ConversationStore, PastMessage
 from .odoo_session import local_now
 
 
@@ -34,7 +34,10 @@ class OdooConversationStore(ConversationStore):
         return self.message_model.create({"conversation_id": conversation_id, "role": "user", "content": text}).id
 
     def add_reply(self, conversation_id, result):
-        vals = {
+        pending = result.get("pending_action") or {}
+        # DEC-17: lưu bản chụp JSON trực tiếp trên tin nhắn để nhân viên đọc lại không cần quyền bảng chunk
+        # và không mất nguồn khi lập chỉ mục lại tài liệu.
+        return self.message_model.create({
             "conversation_id": conversation_id,
             "role": "assistant",
             "content": result["answer"],
@@ -42,33 +45,34 @@ class OdooConversationStore(ConversationStore):
             "confidence": result["confidence"],
             "latency_ms": result["classify_ms"],
             "tool_calls": result["tool_calls"] or False,
+            "citations": list(result.get("citations") or []),
             "token_in": result["token_in"],
             "token_out": result["token_out"],
-        }
-        vector_ids = [c["vector_id"] for c in result.get("citations", []) if c.get("vector_id")]
-        chunk_model = self.env["hr.timeoff.assistant.chunk"]
-        if vector_ids and chunk_model.has_access("read"):
-            chunks = chunk_model.search([("vector_id", "in", vector_ids)])
-            if chunks:
-                vals["citation_ids"] = [(6, 0, chunks.ids)]
-        return self.message_model.create(vals).id
+            "draft_id": pending.get("draft_id") or False,  # chỉ thẻ lập đơn mới có (HTA-23)
+        }).id
 
-    def messages(self, conversation_id, limit):
+    def _latest(self, conversation_id, limit):
         rows = self.message_model.search(
             [("conversation_id", "=", conversation_id)], order="create_date desc, id desc", limit=limit)
-        can_read_chunks = self.env["hr.timeoff.assistant.chunk"].has_access("read")
+        return reversed(rows)
+
+    def recent(self, conversation_id, limit):
+        import pytz  # có sẵn trong Odoo
+
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        return [PastMessage(
+            role=m.role,
+            text=m.content,
+            on=pytz.utc.localize(m.create_date).astimezone(tz).date(),
+            tool_names=tuple(call["name"] for call in m.tool_calls or []),
+        ) for m in self._latest(conversation_id, limit)]
+
+    def messages(self, conversation_id, limit):
         return [{
             "id": m.id,
             "role": m.role,
             "body": m.content,
-            "citations": [{
-                "document_id": c.document_id.id,
-                "vector_id": c.vector_id or "",
-                "title": c.document_id.name,
-                "section_title": c.section_title or "",
-                "page": c.page_number or 0,
-                "url": f"/odoo/hr.timeoff.assistant.document/{c.document_id.id}",
-            } for c in m.citation_ids] if can_read_chunks else [],
+            "citations": list(m.citations or []),
             "intent": m.intent or None,
             "created_at": m.create_date.strftime("%Y-%m-%d %H:%M:%S"),
-        } for m in reversed(rows)]
+        } for m in self._latest(conversation_id, limit)]

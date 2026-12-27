@@ -23,6 +23,7 @@ from typing import Callable, Iterable
 # CLASSIFY_PROMPT nằm ở cổng để lớp cài đặt ở adapters/ dùng được (HTA-62); nhập lại ở đây để mã
 # và test cũ vẫn tìm thấy nó cạnh bộ phân loại.
 from ..ports.llm import CLASSIFY_PROMPT, FALLBACK_INTENT, INTENT_LABELS, LlmClient  # noqa: F401
+from .context_builder import EMPTY_CONTEXT, ChatContext
 
 # Câu dài hơn mức này bị cắt trước khi gửi đi phân loại: controller đã chặn ở 2.000 ký tự
 # (SDS 7.3), cắt thêm ở đây để chi phí phân loại không phụ thuộc người dùng gõ dài hay ngắn.
@@ -83,13 +84,14 @@ class IntentRouter:
         self.llm = llm
         self._clock = clock
 
-    def classify(self, text: str) -> IntentResult:
+    def classify(self, text: str, context: ChatContext = EMPTY_CONTEXT) -> IntentResult:
+        """``context``: các lượt trước, để "phép năm" hay "thế còn tháng sau?" không bị coi là lạc đề (HTA-72)."""
         cleaned = normalize_text(text)
         if not cleaned:
             # Câu rỗng: không tốn một lượt gọi mô hình.
             return IntentResult(FALLBACK_INTENT, 0.0, False, 0)
         started = self._clock()
-        raw = self.llm.classify(cleaned[:MAX_CLASSIFY_CHARS], INTENT_LABELS)
+        raw = self.llm.classify(context.for_classifier(cleaned[:MAX_CLASSIFY_CHARS]), INTENT_LABELS)
         latency_ms = int(round((self._clock() - started) * 1000))
         intent = raw["intent"]
         confidence = raw["confidence"]

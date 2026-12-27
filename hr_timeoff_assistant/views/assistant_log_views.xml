@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTA-53: màn hình nhật ký của trợ lý (REQ-OBS-01, SDS 6.5). Chỉ đọc: không nhóm nào có quyền tạo, sửa, xóa. -->
+<odoo>
+    <record id="view_assistant_log_list" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.log.list</field>
+        <field name="model">hr.timeoff.assistant.log</field>
+        <field name="arch" type="xml">
+            <list string="Nhật ký trợ lý" create="false" edit="false" delete="false" duplicate="false"
+                  decoration-danger="not success">
+                <field name="create_date" string="Thời điểm"/>
+                <field name="user_id"/>
+                <field name="kind" optional="show"/>
+                <field name="operation"/>
+                <field name="success"/>
+                <field name="error_code"/>
+                <field name="duration_ms" width="130px"/>
+                <field name="conversation_label" string="Phiên hội thoại"/>
+                <field name="token_in" optional="hide" sum="Tổng token đầu vào"/>
+                <field name="token_out" optional="hide" sum="Tổng token đầu ra"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_assistant_log_form" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.log.form</field>
+        <field name="model">hr.timeoff.assistant.log</field>
+        <field name="arch" type="xml">
+            <form string="Nhật ký trợ lý" create="false" edit="false" delete="false" duplicate="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="operation"/></h1>
+                    </div>
+                    <group>
+                        <group string="Ai, lúc nào">
+                            <field name="create_date" string="Thời điểm"/>
+                            <field name="user_id" options="{'no_open': True}"/>
+                            <field name="conversation_label" string="Phiên hội thoại"/>
+                        </group>
+                        <group string="Kết quả">
+                            <field name="kind"/>
+                            <field name="success"/>
+                            <field name="error_code" invisible="not error_code"/>
+                            <field name="duration_ms"/>
+                            <field name="token_in"/>
+                            <field name="token_out"/>
+                        </group>
+                    </group>
+                    <group string="Tham số đã lọc" invisible="not arguments">
+                        <field name="arguments" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_assistant_log_search" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.log.search</field>
+        <field name="model">hr.timeoff.assistant.log</field>
+        <field name="arch" type="xml">
+            <search string="Tìm trong nhật ký">
+                <field name="operation" string="Công cụ, thao tác"/>
+                <field name="user_id"/>
+                <field name="error_code"/>
+                <filter string="Gọi công cụ" name="tool" domain="[('kind', '=', 'tool')]"/>
+                <filter string="Quản trị đọc hội thoại" name="admin_read" domain="[('kind', '=', 'admin_read')]"/>
+                <separator/>
+                <filter string="Thành công" name="succeeded" domain="[('success', '=', True)]"/>
+                <filter string="Thất bại" name="failed" domain="[('success', '=', False)]"/>
+                <separator/>
+                <filter string="Hôm nay" name="today" domain="[('create_date', '&gt;=', 'today')]"/>
+                <filter string="7 ngày qua" name="last_7_days" domain="[('create_date', '&gt;=', 'today -7d')]"/>
+                <filter string="Thời điểm" name="period" date="create_date"/>
+                <group>
+                    <filter string="Công cụ, thao tác" name="group_operation" context="{'group_by': 'operation'}"/>
+                    <filter string="Trạng thái" name="group_success" context="{'group_by': 'success'}"/>
+                    <filter string="Người dùng" name="group_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Loại" name="group_kind" context="{'group_by': 'kind'}"/>
+                    <filter string="Ngày" name="group_day" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_assistant_log" model="ir.actions.act_window">
+        <field name="name">Nhật ký trợ lý</field>
+        <field name="res_model">hr.timeoff.assistant.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_assistant_log_search"/>
+        <field name="context">{'search_default_tool': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có dòng nhật ký nào khớp bộ lọc.</p>
+            <p>Mỗi lần trợ lý gọi công cụ hoặc gọi mô hình AI đều để lại một dòng ở đây.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_assistant_log"
+              name="Nhật ký trợ lý"
+              parent="menu_assistant_root"
+              action="action_assistant_log"
+              groups="hr_holidays.group_hr_holidays_user,base.group_system"
+              sequence="20"/>
+</odoo>

@@ -21,13 +21,18 @@
         "security/ir.model.access.csv",
         "security/security_rules.xml",
         "views/hr_leave_views.xml",
+        "views/res_config_settings_views.xml",
         "views/assistant_document_views.xml",
+        "views/assistant_log_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
             "hr_timeoff_assistant/static/src/scss/assistant.scss",
             "hr_timeoff_assistant/static/src/js/**/*.js",
             "hr_timeoff_assistant/static/src/xml/**/*.xml",
+        ],
+        "web.assets_tests": [
+            "hr_timeoff_assistant/static/tests/tours/**/*.js",
         ],
     },
     "installable": True,

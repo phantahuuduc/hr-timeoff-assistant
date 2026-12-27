@@ -120,7 +120,7 @@ Ba làn: Người dùng, Trợ lý, Odoo. Mỗi ô là một bước; chuyển l
 |---|---|---|---|
 | 1 | "Nghỉ cưới được mấy ngày?" | | |
 | 2 | | Xếp ý định `policy_query`; truy hồi tối đa 5 đoạn từ kho tài liệu | Đọc tài liệu đang hiệu lực |
-| 3 | | Tương đồng ≥ 0,62: trả lời ngắn kèm tên tài liệu, mục, trang. Dưới ngưỡng: nói chưa có căn cứ, gợi ý hỏi HR | |
+| 3 | | Từ ngưỡng của mô hình embedding (xem SDS 5.3.3) trở lên: trả lời ngắn kèm tên tài liệu, mục, trang. Dưới ngưỡng: nói chưa có căn cứ, gợi ý hỏi HR | |
 
 ### 6.3. Luồng C — Quản lý xem đơn chờ duyệt (UC-05)
 

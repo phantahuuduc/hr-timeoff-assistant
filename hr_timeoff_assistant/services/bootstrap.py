@@ -15,16 +15,27 @@ from .adapters.docx_ingestion import (
     validate_policy_file,
 )
 from .adapters.llm_factory import create_llm_client
+from .adapters.local_embedding import DEFAULT_URL, LocalEmbedder
+from .adapters.odoo_approvals import OdooApprovals
 from .adapters.odoo_call_log import OdooCallLog
 from .adapters.odoo_conversation import OdooConversationStore
+from .adapters.odoo_drafts import OdooDraftStore
 from .adapters.odoo_leave import OdooLeave
 from .adapters.odoo_session import OdooSession
+from .adapters.odoo_usage import OdooUsageMeter
+from .application.approval_summary import (
+    ApprovalSummary,
+    format_approval_summary_html,
+    summary_as_dict,
+)
 from .application.chat_service import ChatService
+from .application.connection_test import ConnectionTestResult, test_llm_connection
 from .application.embedding_service import EmbeddingService
 from .application.indexing_service import IndexingError, IndexingService, explain
 from .application.orchestrator import Orchestrator
 from .application.prompt_builder import forbidden_keys
 from .application.rag_service import RagService
+from .application.rate_limiter import ChatLimits
 from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
 from .application.tools import registry as default_registry
@@ -32,28 +43,35 @@ from .ports.knowledge import KnowledgeError, KnowledgeIndex, PolicySource
 from .ports.llm import LlmClient, LlmNotConfigured
 
 __all__ = [
+    "ApprovalSummary",
+    "ConnectionTestResult",
     "DocumentExtractionError",
     "DocumentValidationError",
     "IndexingError",
     "KnowledgeError",
     "PolicySource",
+    "approval_summary_dict",
     "chat_service",
+    "compute_approval_summary",
     "embedding_service",
     "extract_docx_blocks",
     "extract_docx_text",
     "indexing_service",
     "knowledge_index",
+    "post_approval_summary",
+    "test_connection",
     "tool_context",
     "validate_policy_file",
 ]
 
 
-def tool_context(env) -> ToolContext:
-    return ToolContext(session=OdooSession(env), leave=OdooLeave(env))
+def tool_context(env, conversation_id: int | None = None) -> ToolContext:
+    return ToolContext(session=OdooSession(env), leave=OdooLeave(env), approvals=OdooApprovals(env),
+                       drafts=OdooDraftStore(env, conversation_id))
 
 
 def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegistry = default_registry,
-                 extra_forbidden_keys: str | None = None) -> ChatService:
+                 limits: ChatLimits = ChatLimits(), extra_forbidden_keys: str | None = None) -> ChatService:
     """``extra_forbidden_keys``: khóa cấm quản trị khai thêm, xem ``prompt_builder.forbidden_keys``."""
     forbidden = forbidden_keys(extra_forbidden_keys)
 
@@ -67,33 +85,54 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
         )
         return Orchestrator(
             llm,
-            tools=ToolLoop(llm, registry, tool_context(env), OdooCallLog(env, conversation_id), forbidden),
+            tools=ToolLoop(llm, registry, tool_context(env, conversation_id),
+                           OdooCallLog(env, conversation_id), forbidden),
             rag=rag,
         )
 
-    def call_log_for(conversation_id: int) -> OdooCallLog:
+    def call_log_for(conversation_id: int | None) -> OdooCallLog:
         return OdooCallLog(env, conversation_id)
 
-    return ChatService(OdooConversationStore(env), assistant_for, call_log_for)
+    return ChatService(OdooConversationStore(env), assistant_for, call_log_for,
+                       OdooUsageMeter(env), limits)
 
 
 # --- kho tri thức (HTA-15) ---------------------------------------------------
 
 
+# Tên phần kho dành cho từng nhà cung cấp embedding. Đổi nhà cung cấp là sang phần kho khác, còn trống, nên
+# phải lập chỉ mục lại tài liệu; đổi về thì phần kho cũ vẫn còn.
+EMBED_SPACES = {"local": "e5small", "openai": "policy"}
+
+
+def _embed_provider() -> str:
+    """``local`` (mặc định, DEC-18): mô hình chạy trong Docker, không cần khóa. ``openai``: cần khóa OpenAI."""
+    return (os.environ.get("EMBED_PROVIDER") or "local").strip().lower()
+
+
 def knowledge_index(env) -> KnowledgeIndex:
     """Mỗi cơ sở dữ liệu Odoo một collection riêng (REQ-RAG-02). Chưa nối mạng cho tới lời gọi đầu tiên."""
+    # Gõ sai EMBED_PROVIDER thì embedding_service báo lỗi; ở đây không ném, để vẫn xóa được tài liệu.
+    space = EMBED_SPACES.get(_embed_provider(), "policy")
     return ChromaKnowledgeIndex(env.cr.dbname, host=os.environ.get("CHROMA_HOST") or "chroma",
-                                port=int(os.environ.get("CHROMA_PORT") or 8000))
+                                port=int(os.environ.get("CHROMA_PORT") or 8000), space=space)
 
 
 def embedding_service(env) -> EmbeddingService:
-    """Embedding luôn dùng OpenAI, dù phần chat dùng nhà cung cấp nào (DEC-15). Chưa có khóa thì ném
-    ``LlmNotConfigured``. Khóa trong Settings chỉ dùng khi nhà cung cấp chọn ở đó là OpenAI."""
-    key = os.environ.get("OPENAI_API_KEY")
-    if not key:
-        params = env["ir.config_parameter"].sudo()  # chỉ đọc cấu hình chung, không phải dữ liệu cá nhân (SDS 7.1)
-        if params.get_param("hr_timeoff_assistant.ai_provider") == "openai":
-            key = params.get_param("hr_timeoff_assistant.api_key")
+    """Nhà cung cấp embedding không phụ thuộc phần chat (DEC-18). Chưa nối mạng cho tới lời gọi đầu tiên.
+
+    Chọn ``openai`` mà chưa có khóa thì ném ``LlmNotConfigured``. Biến môi trường được ưu tiên, sau đó tới khóa
+    OpenAI lưu ở trang Settings (HTA-07)."""
+    provider = _embed_provider()
+    if provider not in EMBED_SPACES:
+        raise LlmNotConfigured("EMBED_PROVIDER chỉ nhận local hoặc openai (DEC-18).")
+    if provider == "local":
+        return EmbeddingService(LocalEmbedder(os.environ.get("EMBED_URL") or DEFAULT_URL))
+    # Import ở đây vì models/assistant_document.py import tệp này.
+    from ..models.res_config_settings import KEY_PARAMS
+
+    # sudo() chỉ để đọc cấu hình chung, không phải dữ liệu cá nhân (SDS 7.1).
+    key = os.environ.get("OPENAI_API_KEY") or env["ir.config_parameter"].sudo().get_param(KEY_PARAMS["openai"])
     return EmbeddingService(create_llm_client("openai", api_key=key or None))
 
 
@@ -101,4 +140,54 @@ def indexing_service(env) -> IndexingService:
     try:
         return IndexingService(embedding_service(env), knowledge_index(env))
     except LlmNotConfigured as exc:
-        raise IndexingError(explain(exc)) from exc
+        raise IndexingError(explain(exc), store_untouched=True) from exc
+
+
+# --- tóm tắt ngữ cảnh duyệt đơn (HTA-27, dùng lại cho HTA-76) ----------------
+
+
+def compute_approval_summary(leave, *, as_of=None) -> ApprovalSummary:
+    """Tính 4 chỉ số ngữ cảnh của đơn nghỉ qua ``ApprovalPort`` (không ``sudo()``)."""
+    leave.ensure_one()
+    return OdooApprovals(leave.env).summary(leave.id, as_of=as_of)
+
+
+def post_approval_summary(leave, *, as_of=None) -> bool:
+    """Đăng ghi chú tóm tắt 4 chỉ số lên chatter khi đơn đang ở ``confirm`` (idempotent)."""
+    leave.ensure_one()
+    if leave.state != "confirm":
+        return False
+    approvals = OdooApprovals(leave.env)
+    summary = approvals.summary(leave.id, as_of=as_of)
+    return approvals.post_summary(leave.id, format_approval_summary_html(summary))
+
+
+def approval_summary_dict(leave, *, as_of=None) -> dict:
+    """Dict 4 chỉ số dùng cho công cụ ``summarize_leave_request`` (HTA-76)."""
+    return summary_as_dict(compute_approval_summary(leave, as_of=as_of))
+
+
+# --- kiểm tra kết nối từ trang cài đặt (HTA-79) -----------------------------
+
+
+def test_connection(
+    provider: str | None,
+    *,
+    api_key: str | None = None,
+    model_name: str = "",
+    llm_factory: Callable[[], LlmClient] | None = None,
+) -> ConnectionTestResult:
+    """Chạy kiểm tra kết nối qua ``LlmClient``. Test có thể truyền ``llm_factory`` trả ``FakeLlmClient``."""
+    if llm_factory is not None:
+        return test_llm_connection(llm_factory, model_name=model_name)
+
+    def _build_client() -> LlmClient:
+        name = (provider or "").strip().lower()
+        options: dict = {}
+        if name == "deepseek" and model_name:
+            options["model"] = model_name
+        elif name == "openai" and model_name:
+            options["models"] = {"generate": model_name}
+        return create_llm_client(name, api_key=api_key or None, **options)
+
+    return test_llm_connection(_build_client, model_name=model_name)

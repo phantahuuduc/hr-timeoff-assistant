@@ -59,25 +59,26 @@ def validate_arguments(schema: dict, arguments: dict) -> list[str]:
         if key not in properties:
             errors.append(f"không có tham số {key}")
         else:
-            problem = _value_problem(properties[key], value)
+            problem = value_problem(properties[key], value)
             if problem:
                 errors.append(f"{key} {problem}")
     return errors
 
 
-def _value_problem(prop: dict, value: Any) -> str | None:
+def value_problem(prop: dict, value: Any) -> str | None:
+    """Giá trị sai ở đâu so với khai báo của tham số; None khi hợp lệ."""
     kind = prop["type"]
     if kind == "array":
         if not isinstance(value, list):
             return "phải là danh sách"
-        return next((p for p in (_value_problem(prop["items"], item) for item in value) if p), None)
+        return next((p for p in (value_problem(prop["items"], item) for item in value) if p), None)
     # bool là lớp con của int trong Python nên phải loại riêng.
     python_type = {"string": str, "integer": int, "number": (int, float), "boolean": bool}[kind]
     if not isinstance(value, python_type) or (kind != "boolean" and isinstance(value, bool)):
         return f"phải có kiểu {kind}"
     if "enum" in prop and value not in prop["enum"]:
         return f"phải là một trong {prop['enum']}"
-    if prop.get("format") == "date" and not _is_iso_date(value):
+    if prop.get("format") == "date" and not is_iso_date(value):
         return "phải là ngày có thật, dạng YYYY-MM-DD"
     if kind == "string" and not prop.get("minLength", 0) <= len(value) <= prop.get("maxLength", len(value)):
         return "có độ dài không hợp lệ"
@@ -86,7 +87,7 @@ def _value_problem(prop: dict, value: Any) -> str | None:
     return None
 
 
-def _is_iso_date(value: str) -> bool:
+def is_iso_date(value: str) -> bool:
     if not _ISO_DATE.fullmatch(value):
         return False
     try:
