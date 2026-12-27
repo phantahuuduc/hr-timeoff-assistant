@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 297 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 309 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 297 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 309 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -289,7 +289,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Chỉ nhật ký không chứa định danh | `hta_log_privacy` | 5 |
 | Chỉ màn hình nhật ký | `hta_log_views` | 10 |
-| Chỉ trang cài đặt | `hta_settings` | 17 |
+| Chỉ trang cài đặt | `hta_settings` | 29 |
 | Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 20 |
 | Chỉ hỏi đáp quy chế có trích dẫn và ngưỡng RAG | `hta_rag` | 6 |
@@ -397,3 +397,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.18 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: `hta_knowledge` thành 20 ca, tổng 259 ca (9.4) |
 | 2.19 | 26/12/2026 | Đô (vùng 03) | HTA-74, DEC-19: chỗ nối khi cần làm thêm việc lúc có đơn mới (6.1); nhãn `hta_team_warning` (17 ca), tổng 291 ca (9.4) |
 | 2.20 | 27/12/2026 | Khiêm (vùng 02) | HTA-16: thêm nhãn `hta_rag` (6 ca), tổng 297 ca (9.4) |
+| 2.22 | 27/12/2026 | Đô (vùng 03) | HTA-78: `hta_settings` thành 29 ca, tổng 309 ca (9.4). Bản 2.21 dành cho PR #70 (HTA-24) |

@@ -1,5 +1,6 @@
 """Trang cài đặt trợ lý: Settings → Nhân sự → Trợ lý nghỉ phép
-(HTA-07, HTA-74, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05, REQ-LEAVE-05; SDS 3.3.8, 7.1, 7.4).
+(HTA-07, HTA-74, HTA-78, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05, REQ-LEAVE-05, REQ-RAG-04;
+SDS 3.3.8, 5.1, 5.3.3, 7.1, 7.4).
 
 Mọi giá trị lưu ở ``ir.config_parameter`` với tiền tố ``hr_timeoff_assistant.``. Khóa API không bao giờ
 hiển thị lại: ô nhập luôn trống khi mở trang, để trống khi lưu nghĩa là giữ khóa cũ (T-CORE-02).
@@ -9,8 +10,15 @@ import os
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import float_compare
 
-from ..services.bootstrap import test_connection
+from ..services.bootstrap import (
+    recommended_similarity_threshold,
+    similarity_threshold,
+    similarity_threshold_param,
+    test_connection,
+)
+from ..services.domain import model_settings
 from ..services.domain.team_absence_warning import DEFAULT_PERCENT
 
 PREFIX = "hr_timeoff_assistant."
@@ -18,6 +26,8 @@ PARAM_ENABLED = PREFIX + "assistant_enabled"
 PARAM_RATE_LIMIT = PREFIX + "rate_limit_per_user_hour"
 PARAM_PROVIDER = PREFIX + "ai_provider"
 PARAM_MODEL = PREFIX + "model"
+PARAM_TEMPERATURE = PREFIX + "temperature"
+PARAM_MAX_TOKENS = PREFIX + "max_output_tokens"
 PARAM_TEAM_ABSENCE = PREFIX + "team_absence_percent"
 
 DEFAULT_RATE_LIMIT = 60  # REQ-CORE-05
@@ -28,6 +38,20 @@ PROVIDER_KEY_ENV = {"openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY", "
 # Tên mô hình của nhà cung cấp nào bắt đầu bằng gì (DEC-02, DEC-15).
 MODEL_PREFIX = {"deepseek": "deepseek-", "openai": "gpt-", "claude": "claude-"}
 DEFAULT_MODEL = {"deepseek": "deepseek-flash", "openai": "gpt-6.2-sol", "claude": "claude-sonnet-5-5"}
+MODELS = [
+    ("deepseek-flash", "DeepSeek deepseek-flash"),
+    ("gpt-6.2-sol", "OpenAI gpt-6.2-sol"),
+    ("gpt-6-luna", "OpenAI gpt-6-luna"),
+    ("claude-sonnet-5-5", "Claude Sonnet 5.5"),
+    ("claude-haiku-5-5", "Claude Haiku 5.5"),
+]
+
+
+def valid_model(provider, model):
+    """Mô hình đã lưu, hoặc mặc định của ``provider`` khi giá trị lưu là lạ hay của nhà cung cấp khác."""
+    if model in dict(MODELS) and model.startswith(MODEL_PREFIX[provider]):
+        return model
+    return DEFAULT_MODEL[provider]
 
 
 class ResConfigSettings(models.TransientModel):
@@ -50,32 +74,25 @@ class ResConfigSettings(models.TransientModel):
     hta_api_key_input = fields.Char(string="Khóa API", copy=False)
     hta_api_key_set = fields.Boolean(string="Đã lưu khóa API", compute="_compute_hta_api_key_set")
     hta_model = fields.Selection(
-        [
-            ("deepseek-flash", "DeepSeek deepseek-flash"),
-            ("gpt-6.2-sol", "OpenAI gpt-6.2-sol"),
-            ("gpt-6-luna", "OpenAI gpt-6-luna"),
-            ("claude-sonnet-5-5", "Claude Sonnet 5.5"),
-            ("claude-haiku-5-5", "Claude Haiku 5.5"),
-        ],
+        MODELS,
         string="Mô hình",
         config_parameter=PARAM_MODEL,
         default=DEFAULT_MODEL[DEFAULT_PROVIDER],
     )
     hta_temperature = fields.Float(
         string="Temperature",
-        config_parameter=PREFIX + "temperature",
-        default=0.2,
+        config_parameter=PARAM_TEMPERATURE,
+        default=model_settings.DEFAULT_TEMPERATURE,
     )
     hta_max_output_tokens = fields.Integer(
         string="Số token đầu ra tối đa",
-        config_parameter=PREFIX + "max_output_tokens",
-        default=2048,
+        config_parameter=PARAM_MAX_TOKENS,
+        default=model_settings.DEFAULT_MAX_OUTPUT_TOKENS,
     )
-    hta_similarity_threshold = fields.Float(
-        string="Ngưỡng tương đồng",
-        config_parameter=PREFIX + "similarity_threshold",
-        default=0.62,
-    )
+    # Không dùng config_parameter: tên tham số đổi theo mô hình embedding (DEC-18). Tham số cũ
+    # "similarity_threshold" luôn được lưu 0,62 dù đang dùng e5-small, nên không đọc lại.
+    hta_similarity_threshold = fields.Float(string="Ngưỡng tương đồng", digits=(4, 3))
+    hta_recommended_threshold = fields.Float(string="Ngưỡng đề xuất", digits=(4, 3), readonly=True)
     hta_team_absence_percent = fields.Integer(
         string="Ngưỡng cảnh báo nhiều người cùng nghỉ (%)",
         config_parameter=PARAM_TEAM_ABSENCE,
@@ -103,8 +120,9 @@ class ResConfigSettings(models.TransientModel):
                 raise ValidationError("Số lượt hỏi mỗi giờ phải từ 1 trở lên. Muốn ngừng trợ lý, hãy tắt ô bật trợ lý.")
             if not 0.0 <= rec.hta_temperature <= 1.0:
                 raise ValidationError("Temperature phải nằm trong khoảng 0,0 đến 1,0.")
-            if rec.hta_max_output_tokens < 1:
-                raise ValidationError("Số token đầu ra tối đa phải lớn hơn 0.")
+            if not model_settings.MIN_OUTPUT_TOKENS <= rec.hta_max_output_tokens <= model_settings.MAX_OUTPUT_TOKENS:
+                raise ValidationError(
+                    "Số token đầu ra tối đa phải từ 256 đến 128.000. Thấp hơn thì câu trả lời bị cắt giữa chừng.")
             if not 0.0 <= rec.hta_similarity_threshold <= 1.0:
                 raise ValidationError("Ngưỡng tương đồng phải nằm trong khoảng 0,0 đến 1,0.")
             if not 1 <= rec.hta_team_absence_percent <= 100:
@@ -120,14 +138,15 @@ class ResConfigSettings(models.TransientModel):
         provider = params.get_param(PARAM_PROVIDER)
         if provider not in KEY_PARAMS:
             provider = DEFAULT_PROVIDER
-        model = params.get_param(PARAM_MODEL) or ""
-        if model not in dict(self._fields["hta_model"].selection) or not model.startswith(MODEL_PREFIX[provider]):
-            model = DEFAULT_MODEL[provider]
         res.update(
             hta_assistant_enabled=params.get_param(PARAM_ENABLED, "True") != "False",
             hta_api_key_input=False,
             hta_provider=provider,
-            hta_model=model,
+            hta_model=valid_model(provider, params.get_param(PARAM_MODEL)),
+            hta_temperature=model_settings.temperature(params.get_param(PARAM_TEMPERATURE)),
+            hta_max_output_tokens=model_settings.max_output_tokens(params.get_param(PARAM_MAX_TOKENS)),
+            hta_similarity_threshold=similarity_threshold(self.env),
+            hta_recommended_threshold=recommended_similarity_threshold(),
         )
         return res
 
@@ -135,6 +154,10 @@ class ResConfigSettings(models.TransientModel):
         super().set_values()
         params = self.env["ir.config_parameter"].sudo()
         params.set_param(PARAM_ENABLED, str(self.hta_assistant_enabled))
+        # Để nguyên mức đề xuất thì không lưu gì: sau này đo lại ngưỡng trong mã là có tác dụng ngay.
+        threshold = self.hta_similarity_threshold
+        follows_model = float_compare(threshold, recommended_similarity_threshold(), precision_digits=3) == 0
+        params.set_param(similarity_threshold_param(), False if follows_model else repr(threshold))
         key = (self.hta_api_key_input or "").strip()
         if key and self.hta_provider:
             params.set_param(KEY_PARAMS[self.hta_provider], key)

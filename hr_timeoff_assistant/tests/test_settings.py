@@ -1,12 +1,19 @@
-"""Kiểm thử trang cài đặt trợ lý (HTA-07, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05; T-CORE-02..04)."""
+"""Kiểm thử trang cài đặt trợ lý (HTA-07, HTA-78, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05, REQ-RAG-04;
+T-CORE-02..04, T-RAG-02)."""
 import os
 from unittest.mock import patch
 
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
+from ..controllers.chat_controller import ChatController
 from ..models.res_config_settings import KEY_PARAMS, PARAM_ENABLED, PARAM_MODEL, PARAM_PROVIDER, PREFIX
+from ..services import bootstrap
+from ..services.adapters.fake_knowledge import FakeKnowledgeIndex
 from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.application.embedding_service import EmbeddingService
+from ..services.application.rag_service import NO_GROUNDING_REPLY
+from ..services.ports.knowledge import KnowledgeItem, PolicySource
 from ..services.ports.llm import LlmAuthError, LlmTimeout
 
 KEY = "khoa-thu-khong-that"
@@ -30,11 +37,12 @@ class TestAssistantSettings(TransactionCase):
         return self.Settings.create({})[name]
 
     def test_values_are_saved_with_prefix(self):
-        self.save(hta_rate_limit_per_user_hour=25, hta_provider="claude", hta_model="claude-sonnet-5-5",
-                  hta_temperature=0.0, hta_max_output_tokens=500, hta_similarity_threshold=0.7)
+        with patch.dict(os.environ, {"EMBED_PROVIDER": "local"}):
+            self.save(hta_rate_limit_per_user_hour=25, hta_provider="claude", hta_model="claude-sonnet-5-5",
+                      hta_temperature=0.0, hta_max_output_tokens=500, hta_similarity_threshold=0.7)
         for name, expected in (("rate_limit_per_user_hour", "25"), ("ai_provider", "claude"),
                                ("model", "claude-sonnet-5-5"), ("temperature", "0.0"),
-                               ("max_output_tokens", "500"), ("similarity_threshold", "0.7")):
+                               ("max_output_tokens", "500"), ("similarity_threshold_local", "0.7")):
             self.assertEqual(self.params.get_param(PREFIX + name), expected, name)
         self.assertEqual(self.reopened("hta_temperature"), 0.0)
 
@@ -85,6 +93,7 @@ class TestAssistantSettings(TransactionCase):
 
     def test_invalid_values_are_rejected(self):
         for values in ({"hta_rate_limit_per_user_hour": 0}, {"hta_temperature": 1.5}, {"hta_max_output_tokens": 0},
+                       {"hta_max_output_tokens": 255}, {"hta_max_output_tokens": 128001},
                        {"hta_similarity_threshold": -0.1},
                        {"hta_provider": "deepseek", "hta_model": "gpt-6.2-sol"},
                        {"hta_provider": "claude", "hta_model": "gpt-6.2-sol"}):
@@ -196,3 +205,141 @@ class TestAssistantSettings(TransactionCase):
         view = self.env.ref("hr_timeoff_assistant.res_config_settings_view_form")
         self.assertIn('name="action_test_connection"', view.arch)
         self.assertIn('noSaveDialog="true"', view.arch)
+
+
+class StubEmbedder:
+    """Ngưỡng như e5-small. Mọi câu hỏi cho cùng một vector, nên điểm chỉ phụ thuộc vector đã nạp."""
+
+    min_score = 0.85
+
+    def embed_query(self, text):
+        return [1.0, 0.0]
+
+
+@tagged("post_install", "-at_install", "hta_settings")
+class TestSettingsReachTheModel(TransactionCase):
+    """HTA-78: giá trị trên trang cài đặt tới được lớp gọi AI và bước tra quy chế."""
+
+    ENV = {"AI_PROVIDER": "", "DEEPSEEK_API_KEY": KEY, "OPENAI_API_KEY": KEY, "DEEPSEEK_MODEL": "",
+           "OPENAI_MODEL_GENERATE": "", "OPENAI_MODEL_CLASSIFY": "", "EMBED_PROVIDER": "local"}
+
+    def setUp(self):
+        super().setUp()
+        self.params = self.env["ir.config_parameter"].sudo()
+        self.params.search([("key", "=like", PREFIX + "%")]).unlink()
+        patcher = patch.dict(os.environ, self.ENV)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def save(self, **values):
+        self.env["res.config.settings"].create(values).execute()
+
+    def page(self):
+        return self.env["res.config.settings"].create({})
+
+    def client(self):
+        return ChatController()._llm_client(self.env)
+
+    def test_saved_values_reach_the_client(self):
+        self.save(hta_provider="deepseek", hta_model="deepseek-flash", hta_temperature=0.7, hta_max_output_tokens=900)
+        client = self.client()
+        self.assertEqual((client.model, client.temperature, client.max_output_tokens), ("deepseek-flash", 0.7, 900))
+
+    def test_openai_uses_the_chosen_model_only_for_answers(self):
+        self.save(hta_provider="openai", hta_model="gpt-6-luna", hta_max_output_tokens=900)
+        client = self.client()
+        self.assertEqual((client.models["generate"], client.max_output_tokens), ("gpt-6-luna", 900))
+        self.save(hta_provider="openai", hta_model="gpt-6.2-sol")
+        self.assertEqual((self.client().models["generate"], self.client().models["classify"]),
+                         ("gpt-6.2-sol", "gpt-6-luna"))
+
+    def test_nothing_saved_uses_the_defaults_shown_on_the_page(self):
+        self.params.set_param(PARAM_PROVIDER, "deepseek")
+        client, page = self.client(), self.page()
+        self.assertEqual((client.temperature, client.max_output_tokens), (0.2, 2048))
+        self.assertEqual((page.hta_temperature, page.hta_max_output_tokens), (0.2, 2048))
+        self.assertEqual(bootstrap.similarity_threshold(self.env), 0.85)
+        self.assertEqual((page.hta_similarity_threshold, page.hta_recommended_threshold), (0.85, 0.85))
+
+    def test_environment_model_wins_over_the_page(self):
+        self.save(hta_provider="openai", hta_model="gpt-6-luna")
+        with patch.dict(os.environ, {"OPENAI_MODEL_GENERATE": "gpt-tu-env"}):
+            self.assertEqual(self.client().models["generate"], "gpt-tu-env")
+        self.save(hta_provider="deepseek", hta_model="deepseek-flash")
+        with patch.dict(os.environ, {"DEEPSEEK_MODEL": "deepseek-tu-env"}):
+            self.assertEqual(self.client().model, "deepseek-tu-env")
+
+    def test_model_of_another_provider_is_never_sent(self):
+        # .env chọn DeepSeek trong khi Settings đang để OpenAI: không được gọi DeepSeek bằng tên mô hình của OpenAI.
+        self.save(hta_provider="openai", hta_model="gpt-6.2-sol", hta_temperature=0.4)
+        with patch.dict(os.environ, {"AI_PROVIDER": "deepseek"}):
+            client = self.client()
+        self.assertEqual((type(client).__name__, client.model, client.temperature),
+                         ("DeepSeekClient", "deepseek-flash", 0.4))
+
+    def test_broken_stored_values_reach_neither_the_model_nor_the_page(self):
+        self.params.set_param(PARAM_PROVIDER, "deepseek")
+        for name, value in (("temperature", "9"), ("max_output_tokens", "1"), ("model", "mo-hinh-la"),
+                            ("similarity_threshold_local", "abc")):
+            self.params.set_param(PREFIX + name, value)
+        client = self.client()
+        self.assertEqual((client.model, client.temperature, client.max_output_tokens), ("deepseek-flash", 0.2, 2048))
+        self.assertEqual(bootstrap.similarity_threshold(self.env), 0.85)
+        self.page().execute()  # giá trị hỏng không được chặn việc lưu cả trang Settings của Odoo
+        self.assertEqual(self.params.get_param(PREFIX + "max_output_tokens"), "2048")
+
+    def test_threshold_belongs_to_one_embedding_model(self):
+        self.save(hta_similarity_threshold=0.9)
+        self.assertEqual(bootstrap.similarity_threshold(self.env), 0.9)
+        with patch.dict(os.environ, {"EMBED_PROVIDER": "openai"}):
+            self.assertEqual(bootstrap.similarity_threshold(self.env), 0.62)
+            self.assertEqual(self.page().hta_similarity_threshold, 0.62)
+            self.save(hta_similarity_threshold=0.5)
+        self.assertEqual(bootstrap.similarity_threshold(self.env), 0.9)
+
+    def test_old_shared_threshold_is_not_applied(self):
+        # Trước HTA-78, bấm Save ở trang Settings là lưu 0,62 của OpenAI. Áp dụng cho e5-small thì không chặn câu nào.
+        self.params.set_param(PREFIX + "similarity_threshold", "0.62")
+        self.assertEqual(bootstrap.similarity_threshold(self.env), 0.85)
+
+    def test_recommended_threshold_is_not_frozen_by_saving_the_page(self):
+        self.save(hta_temperature=0.3)
+        self.assertFalse(self.params.get_param(PREFIX + "similarity_threshold_local"))
+        self.save(hta_similarity_threshold=0.9)
+        self.save(hta_similarity_threshold=0.85)  # trả về mức đề xuất
+        self.assertFalse(self.params.get_param(PREFIX + "similarity_threshold_local"))
+
+    def test_mistyped_embedding_provider_does_not_break_the_page(self):
+        with patch.dict(os.environ, {"EMBED_PROVIDER": "lcoal"}):
+            self.assertEqual(self.page().hta_similarity_threshold, 0.85)
+
+    def test_threshold_decides_whether_the_policy_is_used(self):
+        """T-RAG-02: đoạn quy chế có điểm 0,87. Ngưỡng 0,85 thì trả lời, nâng lên 0,9 thì từ chối."""
+        question = "Nghỉ kết hôn được mấy ngày?"
+        index = FakeKnowledgeIndex()
+        item = KnowledgeItem(source=PolicySource(1, "Quy chế nghỉ phép", "leave", "2027-01-01"), chunk_index=0,
+                             section_title="Điều 5", text="Kết hôn được nghỉ 03 ngày.", page=0)
+        index.upsert([item], [[0.87, (1 - 0.87 ** 2) ** 0.5]])
+        user = new_test_user(self.env, login="hta_78_nv", groups="base.group_user")
+
+        def ask():
+            llm = FakeLlmClient(intents={question: ("policy_query", 0.95)}, default_text="Được nghỉ 03 ngày [1].")
+            documents = type(self.env["hr.timeoff.assistant.document"])
+            with patch.object(bootstrap, "knowledge_index", lambda env: index), \
+                 patch.object(bootstrap, "embedding_service", lambda env: EmbeddingService(StubEmbedder())), \
+                 patch.object(documents, "get_retrievable_documents", lambda records: records.browse(1)):
+                reply = bootstrap.chat_service(self.env(user=user), lambda: llm).send(question)
+            return reply, [kind for kind, _ in llm.calls]
+
+        reply, calls = ask()
+        self.assertEqual((reply["answer"], len(reply["citations"])), ("Được nghỉ 03 ngày [1].", 1))
+        self.assertEqual(calls, ["classify", "generate"])
+        self.save(hta_similarity_threshold=0.9)
+        reply, calls = ask()
+        self.assertEqual((reply["answer"], reply["citations"]), (NO_GROUNDING_REPLY, []))
+        self.assertEqual(calls, ["classify"])
+
+    def test_page_no_longer_says_the_values_are_ignored(self):
+        arch = self.env.ref("hr_timeoff_assistant.res_config_settings_view_form").arch
+        self.assertNotIn("chưa áp dụng", arch)
+        self.assertIn("hta_recommended_threshold", arch)
