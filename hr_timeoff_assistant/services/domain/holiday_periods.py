@@ -78,7 +78,7 @@ def not_loaded_message(missing: Iterable) -> str:
 
 
 def no_working_day_message(holidays: Iterable) -> str:
-    """Khoảng nghỉ không có ngày làm việc nào. ``holidays``: các ngày lễ trong khoảng đó, bỏ phần chú thích trong ngoặc."""
+    """Khoảng nghỉ không có ngày làm việc nào. ``holidays``: ngày lễ trong khoảng đó, bỏ chú thích trong ngoặc."""
     names = ", ".join(dict.fromkeys(holiday.name.split(" (")[0] for holiday in holidays))
     if names:
         return f"Thời gian này anh/chị được nghỉ sẵn ({names}), không cần xin phép và không bị trừ phép."
