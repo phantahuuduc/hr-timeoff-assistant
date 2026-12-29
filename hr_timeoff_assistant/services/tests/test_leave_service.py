@@ -182,3 +182,31 @@ class TestLeaveRequestService(unittest.TestCase):
 
     def test_tools_cannot_reach_the_writer(self):  # BR-02
         self.assertEqual({f.name for f in fields(ToolContext)}, {"session", "leave", "approvals", "drafts"})
+
+    # --- hiện lại thẻ khi tải lại trang (HTA-83, T-CHAT-07) ------------------------
+
+    def test_waiting_card_has_everything_the_first_card_had(self):
+        warnings = [{"code": "TEAM_OVERLAP", "text": "Có 1 đồng nghiệp cùng phòng nghỉ."}]
+        leave = FakeLeave([LeaveBalance("Phép năm", allocated=12, taken=6, pending=1, remaining=5)], days=2.0)
+        card = self.service(replace(DRAFT, warnings=warnings), leave=leave).waiting_card(5)
+        self.assertEqual(card, {
+            "kind": "create_leave", "draft_id": 17, "warnings": warnings,
+            "summary": {"leave_type": "Phép năm", "date_from": "2026-12-28", "date_to": "2026-12-29",
+                        "number_of_days": 2.0, "balance_before": 5, "balance_after": 3.0, "balance_unit": "day",
+                        "reason": "Đi khám bệnh"}})
+        self.assertEqual((self.drafts.closed, self.writer.created, self.log.rows), ([], [], []))
+
+    def test_no_card_when_it_cannot_be_confirmed(self):
+        for change in ({"state": "submitted"}, {"state": "cancelled"}, {"state": "expired"}, {"is_overdue": True},
+                       {"conversation_id": 6}, {"conversation_id": None}):
+            with self.subTest(change):
+                self.assertIsNone(self.service(replace(DRAFT, **change)).waiting_card(5))
+
+    def test_broken_card_does_not_break_the_history(self):
+        service = self.service(leave=FakeLeave(error=LeaveCalculatorError("INVALID_LEAVE_TYPE")))
+        with self.assertLogs("services.application.leave_service", "WARNING") as logs:
+            self.assertIsNone(service.waiting_card(5))
+        self.assertNotIn("khám bệnh", str(logs.output))
+        self.assertEqual(self.env.cr.rolled_back, 1)
+        with self.assertRaises(PgError):  # tranh chấp ghi thì Odoo phải chạy lại cả yêu cầu
+            self.service(leave=FakeLeave(error=PgError())).waiting_card(5)

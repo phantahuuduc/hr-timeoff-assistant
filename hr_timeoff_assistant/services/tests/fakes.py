@@ -167,6 +167,10 @@ class MemoryDrafts(DraftStore):
         self.rows.append(draft)
         return len(self.rows)
 
+    def waiting(self, conversation_id):
+        return next((d for d in self.stored.values() if d.conversation_id == conversation_id
+                     and d.state == "pending" and not d.is_overdue), None)
+
     def lock(self, draft_id):
         return self.stored.get(draft_id)
 

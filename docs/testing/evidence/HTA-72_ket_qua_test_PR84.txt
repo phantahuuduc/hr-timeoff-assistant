@@ -1,0 +1,21 @@
+HTA-72 — Kết quả kiểm thử PR #84 sau khi gộp main ff3b406 (#82, #85, #83), 29/12/2026
+
+=== ruff ===
+All checks passed!
+
+=== Test thuần Python ===
+services/tests: 469 ca, OK. leave_rules/tests: 26 ca, OK.
+Ca test_listed_days_can_start_in_the_month_before đỏ với mã trước khi sửa (5 câu sai), xanh sau khi sửa.
+
+=== Test trong Odoo 19 (cài mới, --test-tags /hr_timeoff_assistant) ===
+2026-12-29 07:25:20,759 1 INFO hta_test_g84 odoo.service.server: 344 post-tests in 61.19s, 73432 queries
+2026-12-29 07:25:20,760 1 INFO hta_test_g84 odoo.tests.result: 0 failed, 0 error(s) of 344 tests when loading database 'hta_test_g84'
+
+=== Hỏi thật với DeepSeek, mỗi câu 3 lần, hôm nay là 29/12/2026 ===
+Cho tôi nghỉ phép năm ngày 31 và 1/1          -> thẻ 31/12/2026 đến 01/01/2027, 3/3
+Cho tôi nghỉ phép năm ngày 30, 31 và 1/1      -> thẻ 30/12/2026 đến 01/01/2027, 3/3
+Tôi muốn nghỉ phép năm ngày 18 và 19/1        -> thẻ 18/01/2027 đến 19/01/2027, 3/3
+Cho tôi nghỉ phép năm ngày 18 và 22/1         -> báo ngày rời nhau, hỏi đơn thứ nhất, không có thẻ, 3/3
+Tôi xin nghỉ chăm con ốm ngày 18/01/2027      -> hỏi lại loại phép, không có thẻ, 3/3
+Tôi còn bao nhiêu ngày phép năm?              -> đúng số dư trong Odoo, 3/3
+Cơ sở dữ liệu thử chưa nạp ngày lễ nên thẻ tính cả ngày 01/01.

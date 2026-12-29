@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol, TypeVar
 
+from .leave_type_mention import same_kind
+
 PERIODS = ("am", "pm")
 # Một đơn hơn một năm gần như chắc chắn là mô hình đọc nhầm năm. Chặn sớm thay vì
 # bắt Odoo tính lịch làm việc cho cả năm rồi mới phát hiện.
@@ -126,8 +128,9 @@ def _plain(text: str) -> str:
 def match_leave_type(wanted: str, leave_types: Iterable[NamedT]) -> NamedT | None:
     """Loại phép người dùng muốn nói tới, hoặc None khi không có hay có nhiều hơn một (HTA-23).
 
-    Thử khớp cả tên trước, sau đó mới tới một phần tên. Không chọn bừa loại gần giống nhất: sai loại phép
-    là trừ nhầm số dư."""
+    Thử khớp cả tên trước, rồi một phần tên, cuối cùng là cách gọi khác của cùng một loại: người dùng nói
+    "phép năm" còn Odoo mặc định đặt tên "Paid Time Off" (HTA-85). Không chọn bừa loại gần giống nhất: sai
+    loại phép là trừ nhầm số dư."""
     leave_types = list(leave_types)
     target = _plain(wanted)
     if not target:
@@ -135,7 +138,8 @@ def match_leave_type(wanted: str, leave_types: Iterable[NamedT]) -> NamedT | Non
     # Mô hình hay chép cả động từ: "nghỉ phép năm" là loại "Phép năm".
     bare = target.removeprefix("nghi ")
     for matches in (lambda name: name == target, lambda name: name == bare,
-                    lambda name: f" {target} " in f" {name} "):
+                    lambda name: f" {target} " in f" {name} ",
+                    lambda name: same_kind(target, name)):
         found = [t for t in leave_types if matches(_plain(t.name))]
         if found:
             return found[0] if len(found) == 1 else None

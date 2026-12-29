@@ -373,4 +373,4 @@ class TestChatController(HttpCase):
         self.Conversation.browse(sent["conversation_id"]).last_activity = \
             fields.Datetime.now() - timedelta(days=2)
         data = self.call(HISTORY)["data"]
-        self.assertEqual(data, {"conversation_id": None, "messages": []})
+        self.assertEqual(data, {"conversation_id": None, "messages": [], "pending_action": None})
