@@ -239,7 +239,8 @@ def normalize_dates(
         else:
             for i, d in enumerate(days):
                 # Các ngày cùng một cụm chữ; ``pos`` tăng dần để giữ thứ tự khi sắp xếp.
-                mentions.append(DateMention(original[m.start():m.end()], d, d, "absolute", None, m.start() + i, m.end()))
+                mentions.append(DateMention(
+                    original[m.start():m.end()], d, d, "absolute", None, m.start() + i, m.end()))
 
     # 3. dd/mm[/yyyy]; riêng "1/2 ngày" là nửa ngày, không phải mùng 1 tháng 2
     for m in _RE_DMY.finditer(folded):
