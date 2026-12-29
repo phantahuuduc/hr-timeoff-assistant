@@ -1,0 +1,30 @@
+HTA-69 — Kết quả kiểm thử: widget trên trình duyệt, 29/12/2026 08:42
+
+Bắt đầu 2026-12-29 08:39:59 — Python 3.13.18 — linux
+
+=== 1/3  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/3  Test thuần Python (không cần Docker) ===
+----------------------------------------------------------------------
+Ran 26 tests in 0.003s
+
+OK
+----------------------------------------------------------------------
+Ran 387 tests in 0.363s
+
+OK
+Bộ leave_rules: 26 ca đạt.
+Bộ services/tests: 387 ca đạt.
+
+=== 3/3  Test trong Odoo 19 (mã nguồn nhánh 19.0, PostgreSQL 16, ChromaDB 1.5.9, có Chrome) ===
+0 failed, 0 error(s) of 301 tests when loading database 'hta_t81'
+Bỏ qua 4 ca:
+- TestFunctions.test_func_04_confirm_creates_one_leave : Chờ HTA-24 (xác nhận bản nháp)
+- TestFunctions.test_func_05_expired_draft_rejected : Chờ HTA-24 (xác nhận bản nháp)
+- TestFunctionsHttp.test_func_06_odoo_refuses_over_balance : Chờ HTA-24 (endpoint chat/confirm)
+- TestMyRequests.test_func_07_my_requests_states : Chờ HTA-23 (get_my_leave_requests)
+
+=== Thử ngược: cố ý làm hỏng widget, test phải đỏ ===
+- Bỏ lệnh xóa ô nhập sau khi gửi: 1/4 ca hta_widget đỏ.
+- Bỏ lệnh khóa ô nhập khi chưa cấu hình: 1/4 ca hta_widget đỏ.
