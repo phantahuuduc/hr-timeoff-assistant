@@ -7,7 +7,7 @@ nội dung lỗi gốc của nhà cung cấp.
 
 | Sự cố (Research 7.2)                         | Ở đâu                                   | Mã trả về                 |
 |----------------------------------------------|-----------------------------------------|---------------------------|
-| Quá 20 giây (đã thử lại 1 lần)               | ``provider_reply``                      | ``PROVIDER_TIMEOUT``      |
+| Quá 20 giây (đã thử lại)                     | ``provider_reply``                      | ``PROVIDER_TIMEOUT``      |
 | Khóa sai, hết tiền                           | ``provider_reply`` (không thử lại)      | ``PROVIDER_ERROR``        |
 | Nhà cung cấp trả 429                         | ``provider_reply``                      | ``PROVIDER_RATE_LIMITED`` |
 | Chưa cấu hình khóa                           | ``provider_reply``                      | ``PROVIDER_NOT_CONFIGURED``|
