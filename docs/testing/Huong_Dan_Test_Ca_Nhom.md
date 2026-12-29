@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.10 — 29/12/2026 (thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.13 — 29/12/2026 (T-FUNC-08 thêm phần nạp và chặn đơn ngày lễ, HTA-65; bản 1.10 thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -132,7 +132,7 @@ Trạng thái:
 | T-SEC-08 | ACL bốn model, nhân viên không xóa, không đọc nhật ký (`tests/test_security.py`) | Model cấu hình chỉ `base.group_system` truy cập | HTA-07, Tín |
 | T-CHAT-03 | Tệp widget nằm trong `web.assets_backend` (`tests/test_assets.py`) | Kịch bản tay qua ba menu | Tay, xem mục 5 |
 | T-FUNC-01 | `OdooLeave.balances()` đọc đúng số dư (`tests/test_leave_port.py`, `hta_leave_port`) | Công cụ `get_leave_balance` khớp màn hình Time Off trên 30 ca | HTA-19, Khiêm |
-| T-FUNC-08 | Lịch ngày lễ Việt Nam (`services/domain/leave_rules/tests/`) | So `evaluate_leave_request` với `hr.leave.new()` và `get_allocation_data` | HTA-19, Khiêm |
+| T-FUNC-08 | Lịch ngày lễ Việt Nam (`services/domain/leave_rules/tests/`); tự nạp vào lịch công ty và chặn đơn vào ngày lễ (`services/tests/test_holiday_periods.py`, `tests/test_vietnam_holidays.py`, nhãn `hta_vn_holidays`) | So `evaluate_leave_request` với `hr.leave.new()` và `get_allocation_data` | HTA-19, Khiêm |
 | T-INT-01 | Định tuyến với nhãn giả | ≥ 90% với mô hình thật | HTA-31, Hiếu; chạy thật HTA-70, Khiêm |
 
 ### 4.3 Chưa có — viết cùng ticket tính năng

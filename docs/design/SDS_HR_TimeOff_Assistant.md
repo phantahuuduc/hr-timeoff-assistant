@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.34 |
+| Phiên bản hiện hành | 1.37 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -131,7 +131,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
-| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
+| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có chín phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64; `missing_holidays` thêm ở HTA-65). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24), `waiting` (HTA-83) |
@@ -1097,10 +1097,13 @@ Ba nhãn hợp lệ:
 - data_action  : tra cứu hoặc thao tác trên dữ liệu nghỉ phép trong hệ thống:
                  số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
                  lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
-                 nghỉ phép hiện có, ngày lễ trên lịch công ty.
+                 nghỉ phép hiện có, ngày lễ trên lịch công ty, một khoảng
+                 ngày cụ thể thì mất mấy ngày phép.
                  Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
                  "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
-                 "sắp tới được nghỉ lễ ngày nào", "liệt kê các loại phép".
+                 "sắp tới được nghỉ lễ ngày nào", "Tết 2027 nghỉ mấy ngày",
+                 "nghỉ từ 31/12 đến 04/01 thì mất mấy ngày phép", "liệt kê các loại phép",
+                 "có nên duyệt đơn của An không", "từ chối đơn của An giúp tôi".
 - out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
 
 Nếu câu hỏi chứa cả yếu tố quy định và yếu tố dữ liệu cá nhân, trả về
@@ -1340,6 +1343,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 - Odoo trừ luôn những ngày người hỏi đã có đơn được duyệt: hỏi ba ngày mà đã duyệt hai ngày thì `number_of_days` ra 1. Trong khi đó Odoo từ chối hẳn đơn trùng, không trừ phần còn lại. Vì vậy `working_days()` và `duration()` loại các đơn đó ra khi đếm (ra 3); phần trùng báo ở mục `own_leave`.
 - Chỉ xét đơn `confirm`, `validate1`, `validate`. Mỗi đồng nghiệp tính một lần. Người hỏi chưa có phòng ban thì không đếm ai.
 - Ngày lễ quy theo múi giờ của lịch làm việc. Lịch công ty phải đặt `Asia/Ho_Chi_Minh`, nếu để UTC thì ngày lễ nhập theo giờ Việt Nam sẽ hiện sớm một ngày.
+- Lịch thiếu ngày lễ thì `check_leave_conflict` và `get_public_holidays` trả `HOLIDAYS_NOT_LOADED`, không trả số ngày sai và không nói 01/01 là ngày làm việc bình thường (HTA-65).
 
 Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull Request: bất kỳ công cụ nào có `writes_data = True` mà `requires_confirmation = False` đều là lỗi thiết kế, trừ `submit_leave_request` vốn chỉ chạy sau khi người dùng đã bấm xác nhận.
 
@@ -1348,7 +1352,7 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 **`prepare_leave_request` (HTA-23)** làm lần lượt:
 
 1. Kiểm tra khoảng ngày, rồi khớp `leave_type_name` với danh sách loại phép người hỏi được dùng, không phân biệt dấu và hoa thường. Khớp cả tên trước, rồi một phần tên, cuối cùng là cách gọi khác của cùng một loại (`same_kind`): phép năm và Paid Time Off. Tên còn chữ riêng, như nghỉ chăm con ốm, thì không coi là cùng loại. Không khớp hoặc khớp nhiều loại thì trả `INVALID_LEAVE_TYPE` kèm danh sách để người dùng chọn, không tự đoán.
-2. Hỏi Odoo số ngày, giờ bắt đầu và giờ kết thúc (`LeavePort.duration()`). Ra 0 ngày thì trả `NO_WORKING_DAY`, không lập bản nháp.
+2. Hỏi Odoo số ngày, giờ bắt đầu và giờ kết thúc (`LeavePort.duration()`). Ra 0 ngày thì trả `NO_WORKING_DAY` kèm tên ngày lễ, không lập bản nháp. Trước đó hỏi `LeavePort.missing_holidays()`: lịch công ty còn thiếu ngày lễ trong khoảng thì trả `HOLIDAYS_NOT_LOADED`, vì con số Odoo tính ra lúc đó bị thừa (DEC-20).
 3. Lấy số dư tại **ngày bắt đầu nghỉ**, không phải hôm nay, vì phép năm nay có thể hết hạn trước ngày đó.
 4. Lưu bản nháp qua `DraftStore.create()`, trả `draft_id` và `pending_action` theo mục 7.4. Danh sách `warnings` để rỗng cho tới HTA-73.
 
@@ -2189,7 +2193,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NO_DEPARTMENT` | `OdooLeave.team_absences` | Hồ sơ người hỏi chưa có phòng ban | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
 | `INVALID_LEAVE_TYPE` | `OdooLeave.duration` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
-| `NO_WORKING_DAY` | `prepare_leave_request` | Khoảng ngày chỉ có ngày nghỉ hoặc ngày lễ, Odoo tính ra 0 ngày | Không lập bản nháp, đề nghị kiểm tra lại ngày |
+| `NO_WORKING_DAY` | `prepare_leave_request` | Khoảng ngày chỉ có ngày nghỉ hoặc ngày lễ, Odoo tính ra 0 ngày | Không lập bản nháp, nêu tên ngày lễ và nói rõ không cần xin phép |
+| `HOLIDAYS_NOT_LOADED` | `prepare_leave_request`, `check_leave_conflict`, `get_public_holidays` | Lịch công ty chưa có ngày lễ nằm trong khoảng được hỏi (HTA-65) | Không trả con số, chỉ cách để phòng Nhân sự nạp ngày lễ |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
@@ -2262,3 +2267,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.32 | 29/12/2026 | Đức (vùng 01) | HTA-85: `prepare_leave_request` khớp thêm cách gọi khác của cùng loại phép, tên còn chữ riêng thì hỏi lại (5.4.2). |
 | 1.33 | 29/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời có số liệu hay lỗi thời và câu của công cụ `direct_answer` được kể lại thành một lần gọi công cụ có kết quả bị ẩn (5.6); 5.4.3 thêm các chốt chặn của `ToolLoop`: không lập thẻ cho người khác, ngày rời nhau, nói đã lập thẻ khi chưa có thẻ, chép ghi chú nội bộ; sau khi tra cứu chỉ còn đưa công cụ hiện thẻ. |
 | 1.34 | 29/12/2026 | Đô (vùng 03) | HTA-62: `DeepSeekClient` tự gọi lại khi DeepSeek trả lỗi 5xx và gửi thêm lượt song song khi chậm, mọi lượt nằm trong 20 giây (5.1, 7.4.2, 9.1, phụ lục mã lỗi). |
+| 1.37 | 29/12/2026 | Đô (vùng 03) | HTA-65, DEC-20: tự nạp ngày lễ, chặn đơn chỉ gồm ngày lễ và đơn chạm ngày lễ chưa có trong lịch; `LeavePort.missing_holidays()` (2.1.2), mã `HOLIDAYS_NOT_LOADED` (5.4.2, phụ lục A); câu hỏi số ngày nghỉ Tết và số ngày phép của một khoảng vào nhánh dữ liệu (5.2). |

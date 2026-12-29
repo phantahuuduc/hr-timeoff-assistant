@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.19 — 26/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.26 — 29/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -263,11 +263,13 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 344 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests/common.py`. Hàm này bỏ qua tuần có ngày lễ, vì đơn vào ngày lễ bị từ chối (DEC-20).
+
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 355 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 344 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 355 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -281,7 +283,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Chỉ công cụ tra số dư phép | `hta_leave_balance` | 4 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 9 |
-| Chỉ nút nạp ngày lễ Việt Nam | `hta_vn_holidays` | 8 |
+| Chỉ nạp ngày lễ Việt Nam và chặn đơn vào ngày lễ | `hta_vn_holidays` | 19 |
 | Chỉ kiểm tra trùng lịch | `hta_leave_conflict` | 11 |
 | Chỉ lịch nghỉ của đồng nghiệp | `hta_team_absences` | 6 |
 | Chỉ công cụ xem đơn của tôi | `hta_my_requests` | 4 |
@@ -403,3 +405,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.21 | 29/12/2026 | Tín (vùng 05) | HTA-24: nhãn `hta_confirm` (18 ca). Bổ sung nhãn `hta_my_requests` (4 ca, HTA-21) và `hta_vn_holidays` (8 ca, HTA-65) đã có trên main; tổng 327 ca (9.4) |
 | 2.22 | 29/12/2026 | Đô (vùng 03) | HTA-78: `hta_settings` thành 29 ca, tổng 339 ca (9.4). |
 | 2.23 | 29/12/2026 | Đô (vùng 03) | HTA-83: `hta_confirm` thành 22 ca, `hta_card` thành 5 ca, tổng 344 ca (9.4). |
+| 2.26 | 29/12/2026 | Đô (vùng 03) | HTA-65, DEC-20: test tạo đơn trong tương lai dùng `future_monday()` vì đơn vào ngày lễ bị từ chối (9.4); `hta_vn_holidays` thành 19 ca, tổng 355 ca. |
