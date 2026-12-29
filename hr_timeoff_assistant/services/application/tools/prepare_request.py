@@ -34,9 +34,6 @@ NO_WORKING_DAY = (
         "required": ["leave_type_name", "date_from", "date_to"],
     },
     requires_confirmation=True,
-    # Chưa đưa cho mô hình: thẻ đã có (HTA-67) nhưng chưa có chat/confirm và chat/cancel. Bật sớm thì người
-    # dùng bấm nút chỉ thấy báo lỗi. HTA-24 bỏ dòng này.
-    expose_to_model=False,
 )
 def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None):
     request = validate_request(date_from, date_to)

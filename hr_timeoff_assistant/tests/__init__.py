@@ -2,6 +2,7 @@ from . import test_install
 from . import test_models
 from . import test_security
 from . import test_hr_leave
+from . import test_vietnam_holidays
 from . import test_chat_controller
 from . import test_assets
 from . import test_leave_calculator
@@ -11,6 +12,7 @@ from . import test_leave_port
 from . import test_leave_balance
 from . import test_info_tools
 from . import test_leave_conflict
+from . import test_leave_confirm
 from . import test_team_absence_warning
 from . import test_team_absences
 from . import test_approvals
@@ -28,4 +30,5 @@ from . import test_error_paths
 from . import test_draft_flow
 from . import test_cross_account
 from . import test_approval_summary
+from . import test_my_requests
 from . import test_confirmation_card

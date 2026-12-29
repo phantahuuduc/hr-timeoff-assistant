@@ -24,3 +24,10 @@ Nhánh feature/HTA-78-ap-dung-cai-dat-mo-hinh, tách từ main 007361b. Odoo 19,
 
 6. Chưa kiểm chứng
    Chưa thử OpenAI thật vì nhóm chưa có khóa. Vì vậy temperature không được gửi cho OpenAI (SDS 5.1).
+
+7. Chạy lại sau khi gộp main 77d1cfd (có HTA-24, HTA-80, HTA-82), ngày 29/12/2026
+   Odoo: 339 ca, 0 failed, 0 error(s), hta_settings 29 ca. Tự bỏ qua 5 ca: 4 ca hta_card (ảnh Docker không có Chrome)
+   và test_ops_01. services/tests: 447 ca, leave_rules: 26 ca, đạt hết. ruff sạch.
+   DeepSeek thật: lập thẻ, xác nhận, hủy và đổi ngày chạy đúng với temperature 0,1 và 1.500 token.
+   Lưu ngưỡng qua trang cài đặt khi máy chủ đang chạy: 0,95 thì từ chối "Nghỉ kết hôn được mấy ngày?"; về 0,85 thì trả
+   lời đúng 3/3 lần, không phải khởi động lại.

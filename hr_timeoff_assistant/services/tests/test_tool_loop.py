@@ -228,6 +228,21 @@ class TestDates(LoopCase):
         self.assertEqual(self.executed, [])
         self.assertIn("đầu tháng", result["answer"])
 
+    def test_vague_phrase_in_the_reason_does_not_block_the_card(self):  # HTA-80
+        for text, start, end in (
+            ("Tôi xin nghỉ phép năm từ 03/02/2027 đến 12/02/2027 vì về quê ăn Tết", "2027-02-03", "2027-02-12"),
+            ("Tôi xin nghỉ phép năm ngày 21/01/2027 vì cuối tuần có đám cưới", "2027-01-21", "2027-01-21"),
+        ):
+            with self.subTest(text=text):
+                result = self.run_loop(text, call("prepare_leave_request", date_from=start, date_to=end))
+                self.assertEqual(result["pending_action"]["kind"], "create_leave")
+
+    def test_tet_without_a_date_is_asked_back(self):  # HTA-80
+        result = self.run_loop("Tôi xin nghỉ phép năm dịp Tết",
+                               call("prepare_leave_request", date_from="2027-02-03", date_to="2027-02-12"))
+        self.assertIsNone(result["pending_action"])
+        self.assertIn("dịp Tết", result["answer"])
+
     def test_tools_without_dates_ignore_date_phrases(self):
         self.run_loop("Đầu tháng này tôi còn mấy ngày phép?", call("get_leave_balance"), "Còn 5 ngày.")
         self.assertEqual(self.executed, ["get_leave_balance"])

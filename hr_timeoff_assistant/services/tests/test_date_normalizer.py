@@ -161,6 +161,50 @@ class TestDurationsAndWeeks(unittest.TestCase):
                 self.assertEqual(r.ambiguous, [phrase])
 
 
+class TestVaguePhraseNextToAClearDate(unittest.TestCase):
+    """HTA-80: đã ghi rõ ngày thì chữ "Tết", "cuối tuần" trong lý do không làm trợ lý hỏi lại."""
+
+    def test_reason_does_not_make_a_clear_date_ambiguous(self):
+        tet = ("2027-02-03", "2027-02-12")
+        for q, want in (
+            ("Tôi xin nghỉ phép năm từ 03/02/2027 đến 12/02/2027 vì về quê ăn Tết", tet),
+            ("nghi phep nam tu 03/02/2027 den 12/02/2027 ve que an Tet", tet),
+            ("Từ 03/02/2027 đến 12/02/2027 tôi nghỉ Tết", tet),
+            ("Xin nghỉ dịp Tết 03/02/2027 - 12/02/2027", tet),
+            ("Nghỉ phép năm ngày 21/12/2026, cuối tuần tôi về quê", ("2026-12-21", "2026-12-21")),
+            ("Cuối tuần này nhà có việc nên tôi nghỉ ngày 18/12/2026", ("2026-12-18", "2026-12-18")),
+            ("Mai tôi nghỉ, cuối tuần đi chơi", ("2026-12-15", "2026-12-15")),
+            ("Nghỉ 2 ngày từ 21/12/2026 vì cuối tháng bận", ("2026-12-21", "2026-12-22")),
+        ):
+            with self.subTest(q=q):
+                self.assertEqual(normalize_dates(q, TODAY).ambiguous, [])
+                self.assertEqual(span(q), want)
+
+    def test_phrase_that_is_part_of_the_leave_is_still_asked(self):
+        for q in (
+            "Nghỉ từ 28/12/2026 đến Tết",
+            "nghi tu 28/12/2026 toi Tet",
+            "Từ 28/12/2026 tôi nghỉ Tết",  # chưa có ngày cuối
+            "Nghỉ từ Tết đến 12/02/2027",
+            "Nghỉ ngày 28/12/2026 và cuối tuần sau",
+            "Nghỉ cuối tuần này và 28/12/2026",
+            "Nghỉ 28/12/2026, cuối tuần sau",
+            "Đổi 28/12/2026 sang đầu tháng sau",
+            "Tôi không nghỉ 28/12/2026 nữa, nghỉ cuối tuần sau",
+        ):
+            with self.subTest(q=q):
+                self.assertTrue(normalize_dates(q, TODAY).ambiguous)
+
+    def test_incomplete_date_still_depends_on_the_phrase(self):
+        for q in ("Ngày 5 tháng sau tôi nghỉ", "Thứ hai đầu tháng sau tôi nghỉ", "Đầu tháng sau tôi nghỉ thứ hai"):
+            with self.subTest(q=q):
+                self.assertTrue(normalize_dates(q, TODAY).ambiguous)
+
+    def test_weekday_mismatch_is_kept_when_the_reason_is_dropped(self):
+        r = normalize_dates("Nghỉ thứ hai ngày 22/12/2026 để ăn Tết", TODAY)
+        self.assertEqual(r.ambiguous, ["thứ hai ngày 22/12/2026"])
+
+
 class TestOutputs(unittest.TestCase):
     def test_prompt_hint(self):
         hint = normalize_dates("Thứ hai tuần sau tôi nghỉ 2 ngày", TODAY).prompt_hint()

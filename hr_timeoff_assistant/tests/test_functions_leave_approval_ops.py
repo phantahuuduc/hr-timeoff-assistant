@@ -7,13 +7,13 @@ from datetime import date, timedelta
 from unittest.mock import patch
 
 from lxml import etree
-from odoo.exceptions import UserError, ValidationError
 from odoo.modules import get_module_path
 from odoo.tests.common import tagged
 
 from ..services.adapters.fake_llm import FakeLlmClient
 from ..services.adapters.odoo_call_log import OdooCallLog
 from ..services.adapters.odoo_leave import OdooLeave
+from ..services.application.chat_service import ChatError
 from ..services.application.orchestrator import Orchestrator
 from ..services.application.tool_loop import ToolLoop
 from ..services.application.tool_registry import ToolError, ToolRegistry
@@ -152,29 +152,27 @@ class TestFunctions(HtaCommon):
         )
         return self.env[C.M_DRAFT].with_user(self.u_a).browse(res["draft_id"])
 
-    @unittest.skipUnless(C.can_confirm_draft(), "Chờ HTA-24 (xác nhận bản nháp)")
     def test_func_04_confirm_creates_one_leave(self):
         """REQ-FUNC-05: xác nhận bản nháp hợp lệ -> 1 hr.leave, state=confirm, assistant_origin=True."""
         draft = self._draft(days=2)
         before = self.leave_count()
-        draft.action_confirm()
+        C.confirm_draft(self.env(user=self.u_a), draft.id)
         self.assertEqual(self.leave_count(), before + 1)
         leave = self.env["hr.leave"].sudo().search([], order="id desc", limit=1)
         self.assertEqual(leave.state, "confirm")
         self.assertTrue(leave.assistant_origin)
 
-    @unittest.skipUnless(C.can_confirm_draft(), "Chờ HTA-24 (xác nhận bản nháp)")
     def test_func_05_expired_draft_rejected(self):
         """REQ-FUNC-05: bản nháp quá hạn -> từ chối, không tạo đơn."""
         draft = self._draft(days=1, weeks=19)
         draft.sudo().expires_at = date.today() - timedelta(days=1)
         before = self.leave_count()
-        with self.assertRaises((UserError, ValidationError)):
-            draft.action_confirm()
+        with self.assertRaises(ChatError) as caught:
+            C.confirm_draft(self.env(user=self.u_a), draft.id)
+        self.assertEqual(caught.exception.code, "DRAFT_EXPIRED")
         self.assertEqual(self.leave_count(), before)
 
 
-@unittest.skipUnless(C.has_confirm_route(), "Chờ HTA-24 (endpoint chat/confirm)")
 @tagged("post_install", "-at_install")
 class TestFunctionsHttp(HtaHttpCommon):
 

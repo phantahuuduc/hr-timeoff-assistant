@@ -1,4 +1,5 @@
-"""HTA-10: endpoint ``chat/send`` và ``chat/history`` (SDS 7.1–7.4; REQ-CHAT-02, REQ-CHAT-03).
+"""HTA-10, HTA-24: endpoint ``chat/send``, ``chat/history``, ``chat/confirm``, ``chat/cancel``
+(SDS 7.1–7.4; REQ-CHAT-02, REQ-CHAT-03, REQ-FUNC-05).
 
 Controller chỉ làm bốn việc: kiểm tra đầu vào, kiểm tra quyền sở hữu phiên, lưu tin nhắn,
 gọi ``Orchestrator``. Không truy vấn ``hr.leave``, không gọi thẳng mô hình (AGENTS.md mục 3).
@@ -11,8 +12,8 @@ trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05). HTA-13: câu bá
 ``services/application/fallback.py`` chọn theo nhánh; lỗi bất ngờ ở mọi đoạn của endpoint được
 ``_run`` bắt, hoàn tác và trả ``INTERNAL_ERROR``.
 
-Các endpoint ``chat/confirm``, ``chat/cancel``, ``chat/withdraw`` thêm vào lớp này ở HTA-24,
-HTA-25 (Tín), dùng lại ``_ok``, ``_error`` và ``_own_conversation``.
+HTA-24: ``chat/confirm`` và ``chat/cancel`` gọi ``LeaveRequestService``, chỉ nhận ``draft_id``. ``chat/withdraw``
+thêm vào lớp này ở HTA-25.
 
 HTA-07: ``config/public`` và việc đọc công tắc, hạn mức lượt hỏi từ Settings (REQ-CORE-02, REQ-CORE-05).
 """
@@ -93,6 +94,15 @@ class ChatController(http.Controller):
     def history(self, conversation_id=None, limit=None, **kwargs):
         return self._run(lambda chat: chat.history(_conversation_arg(conversation_id), _as_id(limit)))
 
+    @http.route("/hr_timeoff_assistant/chat/confirm", type="jsonrpc", auth="user", methods=["POST"])
+    def confirm(self, draft_id=None, **kwargs):
+        """Nơi duy nhất tạo ``hr.leave``, và chỉ khi người dùng đã bấm nút trên thẻ (BR-02)."""
+        return self._run(lambda leaves: leaves.submit(_as_id(draft_id) or 0), bootstrap.leave_request_service)
+
+    @http.route("/hr_timeoff_assistant/chat/cancel", type="jsonrpc", auth="user", methods=["POST"])
+    def cancel(self, draft_id=None, **kwargs):
+        return self._run(lambda leaves: leaves.cancel(_as_id(draft_id) or 0), bootstrap.leave_request_service)
+
     @http.route("/hr_timeoff_assistant/config/public", type="jsonrpc", auth="user", methods=["POST"])
     def public_config(self, **kwargs):
         """Ba cờ cho widget. Không trả khóa, tên mô hình hay tham số nào khác (REQ-SEC-05)."""
@@ -110,8 +120,10 @@ class ChatController(http.Controller):
 
     # --- dùng chung cho các endpoint của trợ lý ---------------------------
 
-    def _run(self, use_case):
+    def _run(self, use_case, service_for=None):
         """Chạy một ca sử dụng; lỗi bất ngờ ở bất kỳ đoạn nào cũng không đưa traceback về trình duyệt.
+
+        ``service_for(env)`` dựng lớp ca sử dụng, để trống là ``ChatService``.
 
         Odoo 19 gửi nguyên traceback trong khóa "debug" của JSON-RPC khi controller ném lỗi
         (``odoo/http.py``, ``serialize_exception``), trái NFR-14. Ca sử dụng chạy trong savepoint:
@@ -124,12 +136,9 @@ class ChatController(http.Controller):
         env = request.env
         try:
             with env.cr.savepoint():
-                # sudo() chỉ để đọc cấu hình chung, như _llm_client bên dưới.
-                forbidden = env["ir.config_parameter"].sudo().get_param(PARAM_FORBIDDEN_KEYS)
-                chat = bootstrap.chat_service(env, lambda: self._llm_client(env), registry,
-                                              limits=self._limits(env), extra_forbidden_keys=forbidden or None)
+                service = (service_for or self._chat_service)(env)
                 try:
-                    return _ok(use_case(chat))
+                    return _ok(use_case(service))
                 except ChatError as exc:
                     if exc.conversation_id is None:
                         extra = {"retry_after": exc.retry_after} if exc.retry_after else {}
@@ -144,6 +153,12 @@ class ChatController(http.Controller):
             _logger.error("Trợ lý: lỗi không lường trước: %s", describe_error(exc))
             code, reply = internal_reply()
             return _error(code, reply)
+
+    def _chat_service(self, env):
+        # sudo() chỉ để đọc cấu hình chung, như _llm_client bên dưới.
+        forbidden = env["ir.config_parameter"].sudo().get_param(PARAM_FORBIDDEN_KEYS)
+        return bootstrap.chat_service(env, lambda: self._llm_client(env), registry,
+                                      limits=self._limits(env), extra_forbidden_keys=forbidden or None)
 
     def _limits(self, env):
         """``sudo()`` chỉ để đọc cấu hình chung (SDS 7.1). Tham số sửa tay bị hỏng thì dùng mặc định."""

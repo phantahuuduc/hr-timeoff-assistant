@@ -1,0 +1,24 @@
+Kết quả kiểm thử trên đúng commit main, 29/12/2026
+Commit: 007361b7e1939103e566bb02af0213bb132af3b0 (sau PR #52, #69, #71)
+
+1. CI trên GitHub (push vào main, lượt chạy 52123251982, ảnh odoo:19.0)
+   Odoo:          297 ca, 0 failed, 0 error, 9 skipped, 288 passed
+   Python thuần:  26 + 387 ca, 0 failed
+
+2. Chạy lại ở máy có Chrome (mã nguồn Odoo nhánh 19.0, PostgreSQL 16, ChromaDB 1.5.9, cơ sở dữ liệu mới)
+   Odoo:          297 ca, 0 failed, 0 error, 4 skipped, 293 passed
+
+Ca bị bỏ qua và lý do
+   Chỉ trên CI, vì ảnh không có Chrome hoặc README:
+   - TestConfirmationCard: 4 ca (test_confirm, test_cancel, test_expired, test_withdraw)
+   - TestObservabilityOps.test_ops_01_readme_for_clean_machine
+   Cả hai nơi, vì chờ tính năng:
+   - TestFunctions.test_func_04_confirm_creates_one_leave     chờ HTA-24 (PR #70)
+   - TestFunctions.test_func_05_expired_draft_rejected        chờ HTA-24 (PR #70)
+   - TestFunctionsHttp.test_func_06_odoo_refuses_over_balance chờ HTA-24 (PR #70)
+   - TestMyRequests.test_func_07_my_requests_states           chờ HTA-21 (PR #75)
+
+3. Bản gộp thử, CHƯA phải main: main + PR #70, #72, #73, #74, #75, #76, #77
+   Odoo:          343 ca, 0 failed, 0 error, 0 skipped
+   Python thuần:  438 ca, 0 failed
+   Bốn ca chờ tính năng ở trên đều đã chạy và đạt.

@@ -88,6 +88,16 @@ class TestContinueDates(unittest.TestCase):
         dates = self.spans("Tôi nghỉ 2 ngày đầu tuần sau", "phép năm", "28/12")
         self.assertEqual((dates.span(), dates.ambiguous), ((MON, TUE), []))
 
+    def test_reason_with_a_vague_phrase_keeps_the_earlier_dates(self):  # HTA-80
+        first = "Nghỉ ngày 28/12/2026"
+        for text in ("phép năm, về quê ăn Tết", "phép năm, lý do cuối tuần có việc"):
+            with self.subTest(text=text):
+                dates = self.spans(first, text)
+                self.assertEqual((dates.span(), dates.ambiguous), ((date(2026, 12, 28), date(2026, 12, 28)), []))
+        for text in ("đổi sang cuối tuần sau", "cuối tuần sau", "vì bận nên nghỉ cuối tuần sau", "đến Tết"):
+            with self.subTest(text=text):
+                self.assertTrue(self.spans(first, text).ambiguous)
+
     def test_hint_says_the_date_comes_from_an_earlier_message(self):
         self.assertIn("ở lượt trước", self.spans("Nghỉ thứ hai tuần sau", "phép năm").prompt_hint())
         self.assertNotIn("ở lượt trước", self.spans("Nghỉ thứ hai tuần sau", "đến thứ tư").prompt_hint())
