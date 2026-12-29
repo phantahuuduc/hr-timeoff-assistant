@@ -180,4 +180,4 @@ class ChatController(http.Controller):
         api_key = os.environ.get(key_env) if key_env else None
         if not api_key and provider in KEY_PARAMS:
             api_key = params.get_param(KEY_PARAMS[provider])
-        return create_llm_client(provider, api_key=api_key or None)
+        return create_llm_client(provider, api_key=api_key or None, **bootstrap.llm_options(env, provider))

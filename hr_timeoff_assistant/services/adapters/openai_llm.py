@@ -51,7 +51,7 @@ class OpenAIClient(LlmClient):
     """
 
     def __init__(self, *, api_key: str, sdk_client: Any = None, models: dict | None = None,
-                 timeout: float | None = None):
+                 timeout: float | None = None, max_output_tokens: int | None = None):
         if not api_key and sdk_client is None:
             raise LlmNotConfigured("Chưa cấu hình khóa API.")
         self._api_key = api_key
@@ -59,6 +59,7 @@ class OpenAIClient(LlmClient):
         self._timeout = timeout or self.TIMEOUT
         self.models = {role: os.environ.get(env) or default for role, (env, default) in OPENAI_MODEL_ENV.items()}
         self.models.update(models or {})
+        self.max_output_tokens = max_output_tokens or OPENAI_MAX_OUTPUT_TOKENS["generate"]  # HTA-78
         # Số token của lần phân loại gần nhất, để tools/thu_openai_that.py in ra khi chốt hạn mức.
         self.last_classify_usage: tuple[int, int] | None = None
 
@@ -90,7 +91,7 @@ class OpenAIClient(LlmClient):
             "model": self.models["generate"],
             "instructions": system,
             "input": [item for message in messages for item in to_openai_input(message)],
-            "max_output_tokens": OPENAI_MAX_OUTPUT_TOKENS["generate"],
+            "max_output_tokens": self.max_output_tokens,
             "store": False,
         }
         if tools:

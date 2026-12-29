@@ -156,6 +156,15 @@ class TestOpenAIGenerate(unittest.TestCase):
         self.assertNotIn("tools", req)
         self.assertNotIn("parallel_tool_calls", req)
 
+    def test_token_limit_applies_to_answers_only_and_no_temperature_is_sent(self):  # HTA-78
+        client, sdk = _client(_response('{"intent": "data_action", "confidence": 0.9}'), _response("Còn 5 ngày."),
+                              max_output_tokens=600)
+        client.classify("tôi còn mấy ngày phép")
+        client.generate("hệ thống", [{"role": "user", "content": "Tôi còn mấy ngày phép?"}])
+        self.assertEqual([request["max_output_tokens"] for request in sdk.requests], [2048, 600])
+        for request in sdk.requests:
+            self.assertNotIn("temperature", request)
+
     def test_truncated_answer_is_not_returned_as_complete(self):
         # Góp ý của Đô ở PR #36: câu trả lời bị cắt không được trả như câu hoàn chỉnh.
         client, _ = _client(_response("Anh/chị còn 5 ngày phép, ngoài ra", incomplete="max_output_tokens"))

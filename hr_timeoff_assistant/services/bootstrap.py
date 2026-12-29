@@ -25,6 +25,7 @@ from .adapters.odoo_leave import OdooLeave
 from .adapters.odoo_leave_writer import OdooLeaveWriter
 from .adapters.odoo_session import OdooSession
 from .adapters.odoo_usage import OdooUsageMeter
+from .adapters.openai_llm import OpenAIClient
 from .application.approval_summary import (
     ApprovalSummary,
     format_approval_summary_html,
@@ -43,6 +44,7 @@ from .application.rate_limiter import ChatLimits
 from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
 from .application.tools import registry as default_registry
+from .domain import model_settings
 from .domain.team_absence_warning import DEFAULT_PERCENT, warning_html, warning_text
 from .ports.knowledge import KnowledgeError, KnowledgeIndex, PolicySource
 from .ports.llm import LlmClient, LlmNotConfigured
@@ -63,9 +65,13 @@ __all__ = [
     "extract_docx_text",
     "indexing_service",
     "knowledge_index",
+    "llm_options",
     "leave_request_service",
     "post_approval_summary",
     "post_team_absence_warning",
+    "recommended_similarity_threshold",
+    "similarity_threshold",
+    "similarity_threshold_param",
     "team_absence_warning",
     "test_connection",
     "tool_context",
@@ -92,6 +98,7 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
             lambda: embedding_service(env),
             knowledge_index(env),
             lambda: env["hr.timeoff.assistant.document"].get_retrievable_documents().ids,
+            min_score=similarity_threshold(env),
         )
         return Orchestrator(
             llm,
@@ -114,6 +121,65 @@ def leave_request_service(env) -> LeaveRequestService:
         OdooConversationStore(env),
         log_for=lambda conversation_id: OdooCallLog(env, conversation_id),
         post_summary=lambda leave_id: post_approval_summary(env["hr.leave"].browse(leave_id)))
+
+
+# --- tham số trả lời ở trang Settings (HTA-78, SDS 5.1, 5.3.3) ----------------
+
+
+# Biến môi trường đổi mô hình trả lời của từng bên; có đặt thì được ưu tiên hơn Settings (SDS 10.3).
+MODEL_ENV = {"deepseek": "DEEPSEEK_MODEL", "openai": "OPENAI_MODEL_GENERATE"}
+
+
+def _model_option(provider: str, model: str) -> dict:
+    """Tham số chọn mô hình **trả lời** của từng lớp cài đặt. OpenAI phân loại ý định bằng mô hình riêng."""
+    if not model:
+        return {}
+    return {"deepseek": {"model": model}, "openai": {"models": {"generate": model}}}.get(provider, {})
+
+
+def llm_options(env, provider: str) -> dict:
+    """Mô hình, temperature và số token ở trang Settings, dạng tham số cho ``create_llm_client``.
+
+    ``provider`` là bên đang thật sự được gọi. ``AI_PROVIDER`` có thể khác bên chọn ở Settings, khi đó mô hình
+    đã lưu là của bên kia nên bỏ qua. Bước phân loại ý định không nhận các giá trị này."""
+    from ..models.res_config_settings import PARAM_MAX_TOKENS, PARAM_MODEL, PARAM_TEMPERATURE, valid_model
+
+    if provider not in MODEL_ENV:
+        return {}
+    # sudo() chỉ để đọc cấu hình chung, không phải dữ liệu cá nhân (SDS 7.1).
+    params = env["ir.config_parameter"].sudo()
+    options = {"max_output_tokens": model_settings.max_output_tokens(params.get_param(PARAM_MAX_TOKENS))}
+    # Không gửi cho OpenAI: tài liệu của họ ghi có mô hình báo lỗi 400 khi nhận temperature lúc đang suy luận,
+    # không nói rõ gpt-6.2-sol, mà mô hình này không cho tắt suy luận. Nhóm chưa có khóa để thử; gửi mà sai thì
+    # hỏng mọi câu trả lời.
+    if provider == "deepseek":
+        options["temperature"] = model_settings.temperature(params.get_param(PARAM_TEMPERATURE))
+    if not os.environ.get(MODEL_ENV[provider]):
+        options.update(_model_option(provider, valid_model(provider, params.get_param(PARAM_MODEL))))
+    return options
+
+
+# Ngưỡng chỉ có nghĩa với mô hình đã đo ra nó (DEC-18), nên mỗi nhà cung cấp embedding lưu một ngưỡng riêng.
+# Dùng chung một số thì đổi EMBED_PROVIDER là hoặc không chặn được câu nào, hoặc từ chối mọi câu.
+EMBEDDERS = {"local": LocalEmbedder, "openai": OpenAIClient}
+
+
+def similarity_threshold_param() -> str:
+    from ..models.res_config_settings import PREFIX
+
+    return f"{PREFIX}similarity_threshold_{_embed_provider()}"
+
+
+def recommended_similarity_threshold() -> float:
+    """Ngưỡng đo được cho mô hình embedding đang dùng. Gõ sai ``EMBED_PROVIDER`` thì lấy theo mặc định, để
+    trang Settings vẫn mở được; lỗi cấu hình do ``embedding_service`` báo."""
+    return EMBEDDERS.get(_embed_provider(), LocalEmbedder).min_score
+
+
+def similarity_threshold(env) -> float:
+    raw = env["ir.config_parameter"].sudo().get_param(similarity_threshold_param())
+    value = model_settings.number_in_range(raw, 0.0, 1.0)
+    return recommended_similarity_threshold() if value is None else value
 
 
 # --- kho tri thức (HTA-15) ---------------------------------------------------
@@ -202,12 +268,7 @@ def test_connection(
 
     def _build_client() -> LlmClient:
         name = (provider or "").strip().lower()
-        options: dict = {}
-        if name == "deepseek" and model_name:
-            options["model"] = model_name
-        elif name == "openai" and model_name:
-            options["models"] = {"generate": model_name}
-        return create_llm_client(name, api_key=api_key or None, **options)
+        return create_llm_client(name, api_key=api_key or None, **_model_option(name, model_name))
 
     return test_llm_connection(_build_client, model_name=model_name)
 

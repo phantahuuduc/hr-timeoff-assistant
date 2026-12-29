@@ -1,15 +1,15 @@
 HTA-83 — Kết quả kiểm thử: tải lại trang thì thẻ xác nhận còn hạn hiện lại và bấm được, 29/12/2026
 
-Mã: nhánh feature/HTA-83-giu-the-khi-tai-lai, tách từ main 77d1cfd. Máy Windows, Python 3; Odoo 19 chạy trong Docker.
+Mã: nhánh feature/HTA-83-giu-the-khi-tai-lai, tách từ main 77d1cfd, đã gộp main db0dbb5 (HTA-78). Máy Windows, Python 3; Odoo 19 chạy trong Docker.
 
 === 1/4  Kiểm tra mã (ruff) ===
 All checks passed!
 
 === 2/4  Test thuần Python ===
-Bộ leave_rules: đạt. Bộ services/tests: 444 ca đạt (4 ca mới).
+Bộ leave_rules: đạt. Bộ services/tests: 451 ca đạt (4 ca mới).
 
 === 3/4  Test trong Odoo 19 ===
-0 failed, 0 error(s) of 332 tests when loading database 'hta_test_h83'
+0 failed, 0 error(s) of 344 tests when loading database 'hta_test_h83'
 Bỏ qua 6 ca: 5 ca thẻ xác nhận cần websocket-client (chạy tay ở phần 4), 1 ca cần README.md trong container.
 
 === 4/4  Trình duyệt thật, DeepSeek thật (deepseek-flash), dữ liệu giả ===
