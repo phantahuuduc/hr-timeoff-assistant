@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.32 |
+| Phiên bản hiện hành | 1.33 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1412,7 +1412,19 @@ Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi 
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
-Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượt đầu mà lượt hai mô hình gọi công cụ hiện thẻ thì vẫn chạy: thẻ trả thẳng cho người dùng nên không thêm lượt gọi nào (HTA-72). Mô hình hay làm vậy khi được nhờ lập đơn: kiểm tra trùng lịch trước, rồi lập thẻ. Đòi tra cứu thêm lần nữa thì không chạy. Nếu lượt thứ hai đã dùng để sửa tham số sai thì không còn lượt diễn đạt, người dùng nhận kết quả thô. **Việc còn mở cho HTA-16:** ở chế độ hỗn hợp, nhánh tri thức gọi thêm một lượt sinh văn bản, tổng có thể lên bốn; khi làm HTA-16 phải chốt cách giữ giới hạn này.
+Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượt đầu mà lượt hai mô hình gọi công cụ hiện thẻ thì vẫn chạy: thẻ trả thẳng cho người dùng nên không thêm lượt gọi nào (HTA-72). Mô hình hay làm vậy khi được nhờ lập đơn: kiểm tra trùng lịch trước, rồi lập thẻ. Đòi tra cứu thêm lần nữa thì không chạy. Ở lượt hai mô hình chỉ còn nhận khai báo của các công cụ hiện thẻ, để nó không đòi tra tiếp rồi hết lượt. Kết quả thô khi hết lượt cũng viết bằng tiếng Việt, không lộ tên trường. Nếu lượt thứ hai đã dùng để sửa tham số sai thì không còn lượt diễn đạt, người dùng nhận kết quả thô. **Việc còn mở cho HTA-16:** ở chế độ hỗn hợp, nhánh tri thức gọi thêm một lượt sinh văn bản, tổng có thể lên bốn; khi làm HTA-16 phải chốt cách giữ giới hạn này.
+
+**Chốt chặn bằng Python (HTA-72).** Lời dặn trong prompt không chặn được mọi trường hợp, đo với DeepSeek ngày 29/12/2026. `ToolLoop` tự xét các tình huống sau:
+
+| **Tình huống** | **Xử lý** |
+|---|---|
+| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Chỉ nhận họ tên viết hoa; tên viết thường dựa vào lời dặn |
+| Nêu các ngày rời nhau: "18/01 và 22/01" | Hỏi ngày của đơn thứ nhất. Gộp thành một khoảng thì xin thừa ngày ở giữa. Chỉ cách nhau ngày nghỉ hằng tuần thì vẫn là một khoảng |
+| Mô hình viết "tôi đã lập thẻ" mà không gọi công cụ | Nhắc một lần để nó gọi công cụ. Vẫn vậy thì trả câu cố định mời bấm thẻ cũ hoặc nêu lại yêu cầu |
+| Mô hình chép ghi chú nội bộ của lịch sử (5.6) | Gọi lại một lần, bỏ phần lịch sử |
+| Công cụ khai `fresh_dates` (`get_my_leave_requests`) mà câu đang hỏi không nêu ngày | Bỏ ngày lấy từ câu trước: hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn |
+
+Hai trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào.
 
 ## **5.5. Bộ lọc dữ liệu gửi ra ngoài**
 
@@ -1455,7 +1467,11 @@ HTA-72, REQ-CHAT-04. Mã ở `services/application/context_builder.py` và `cont
 
 Việc rút gọn do Python làm. Gọi mô hình để tóm tắt thì mỗi tin nhắn tốn thêm một lượt gọi, vượt giới hạn ba lượt ở 5.4.3.
 
-**Dữ liệu cá nhân.** Mọi chữ lấy từ lịch sử đều qua `sanitize()`. Câu trả lời của công cụ khai `direct_answer` (có họ tên đồng nghiệp, HTA-64) được thay bằng một câu báo nội dung không gửi lại; nhận ra bằng tên công cụ trong `message.tool_calls`. Công cụ không còn trong sổ thì cũng coi là riêng tư.
+**Dữ liệu cá nhân.** Mọi chữ lấy từ lịch sử đều qua `sanitize()`. Câu trả lời của công cụ khai `direct_answer` (có họ tên đồng nghiệp, HTA-64) không gửi lại; nhận ra bằng tên công cụ trong `message.tool_calls`. Công cụ không còn trong sổ thì cũng coi là riêng tư.
+
+**Số liệu hay lỗi thời.** Công cụ khai `live_data` (`get_leave_balance`, `check_leave_conflict`) thì câu trả lời cũ cũng không gửi lại. Gửi lại "còn 10 ngày" thì lần hỏi sau mô hình có lúc chép đúng số đó, dù đơn vừa được duyệt. Chỉ xét công cụ chạy sau cùng của lượt: tra số dư rồi mới lập đơn thì câu trả lời là của bước lập đơn, phải giữ.
+
+Hai loại trên được kể lại thành `{role: assistant, tool_call}` và `{role: tool, content: ghi chú}`, tham số để trống. Viết ghi chú thành câu trả lời của trợ lý thì mô hình có lúc chép luôn câu đó ra khung chat; thấy lần trước đã gọi công cụ thì nó gọi lại công cụ.
 
 **Ngày qua nhiều câu.** Mô hình không phải nhớ ngày. `continue_dates()` ghép ngày của các câu người dùng, rồi `matches()` đối chiếu như ở 5.4.3. Nếu chỉ xét câu cuối thì câu "phép năm" không có ngày nào, và ngày mô hình điền sai sẽ lọt vào bản nháp.
 
@@ -2240,3 +2256,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.30 | 27/12/2026 | Đô (vùng 03) | HTA-78: mô hình, temperature, số token và ngưỡng tương đồng trên trang cài đặt được dùng thật (5.1, 5.3.3, 10.3); ngưỡng lưu riêng theo mô hình embedding; `domain/model_settings.py` (3.2). |
 | 1.31 | 29/12/2026 | Đô (vùng 03) | HTA-83: `/chat/history` trả `pending_action` để tải lại trang không mất thẻ (2.4, 6.2, 7.4); `DraftStore.waiting()` (2.1.2). Ghi phần còn thiếu của các ticket đã vào main: cụm mơ hồ chỉ là lý do (HTA-80), mã `LEAVE_TYPE_UNCLEAR` (HTA-81), `PARTIAL_DAY_NOT_SUPPORTED` (HTA-82) (5.4.3, 5.6, phụ lục mã lỗi); 5.3.2 thay `citation_ids` bằng `citations` (DEC-17). |
 | 1.32 | 29/12/2026 | Đức (vùng 01) | HTA-85: `prepare_leave_request` khớp thêm cách gọi khác của cùng loại phép, tên còn chữ riêng thì hỏi lại (5.4.2). |
+| 1.33 | 29/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời có số liệu hay lỗi thời và câu của công cụ `direct_answer` được kể lại thành một lần gọi công cụ có kết quả bị ẩn (5.6); 5.4.3 thêm các chốt chặn của `ToolLoop`: không lập thẻ cho người khác, ngày rời nhau, nói đã lập thẻ khi chưa có thẻ, chép ghi chú nội bộ; sau khi tra cứu chỉ còn đưa công cụ hiện thẻ. |

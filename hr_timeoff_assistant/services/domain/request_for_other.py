@@ -1,0 +1,68 @@
+"""Nhận ra câu nhờ lập đơn nghỉ cho người khác (HTA-72). Python thuần, không biết gì về Odoo.
+
+Truy vết: HTA-72 → REQ-FUNC-04, BR-01, BR-02 → SDS 5.4.3 → T-FUNC-03.
+
+Thẻ xác nhận luôn đứng tên người đang hỏi. "Tạo đơn nghỉ cho Vũ Tiến Dũng" mà vẫn hiện thẻ thì người dùng bấm
+xác nhận là tự trừ phép của mình. Lời dặn trong prompt không chặn được mọi cách nói nên phải xét ở đây.
+
+Chỉ nhận họ tên viết hoa. Tên viết thường không phân biệt được với chữ thường, phần đó dựa vào lời dặn.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Iterable
+
+_WORD = r"[^\W\d_]+"
+_TITLE = r"(?:anh|chị|em|bạn|cô|chú|bác|ông|bà|sếp|nhân viên|đồng nghiệp)"
+# Có danh xưng thì một chữ viết hoa là tên ("anh Dũng"), không thì cần hai chữ trở lên ("Vũ Tiến Dũng").
+_SOMEONE = rf"(?:{_TITLE}\s+(?:{_TITLE}\s+)?(?P<short>{_WORD})|(?P<full>{_WORD}\s+{_WORD}))"
+_FOR = re.compile(rf"(?<!\w)(?:cho|giúp|hộ|giùm|dùm|thay|của)\s+{_SOMEONE}", re.IGNORECASE)
+_WANTS = re.compile(
+    rf"(?<!\w){_SOMEONE}(?:\s+{_WORD})?\s+(?:muốn|xin|cần|sẽ|được)\s+(?:xin\s+)?nghỉ(?!\w)",
+    re.IGNORECASE)
+_ASKS = re.compile(r"(?<!\w)(?:đơn|nghỉ)(?!\w)", re.IGNORECASE)
+# Từ đây trở đi là lý do: "nghỉ 25/01 để lo đám cưới cho chị Hà" vẫn là đơn của người hỏi.
+_REASON = re.compile(
+    r"(?<!\w)(?:vì|do|lý do|lí do|để|đưa|đón|lo|dự|thăm|chăm|giao|bàn giao|gửi|đi|làm|dọn|tổ chức|chuẩn bị)(?!\w)",
+    re.IGNORECASE)
+# Chữ hay viết hoa mà không phải tên: "cho Thứ Hai", "dịp Tết Nguyên Đán", "cho Mình".
+_NOT_A_NAME = frozenset(
+    "thứ chủ tết ngày tuần tháng năm lễ giáng noel quốc giỗ phép nghỉ đơn loại công tôi mình em cháu tớ xin".split())
+_MYSELF = re.compile(r"(?<!\w)(?:tôi|mình|em|cháu|tớ|toi|minh)(?!\w)", re.IGNORECASE)
+# "tạo đơn nghỉ từ 03/02": một yêu cầu mới, đủ ý, không nhắc tới ai nữa.
+_NEW_REQUEST = re.compile(
+    r"(?<!\w)(?:tạo|lập|làm|xin|muốn|đăng ký|gửi|cần|cho)\s+(?:\w+\s+){0,3}?(?:đơn|nghỉ)(?!\w)", re.IGNORECASE)
+_FOR_ME = re.compile(
+    r"(?<!\w)(?:cho|giúp|hộ)\s+(?:tôi|mình|em|cháu|tớ)(?!\w)(?!\s+[A-ZĐ])\s+(?:xin\s+|được\s+)*nghỉ", re.IGNORECASE)
+
+
+def asks_for_someone_else(messages: Iterable[str]) -> bool:
+    """``messages``: các câu của người dùng, **mới trước cũ sau**.
+
+    "Tạo đơn cho Vũ Tiến Dũng", rồi "phép năm ngày 25/01": câu sau vẫn đang nói về đơn của người khác. Gặp câu
+    tự xưng ("tôi nghỉ 25/01") hay một yêu cầu mới đủ ý thì dừng, vì từ đó họ nói về mình."""
+    for text in messages:
+        if _names_someone(text):
+            return True
+        text = unicodedata.normalize("NFC", text)
+        if _MYSELF.search(text) or _NEW_REQUEST.search(text):
+            return False
+    return False
+
+
+def _names_someone(text: str) -> bool:
+    text = unicodedata.normalize("NFC", text)
+    if _FOR_ME.search(text) or text.isupper():  # viết hoa cả câu thì chữ hoa không nói lên gì
+        return False
+    reason = _REASON.search(text)
+    asked = text[:reason.start()] if reason else text
+    if not _ASKS.search(text):
+        return False
+    return any(_is_name(match) for pattern in (_FOR, _WANTS) for match in pattern.finditer(asked))
+
+
+def _is_name(match: re.Match) -> bool:
+    words = (match.group("short") or match.group("full")).split()
+    return all(word[0].isupper() for word in words) and words[0].lower() not in _NOT_A_NAME

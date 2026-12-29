@@ -35,6 +35,7 @@ class TestMatchLeaveType(unittest.TestCase):
     def test_full_name_wins_over_a_longer_name(self):
         longer = LeaveTypeInfo("Phép năm đặc biệt", "day", True, id=9)
         self.assertIs(match_leave_type("phép năm", [longer, ANNUAL]), ANNUAL)
+        self.assertIs(match_leave_type("Nghỉ phép năm", [longer, ANNUAL]), ANNUAL)  # mô hình chép cả "nghỉ" (HTA-72)
         self.assertIsNone(match_leave_type("phép năm", [ANNUAL, LeaveTypeInfo("Phép Năm", "day", True, id=8)]))
 
     def test_vietnamese_name_finds_the_default_english_type(self):  # HTA-85

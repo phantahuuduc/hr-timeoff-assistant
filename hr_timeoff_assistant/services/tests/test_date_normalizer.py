@@ -229,6 +229,42 @@ class TestOutputs(unittest.TestCase):
         self.assertEqual(json.loads(json.dumps(d, ensure_ascii=False))["date_from"], "2026-12-28")
         self.assertEqual(d["dates"][0]["text"], "từ 28/12 đến 30/12")
 
+    def test_listed_days_share_the_month_of_the_last_one(self):  # HTA-72
+        for text, expected in (
+            ("nghỉ ngày 18 và 19 tháng 1 năm 2027", ("2027-01-18", "2027-01-19")),
+            ("nghỉ ngày 18 và 19 tháng 3", ("2027-03-18", "2027-03-19")),
+            ("nghỉ 19, 20, 21/1", ("2027-01-19", "2027-01-21")),
+            ("nghỉ từ ngày 18 đến ngày 20 tháng 3", ("2027-03-18", "2027-03-20")),
+            ("nghỉ thứ 2, 21/12", ("2026-12-21", "2026-12-21")),  # số 2 là thứ, không phải mùng 2
+        ):
+            with self.subTest(text):
+                self.assertEqual(span(text), expected)
+                self.assertFalse(normalize_dates(text, TODAY).separate)
+        self.assertIsNone(span("nghỉ ngày 31 và 32/1"))
+
+    def test_listed_days_can_start_in_the_month_before(self):  # HTA-72
+        for text, expected in (
+            ("nghỉ phép năm ngày 31 và 1/1", ["2026-12-31", "2027-01-01"]),
+            ("nghỉ 31 và 1/1/2027", ["2026-12-31", "2027-01-01"]),
+            ("nghỉ ngày 30, 31 và 1/1", ["2026-12-30", "2026-12-31", "2027-01-01"]),
+            ("nghỉ ngày 31, 1 và 2/1", ["2026-12-31", "2027-01-01", "2027-01-02"]),
+            ("nghỉ ngày 31 và 1/2/2027", ["2027-01-31", "2027-02-01"]),  # tháng 2 không có ngày 31
+            ("nghỉ ngày 20 và 18/1/2027", ["2027-01-20", "2027-01-18"]),  # nói ngược, vẫn cùng tháng
+        ):
+            with self.subTest(text):
+                found = normalize_dates(text, date(2026, 12, 29))
+                self.assertEqual([m.start.isoformat() for m in found.mentions], expected)
+        self.assertFalse(normalize_dates("nghỉ ngày 31 và 1/1", date(2026, 12, 29)).separate)
+
+    def test_days_with_work_days_between_are_separate(self):  # HTA-72
+        for text in ("18/01/2027 và ngày 22/01/2027", "18, 20/1", "thứ hai và thứ tư tuần sau", "18/1 hoặc 22/1",
+                     "từ 18/1 đến 19/1 và 25/1"):
+            with self.subTest(text):
+                self.assertTrue(normalize_dates(f"Tôi nghỉ {text}", TODAY).separate)
+        for text in ("18/1 và 19/1", "thứ sáu 15/1 và thứ hai 18/1", "từ 18/1 đến 22/1"):  # cuối tuần ở giữa
+            with self.subTest(text):
+                self.assertFalse(normalize_dates(f"Tôi nghỉ {text}", TODAY).separate)
+
     def test_empty_input(self):
         self.assertIsNone(normalize_dates("", TODAY).span())
         self.assertIsNone(normalize_dates(None, TODAY).span())

@@ -12,6 +12,7 @@ Tệp chỉ biết các cổng: ``LlmClient``, ``CallLog`` và ``ToolContext``.
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any
 
@@ -20,21 +21,36 @@ from ..domain.leave_request import LeaveCalculatorError
 from ..domain.leave_type_mention import leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
+from ..domain.request_for_other import asks_for_someone_else
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
-from .context_builder import EMPTY_CONTEXT, ChatContext
+from .context_builder import EMPTY_CONTEXT, HISTORY_NOTE, ChatContext
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
+# Mô hình nói đã lập thẻ mà không gọi công cụ nào: người dùng sẽ ngồi tìm một thẻ không có (HTA-72).
+_CLAIMS_CARD = re.compile(
+    r"(?:(?<!\w)tôi|^|[.!?:,\n])\s*(?:vừa\s+|cũng\s+)?(?:đã|vừa)\s+(?:\w+\s+)?"
+    r"(?:lập|tạo|chuẩn bị|cập nhật|đổi|sửa|gửi|hiện)\s+(?:\w+\s+){0,3}?(?:thẻ|đơn|bản nháp)(?!\w)", re.IGNORECASE)
+NO_CARD_NOTE = (
+    "[Hệ thống] Lượt này chưa gọi công cụ nào nên chưa có thẻ mới. Đủ loại phép và ngày nghỉ thì gọi công cụ lập đơn "
+    "ngay; thiếu thì hỏi lại. Không nói đã lập thẻ.")
+NO_CARD_REPLY = (
+    "Nếu thẻ ở trên đã đúng, anh/chị bấm xác nhận trên thẻ để gửi đơn. Nếu chưa thấy thẻ hoặc cần đổi, anh/chị nhắn "
+    "lại loại phép và ngày nghỉ giúp tôi.")
 CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin rồi bấm xác nhận nếu đúng."
 # Ngoài MVP (SRS 1.2.1). Không lập thẻ trọn ngày thay cho nửa ngày: đơn sẽ trừ nhầm phép (HTA-82).
 PARTIAL_DAY_REPLY = (
     "Trợ lý chưa hỗ trợ đơn nghỉ nửa ngày hoặc theo giờ. Anh/chị [tạo đơn trên Time Off](/odoo/time-off) giúp nhé. "
     "Nếu muốn nghỉ trọn ngày, anh/chị nhắn lại \"nghỉ cả ngày\".")
+SOMEONE_ELSE_REPLY = (
+    "Tôi chỉ lập được đơn nghỉ đứng tên anh/chị, không lập được cho người khác. Người đó tự nhắn trợ lý hoặc tự tạo "
+    "đơn trên Time Off giúp nhé. Nếu là đơn của chính anh/chị, anh/chị nhắn lại \"cho tôi nghỉ...\" kèm loại phép và "
+    "ngày.")
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
     "TOOL_NOT_ALLOWED": (
@@ -71,6 +87,11 @@ class ToolLoop:
         spec = self.registry.get(name)
         return spec is None or spec.direct_answer
 
+    def is_live(self, name: str) -> bool:
+        """Kết quả của công cụ này đổi khi có đơn mới tạo hoặc mới duyệt, nên câu trả lời cũ không dùng lại được."""
+        spec = self.registry.get(name)
+        return spec is not None and spec.live_data
+
     def run(self, text: str, context: ChatContext = EMPTY_CONTEXT) -> dict:
         """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token.
 
@@ -87,8 +108,20 @@ class ToolLoop:
         said = _user_messages(text, context)
 
         for _turn in range(MAX_MODEL_CALLS):
-            reply = self._generate(system, messages, declarations, out)
+            # Đã tra xong thì chỉ còn diễn đạt hoặc hiện thẻ. Còn đưa công cụ tra cứu thì có lúc mô hình lại đòi tra
+            # tiếp, hết lượt và người dùng nhận kết quả thô.
+            offered = declarations if data is None else (self._card_tools(declarations) or declarations)
+            reply = self._generate(system, messages, offered, out)
             call = reply["tool_call"]
+            if call is None and HISTORY_NOTE in reply["text"]:
+                out["answer"] = CLARIFY_REPLY
+                messages = [{"role": "user", "content": text}]  # bỏ lịch sử thì không còn ghi chú để chép
+                continue
+            if call is None and data is None and can_propose and _CLAIMS_CARD.search(reply["text"]):
+                out["answer"] = NO_CARD_REPLY  # dùng khi lượt sau vẫn nói vậy
+                messages = [*messages, {"role": "assistant", "content": reply["text"]},
+                            {"role": "user", "content": NO_CARD_NOTE}]
+                continue
             # Đã có kết quả thì lượt này để diễn đạt; mô hình đòi tra thêm cũng không chạy nữa. Riêng công cụ
             # hiện thẻ thì chạy: thẻ trả thẳng cho người dùng, không tốn thêm lượt gọi mô hình (HTA-72).
             if call is None or (data is not None and not self._shows_card(call["name"])):
@@ -116,10 +149,13 @@ class ToolLoop:
                 {"role": "tool", "content": content, "name": call["name"], "call_id": call["call_id"]},
             ]
 
-        out["answer"] = self._raw_answer(data)
+        out["answer"] = out["answer"] or self._raw_answer(data)
         return out
 
     # --- từng bước ------------------------------------------------------------
+
+    def _card_tools(self, declarations: list[dict]) -> list[dict]:
+        return [declaration for declaration in declarations if self._shows_card(declaration["name"])]
 
     def _shows_card(self, name: str) -> bool:
         spec = self.registry.get(name)
@@ -145,8 +181,12 @@ class ToolLoop:
         error_code = None
         try:
             spec, clean = self.registry.prepare(self.ctx, name, arguments)
+            if spec.requires_confirmation and "date_from" in clean and asks_for_someone_else(said):
+                raise ToolError("NOT_FOR_SELF", SOMEONE_ELSE_REPLY)
             if spec.requires_confirmation and "date_from" in clean and asks_for_partial_day(said, self.today):
                 raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
+            if spec.fresh_dates and dates.carried:
+                clean = {key: value for key, value in clean.items() if spec.properties[key].get("format") != "date"}
             self._check_leave_type(spec, clean, said)
             question = _date_question(spec, clean, dates)
             if question:
@@ -208,11 +248,24 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
     if dates.ambiguous:
         phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)
         return f"Tôi chưa rõ {phrases} là ngày nào. Anh/chị cho tôi ngày cụ thể, ví dụ 28/12/2026, giúp nhé."
+    if dates.separate:
+        return ("Mỗi đơn chỉ gồm một khoảng ngày liền nhau, còn anh/chị đang nêu những ngày rời nhau. Anh/chị cho tôi "
+                "ngày của đơn thứ nhất trước, xong tôi lập đơn tiếp theo nhé.")
     if not dates.matches(arguments["date_from"], arguments["date_to"]):
         start, end = dates.span()
         when = f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
         return f"Anh/chị muốn nói {when}, đúng không? Anh/chị nhắn lại ngày cụ thể giúp tôi nhé."
     return None
+
+
+# Kết quả thô hiện thẳng cho người dùng nên phải là tiếng Việt, không để lộ tên trường.
+_FIELD_LABELS = {
+    "as_of": "tính đến ngày", "name": "tên", "type": "loại", "leave_type": "loại phép", "unit": "đơn vị",
+    "allocated": "được cấp", "taken": "đã dùng", "pending": "đang chờ duyệt", "remaining": "còn lại",
+    "date_from": "từ ngày", "date_to": "đến ngày", "working_days": "số ngày làm việc", "state": "trạng thái",
+    "count": "số người", "requires_allocation": "cần được cấp phép trước",
+}
+_VALUE_LABELS = {"own_leave": "đơn của anh/chị", "public_holiday": "ngày lễ", "colleague": "đồng nghiệp cùng nghỉ"}
 
 
 def _raw_lines(value: Any) -> list[str]:
@@ -222,12 +275,27 @@ def _raw_lines(value: Any) -> list[str]:
             if isinstance(item, (dict, list)):
                 lines += _raw_lines(item)
             else:
-                lines.append(f"- {key}: {item}")
+                lines.append(f"- {_raw_field(key, item)}")
         return lines
     if isinstance(value, list):
-        return [f"- {'; '.join(f'{k}: {v}' for k, v in item.items())}" if isinstance(item, dict) else f"- {item}"
-                for item in value]
-    return [f"- {value}"]
+        return [f"- {'; '.join(_raw_field(k, v) for k, v in item.items())}" if isinstance(item, dict)
+                else f"- {_raw_value(item)}" for item in value]
+    return [f"- {_raw_value(value)}"]
+
+
+def _raw_field(key: str, value: Any) -> str:
+    return f"{_FIELD_LABELS.get(key, key)}: {_raw_value(value)}"
+
+
+def _raw_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "có" if value else "không"
+    if isinstance(value, float):
+        return f"{round(value, 2):g}".replace(".", ",")
+    text = str(value)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return "/".join(reversed(text.split("-")))
+    return _VALUE_LABELS.get(text, text)
 
 
 def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:

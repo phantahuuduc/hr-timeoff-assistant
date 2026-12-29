@@ -78,7 +78,8 @@ class Orchestrator:
     def handle(self, text: str, past: Iterable[PastMessage] = ()) -> dict:
         """``past``: các tin nhắn trước câu này trong cùng phiên (HTA-72)."""
         # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
-        context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name))
+        context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name),
+                                lambda name: self.tools is not None and self.tools.is_live(name))
         intent = self.router.classify(text, context)
         parts = []
         for name in intent.branches:

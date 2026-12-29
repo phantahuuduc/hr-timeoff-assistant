@@ -29,7 +29,8 @@ FILTER_LABELS = {
     description=(
         "Liệt kê đơn nghỉ của chính người đang hỏi: loại phép, ngày nghỉ, số ngày, trạng thái, người đang chờ duyệt. "
         "Dùng khi họ hỏi đơn của mình đã duyệt chưa, còn đơn nào chờ, đã nghỉ những ngày nào. Chỉ điền trạng thái và "
-        "ngày khi người dùng nêu. Hỏi \"đơn tuần sau duyệt chưa\" thì chỉ điền ngày, bỏ trống trạng thái."
+        "ngày khi người dùng nêu; không nêu thì bỏ trống và gọi ngay, đừng hỏi lại đơn nào. Hỏi \"đơn tuần sau "
+        "duyệt chưa\" thì chỉ điền ngày, bỏ trống trạng thái."
     ),
     schema={
         "type": "object",
@@ -43,6 +44,7 @@ FILTER_LABELS = {
     },
     exact_dates=False,
     direct_answer=True,
+    fresh_dates=True,
 )
 def get_my_leave_requests(ctx, state=None, date_from=None, date_to=None):
     start = date.fromisoformat(date_from) if date_from else None

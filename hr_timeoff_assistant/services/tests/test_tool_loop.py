@@ -12,9 +12,17 @@ from datetime import date
 
 from ..adapters.fake_llm import FakeLlmClient
 from ..adapters.odoo_call_log import OdooCallLog
+from ..application.context_builder import HISTORY_NOTE, OUTDATED_REPLY, WITHHELD_REPLY
 from ..application.orchestrator import TOOLS_PENDING_REPLY, Orchestrator
 from ..application.prompt_builder import CAN_PROPOSE_RULE, CANNOT_PROPOSE_RULE
-from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, ToolLoop
+from ..application.tool_loop import (
+    CLARIFY_REPLY,
+    ERROR_REPLIES,
+    NO_CARD_REPLY,
+    SOMEONE_ELSE_REPLY,
+    ToolLoop,
+    _raw_lines,
+)
 from ..application.tool_registry import ToolRegistry
 from ..ports.llm import LlmTimeout
 from .fakes import FakeEnv, fake_context
@@ -98,6 +106,44 @@ class TestHappyPath(LoopCase):
 
     def test_empty_model_reply_becomes_a_question(self):
         self.assertEqual(self.run_loop("Tôi muốn nghỉ", "  ")["answer"], CLARIFY_REPLY)
+
+    def test_after_a_lookup_only_the_card_is_offered(self):
+        # Còn đưa công cụ tra cứu thì mô hình có lúc đòi tra tiếp, hết lượt và người dùng nhận kết quả thô (HTA-72).
+        self.run_loop("Còn mấy ngày phép?", call("get_leave_balance"), "Anh/chị còn 5 ngày.")
+        first, second = (sorted(d["name"] for d in args["tools"]) for args in self.generate_calls())
+        self.assertIn("get_leave_balance", first)
+        self.assertEqual(second, ["prepare_leave_request"])
+
+    def test_claiming_a_card_that_does_not_exist(self):  # HTA-72
+        claim = "Tôi đã lập thẻ đơn nghỉ phép năm ngày 28/12/2026. Anh/chị bấm xác nhận giúp tôi."
+        day = call("prepare_leave_request", date_from="2026-12-28", date_to="2026-12-28")
+        self.assertIsNotNone(self.run_loop("Tôi nghỉ 28/12", claim, day)["pending_action"])  # nhắc một lần là đủ
+        self.assertEqual(self.run_loop("Tôi nghỉ 28/12", claim, claim)["answer"], NO_CARD_REPLY)
+        for honest in ("Anh/chị đã gửi đơn rồi.", "Tôi chưa lập thẻ được vì thiếu ngày.",
+                       "Tôi đã rõ, anh/chị nghỉ ngày nào?"):
+            with self.subTest(honest):
+                self.assertEqual(self.run_loop("Tôi nghỉ", honest)["answer"], honest)
+
+    def test_raw_result_has_no_field_names(self):  # HTA-72
+        lines = _raw_lines({"as_of": "2026-12-29", "balances": [
+            {"name": "Phép năm", "remaining": 7.5, "unit": "ngày"}], "conflicts": [{"type": "colleague", "count": 1}]})
+        self.assertEqual(lines, ["- tính đến ngày: 29/12/2026", "- tên: Phép năm; còn lại: 7,5; đơn vị: ngày",
+                                 "- loại: đồng nghiệp cùng nghỉ; số người: 1"])
+
+    def test_internal_note_is_never_shown(self):  # HTA-72: mô hình có lúc chép ghi chú trong lịch sử làm câu trả lời
+        for note in (WITHHELD_REPLY, OUTDATED_REPLY):
+            with self.subTest(note):
+                again = self.run_loop("Còn mấy ngày phép?", note, call("get_leave_balance"))
+                self.assertIn("get_leave_balance", self.executed)
+                self.assertNotIn(HISTORY_NOTE, again["answer"])
+                self.assertEqual(self.run_loop("Còn mấy ngày phép?", note, note)["answer"], CLARIFY_REPLY)
+
+    def test_no_card_for_a_colleague(self):  # HTA-72
+        result = self.run_loop("Tạo đơn nghỉ cho Vũ Tiến Dũng ngày 28/12",
+                               call("prepare_leave_request", date_from="2026-12-28", date_to="2026-12-28"))
+        self.assertEqual(self.executed, [])
+        self.assertIsNone(result["pending_action"])
+        self.assertEqual(result["answer"], SOMEONE_ELSE_REPLY)
 
     def test_tokens_are_summed(self):
         first = call("get_leave_balance") | {"token_in": 100, "token_out": 10}

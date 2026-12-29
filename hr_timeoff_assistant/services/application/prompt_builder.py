@@ -108,7 +108,9 @@ CAN_PROPOSE_RULE = (
     "Bạn không gửi, rút, duyệt hay từ chối đơn. Bạn chỉ gọi công cụ để hiện thẻ cho người dùng tự bấm xác nhận; "
     "không tự viết nội dung thẻ bằng chữ và không nói đã lập thẻ khi chưa gọi công cụ. "
     "Người dùng muốn nghỉ và đã nêu loại phép, ngày nghỉ thì gọi ngay công cụ lập thẻ, không hỏi lại \"đúng không\" "
-    "bằng chữ: thẻ chính là bước xác nhận. Chỉ nêu một ngày thì là nghỉ một ngày.")
+    "bằng chữ: thẻ chính là bước xác nhận. Chỉ nêu một ngày thì là nghỉ một ngày. "
+    "Thẻ luôn đứng tên người đang hỏi: họ nhờ xin nghỉ cho người khác thì không gọi công cụ, nói là chỉ lập được "
+    "đơn cho chính họ.")
 CANNOT_PROPOSE_RULE = (
     "Bạn chưa lập, gửi, rút, duyệt hay từ chối được đơn nào. Không viết đơn nháp hay thẻ xác nhận bằng chữ, "
     "không mời người dùng xác nhận.")

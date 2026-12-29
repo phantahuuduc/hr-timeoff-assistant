@@ -83,6 +83,10 @@ class ToolSpec:
     # True: công cụ tự soạn ``answer`` cho người dùng và kết quả không gửi lại mô hình. Dành cho kết quả
     # có dữ liệu người hỏi được xem nhưng không được gửi ra ngoài, như họ tên đồng nghiệp (DEC-16).
     direct_answer: bool = False
+    # Kết quả sớm lỗi thời, như số dư phép: câu trả lời cũ không gửi lại cho mô hình ở lượt sau (HTA-72).
+    live_data: bool = False
+    # Ngày chỉ lấy từ câu đang hỏi. Vừa nói chuyện ngày 14/01 rồi hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn.
+    fresh_dates: bool = False
 
     @property
     def properties(self) -> dict:
@@ -101,12 +105,13 @@ class ToolRegistry:
 
     def tool(self, name: str, description: str, schema: dict, *, requires_confirmation: bool = False,
              writes_data: bool = False, group: str | None = None, expose_to_model: bool = True,
-             exact_dates: bool = True, direct_answer: bool = False):
+             exact_dates: bool = True, direct_answer: bool = False, live_data: bool = False,
+             fresh_dates: bool = False):
         """Decorator đăng ký. Khai báo sai thì ném ``ValueError`` ngay khi nạp module."""
         def decorator(fn):
             spec = ToolSpec(name, (description or "").strip(), copy.deepcopy(schema), fn,
                             requires_confirmation, writes_data, group, expose_to_model, exact_dates,
-                            direct_answer)
+                            direct_answer, live_data, fresh_dates)
             self._check_spec(spec)
             self._tools[name] = spec
             return fn

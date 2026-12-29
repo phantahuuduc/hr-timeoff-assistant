@@ -185,7 +185,7 @@ class TestWholePrompt(unittest.TestCase):
         again = {"tool_call": {"name": "fake_tool", "arguments": {}, "call_id": "c2"}}
         result = self.ask({"employee_name": SECRET, "project": SECRET, "remaining": 5}, again,
                           forbidden_keys=forbidden_keys("project"))
-        self.assertIn("remaining: 5", result["answer"])
+        self.assertIn("còn lại: 5", result["answer"])
         self.assertNotIn(SECRET, result["answer"] + dump(self.llm.calls))
 
     def test_log_does_not_keep_the_result(self):
