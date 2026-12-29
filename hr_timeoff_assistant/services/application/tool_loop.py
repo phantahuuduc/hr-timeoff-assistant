@@ -16,6 +16,8 @@ import time
 from typing import Any
 
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
+from ..domain.leave_request import LeaveCalculatorError
+from ..domain.leave_type_mention import leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
@@ -77,6 +79,7 @@ class ToolLoop:
         messages: list[dict] = [*context.messages, {"role": "user", "content": text}]
         out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
         data: dict | None = None
+        said = _user_messages(text, context)
 
         for _turn in range(MAX_MODEL_CALLS):
             reply = self._generate(system, messages, declarations, out)
@@ -87,7 +90,7 @@ class ToolLoop:
                 out["answer"] = (reply["text"].strip() if call is None else "") or self._raw_answer(data)
                 return out
             try:
-                data = self._call_tool(call, dates, out)
+                data = self._call_tool(call, dates, said, out)
                 if self.registry.get(call["name"]).direct_answer:
                     out["answer"] = data["answer"]  # có thể có họ tên: không đưa vào messages (DEC-16)
                     return out
@@ -131,12 +134,13 @@ class ToolLoop:
         out["token_out"] += reply["token_out"]
         return reply
 
-    def _call_tool(self, call: dict, dates: NormalizedDates, out: dict) -> dict:
+    def _call_tool(self, call: dict, dates: NormalizedDates, said: list[str], out: dict) -> dict:
         name, arguments = call["name"], call["arguments"]
         started = time.monotonic()
         error_code = None
         try:
             spec, clean = self.registry.prepare(self.ctx, name, arguments)
+            self._check_leave_type(spec, clean, said)
             question = _date_question(spec, clean, dates)
             if question:
                 raise ToolError("DATES_UNCLEAR", question)
@@ -152,12 +156,34 @@ class ToolLoop:
             self.log.record("tool", shown, arguments=masked, error_code=error_code, duration_ms=_elapsed(started))
             out["tool_calls"].append({"name": shown, "arguments": masked, "error_code": error_code})
 
+    def _check_leave_type(self, spec: ToolSpec, arguments: dict, said: list[str]) -> None:
+        """Không để mô hình tự chọn loại phép thay người dùng (HTA-81). Chỉ xét công cụ lập đơn."""
+        if not spec.requires_confirmation or "leave_type_name" not in arguments:
+            return
+        try:
+            usable = [leave_type.name for leave_type in self.ctx.leave.leave_types()]
+        except LeaveCalculatorError as exc:
+            raise ToolError(exc.code, str(exc)) from exc
+        if leave_type_was_said(arguments["leave_type_name"], said, usable):
+            return
+        if not usable:
+            raise ToolError("INVALID_LEAVE_TYPE", str(LeaveCalculatorError("INVALID_LEAVE_TYPE")))
+        raise ToolError("LEAVE_TYPE_UNCLEAR", (
+            "Tôi chưa lập đơn vì chưa rõ anh/chị muốn dùng loại phép nào trong các loại đang dùng được: "
+            f"{', '.join(usable)}. Anh/chị nhắn lại tên loại phép giúp tôi nhé."))
+
     def _raw_answer(self, data: dict | None) -> str:
         """Kết quả thô khi hết lượt gọi mô hình. Vẫn qua ``sanitize`` như phần gửi cho mô hình."""
         if data is None:
             return CLARIFY_REPLY
         lines = _raw_lines(sanitize(data, self.forbidden_keys))
         return "\n".join(["Tôi tra được dữ liệu sau:", *lines]) if lines else CLARIFY_REPLY
+
+
+def _user_messages(text: str, context: ChatContext) -> list[str]:
+    """Các câu của người dùng, mới trước cũ sau."""
+    past = [m["content"] for m in context.messages if m["role"] == "user"]
+    return [text, *reversed(past)]
 
 
 def _elapsed(started: float) -> int:
