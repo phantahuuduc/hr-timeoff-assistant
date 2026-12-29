@@ -242,6 +242,20 @@ class TestOutputs(unittest.TestCase):
                 self.assertFalse(normalize_dates(text, TODAY).separate)
         self.assertIsNone(span("nghỉ ngày 31 và 32/1"))
 
+    def test_listed_days_can_start_in_the_month_before(self):  # HTA-72
+        for text, expected in (
+            ("nghỉ phép năm ngày 31 và 1/1", ["2026-12-31", "2027-01-01"]),
+            ("nghỉ 31 và 1/1/2027", ["2026-12-31", "2027-01-01"]),
+            ("nghỉ ngày 30, 31 và 1/1", ["2026-12-30", "2026-12-31", "2027-01-01"]),
+            ("nghỉ ngày 31, 1 và 2/1", ["2026-12-31", "2027-01-01", "2027-01-02"]),
+            ("nghỉ ngày 31 và 1/2/2027", ["2027-01-31", "2027-02-01"]),  # tháng 2 không có ngày 31
+            ("nghỉ ngày 20 và 18/1/2027", ["2027-01-20", "2027-01-18"]),  # nói ngược, vẫn cùng tháng
+        ):
+            with self.subTest(text):
+                found = normalize_dates(text, date(2026, 12, 29))
+                self.assertEqual([m.start.isoformat() for m in found.mentions], expected)
+        self.assertFalse(normalize_dates("nghỉ ngày 31 và 1/1", date(2026, 12, 29)).separate)
+
     def test_days_with_work_days_between_are_separate(self):  # HTA-72
         for text in ("18/01/2027 và ngày 22/01/2027", "18, 20/1", "thứ hai và thứ tư tuần sau", "18/1 hoặc 22/1",
                      "từ 18/1 đến 19/1 và 25/1"):

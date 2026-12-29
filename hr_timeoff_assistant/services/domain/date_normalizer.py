@@ -231,7 +231,7 @@ def normalize_dates(
             add(m, start, end, "range")
 
     for m in _RE_LIST_SHARED.finditer(folded):
-        days = [_resolve_dm(int(day), int(m.group(2)), m.group(3), today) for day in re.findall(r"\d+", m.group(1))]
+        days = _resolve_list(re.findall(r"\d+", m.group(1)), int(m.group(2)), m.group(3), today)
         if not free(m):
             continue
         if not all(days):
@@ -648,6 +648,25 @@ def _resolve_dm(day: int, month: int, year: str | None, today: date) -> date | N
         if best is None or key < best[0]:
             best = (key, d)
     return best[1] if best else None
+
+
+def _resolve_list(days: list[str], month: int, year: str | None, today: date) -> list[date | None]:
+    """Các ngày dùng chung tháng với ngày cuối. "31 và 1/1" thì 31 thuộc tháng trước, là hôm liền trước mùng 1.
+
+    Chỉ lùi một tháng khi hai ngày cách nhau không quá một tuần: "20 và 18/1" là hai ngày cùng tháng nói ngược."""
+    found = [_resolve_dm(int(days[-1]), month, year, today)]
+    for day in reversed(days[:-1]):
+        after = found[0]
+        if after is None:
+            return [None]
+        d = _safe_date(after.year, after.month, int(day))
+        if d is None or d > after:
+            last_month = after.replace(day=1) - timedelta(days=1)
+            before = _safe_date(last_month.year, last_month.month, int(day))
+            if before and after - before <= timedelta(days=7):
+                d = before
+        found.insert(0, d)
+    return found
 
 
 def _resolve_day_only(day: int, today: date) -> date | None:
