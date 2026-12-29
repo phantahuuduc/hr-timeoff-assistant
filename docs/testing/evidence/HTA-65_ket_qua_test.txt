@@ -1,0 +1,31 @@
+HTA-65 — Kết quả kiểm thử: nạp ngày lễ Việt Nam vào lịch công ty, 29/12/2026 08:37
+
+Bắt đầu 2026-12-29 08:37:42 — Python 3.13.18 — linux
+
+=== 1/3  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/3  Test thuần Python (không cần Docker) ===
+----------------------------------------------------------------------
+Ran 26 tests in 0.003s
+
+OK
+----------------------------------------------------------------------
+Ran 391 tests in 0.369s
+
+OK
+Bộ leave_rules: 26 ca đạt.
+Bộ services/tests: 391 ca đạt.
+
+=== 3/3  Test trong Odoo 19 (mã nguồn nhánh 19.0, PostgreSQL 16, ChromaDB 1.5.9, có Chrome) ===
+0 failed, 0 error(s) of 305 tests when loading database 'hta_t81'
+Bỏ qua 4 ca:
+- TestFunctions.test_func_04_confirm_creates_one_leave : Chờ HTA-24 (xác nhận bản nháp)
+- TestFunctions.test_func_05_expired_draft_rejected : Chờ HTA-24 (xác nhận bản nháp)
+- TestFunctionsHttp.test_func_06_odoo_refuses_over_balance : Chờ HTA-24 (endpoint chat/confirm)
+- TestMyRequests.test_func_07_my_requests_states : Chờ HTA-23 (get_my_leave_requests)
+
+=== Bấm tay trên Odoo 19 (cơ sở dữ liệu thử, trình duyệt Chrome) ===
+- Lịch công ty đặt Europe/Brussels: hiện câu yêu cầu đổi múi giờ, không nạp gì.
+- Đổi lịch sang Asia/Ho_Chi_Minh, bấm nút: báo "Đã nạp 11 dòng ngày nghỉ của năm 2027", danh sách đúng ngày. Ảnh: HTA-65_nap_ngay_le.png.
+- Bấm lần hai: báo "Ngày lễ năm 2027 đã có đủ, không nạp thêm".
