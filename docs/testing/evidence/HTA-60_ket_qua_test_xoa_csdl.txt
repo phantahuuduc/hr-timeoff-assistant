@@ -1,0 +1,17 @@
+HTA-60 — Chạy tools\run_tests.cmd trên Windows khi Odoo demo vẫn đang mở, 29/12/2026, main e61f436
+
+Trước khi sửa (16:26):
+  dropdb: error: database removal failed: ERROR:  database "hta_test" is being accessed by other users
+  DETAIL:  There is 1 other session using the database.
+  odoo.tests.result: 0 failed, 0 error(s) of 0 tests when loading database 'hta_test'
+  CHƯA ĐẠT: Odoo chạy 0 ca với --test-tags /hr_timeoff_assistant.
+
+Sau khi sửa (dropdb --force, 16:28):
+  Bắt đầu 2026-12-29 16:28:07 — Python 3.12.10 — win32
+  ruff: All checks passed!
+  Bộ leave_rules: 26 ca đạt.
+  Bộ services/tests: 469 ca đạt.
+  odoo.tests.result: 0 failed, 0 error(s) of 344 tests when loading database 'hta_test'
+  Test Odoo: 344 ca đạt trong 153 giây.
+  ĐẠT: mọi phần kiểm tra đều xanh.
+Odoo demo ở cổng 8070 vẫn mở được sau khi chạy.
