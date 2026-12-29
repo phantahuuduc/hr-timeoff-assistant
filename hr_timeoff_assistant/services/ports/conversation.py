@@ -35,6 +35,10 @@ class ConversationStore(ABC):
     def add_reply(self, conversation_id: int, result: dict) -> int: ...
 
     @abstractmethod
+    def add_notice(self, conversation_id: int, text: str) -> int:
+        """Lưu câu trợ lý báo kết quả một thao tác, không qua mô hình (HTA-24)."""
+
+    @abstractmethod
     def messages(self, conversation_id: int, limit: int) -> list[dict]:
         """Tin nhắn cũ trước, mới sau; tối đa ``limit`` tin gần nhất."""
 

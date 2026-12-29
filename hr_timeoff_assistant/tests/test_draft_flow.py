@@ -1,7 +1,7 @@
 """Kiểm thử HTA-23 trong Odoo thật: lập bản nháp đơn nghỉ (T-FUNC-03; REQ-FUNC-04, BR-02, BR-06).
 
-Chạy bằng quyền nhân viên thường qua ``bootstrap.tool_context``. Phần xác nhận và hủy bản nháp thuộc
-HTA-24, sẽ thêm vào tệp này. Luật thuần của công cụ ở ``services/tests/test_prepare_request.py``.
+Chạy bằng quyền nhân viên thường qua ``bootstrap.tool_context``. Phần xác nhận và hủy bản nháp (HTA-24) ở
+``test_leave_confirm.py``. Luật thuần của công cụ ở ``services/tests/test_prepare_request.py``.
 """
 from datetime import date, datetime, timedelta
 

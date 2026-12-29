@@ -1,0 +1,183 @@
+"""Ca sử dụng: người dùng bấm nút trên thẻ xác nhận đơn nghỉ (HTA-24, UC-03, SDS 2.4, 7.4).
+
+Truy vết: HTA-24 → REQ-FUNC-05, REQ-LEAVE-02, BR-02, BR-09, BR-11 → SDS 2.4, 3.3.7, 7.4 → T-FUNC-04,
+T-FUNC-05, T-FUNC-06, T-SEC-07.
+
+Không gọi mô hình và không nhận gì từ mô hình: đầu vào duy nhất là mã bản nháp do giao diện gửi lại. HTA-25
+thêm rút đơn vào lớp này.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date
+from typing import Callable
+
+from ..domain.leave_request import LEAVE_STATE_LABELS, LeaveCalculatorError, validate_request
+from ..ports.call_log import CallLog
+from ..ports.conversation import ConversationStore
+from ..ports.drafts import DraftStore, StoredDraft
+from ..ports.leave import LeavePort
+from ..ports.leave_writer import LeaveRefused, LeaveWriter
+from ..ports.session import Session
+from .chat_service import ChatError
+from .error_log import describe_error
+
+_logger = logging.getLogger(__name__)
+
+# Trùng chữ với thông báo mà khung chat hiện ngay lúc bấm (chat_panel.js, successMessage).
+SUBMITTED = "Đã gửi đơn nghỉ, đơn đang chờ duyệt."
+CREATED = "Đã tạo đơn nghỉ."  # loại phép không cần duyệt
+# Không phân biệt "không tồn tại" với "không phải của bạn" (SDS 7.4.2).
+FORBIDDEN = "Không mở được bản nháp này."
+EXPIRED = "Thông tin đơn đã quá hạn xác nhận. Anh/chị cho tôi lập lại nhé."
+ALREADY_SUBMITTED = (
+    "Đơn này đã được gửi trước đó nên tôi không tạo thêm đơn mới.")
+SEE_TIME_OFF = "Anh/chị xem đơn ở mục Time Off của Odoo."
+ALREADY_CANCELLED = (
+    "Bản nháp này đã hủy hoặc đã được thay bằng bản mới hơn nên không gửi được. "
+    "Anh/chị dùng thẻ mới nhất, hoặc cho tôi lập lại nhé.")
+MANDATORY_DAY = (
+    "Khoảng nghỉ này có ngày công ty yêu cầu đi làm nên Odoo không nhận đơn. Anh/chị chọn ngày khác giúp nhé.")
+REFUSED = (
+    "Odoo không nhận đơn này. Anh/chị kiểm tra lại loại phép và ngày nghỉ, hoặc tạo đơn trực tiếp ở mục "
+    "Time Off của Odoo để xem chi tiết.")
+
+
+class LeaveRequestService:
+    def __init__(self, session: Session, drafts: DraftStore, leave: LeavePort, writer: LeaveWriter,
+                 conversations: ConversationStore, log_for: Callable[[int | None], CallLog],
+                 post_summary: Callable[[int], bool]):
+        self.session = session
+        self.drafts = drafts
+        self.leave = leave
+        self.writer = writer
+        self.conversations = conversations
+        self.log_for = log_for  # nhật ký gắn với phiên hội thoại của bản nháp
+        self.post_summary = post_summary  # đăng tóm tắt cho người duyệt lên chatter (HTA-27)
+
+    def submit(self, draft_id: int) -> dict:
+        """Tạo đơn nghỉ từ bản nháp. Mỗi bản nháp chỉ tạo được một đơn (BR-09)."""
+        operation = "submit_leave_request"
+        draft = self._pending(draft_id, operation)
+        if draft.is_overdue:
+            self.drafts.close(draft.id, "expired")
+            raise self._error(operation, draft, "DRAFT_EXPIRED", EXPIRED)
+        try:
+            created = self.writer.create(draft)
+        except LeaveCalculatorError as exc:
+            raise self._error(operation, draft, "LEAVE_VALIDATION_FAILED", str(exc)) from exc
+        except LeaveRefused as exc:
+            # Bản nháp vẫn "pending" để người dùng xử lý nguyên nhân rồi bấm lại (SDS 7.4.2).
+            raise self._error(operation, draft, "LEAVE_VALIDATION_FAILED", self._explain(draft, exc)) from exc
+        self.drafts.close(draft.id, "submitted", created.id)
+        self._tell_approver(created.id)
+        self._save_notice(draft, SUBMITTED if created.state == "confirm" else CREATED, created.url)
+        self._record(operation, draft, leave_id=created.id)
+        return {
+            "leave_id": created.id,
+            "leave_name": f"{draft.leave_type} {_short_range(draft.date_from, draft.date_to)}",
+            "url": created.url,
+            "state": created.state,
+        }
+
+    def cancel(self, draft_id: int) -> dict:
+        """Bỏ bản nháp. Chưa có đơn nào nên không chạm tới ``hr.leave``."""
+        operation = "cancel_leave_draft"
+        draft = self._pending(draft_id, operation)
+        self.drafts.close(draft.id, "cancelled")
+        self._record(operation, draft)
+        return {"draft_id": draft.id, "state": "cancelled"}
+
+    # --- từng bước ------------------------------------------------------------
+
+    def _pending(self, draft_id: int, operation: str) -> StoredDraft:
+        draft = self.drafts.lock(draft_id)
+        if draft is None:
+            self.log_for(None).record("tool", operation, arguments={"draft_id": draft_id}, error_code="FORBIDDEN")
+            raise ChatError("FORBIDDEN", message=FORBIDDEN)
+        if draft.state == "expired":
+            raise self._error(operation, draft, "DRAFT_EXPIRED", EXPIRED)
+        if draft.state != "pending":
+            message = self._already_submitted(draft) if draft.state == "submitted" else ALREADY_CANCELLED
+            raise self._error(operation, draft, "DRAFT_ALREADY_PROCESSED", message)
+        return draft
+
+    def _already_submitted(self, draft: StoredDraft) -> str:
+        # Đơn đã bị xóa hoặc rút thì không còn gì để mở.
+        where = _open_link(self.writer.url(draft.leave_id)) if draft.leave_id else SEE_TIME_OFF
+        return f"{ALREADY_SUBMITTED} {where}"
+
+    def _save_notice(self, draft: StoredDraft, text: str, url: str) -> None:
+        """Lưu vào lịch sử để tải lại trang vẫn thấy đơn đã gửi, khỏi nhắn tạo lại (góp ý ở PR #67).
+
+        Kiểm tra chủ phiên vì người dùng sửa được bản nháp của mình qua RPC."""
+        if draft.conversation_id and self.conversations.owns(draft.conversation_id):
+            self.conversations.add_notice(draft.conversation_id, f"{text} {_open_link(url)}")
+
+    def _explain(self, draft: StoredDraft, refused: LeaveRefused) -> str:
+        """Nguyên nhân bằng tiếng Việt, tra lại từ dữ liệu thay vì dịch câu lỗi của Odoo.
+
+        Thứ tự theo độ chắc chắn: đơn trùng và ngày bắt buộc đi làm thì Odoo luôn chặn, còn thiếu số dư thì
+        có loại phép vẫn cho âm."""
+        overlaps = self.leave.own_leaves(draft.date_from, draft.date_to)
+        if overlaps:
+            leaves = "; ".join(f"{o.leave_type} {_full_range(o.date_from, o.date_to)} "
+                               f"({LEAVE_STATE_LABELS.get(o.state, o.state)})" for o in overlaps)
+            return f"Khoảng nghỉ này trùng với đơn anh/chị đã có: {leaves}. Odoo không nhận hai đơn trùng ngày."
+        if refused.mandatory_day:
+            return MANDATORY_DAY
+        return self._short_balance(draft) or REFUSED
+
+    def _short_balance(self, draft: StoredDraft) -> str | None:
+        if not draft.requires_allocation:
+            return None
+        balance = next((b for b in self.leave.balances(draft.date_from) if b.leave_type == draft.leave_type), None)
+        duration = self.leave.duration(draft.leave_type_id, validate_request(draft.date_from, draft.date_to))
+        by_hour = duration.request_unit == "hour"
+        needed = duration.number_of_hours if by_hour else duration.number_of_days
+        remaining = balance.remaining if balance else 0.0
+        if remaining >= needed:
+            return None
+        unit = "giờ" if by_hour else "ngày"
+        return (f"Số dư {draft.leave_type} không đủ: đơn cần {_number(needed)} {unit}, anh/chị còn "
+                f"{_number(remaining)} {unit}. Anh/chị rút ngắn khoảng nghỉ hoặc chọn loại phép khác giúp nhé.")
+
+    def _tell_approver(self, leave_id: int) -> None:
+        """Đơn đã tạo xong thì ghi chú hỏng cũng không được làm mất đơn."""
+        try:
+            with self.session.atomic():
+                self.post_summary(leave_id)
+        except Exception as exc:
+            if self.session.must_retry(exc):
+                raise
+            _logger.warning("Không đăng được tóm tắt cho người duyệt, đơn %s: %s", leave_id, describe_error(exc))
+
+    def _error(self, operation: str, draft: StoredDraft, code: str, message: str) -> ChatError:
+        self._record(operation, draft, error_code=code)
+        return ChatError(code, message=message)
+
+    def _record(self, operation: str, draft: StoredDraft, *, leave_id: int | None = None,
+                error_code: str | None = None) -> None:
+        """Chỉ mã bản ghi và ngày, không có lý do nghỉ hay loại phép (BR-11)."""
+        arguments = {"draft_id": draft.id, "date_from": draft.date_from.isoformat(),
+                     "date_to": draft.date_to.isoformat()}
+        if leave_id:
+            arguments["leave_id"] = leave_id
+        self.log_for(draft.conversation_id).record("tool", operation, arguments=arguments, error_code=error_code)
+
+
+def _open_link(url: str) -> str:
+    return f"[Mở đơn]({url})"
+
+
+def _short_range(start: date, end: date) -> str:
+    return f"{start:%d/%m}" if start == end else f"{start:%d/%m}–{end:%d/%m}"
+
+
+def _full_range(start: date, end: date) -> str:
+    return f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
+
+
+def _number(value: float) -> str:
+    return f"{value:g}".replace(".", ",")

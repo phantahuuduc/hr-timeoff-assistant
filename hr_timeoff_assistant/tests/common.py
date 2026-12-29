@@ -147,16 +147,9 @@ def call_tool(env, name, **arguments):
     return tool_registry().dispatch(ctx, name, arguments, from_model=spec is None or spec.expose_to_model)
 
 
-def can_confirm_draft():
-    """HTA-24 đã có phần xác nhận bản nháp chưa. Có công cụ lập nháp (HTA-23) thì chưa đủ."""
-    return hasattr(mod(f"odoo.addons.{MODULE}.models.assistant_draft").AssistantDraft, "action_confirm")
-
-
-def has_confirm_route():
-    """HTA-24 đã khai endpoint chat/confirm chưa."""
-    controller = mod(PATH_CHAT_CONTROLLER).ChatController
-    return any(ROUTE_CONFIRM in (getattr(member, "original_routing", None) or {}).get("routes", ())
-               for member in vars(controller).values())
+def confirm_draft(env, draft_id):
+    """Xác nhận bản nháp đúng như endpoint chat/confirm: LeaveRequestService.submit (HTA-24, SDS 2.4)."""
+    return mod(PATH_BOOTSTRAP).leave_request_service(env).submit(draft_id)
 
 
 def tool_declarations(env):

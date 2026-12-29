@@ -1,4 +1,4 @@
-"""Cài đặt cổng DraftStore bằng model ``hr.timeoff.assistant.draft`` (HTA-23, SDS 3.3.4, 4.6).
+"""Cài đặt cổng DraftStore bằng model ``hr.timeoff.assistant.draft`` (HTA-23, HTA-24, SDS 3.3.4, 4.6).
 
 Chạy bằng quyền người hỏi, không ``sudo()``. ``user_id``, ``state`` và ``expires_at`` để model tự đặt,
 nên lõi không thể lập bản nháp cho người khác hay kéo dài hạn xác nhận.
@@ -6,8 +6,12 @@ nên lõi không thể lập bản nháp cho người khác hay kéo dài hạn 
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from ..domain.leave_request import LeaveCalculatorError
-from ..ports.drafts import DraftStore
+from ..ports.drafts import DraftStore, StoredDraft
+
+DRAFT_MODEL = "hr.timeoff.assistant.draft"
 
 
 class OdooDraftStore(DraftStore):
@@ -19,7 +23,14 @@ class OdooDraftStore(DraftStore):
         employee = self.env.user.employee_id
         if not employee:
             raise LeaveCalculatorError("NO_EMPLOYEE")
-        return self.env["hr.timeoff.assistant.draft"].create({
+        Draft = self.env[DRAFT_MODEL]
+        if self.conversation_id:
+            Draft.search([
+                ("user_id", "=", self.env.uid),
+                ("conversation_id", "=", self.conversation_id),
+                ("state", "=", "pending"),
+            ]).write({"state": "cancelled"})
+        return Draft.create({
             "employee_id": employee.id,
             "conversation_id": self.conversation_id or False,
             "holiday_status_id": draft.leave_type_id,
@@ -29,3 +40,39 @@ class OdooDraftStore(DraftStore):
             "reason": draft.reason or False,
             "warnings": draft.warnings,
         }).id
+
+    def lock(self, draft_id):
+        # Lọc theo người dùng chứ không dựa riêng vào record rule: quản trị đọc được bản nháp của mọi người.
+        draft = self.env[DRAFT_MODEL].search([("id", "=", draft_id), ("user_id", "=", self.env.uid)])
+        if not draft:
+            return None
+        # Chờ khóa thay vì lock_for_update() của Odoo (bỏ qua dòng đang khóa rồi báo lỗi). Yêu cầu trước vừa
+        # đổi bản nháp thì PostgreSQL báo lỗi tuần tự hóa, Odoo chạy lại yêu cầu này và thấy trạng thái mới.
+        self.env.cr.execute(
+            "SELECT id FROM hr_timeoff_assistant_draft WHERE id = %s FOR NO KEY UPDATE", [draft.id])
+        leave_type = draft.holiday_status_id
+        return StoredDraft(
+            id=draft.id,
+            state=draft.state,
+            is_overdue=draft.expires_at < datetime.now(timezone.utc).replace(tzinfo=None),
+            leave_type_id=leave_type.id,
+            leave_type=leave_type.name,
+            requires_allocation=bool(leave_type.requires_allocation),
+            date_from=self._leave_date(draft.date_from),
+            date_to=self._leave_date(draft.date_to),
+            reason=draft.reason or "",
+            conversation_id=draft.conversation_id.id or None,
+            leave_id=draft.leave_id.id or None,
+        )
+
+    def close(self, draft_id, state, leave_id=None):
+        self.env[DRAFT_MODEL].browse(draft_id).write({"state": state, "leave_id": leave_id or False})
+
+    def _leave_date(self, moment):
+        """Ngày nghỉ ứng với giờ UTC đã lưu. Phải dùng đúng múi giờ mà ``hr.leave._to_utc`` của Odoo 19 đã
+        dùng khi tính giờ đó (múi giờ của nhân viên, rồi của người dùng), không phải của lịch làm việc."""
+        import pytz  # có sẵn trong Odoo
+
+        user = self.env.user
+        tz = pytz.timezone(user.employee_id.tz or user.tz or "UTC")
+        return pytz.utc.localize(moment).astimezone(tz).date()
