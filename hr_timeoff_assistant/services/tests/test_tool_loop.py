@@ -14,7 +14,7 @@ from ..adapters.fake_llm import FakeLlmClient
 from ..adapters.odoo_call_log import OdooCallLog
 from ..application.orchestrator import TOOLS_PENDING_REPLY, Orchestrator
 from ..application.prompt_builder import CAN_PROPOSE_RULE, CANNOT_PROPOSE_RULE
-from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, ToolLoop
+from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, SOMEONE_ELSE_REPLY, ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..ports.llm import LlmTimeout
 from .fakes import FakeEnv, fake_context
@@ -98,6 +98,20 @@ class TestHappyPath(LoopCase):
 
     def test_empty_model_reply_becomes_a_question(self):
         self.assertEqual(self.run_loop("Tôi muốn nghỉ", "  ")["answer"], CLARIFY_REPLY)
+
+    def test_after_a_lookup_only_the_card_is_offered(self):
+        # Còn đưa công cụ tra cứu thì mô hình có lúc đòi tra tiếp, hết lượt và người dùng nhận kết quả thô (HTA-72).
+        self.run_loop("Còn mấy ngày phép?", call("get_leave_balance"), "Anh/chị còn 5 ngày.")
+        first, second = (sorted(d["name"] for d in args["tools"]) for args in self.generate_calls())
+        self.assertIn("get_leave_balance", first)
+        self.assertEqual(second, ["prepare_leave_request"])
+
+    def test_no_card_for_a_colleague(self):  # HTA-72
+        result = self.run_loop("Tạo đơn nghỉ cho Vũ Tiến Dũng ngày 28/12",
+                               call("prepare_leave_request", date_from="2026-12-28", date_to="2026-12-28"))
+        self.assertEqual(self.executed, [])
+        self.assertIsNone(result["pending_action"])
+        self.assertEqual(result["answer"], SOMEONE_ELSE_REPLY)
 
     def test_tokens_are_summed(self):
         first = call("get_leave_balance") | {"token_in": 100, "token_out": 10}

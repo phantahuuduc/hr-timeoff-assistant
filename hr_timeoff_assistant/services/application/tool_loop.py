@@ -20,6 +20,7 @@ from ..domain.leave_request import LeaveCalculatorError
 from ..domain.leave_type_mention import leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
+from ..domain.request_for_other import asks_for_someone_else
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
@@ -35,6 +36,10 @@ CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin r�
 PARTIAL_DAY_REPLY = (
     "Trợ lý chưa hỗ trợ đơn nghỉ nửa ngày hoặc theo giờ. Anh/chị [tạo đơn trên Time Off](/odoo/time-off) giúp nhé. "
     "Nếu muốn nghỉ trọn ngày, anh/chị nhắn lại \"nghỉ cả ngày\".")
+SOMEONE_ELSE_REPLY = (
+    "Tôi chỉ lập được đơn nghỉ đứng tên anh/chị, không lập được cho người khác. Người đó tự nhắn trợ lý hoặc tự tạo "
+    "đơn trên Time Off giúp nhé. Nếu là đơn của chính anh/chị, anh/chị nhắn lại \"cho tôi nghỉ...\" kèm loại phép và "
+    "ngày.")
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
     "TOOL_NOT_ALLOWED": (
@@ -92,7 +97,10 @@ class ToolLoop:
         said = _user_messages(text, context)
 
         for _turn in range(MAX_MODEL_CALLS):
-            reply = self._generate(system, messages, declarations, out)
+            # Đã tra xong thì chỉ còn diễn đạt hoặc hiện thẻ. Còn đưa công cụ tra cứu thì có lúc mô hình lại đòi tra
+            # tiếp, hết lượt và người dùng nhận kết quả thô.
+            offered = declarations if data is None else (self._card_tools(declarations) or declarations)
+            reply = self._generate(system, messages, offered, out)
             call = reply["tool_call"]
             # Đã có kết quả thì lượt này để diễn đạt; mô hình đòi tra thêm cũng không chạy nữa. Riêng công cụ
             # hiện thẻ thì chạy: thẻ trả thẳng cho người dùng, không tốn thêm lượt gọi mô hình (HTA-72).
@@ -126,6 +134,9 @@ class ToolLoop:
 
     # --- từng bước ------------------------------------------------------------
 
+    def _card_tools(self, declarations: list[dict]) -> list[dict]:
+        return [declaration for declaration in declarations if self._shows_card(declaration["name"])]
+
     def _shows_card(self, name: str) -> bool:
         spec = self.registry.get(name)
         return spec is not None and spec.requires_confirmation
@@ -150,6 +161,8 @@ class ToolLoop:
         error_code = None
         try:
             spec, clean = self.registry.prepare(self.ctx, name, arguments)
+            if spec.requires_confirmation and "date_from" in clean and asks_for_someone_else(said):
+                raise ToolError("NOT_FOR_SELF", SOMEONE_ELSE_REPLY)
             if spec.requires_confirmation and "date_from" in clean and asks_for_partial_day(said, self.today):
                 raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
             if spec.fresh_dates and dates.carried:
