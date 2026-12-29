@@ -162,7 +162,8 @@ def wait_for_db() -> None:
 
 def drop_test_db() -> None:
     # Cơ sở dữ liệu test cũ còn sót thì -i sẽ cập nhật đè, kết quả không sạch.
-    run(["docker", "compose", "exec", "-T", "db", "dropdb", "-U", "odoo", "--if-exists", TEST_DB], check=False)
+    # --force: Odoo đang mở để dùng (docker compose up) giữ kết nối tới mọi cơ sở dữ liệu, dropdb thường bị từ chối.
+    run(["docker", "compose", "exec", "-T", "db", "dropdb", "-U", "odoo", "--if-exists", "--force", TEST_DB], check=False)
 
 
 # ------------------------------------------------------------------ chạy

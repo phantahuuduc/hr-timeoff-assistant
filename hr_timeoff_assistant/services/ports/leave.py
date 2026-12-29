@@ -32,6 +32,7 @@ class LeaveTypeInfo:
     request_unit: str  # "day", "half_day" hoặc "hour" như hr.leave.type của Odoo 19
     requires_allocation: bool
     id: int = 0  # để hỏi duration() và lưu bản nháp; không gửi cho mô hình (HTA-23)
+    min_notice_days: int = 0  # số ngày báo trước tối thiểu để cảnh báo nộp muộn (HTA-73)
 
 
 @dataclass(frozen=True)

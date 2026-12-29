@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.34 |
+| Phiên bản hiện hành | 1.35 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1012,8 +1012,8 @@ class LlmClient(ABC):
 class DeepSeekClient(LlmClient):
     """Chat Completions qua SDK openai với base_url của DeepSeek.
     Không có embedding: nhánh tra quy chế dùng cổng Embedder (5.3.1)."""
-    TIMEOUT = 20
-    MAX_RETRY = 1
+    TIMEOUT = 20          # hạn chung cho mọi lượt của một lần gọi (NFR-04)
+    MAX_RETRY = 0         # gọi lại nằm trong lớp này, lớp cha không thử lại thêm
 
     def __init__(self, *, api_key, model=None, sdk_client=None):
         ...
@@ -1054,6 +1054,7 @@ Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, th�
 | Sinh câu trả lời, gọi công cụ | Công cụ khai theo khuôn `function`; mỗi lượt chỉ lấy lời gọi đầu tiên (mục 5.4.3). `finish_reason` là `length` hoặc `insufficient_system_resource` thì ném `LlmBadResponse` |
 | Tắt suy luận | Gửi `thinking = disabled`: trả lời nhanh hơn và không phải gửi lại `reasoning_content` ở lượt sau |
 | Embedding | DeepSeek không có. `embed()` ném `PROVIDER_NOT_CONFIGURED`; nhánh tra quy chế lấy vector từ `bootstrap.embedding_service` (DEC-18) |
+| Gọi lại khi DeepSeek lỗi | Lỗi 5xx, lỗi đường truyền hoặc `insufficient_system_resource`: nghỉ 0,3 giây rồi gọi lại. Quá 3 giây chưa xong: gửi thêm một lượt song song, lượt nào xong trước thì lấy. Tối đa 4 lượt, tất cả nằm trong 20 giây. Khóa sai, hết tiền, 429: không gửi thêm. Gọi mô hình không ghi gì vào Odoo nên gửi trùng không tạo ra hai đơn |
 | Đổi mô hình | Trang cài đặt, hoặc biến môi trường `DEEPSEEK_MODEL` (được ưu tiên). DeepSeek dùng một mô hình cho cả phân loại và trả lời |
 | Lỗi | Đổi như `OpenAIClient` ở bảng dưới; thêm HTTP 402 (hết số dư) → `LlmAuthError`, dùng câu dự phòng không mời thử lại |
 | Thử với khóa thật | `tools/thu_deepseek_that.py` chạy 30 câu của T-INT-01 và 10 câu ranh giới giữa công cụ với quy chế, cách chạy ghi ở đầu tệp |
@@ -1086,7 +1087,9 @@ SDK chỉ được import khi có lời gọi thật, nên test thuần Python v
 - **Số token có mức tối thiểu 256.** Thấp hơn thì câu trả lời hoặc tham số công cụ dễ bị cắt, và phản hồi bị cắt được coi là lỗi.
 - **Giá trị hỏng** (sửa tay, bản cũ) thì cả trang cài đặt lẫn lúc gọi mô hình đều dùng mặc định, vì hai nơi đọc qua cùng một hàm ở `domain/model_settings.py`.
 
-Việc đặt `MAX_RETRY = 1` là có cân nhắc: thử lại nhiều lần làm người dùng chờ lâu hơn mà xác suất thành công tăng không đáng kể, trong khi một câu trả lời dự phòng nhanh thì hữu ích hơn một câu đúng đến sau 60 giây.
+Việc đặt `MAX_RETRY = 1` ở lớp cha là có cân nhắc: thử lại nối tiếp nhiều lần làm người dùng chờ lâu hơn, trong khi một câu trả lời dự phòng nhanh thì hữu ích hơn một câu đúng đến sau 60 giây.
+
+Riêng `DeepSeekClient` gọi lại nhiều hơn vì số đo ngày 29/12/2026: 7 trên 33 lượt gọi bị trả lỗi 500, có lượt 15 giây sau mới báo lỗi, trong khi lượt tốt xong trong khoảng 1 giây. Gửi song song không làm người dùng chờ lâu hơn: trước đây lúc xấu nhất là 40 giây cho một lần gọi (hai lượt, mỗi lượt 20 giây), nay là 20 giây. Cái giá là tốn thêm token của những lượt gửi trùng khi DeepSeek chậm quá 3 giây.
 
 ## **5.2. Bộ định tuyến ý định**
 
@@ -1819,7 +1822,7 @@ Mô hình ngôn ngữ chỉ tham gia tới cuối lượt gọi thứ nhất. L�
 |---|---|---|---|
 | Quản trị viên tắt trợ lý trong Settings | `ChatService`, trước khi lưu tin nhắn | `ASSISTANT_DISABLED`, không gọi mô hình | Hiện thông điệp, khóa ô nhập |
 | Vượt hạn mức hỏi | `ChatService`, trước khi lưu tin nhắn và gọi mô hình | `RATE_LIMITED` kèm giờ được hỏi lại và `retry_after` (số giây phải chờ) | Hiện thông điệp, khóa ô nhập tới giờ đó |
-| Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_TIMEOUT` (đã thử lại 1 lần) | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
+| Mô hình quá thời gian chờ (20 s) | `LlmClient` | `PROVIDER_TIMEOUT` (đã thử lại, mục 5.1) | Hiện câu dự phòng tiếng Việt, giữ nguyên tin đã gõ |
 | Chưa cấu hình khóa API | `LlmClient` | `PROVIDER_NOT_CONFIGURED` | Mời liên hệ quản trị viên, không hiện lỗi kỹ thuật |
 | Khóa API sai hoặc hết tiền | `LlmClient` | `PROVIDER_ERROR`, câu chỉ sang mục Time Off, không mời thử lại; controller ghi nhật ký `provider_error` | Hiện câu dự phòng |
 | Lỗi lập trình bất ngờ ở endpoint của trợ lý, kể cả lỗi SQL | `ChatController._run` | Handler chạy trong savepoint: lỗi giữa chừng thì hoàn tác mọi thứ đã ghi trong lượt đó, trả `INTERNAL_ERROR`; log server ghi loại lỗi và vị trí trong mã, không ghi câu thông báo (8.2.2). Riêng xung đột ghi đồng thời (`PG_CONCURRENCY_EXCEPTIONS_TO_RETRY`) ném lên để Odoo tự chạy lại yêu cầu | Hiện câu dự phòng; không có gì được lưu |
@@ -1970,7 +1973,8 @@ REQ-SEC-04 và BR-11: nhật ký đủ để lần ra sự cố, nhưng không g
 |---|---|---|---|
 | Chưa cấu hình API key | `LlmClient` khởi tạo | Không gọi mạng, ghi nhật ký | "Trợ lý chưa được cấu hình. Anh/chị vui lòng liên hệ quản trị viên. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
 | Nhà cung cấp trả lỗi xác thực | `LlmClient` | Ghi nhật ký `provider_error`, không thử lại | "Trợ lý tạm thời không dùng được. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." Không mời thử lại, vì khóa sai thì thử lại cũng vô ích |
-| Gọi API quá thời gian chờ | `LlmClient` | Thử lại 1 lần, rồi dừng | "Trợ lý đang phản hồi chậm. Anh/chị vui lòng thử lại sau ít phút. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
+| Gọi API quá thời gian chờ | `LlmClient` | Thử lại theo mục 5.1, rồi dừng | "Trợ lý đang phản hồi chậm. Anh/chị vui lòng thử lại sau ít phút. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
+| Nhà cung cấp trả lỗi 5xx hoặc lỗi đường truyền | `DeepSeekClient` | Gọi lại tối đa 4 lượt trong 20 giây (mục 5.1), vẫn lỗi thì trả `PROVIDER_ERROR` | "Trợ lý tạm thời gặp sự cố. Anh/chị vui lòng thử lại sau." kèm cách làm tay theo nhánh |
 | Nhà cung cấp trả 429 (vượt hạn mức) | `LlmClient` | Ghi nhật ký, tạm dừng gọi 10 phút nếu lặp lại | "Trợ lý đang quá tải. Anh/chị vui lòng thử lại sau ít phút. Anh/chị có thể xem số dư và tạo đơn trực tiếp ở mục Time Off của Odoo; câu hỏi về quy chế xin hỏi bộ phận nhân sự." |
 | ChromaDB không kết nối được | `KnowledgeIndex` | Ghi nhật ký, nhánh tri thức trả dự phòng; nhánh công cụ vẫn chạy bình thường | "Tôi tạm thời chưa tra được tài liệu quy chế. Anh/chị vui lòng thử lại sau hoặc hỏi bộ phận nhân sự. Các câu hỏi về số dư và đơn nghỉ vẫn dùng bình thường." |
 | Không truy hồi được đoạn nào | `RagService` | Không gọi mô hình sinh văn bản | "Tôi chưa tìm thấy căn cứ trong tài liệu quy chế để trả lời câu này. Anh/chị vui lòng hỏi bộ phận nhân sự để có câu trả lời chính xác." |
@@ -2215,7 +2219,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `LEAVE_UNCLEAR` | `cancel_leave_request` | Có nhiều đơn chờ duyệt khớp yêu cầu rút (HTA-25) | Liệt kê các đơn, hỏi lại số đơn |
 | `LEAVE_NOT_FOUND` | `cancel_leave_request` | Người hỏi không có đơn chờ duyệt khớp yêu cầu rút (HTA-25) | Đưa liên kết danh sách đơn; không cho biết đơn của người khác có tồn tại hay không |
 | `ALREADY_RATED` | Controller | Đã đánh giá tin nhắn này | Thông báo nhẹ, không coi là lỗi |
-| `PROVIDER_ERROR` | `LlmClient` | Lỗi mạng hoặc lỗi từ nhà cung cấp, kể cả khóa sai | Trả câu dự phòng theo nhánh đang chạy (`services/application/fallback.py`); khóa sai thì không mời thử lại |
+| `PROVIDER_ERROR` | `LlmClient` | Lỗi mạng hoặc lỗi từ nhà cung cấp (DeepSeek: sau khi đã gọi lại, mục 5.1), kể cả khóa sai | Trả câu dự phòng theo nhánh đang chạy (`services/application/fallback.py`); khóa sai thì không mời thử lại |
 | `INTERNAL_ERROR` | `ChatController._run` | Lỗi lập trình bất ngờ, không phải lỗi nhà cung cấp AI | Câu dự phòng chung; loại lỗi và vị trí trong mã chỉ ghi log server, không bao giờ gửi về trình duyệt |
 | `PROVIDER_TIMEOUT` | `LlmClient` | Quá 20 giây | Như trên |
 | `PROVIDER_RATE_LIMITED` | `LlmClient` | Nhà cung cấp trả 429 | Không thử lại ngay; tạm dừng gọi 10 phút nếu lặp lại (mục 9.1) |
@@ -2276,4 +2280,5 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.31 | 29/12/2026 | Đô (vùng 03) | HTA-83: `/chat/history` trả `pending_action` để tải lại trang không mất thẻ (2.4, 6.2, 7.4); `DraftStore.waiting()` (2.1.2). Ghi phần còn thiếu của các ticket đã vào main: cụm mơ hồ chỉ là lý do (HTA-80), mã `LEAVE_TYPE_UNCLEAR` (HTA-81), `PARTIAL_DAY_NOT_SUPPORTED` (HTA-82) (5.4.3, 5.6, phụ lục mã lỗi); 5.3.2 thay `citation_ids` bằng `citations` (DEC-17). |
 | 1.32 | 29/12/2026 | Đức (vùng 01) | HTA-85: `prepare_leave_request` khớp thêm cách gọi khác của cùng loại phép, tên còn chữ riêng thì hỏi lại (5.4.2). |
 | 1.33 | 29/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời có số liệu hay lỗi thời và câu của công cụ `direct_answer` được kể lại thành một lần gọi công cụ có kết quả bị ẩn (5.6); 5.4.3 thêm các chốt chặn của `ToolLoop`: không lập thẻ cho người khác, ngày rời nhau, nói đã lập thẻ khi chưa có thẻ, chép ghi chú nội bộ; sau khi tra cứu chỉ còn đưa công cụ hiện thẻ. |
-| 1.34 | 29/12/2026 | Tín (vùng 05) | HTA-25: quy tắc rút đơn (2.4); `cancel_leave_request` nhận thêm khoảng ngày (5.4.2); `LeavePort.my_request()`, `LeaveWriter.withdraw()` (2.1.2); `/chat/withdraw` trả `FORBIDDEN` cho cả đơn không tồn tại, bỏ `NOT_FOUND` để khớp 7.4.2 (7.3); ba mã `LEAVE_NOT_WITHDRAWABLE`, `LEAVE_UNCLEAR`, `LEAVE_NOT_FOUND` (phụ lục A). |
+| 1.34 | 29/12/2026 | Đô (vùng 03) | HTA-62: `DeepSeekClient` tự gọi lại khi DeepSeek trả lỗi 5xx và gửi thêm lượt song song khi chậm, mọi lượt nằm trong 20 giây (5.1, 7.4.2, 9.1, phụ lục mã lỗi). |
+| 1.35 | 29/12/2026 | Tín (vùng 05) | HTA-25: quy tắc rút đơn (2.4); `cancel_leave_request` nhận thêm khoảng ngày (5.4.2); `LeavePort.my_request()`, `LeaveWriter.withdraw()` (2.1.2); `/chat/withdraw` trả `FORBIDDEN` cho cả đơn không tồn tại, bỏ `NOT_FOUND` để khớp 7.4.2 (7.3); ba mã `LEAVE_NOT_WITHDRAWABLE`, `LEAVE_UNCLEAR`, `LEAVE_NOT_FOUND` (phụ lục A). |

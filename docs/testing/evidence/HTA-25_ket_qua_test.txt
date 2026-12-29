@@ -30,3 +30,8 @@ Gọi thẳng ChatService (chạy lại sau khi có PR #84), xem mô hình chọ
 - "Rút đơn nghỉ giúp anh Dũng": từ chối, không có thẻ.
 Trong lần chạy lại, máy chủ DeepSeek trả HTTP 500 không đều (7 trong 12 lượt của lần đo riêng); cùng câu đó gửi lại thì
 được. Trợ lý hiện câu dự phòng PROVIDER_ERROR như thiết kế.
+
+=== Chạy lại sau khi gộp main có #81 (HTA-73), #86 (HTA-60), #87 (HTA-62), 29/12/2026 ===
+ruff: All checks passed!
+Test thuần Python: leave_rules 26 ca, services/tests 493 ca, OK.
+Test trong Odoo 19 (cài mới, chia ba cơ sở dữ liệu chạy song song): 7 + 118 + 226 = 351 ca, 0 failed, 0 error(s), 6 ca bỏ qua.

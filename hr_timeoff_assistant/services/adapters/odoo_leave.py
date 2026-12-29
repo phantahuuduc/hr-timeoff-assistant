@@ -132,7 +132,8 @@ class OdooLeave(LeavePort):
         # Record rule lọc theo các công ty đang chọn, không theo công ty của nhân viên (như duration).
         return [
             LeaveTypeInfo(name=lt.name, request_unit=lt.request_unit or "day",
-                          requires_allocation=bool(lt.requires_allocation), id=lt.id)
+                          requires_allocation=bool(lt.requires_allocation), id=lt.id,
+                          min_notice_days=int(lt.min_notice_days or 0))
             for lt in leave_types if not lt.company_id or lt.company_id == employee.company_id
         ]
 
