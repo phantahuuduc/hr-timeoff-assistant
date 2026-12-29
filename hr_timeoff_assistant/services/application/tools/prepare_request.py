@@ -7,6 +7,7 @@ Không tạo ``hr.leave``. Số ngày và số dư đều hỏi Odoo qua ``ctx.l
 """
 
 from ...domain.leave_request import LeaveCalculatorError, match_leave_type, validate_request
+from ...domain.leave_warnings import build_draft_warnings, own_overlap_message
 from ...ports.drafts import NewDraft
 from ..tool_registry import tool
 
@@ -46,17 +47,35 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
     if not duration.number_of_days:
         return {"error": "NO_WORKING_DAY", "message": NO_WORKING_DAY}
 
+    # Đơn trùng ngày của chính mình là lỗi chặn ("không gửi được"), không phải cảnh báo (HTA-73).
+    own_overlaps = ctx.leave.own_leaves(request.date_from, request.date_to)
+    if own_overlaps:
+        return {"error": "LEAVE_OVERLAP", "message": own_overlap_message(own_overlaps)}
+
+    balance = _balance(ctx, leave_type, duration, request.date_from)
     summary = {
         "leave_type": leave_type.name,
         "date_from": request.date_from.isoformat(),
         "date_to": request.date_to.isoformat(),
         "number_of_days": duration.number_of_days,
-        **_balance(ctx, leave_type, duration, request.date_from),
+        **balance,
     }
     reason = (reason or "").strip()
     if reason:
         summary["reason"] = reason
-    warnings = []
+    by_hour = leave_type.request_unit == "hour"
+    warnings = build_draft_warnings(
+        date_from=request.date_from,
+        today=ctx.session.today,
+        requires_allocation=leave_type.requires_allocation,
+        balance_before=balance.get("balance_before"),
+        balance_after=balance.get("balance_after"),
+        balance_unit=balance.get("balance_unit", "day"),
+        requested_amount=duration.number_of_hours if by_hour else duration.number_of_days,
+        min_notice_days=leave_type.min_notice_days,
+        holidays=ctx.leave.public_holidays(request.date_from, request.date_to),
+        colleagues_off=ctx.leave.colleagues_off(request.date_from, request.date_to),
+    )
     draft_id = ctx.drafts.create(NewDraft(
         leave_type_id=leave_type.id, starts_at=duration.starts_at, ends_at=duration.ends_at,
         number_of_days=duration.number_of_days, reason=reason, warnings=warnings))
