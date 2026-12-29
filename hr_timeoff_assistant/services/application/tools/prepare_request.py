@@ -19,6 +19,7 @@ NO_WORKING_DAY = (
     name="prepare_leave_request",
     description=(
         "Lập bản nháp đơn nghỉ phép cho chính người đang hỏi rồi hiện thẻ để họ tự bấm xác nhận. "
+        "Không lập được đơn cho người khác. "
         "Cần tên loại phép, ngày bắt đầu và ngày kết thúc do người dùng nêu; nghỉ một ngày thì hai ngày trùng nhau. "
         "Chỉ điền lý do khi người dùng tự nói ra."
     ),

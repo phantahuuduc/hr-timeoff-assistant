@@ -15,6 +15,7 @@ from ..application.context_builder import (
     MAX_CLASSIFY_MESSAGE_CHARS,
     MAX_MESSAGE_CHARS,
     MAX_TURNS,
+    OUTDATED_REPLY,
     WITHHELD_REPLY,
     build_context,
 )
@@ -132,6 +133,19 @@ class TestBuildContext(unittest.TestCase):
         self.assertEqual(context.messages[-1], {"role": "assistant", "content": WITHHELD_REPLY})
         self.assertNotIn("Lê Thị Chi", context.for_classifier("thế còn tháng sau?"))
 
+    def test_reply_with_live_figures_is_not_sent_again(self):
+        # Gửi lại "còn 10 ngày" thì lần hỏi sau mô hình chép số đó, dù đơn vừa được duyệt.
+        def live(name):
+            return name == "get_leave_balance"
+
+        past = [user("Còn mấy ngày phép?"), bot("Anh/chị còn 10 ngày.", "get_leave_balance")]
+        context = build_context(past, public, live)
+        self.assertEqual(context.messages[-1], {"role": "assistant", "content": OUTDATED_REPLY})
+        self.assertNotIn("10 ngày", context.for_classifier("còn mấy ngày?"))
+        # Tra số dư rồi mới lập đơn: câu trả lời hỏi loại phép là của bước lập đơn, phải giữ.
+        past = [user("Tôi muốn nghỉ 28/12"), bot("Dùng loại phép nào?", "get_leave_balance", "prepare_leave_request")]
+        self.assertEqual(build_context(past, public, live).messages[-1]["content"], "Dùng loại phép nào?")
+
     def test_long_messages_are_cut(self):
         context = build_context([user("a" * 2000), bot("b" * 3000)], public)
         self.assertTrue(all(len(m["content"]) == MAX_MESSAGE_CHARS for m in context.messages))
@@ -224,6 +238,49 @@ class TestConversation(unittest.TestCase):
         self.assertEqual(self.ran, [])
         self.assertIsNone(data["pending_action"])
         self.assertIn("28/12/2026", data["answer"])
+
+    def test_balance_is_looked_up_with_the_old_figure_hidden(self):
+        left = [10, 8]
+
+        @self.registry.tool("get_leave_balance", "Số dư.", {"type": "object", "properties": {}}, live_data=True)
+        def balance(ctx):
+            return {"remaining": left.pop(0)}
+
+        look = {"tool_call": {"name": "get_leave_balance", "arguments": {}}}
+        chat = self.chat(look, "Anh/chị còn 10 ngày.", look, "Anh/chị còn 8 ngày.")
+        cid = chat.send("Còn mấy ngày phép?")["conversation_id"]
+        chat.send("Còn mấy ngày phép?", cid)
+        sent = [kwargs for kind, kwargs in self.llm.calls if kind == "generate"][2]
+        self.assertNotIn("10 ngày", repr(sent["messages"]))
+        self.assertIn(OUTDATED_REPLY, repr(sent["messages"]))
+
+    def test_request_lookup_ignores_the_date_of_an_earlier_message(self):
+        # Vừa nói về ngày 28/12 rồi hỏi "đơn của tôi duyệt chưa": hỏi mọi đơn, không riêng ngày đó.
+        asked = []
+        day = {"type": "string", "format": "date"}
+
+        @self.registry.tool("get_my_leave_requests", "Đơn của tôi.", {"type": "object", "properties": {
+            "state": {"type": "string"}, "date_from": day, "date_to": day}},
+            exact_dates=False, direct_answer=True, fresh_dates=True)
+        def requests(ctx, **arguments):
+            asked.append(arguments)
+            return {"answer": "Đơn của anh/chị."}
+
+        look = {"tool_call": {"name": "get_my_leave_requests", "arguments": {
+            "state": "waiting", "date_from": "2026-12-28", "date_to": "2026-12-28"}}}
+        chat = self.chat("Dùng loại phép nào?", look, look)
+        cid = chat.send("Tôi muốn nghỉ thứ hai tuần sau")["conversation_id"]
+        chat.send("Đơn của tôi được duyệt chưa?", cid)
+        self.assertEqual(asked[-1], {"state": "waiting"})
+        chat.send("Đơn ngày 28/12 được duyệt chưa?", cid)
+        self.assertEqual(asked[-1]["date_from"], "2026-12-28")
+
+    def test_separate_days_are_not_merged_into_one_request(self):
+        chat = self.chat(self.prepare(MON, date(2027, 1, 4)))
+        data = chat.send("Nghỉ phép năm ngày 28/12 và ngày 04/01/2027")
+        self.assertEqual(self.ran, [])
+        self.assertIsNone(data["pending_action"])
+        self.assertIn("rời nhau", data["answer"])
 
     def test_first_message_sends_no_history(self):
         chat = self.chat("Chào anh/chị.")

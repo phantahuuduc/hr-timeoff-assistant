@@ -55,7 +55,12 @@ _WEEK_MOD = r"tuan\s+sau\s+nua|tuan\s+sau|tuan\s+toi|tuan\s+nay|tuan\s+truoc|sap
 _RE_ISO = re.compile(rf"{_L}(\d{{4}})-(\d{{1,2}})-(\d{{1,2}}){_R}")
 _RE_RANGE_SHARED = re.compile(
     rf"{_L}(?:ngay\s+)?(\d{{1,2}})\s*(?:den|toi|-|–)\s*(?:ngay\s+)?"
-    rf"(\d{{1,2}})[/-](\d{{1,2}})(?:[/-](\d{{2,4}}))?{_R}"
+    rf"(\d{{1,2}})(?:[/-]|\s+thang\s+)(\d{{1,2}})(?:(?:[/-]|\s+nam\s+)(\d{{2,4}}))?{_R}"
+)
+# "18 và 19 tháng 1", "18, 19, 20/1": các ngày đứng trước dùng chung tháng với ngày cuối. "thứ 2, 4/1" thì không phải.
+_RE_LIST_SHARED = re.compile(
+    rf"{_L}(?<!thu)(?<!thu\s)(\d{{1,2}}(?:(?:\s*,\s*(?:va\s+)?|\s+va\s+)(?:ngay\s+)?\d{{1,2}})+)"
+    rf"(?:[/-]|\s+thang\s+)(\d{{1,2}})(?:(?:[/-]|\s+nam\s+)(\d{{2,4}}))?{_R}"
 )
 _RE_DMY = re.compile(rf"{_L}(\d{{1,2}})[/-](\d{{1,2}})(?:[/-](\d{{2,4}}))?{_R}")
 _RE_DMY_WORDS = re.compile(
@@ -84,6 +89,7 @@ _RE_DURATION = re.compile(
 
 _GAP_SAME_DAY = re.compile(r"^[\s,(]*(?:ngay\s*)?$")
 _GAP_LIST = re.compile(r"^\s*(?:va|,|den|toi|-|–|hoac)\s*$")
+_GAP_SEPARATE = re.compile(r"^\s*(?:,|va|,\s*va|hoac)\s*(?:ca\s+)?(?:ngay\s+)?$")
 _GAP_RANGE = re.compile(r"^\s*(?:den|toi|-|–|~)\s*(?:het\s+)?(?:ngay\s+)?$")
 
 
@@ -120,6 +126,8 @@ class NormalizedDates:
     warnings: list[str]
     duration_days: float | None = None
     carried: bool = False  # True: câu hiện tại không nêu ngày, đây là ngày ở lượt trước (HTA-72)
+    # "18/01 và 22/01": hai lần nghỉ rời nhau, gộp thành một khoảng thì xin thừa ngày ở giữa.
+    separate: bool = False
 
     def span(self) -> tuple[date, date] | None:
         """Khoảng ngày bao trùm mọi cụm đã quy đổi; None nếu không có cụm nào."""
@@ -221,6 +229,17 @@ def normalize_dates(
             continue
         if free(m):
             add(m, start, end, "range")
+
+    for m in _RE_LIST_SHARED.finditer(folded):
+        days = [_resolve_dm(int(day), int(m.group(2)), m.group(3), today) for day in re.findall(r"\d+", m.group(1))]
+        if not free(m):
+            continue
+        if not all(days):
+            warnings.append(f'"{original[m.start():m.end()]}" có ngày không hợp lệ.')
+        else:
+            for i, d in enumerate(days):
+                # Các ngày cùng một cụm chữ; ``pos`` tăng dần để giữ thứ tự khi sắp xếp.
+                mentions.append(DateMention(original[m.start():m.end()], d, d, "absolute", None, m.start() + i, m.end()))
 
     # 3. dd/mm[/yyyy]; riêng "1/2 ngày" là nửa ngày, không phải mùng 1 tháng 2
     for m in _RE_DMY.finditer(folded):
@@ -342,7 +361,8 @@ def normalize_dates(
         elif m.start == m.end and m.start.weekday() in rest_days and m.kind != "relative":
             warnings.append(f'"{m.text}" rơi vào {WEEKDAY_NAMES[m.start.weekday()]}, ngày nghỉ hằng tuần.')
 
-    return NormalizedDates(today, mentions, ambiguous, warnings, duration_days)
+    return NormalizedDates(today, mentions, ambiguous, warnings, duration_days,
+                           separate=_are_separate(mentions, folded, rest_days))
 
 
 # ---------------------------------------------------------------- câu nối tiếp (HTA-72)
@@ -535,6 +555,20 @@ def _pair_ranges(mentions, folded, original, warnings):
         out.append(m)
         i += 1
     return out
+
+
+def _are_separate(mentions, folded, rest_days) -> bool:
+    """Có hai lần nghỉ nối bằng "và", dấu phẩy, "hoặc" mà ở giữa còn ngày làm việc không."""
+    for cur, nxt in zip(mentions, mentions[1:]):
+        same_phrase = nxt.pos < cur.stop  # "18, 20/1" là một cụm chữ
+        if not same_phrase and not _GAP_SEPARATE.match(folded[cur.stop:nxt.pos]):
+            continue
+        between = cur.end + timedelta(days=1)
+        while between < nxt.start:
+            if between.weekday() not in rest_days:
+                return True
+            between += timedelta(days=1)
+    return False
 
 
 def _apply_duration(mentions, duration, rest_days, warnings):

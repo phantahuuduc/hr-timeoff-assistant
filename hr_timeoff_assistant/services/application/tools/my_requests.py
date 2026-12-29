@@ -43,6 +43,7 @@ FILTER_LABELS = {
     },
     exact_dates=False,
     direct_answer=True,
+    fresh_dates=True,
 )
 def get_my_leave_requests(ctx, state=None, date_from=None, date_to=None):
     start = date.fromisoformat(date_from) if date_from else None

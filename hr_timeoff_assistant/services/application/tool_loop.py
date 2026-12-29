@@ -152,6 +152,8 @@ class ToolLoop:
             spec, clean = self.registry.prepare(self.ctx, name, arguments)
             if spec.requires_confirmation and "date_from" in clean and asks_for_partial_day(said, self.today):
                 raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
+            if spec.fresh_dates and dates.carried:
+                clean = {key: value for key, value in clean.items() if spec.properties[key].get("format") != "date"}
             self._check_leave_type(spec, clean, said)
             question = _date_question(spec, clean, dates)
             if question:
@@ -213,6 +215,9 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
     if dates.ambiguous:
         phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)
         return f"Tôi chưa rõ {phrases} là ngày nào. Anh/chị cho tôi ngày cụ thể, ví dụ 28/12/2026, giúp nhé."
+    if dates.separate:
+        return ("Mỗi đơn chỉ gồm một khoảng ngày liền nhau, còn anh/chị đang nêu những ngày rời nhau. Anh/chị cho tôi "
+                "ngày của đơn thứ nhất trước, xong tôi lập đơn tiếp theo nhé.")
     if not dates.matches(arguments["date_from"], arguments["date_to"]):
         start, end = dates.span()
         when = f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
