@@ -35,6 +35,8 @@ class OdooConversationStore(ConversationStore):
 
     def add_reply(self, conversation_id, result):
         pending = result.get("pending_action") or {}
+        # DEC-17: lưu bản chụp JSON trực tiếp trên tin nhắn để nhân viên đọc lại không cần quyền bảng chunk
+        # và không mất nguồn khi lập chỉ mục lại tài liệu.
         return self.message_model.create({
             "conversation_id": conversation_id,
             "role": "assistant",
@@ -43,6 +45,7 @@ class OdooConversationStore(ConversationStore):
             "confidence": result["confidence"],
             "latency_ms": result["classify_ms"],
             "tool_calls": result["tool_calls"] or False,
+            "citations": list(result.get("citations") or []),
             "token_in": result["token_in"],
             "token_out": result["token_out"],
             "draft_id": pending.get("draft_id") or False,  # chỉ thẻ lập đơn mới có (HTA-23)
@@ -73,7 +76,7 @@ class OdooConversationStore(ConversationStore):
             "id": m.id,
             "role": m.role,
             "body": m.content,
-            "citations": [],  # HTA-16 đọc từ citation_ids
+            "citations": list(m.citations or []),
             "intent": m.intent or None,
             "created_at": m.create_date.strftime("%Y-%m-%d %H:%M:%S"),
         } for m in self._latest(conversation_id, limit)]

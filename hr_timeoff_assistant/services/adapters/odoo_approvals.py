@@ -1,23 +1,26 @@
-"""Cài đặt cổng ``ApprovalPort`` bằng ``hr_holidays`` (HTA-26, HTA-27, SDS 2.1.2).
+"""Cài đặt cổng ``ApprovalPort`` bằng ``hr_holidays`` (HTA-26, HTA-27, HTA-74, SDS 2.1.2).
 
 Truy vết:
 - HTA-26 → REQ-APPR-02, DEC-10 → SDS 5.4.2 → T-APPR-01. Căn cứ POC-00b, POC-07.
 - HTA-27 → REQ-APPR-01, DEC-07, DEC-08, BR-08 → SDS 3.2, 5.4.2 → T-APPR-02.
+- HTA-74 → REQ-LEAVE-05, DEC-08, DEC-19, BR-08 → SDS 3.3.8 → T-LEAVE-03.
 
 Chạy bằng quyền người hỏi, không ``sudo()``, không ghi đè phương thức của ``hr.leave``.
 """
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 from markupsafe import Markup
 
+from ..domain.team_absence_warning import WARNING_MARKER, TeamLoad
 from ..ports.approvals import SUMMARY_MARKER, ApprovalPort, ApprovalSummary, PendingApproval
 
 # Màn hình duyệt đơn của Odoo 19: action ``hr_leave_action_action_approve_department``.
 APPROVAL_URL = "/odoo/time-off-approval"
 RECENT_WINDOW_DAYS = 90
+ACTIVE_STATES = ("confirm", "validate1", "validate")
 
 
 class OdooApprovals(ApprovalPort):
@@ -131,6 +134,71 @@ class OdooApprovals(ApprovalPort):
             return False
         leave.message_post(
             body=Markup(html_body),
+            subtype_xmlid="mail.mt_note",
+        )
+        return True
+
+    # --- nhiều người cùng phòng nghỉ một ngày (HTA-74) ------------------------
+
+    def team_load(self, leave_id: int) -> TeamLoad:
+        """Đọc ``hr.employee.public`` và ``hr.leave.report.calendar``: người tạo đơn thường là nhân viên,
+        không đọc được hồ sơ hay đơn của người khác (DEC-08)."""
+        import pytz  # có sẵn trong Odoo
+
+        leave = self.env["hr.leave"].browse(leave_id)
+        if leave.state not in ACTIVE_STATES or not (leave.request_date_from and leave.request_date_to):
+            return TeamLoad()
+        # Hai model dưới đây là SQL view: ORM không tự ghi những thay đổi còn nằm trong bộ nhớ xuống trước.
+        self.env.flush_all()
+        Public = self.env["hr.employee.public"]
+        employee = Public.browse(leave.employee_id.id)
+        if not employee.department_id:
+            return TeamLoad()
+        team = set(Public.search([("department_id", "=", employee.department_id.id)]).ids)
+
+        tz = pytz.timezone(leave.tz or "UTC")
+        days = self._working_days(leave)
+        if not days:
+            return TeamLoad()
+        start, end = (tz.localize(datetime.combine(day, at)).astimezone(pytz.utc).replace(tzinfo=None)
+                      for day, at in ((days[0], time.min), (days[-1], time.max)))
+        off = {day: {employee.id} for day in days}
+        rows = self.env["hr.leave.report.calendar"].search([
+            ("employee_id", "in", list(team - {employee.id})),
+            ("state", "in", ACTIVE_STATES),
+            ("start_datetime", "<", end),
+            ("stop_datetime", ">", start),
+        ])
+        for row in rows:
+            first, last = (pytz.utc.localize(moment).astimezone(tz).date()
+                           for moment in (row.start_datetime, row.stop_datetime))
+            for day in days:
+                if first <= day <= last:
+                    off[day].add(row.employee_id.id)
+        return TeamLoad(headcount=len(team | {employee.id}),
+                        off_by_day={day: len(people) for day, people in off.items()})
+
+    def _working_days(self, leave):
+        """Bỏ cuối tuần và ngày lễ theo lịch làm việc của người xin nghỉ: những ngày đó ai cũng nghỉ.
+
+        Không dùng ``hr.leave.get_unusual_days``: nhân viên chưa có hợp đồng thì hàm đó coi mọi ngày là ngày
+        làm việc. Đơn không có lịch làm việc thì giữ đủ các ngày."""
+        first, last = leave.request_date_from, leave.request_date_to
+        closed = leave.resource_calendar_id._get_unusual_days(
+            datetime.combine(first, time.min), datetime.combine(last, time.max), leave.company_id)
+        span = (first + timedelta(days=n) for n in range((last - first).days + 1))
+        return [day for day in span if not closed.get(str(day))]
+
+    def post_team_warning(self, leave_id: int, html_body: str) -> bool:
+        leave = self.env["hr.leave"].browse(leave_id)
+        if any(WARNING_MARKER in (msg.body or "") for msg in leave.message_ids):
+            return False
+        # Cùng thứ tự Odoo chọn người duyệt trong hr.leave._get_responsible_for_approval.
+        employee = self.env["hr.employee.public"].browse(leave.employee_id.id)
+        manager = employee.leave_manager_id or employee.parent_id.user_id
+        leave.message_post(
+            body=Markup(html_body),
+            partner_ids=manager.partner_id.ids,
             subtype_xmlid="mail.mt_note",
         )
         return True

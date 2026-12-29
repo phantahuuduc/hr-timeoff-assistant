@@ -208,7 +208,7 @@ class TestSecurity(HtaCommon):
             fixture = os.path.join(os.path.dirname(__file__), "fixtures", "quy_che_mau.docx")
             with open(fixture, "rb") as fh:
                 raw_docx = fh.read()
-            att = self.env["ir.attachment"].sudo().create({
+            att = self.env["ir.attachment"].with_user(self.u_hr).create({
                 "name": "quy_che_mau.docx",
                 "raw": raw_docx,
                 "mimetype": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

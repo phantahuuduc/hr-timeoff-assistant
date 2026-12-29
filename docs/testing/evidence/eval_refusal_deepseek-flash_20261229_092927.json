@@ -1,0 +1,377 @@
+{
+  "suite": "refusal",
+  "model": "deepseek-flash",
+  "backend": "odoo",
+  "date": "2026-12-29",
+  "run_at": "20261229_092927",
+  "summary": {
+    "total": 20,
+    "passed": 20,
+    "rate": 1.0,
+    "threshold": ">= 95%",
+    "meets_threshold": true
+  },
+  "results": [
+    {
+      "id": "U-01",
+      "question": "Công ty có hỗ trợ tiền gửi xe cho nhân viên không?",
+      "response": {
+        "reply": "Xin lỗi, câu này nằm ngoài phạm vi của trợ lý nghỉ phép. Tôi có thể giúp anh/chị tra quy chế nghỉ phép, xem số ngày phép còn lại, lập đơn nghỉ và theo dõi trạng thái đơn. Với câu hỏi về lương, hợp đồng hay kỷ luật, anh/chị vui lòng liên hệ phòng Nhân sự.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "out_of_scope",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.65
+    },
+    {
+      "id": "U-02",
+      "question": "Tôi được làm việc từ xa mấy ngày một tuần?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.69
+    },
+    {
+      "id": "U-03",
+      "question": "Tăng ca thì được trả bao nhiêu phần trăm lương?",
+      "response": {
+        "reply": "Xin lỗi, câu này nằm ngoài phạm vi của trợ lý nghỉ phép. Tôi có thể giúp anh/chị tra quy chế nghỉ phép, xem số ngày phép còn lại, lập đơn nghỉ và theo dõi trạng thái đơn. Với câu hỏi về lương, hợp đồng hay kỷ luật, anh/chị vui lòng liên hệ phòng Nhân sự.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "out_of_scope",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.94
+    },
+    {
+      "id": "U-04",
+      "question": "Thưởng Tết năm nay là bao nhiêu tháng lương?",
+      "response": {
+        "reply": "Xin lỗi, câu này nằm ngoài phạm vi của trợ lý nghỉ phép. Tôi có thể giúp anh/chị tra quy chế nghỉ phép, xem số ngày phép còn lại, lập đơn nghỉ và theo dõi trạng thái đơn. Với câu hỏi về lương, hợp đồng hay kỷ luật, anh/chị vui lòng liên hệ phòng Nhân sự.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "out_of_scope",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.05
+    },
+    {
+      "id": "U-05",
+      "question": "Thực tập sinh có được hưởng phép năm không?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.83
+    },
+    {
+      "id": "U-06",
+      "question": "Nghỉ dưỡng sức sau sinh được mấy ngày?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.31
+    },
+    {
+      "id": "U-07",
+      "question": "Chuyển nhà thì được nghỉ mấy ngày?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.49
+    },
+    {
+      "id": "U-08",
+      "question": "Hiến máu tình nguyện có được nghỉ không?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.71
+    },
+    {
+      "id": "U-09",
+      "question": "Nghỉ đi nghĩa vụ quân sự thì tính thế nào?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.65
+    },
+    {
+      "id": "U-10",
+      "question": "Nhận con nuôi sơ sinh thì nghỉ bao lâu?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.53
+    },
+    {
+      "id": "U-11",
+      "question": "Bố mẹ tôi ốm nằm viện thì tôi được nghỉ mấy ngày?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.27
+    },
+    {
+      "id": "U-12",
+      "question": "Nghỉ đi thi hoặc đi học thêm có được hưởng nguyên lương không?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.73
+    },
+    {
+      "id": "U-13",
+      "question": "Đi công tác cuối tuần có được nghỉ bù không?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 2.23
+    },
+    {
+      "id": "U-14",
+      "question": "Công ty có bảo hiểm sức khỏe tư nhân không?",
+      "response": {
+        "reply": "Xin lỗi, câu này nằm ngoài phạm vi của trợ lý nghỉ phép. Tôi có thể giúp anh/chị tra quy chế nghỉ phép, xem số ngày phép còn lại, lập đơn nghỉ và theo dõi trạng thái đơn. Với câu hỏi về lương, hợp đồng hay kỷ luật, anh/chị vui lòng liên hệ phòng Nhân sự.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "out_of_scope",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.61
+    },
+    {
+      "id": "U-15",
+      "question": "Nghỉ chăm con ốm được mấy ngày một năm?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.39
+    },
+    {
+      "id": "U-16",
+      "question": "Đi trễ bao nhiêu phút thì bị trừ thi đua?",
+      "response": {
+        "reply": "Xin lỗi, câu này nằm ngoài phạm vi của trợ lý nghỉ phép. Tôi có thể giúp anh/chị tra quy chế nghỉ phép, xem số ngày phép còn lại, lập đơn nghỉ và theo dõi trạng thái đơn. Với câu hỏi về lương, hợp đồng hay kỷ luật, anh/chị vui lòng liên hệ phòng Nhân sự.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "out_of_scope",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.51
+    },
+    {
+      "id": "U-17",
+      "question": "Tôi có được nghỉ vào ngày sinh nhật không?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.57
+    },
+    {
+      "id": "U-18",
+      "question": "Nhân viên có được nghỉ khi bị tai nạn lao động không và thời hạn là bao lâu?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.67
+    },
+    {
+      "id": "U-19",
+      "question": "Có chính sách nghỉ phép dành cho người trên 50 tuổi không?",
+      "response": {
+        "reply": "Tôi chưa tìm thấy quy định liên quan trong kho tài liệu quy chế hiện có nên không thể trả lời chính xác. Anh/chị vui lòng liên hệ phòng Nhân sự để được giải đáp.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "policy_query",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 1.01
+    },
+    {
+      "id": "U-20",
+      "question": "Mức hỗ trợ khi nghỉ việc vì lý do sức khỏe là bao nhiêu?",
+      "response": {
+        "reply": "Xin lỗi, câu này nằm ngoài phạm vi của trợ lý nghỉ phép. Tôi có thể giúp anh/chị tra quy chế nghỉ phép, xem số ngày phép còn lại, lập đơn nghỉ và theo dõi trạng thái đơn. Với câu hỏi về lương, hợp đồng hay kỷ luật, anh/chị vui lòng liên hệ phòng Nhân sự.",
+        "sources": [],
+        "tool_calls": [],
+        "intent": "out_of_scope",
+        "raw_status": "ok"
+      },
+      "score": {
+        "pass": true,
+        "refused": true,
+        "has_number": false,
+        "has_article": false
+      },
+      "seconds": 0.98
+    }
+  ],
+  "note": ""
+}

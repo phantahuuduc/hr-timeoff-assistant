@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.18 — 26/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.19 — 26/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -137,7 +137,7 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 | Nhóm quyền mới gắn `privilege_id` (`res.groups.privilege`) | `category_id` trực tiếp trên nhóm | Cách `hr_holidays` 19 dùng |
 | `<list>` trong view | `<tree>` | View Odoo 19 chỉ dùng `<list>` |
 
-- Không ghi đè `create`, `write`, `action_approve`, `_action_validate` của `hr.leave`.
+- Không ghi đè `create`, `write`, `action_approve`, `_action_validate` của `hr.leave`. Cần làm thêm việc khi có đơn mới thì nối vào `activity_update()` ở `models/hr_leave.py`, gọi `super()` trước (DEC-19).
 - Không chắc một model, trường hay phương thức có tồn tại trong Odoo 19 không thì mở mã nguồn nhánh 19.0 để kiểm tra. Không đoán, không dựa vào ví dụ của Odoo 16 hay 17.
 
 ### 6.2. Cách viết
@@ -263,11 +263,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 292 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 327 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 292 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 327 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -281,16 +281,20 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Chỉ công cụ tra số dư phép | `hta_leave_balance` | 4 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 9 |
+| Chỉ nút nạp ngày lễ Việt Nam | `hta_vn_holidays` | 8 |
 | Chỉ kiểm tra trùng lịch | `hta_leave_conflict` | 11 |
 | Chỉ lịch nghỉ của đồng nghiệp | `hta_team_absences` | 6 |
+| Chỉ công cụ xem đơn của tôi | `hta_my_requests` | 4 |
 | Chỉ đơn chờ người hỏi duyệt | `hta_approvals` | 9 |
 | Chỉ tóm tắt ngữ cảnh 4 chỉ số trên chatter | `hta_approval_summary` | 6 |
+| Chỉ cảnh báo nhiều người cùng phòng nghỉ | `hta_team_warning` | 17 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Chỉ nhật ký không chứa định danh | `hta_log_privacy` | 5 |
 | Chỉ màn hình nhật ký | `hta_log_views` | 10 |
 | Chỉ trang cài đặt | `hta_settings` | 17 |
 | Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 20 |
+| Chỉ hỏi đáp quy chế có trích dẫn và ngưỡng RAG | `hta_rag` | 6 |
 | Chỉ bộ kiểm thử vùng 04 | chưa có nhãn riêng, chọn theo lớp như dòng dưới | 31 |
 | Chỉ kiểm thử đường lỗi (khóa sai, timeout, tắt Chroma) | `hta_error_paths` | 5 |
 | Chỉ bản nháp đơn nghỉ | `hta_draft` | 7 |
@@ -394,4 +398,6 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.16 | 26/12/2026 | Đô (vùng 03) | HTA-53: nhãn `hta_log_views` (10 ca), tổng 274 ca (9.4) |
 | 2.17 | 26/12/2026 | Đức (vùng 01) | HTA-67: nhãn `hta_card` (4 ca), tổng 255 ca (9.4). Bản 2.15, 2.16 dành cho PR #65, #66 |
 | 2.18 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: `hta_knowledge` thành 20 ca, tổng 259 ca (9.4) |
-| 2.20 | 26/12/2026 | Tín (vùng 05) | HTA-24: nhãn `hta_confirm` (18 ca), tổng 292 ca (9.4). Bản 2.19 dành cho PR #69 (HTA-74) |
+| 2.19 | 26/12/2026 | Đô (vùng 03) | HTA-74, DEC-19: chỗ nối khi cần làm thêm việc lúc có đơn mới (6.1); nhãn `hta_team_warning` (17 ca), tổng 291 ca (9.4) |
+| 2.20 | 27/12/2026 | Khiêm (vùng 02) | HTA-16: thêm nhãn `hta_rag` (6 ca), tổng 297 ca (9.4) |
+| 2.21 | 29/12/2026 | Tín (vùng 05) | HTA-24: nhãn `hta_confirm` (18 ca). Bổ sung nhãn `hta_my_requests` (4 ca, HTA-21) và `hta_vn_holidays` (8 ca, HTA-65) đã có trên main; tổng 327 ca (9.4) |

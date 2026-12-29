@@ -17,3 +17,13 @@ test_chroma_down_rag_query_returns_fallback, test_func_07, test_ops_01.
 
 3. Hai giao dịch thật cùng xác nhận một bản nháp (odoo shell, chạy trên main 8694848, phần khóa không đổi từ đó)
    B: tạo đơn. A lần 1: SerializationFailure 40001. A chạy lại: DRAFT_ALREADY_PROCESSED. Tổng số đơn: 1.
+
+4. Chạy lại sau khi gộp main 37f10f7, ngày 29/12/2026 (người gộp và chạy: Đô, vùng 03, Claude Code hỗ trợ)
+ruff sạch. services/tests: 424 ca đạt.
+2026-12-29 02:58:40,701 1 INFO hta_test_pr70 odoo.tests.result: 0 failed, 0 error(s) of 327 tests when loading database 'hta_test_pr70'
+Tự bỏ qua: 4 ca hta_card (ảnh Docker không có Chrome), test_ops_01 (README không nằm trong container).
+Thử qua HTTP với DeepSeek thật, tài khoản nhân viên thường:
+- 4 yêu cầu xác nhận cùng lúc cho một bản nháp: một đơn được tạo, 3 yêu cầu còn lại trả DRAFT_ALREADY_PROCESSED kèm liên kết Mở đơn.
+- Người khác xác nhận: FORBIDDEN. Thẻ cũ sau khi có thẻ mới, và thẻ đã hủy: không gửi được.
+- Sau khi nạp ngày lễ (HTA-65), đơn 03/02-12/02/2027 tính 3 ngày trên thẻ và trên hr.leave.
+- Chưa được cấp phép năm: trợ lý hỏi lại loại phép, không lập thẻ (HTA-81).

@@ -68,11 +68,12 @@ class FakeLeave(LeavePort):
     """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
 
     def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=(),
-                 own_leaves=(), colleagues=0, absences=()):
+                 own_leaves=(), colleagues=0, absences=(), requests=()):
         self._balances, self._days, self._error = list(balances), days, error
         self._leave_types, self._holidays = list(leave_types), list(holidays)
         self._own_leaves, self._colleagues = list(own_leaves), colleagues
         self._absences = list(absences)
+        self._requests = list(requests)
 
     def _fail(self):
         if self._error:
@@ -105,6 +106,11 @@ class FakeLeave(LeavePort):
     def own_leaves(self, date_from, date_to):
         self._fail()
         return [lv for lv in self._own_leaves if lv.date_to >= date_from and lv.date_from <= date_to]
+
+    def my_requests(self, states, date_from, date_to, limit):
+        self._fail()
+        self.requested = (tuple(states), date_from, date_to, limit)
+        return self._requests[:limit]
 
     def colleagues_off(self, date_from, date_to):
         self._fail()
@@ -143,6 +149,12 @@ class FakeApprovals(ApprovalPort):
             return False
         self.posted[leave_id] = html_body
         return True
+
+    def team_load(self, leave_id):
+        raise NotImplementedError
+
+    def post_team_warning(self, leave_id, html_body):
+        raise NotImplementedError
 
 
 class MemoryDrafts(DraftStore):

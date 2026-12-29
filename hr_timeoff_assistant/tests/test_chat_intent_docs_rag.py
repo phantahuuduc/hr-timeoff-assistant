@@ -4,13 +4,16 @@ Ghi chú: T-DOC-01..03 đã có ở test_policy_document.py (HTA-14);
 T-RAG-03..04 nằm ở PR #50 (HTA-15).
 """
 import unittest
-from unittest.mock import patch
 
 from odoo.tests.common import tagged
 
+from ..services.adapters.fake_knowledge import FakeKnowledgeIndex
 from ..services.adapters.fake_llm import FakeLlmClient
+from ..services.application.embedding_service import EmbeddingService
 from ..services.application.intent_router import INTENT_LABELS, OUT_OF_SCOPE_REPLY
 from ..services.application.orchestrator import KNOWLEDGE_PENDING_REPLY, Orchestrator
+from ..services.application.rag_service import NO_GROUNDING_REPLY, RagService
+from ..services.ports.knowledge import KnowledgeItem, PolicySource
 from ..services.ports.llm import LlmNotConfigured, LlmRateLimited, LlmTimeout
 from . import common as C
 from .common import HtaCommon, HtaHttpCommon
@@ -101,21 +104,42 @@ class TestIntent(HtaCommon):
 @tagged("post_install", "-at_install")
 class TestRag(HtaCommon):
 
-    CITED = "Nghỉ kết hôn được 3 ngày làm việc [Quy chế nghỉ phép, Điều 5.1]."
+    CITED = "Nghỉ kết hôn được 3 ngày làm việc [1]."
+
+    def _item(self):
+        source = PolicySource(1, "Quy chế nghỉ phép", "leave", "2027-01-01")
+        return KnowledgeItem(source=source, chunk_index=0, section_title="Điều 5.1", text="3 ngày", page=0)
 
     def test_rag_01_citation_required(self):
         """REQ-RAG-03: có nguồn -> giữ; thiếu nguồn -> thay bằng câu 'chưa có căn cứ'."""
-        rag = C.mod(C.PATH_RAG)
+        question = "Nghỉ cưới được mấy ngày?"
         ok_llm = FakeLlmClient(replies=[{"text": self.CITED}])
-        ok = rag.answer(ok_llm, "Nghỉ cưới được mấy ngày?", [{"text": "3 ngày", "metadata": {"title": "Quy chế"}}])
+        index = FakeKnowledgeIndex()
+        index.upsert([self._item()], ok_llm.embed([question]))
+        rag = RagService(ok_llm, EmbeddingService(ok_llm, sleep=lambda _: None), index, lambda: [1])
+        ok = rag.answer(question)
         self.assertTrue(ok.get("citations"))
+        self.assertEqual(ok["citations"][0]["chunk_index"], 0)
         self.assertIn("3 ngày", ok["answer"])
 
+        empty_llm = FakeLlmClient(replies=[{"text": "CHUA_CO_CAN_CU"}])
+        refused = RagService(
+            empty_llm, EmbeddingService(empty_llm, sleep=lambda _: None), index, lambda: [1]
+        ).answer(question)
+        self.assertEqual(refused["answer"], NO_GROUNDING_REPLY)
+        self.assertEqual(refused["citations"], [])
+
     def test_rag_02_distance_threshold(self):
-        """REQ-RAG-04: khoảng cách > 0,38 -> không gọi mô hình sinh, trả câu từ chối."""
-        fake = FakeLlmClient(intents={"Nghỉ cưới được mấy ngày?": ("policy_query", 0.95)})
-        far = [{"text": "x", "distance": 0.39, "metadata": {}}]
-        with patch.object(C.mod(C.PATH_VECTOR), "query", return_value=far):
-            res = Orchestrator(fake).handle("Nghỉ cưới được mấy ngày?")
-        self.assertEqual(len(fake.calls), 1)
-        self.assertIn("chưa có căn cứ", res["answer"])
+        """REQ-RAG-04: dưới ngưỡng của mô hình embedding -> không gọi mô hình sinh, trả câu từ chối."""
+        question = "Nghỉ cưới được mấy ngày?"
+        fake = FakeLlmClient(intents={question: ("policy_query", 0.95)}, replies=["Không được sinh"])
+        q_vec = fake.embed([question])[0]
+        fake.calls.clear()
+        ortho = [-q_vec[1], q_vec[0]] + [0.0] * (len(q_vec) - 2)
+        index = FakeKnowledgeIndex()
+        index.upsert([self._item()], [ortho])
+        rag = RagService(fake, EmbeddingService(fake, sleep=lambda _: None), index, lambda: [1])
+        res = Orchestrator(fake, rag=rag).handle(question)
+        self.assertEqual([kind for kind, _ in fake.calls], ["classify", "embed"])
+        self.assertEqual(res["citations"], [])
+        self.assertEqual(res["answer"], NO_GROUNDING_REPLY)

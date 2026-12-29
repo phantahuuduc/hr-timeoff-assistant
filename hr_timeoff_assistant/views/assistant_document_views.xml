@@ -34,6 +34,7 @@
                             string="Lập chỉ mục"
                             type="object"
                             class="btn-primary"
+                            groups="hr_holidays.group_hr_holidays_user,base.group_system"
                             invisible="state == 'processing'"/>
                     <field name="state"
                            widget="statusbar"
@@ -70,7 +71,9 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Đoạn văn bản" name="chunks">
+                        <page string="Đoạn văn bản"
+                              name="chunks"
+                              groups="hr_holidays.group_hr_holidays_user,base.group_system">
                             <field name="chunk_ids" readonly="1">
                                 <list string="Các đoạn đã tách">
                                     <field name="chunk_index"/>

@@ -7,6 +7,7 @@ Không có phương thức duyệt hay từ chối đơn (BR-01).
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 
@@ -53,6 +54,22 @@ class OwnLeave:
 
 
 @dataclass(frozen=True)
+class LeaveRecord:
+    """Một dòng trong danh sách đơn của chính người hỏi, đủ mọi trạng thái (HTA-21).
+
+    ``waiting_for`` là họ tên người khác nên chỉ hiện cho người hỏi, không gửi ra dịch vụ AI (DEC-16)."""
+
+    id: int
+    leave_type: str
+    date_from: date
+    date_to: date
+    number_of_days: float
+    state: str  # mã của hr.leave; nhãn tiếng Việt ở domain.leave_request.LEAVE_STATE_LABELS
+    url: str
+    waiting_for: tuple[str, ...] = ()  # rỗng khi đơn không còn chờ ai, hoặc Odoo chưa đặt người duyệt
+
+
+@dataclass(frozen=True)
 class TeamAbsence:
     """Một khoảng nghỉ của đồng nghiệp cùng phòng (HTA-64). Không có loại phép hay lý do (BR-08).
 
@@ -93,6 +110,12 @@ class LeavePort(ABC):
     @abstractmethod
     def own_leaves(self, date_from: date, date_to: date) -> list[OwnLeave]:
         """Đơn chờ duyệt hoặc đã duyệt của người hỏi chạm vào khoảng, sắp theo ngày bắt đầu."""
+
+    @abstractmethod
+    def my_requests(self, states: Collection[str], date_from: date | None, date_to: date | None,
+                    limit: int) -> list[LeaveRecord]:
+        """Đơn của người hỏi, ngày nghỉ gần nhất lên trước. ``states`` rỗng: mọi trạng thái. Ngày để None: không
+        chặn đầu đó; có ngày thì lấy mọi đơn chạm vào khoảng."""
 
     @abstractmethod
     def colleagues_off(self, date_from: date, date_to: date) -> int:

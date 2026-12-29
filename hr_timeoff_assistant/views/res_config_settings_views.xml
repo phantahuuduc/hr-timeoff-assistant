@@ -17,6 +17,11 @@
                         <field name="hta_rate_limit_per_user_hour" class="w-25"/>
                         <span>lượt/người/giờ</span>
                     </setting>
+                    <setting id="hta_team_absence_setting" string="Cảnh báo nhiều người cùng nghỉ"
+                             help="Đơn mới làm số người cùng phòng nghỉ trong một ngày vượt tỉ lệ này thì được gắn cảnh báo và quản lý nhận thông báo. Không chặn tạo đơn. Có tác dụng ngay sau khi lưu.">
+                        <field name="hta_team_absence_percent" class="w-25"/>
+                        <span>% quân số phòng ban</span>
+                    </setting>
                     <setting id="hta_provider_setting" string="Kết nối mô hình"
                              help="Mỗi nhà cung cấp có khóa riêng, không hiển thị lại sau khi lưu. Biến môi trường trên máy chủ (AI_PROVIDER, DEEPSEEK_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY), nếu có, được ưu tiên hơn trang này. Claude chưa dùng được ở bản này.">
                         <div class="content-group">

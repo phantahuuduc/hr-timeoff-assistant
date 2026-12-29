@@ -1,0 +1,248 @@
+Bắt đầu 2026-12-27 20:37:28 — Python 3.12.10 — win32
+=== 1/3  Kiểm tra mã (ruff) ===
+All checks passed!
+=== 2/3  Test thuần Python (không cần Docker) ===
+Ran 26 tests in 0.013s
+OK
+Ran 387 tests in 0.894s
+OK
+Bộ leave_rules: 26 ca đạt.
+Bộ services/tests: 387 ca đạt.
+=== 3/3  Test trong Odoo 19 (Docker) ===
+2026-12-27 13:39:43,873 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestRag.test_rag_01_citation_required ... 
+2026-12-27 13:39:43,894 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_chat_intent_docs_rag: Starting TestRag.test_rag_02_distance_threshold ... 
+2026-12-27 13:39:48,811 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_core_security: Starting TestSecurity.test_sec_08_acl_every_new_model ... 
+2026-12-27 13:40:24,194 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,259 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,271 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,304 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,355 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ddb098c1-0dfe-4777-870e-77f8f8b7fdf4/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,366 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/ddb098c1-0dfe-4777-870e-77f8f8b7fdf4/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,380 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_7be71b3ffcff4c78b51e23f02b3e5183 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,578 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,610 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,611 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,622 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,633 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_a29943ac7c7548a3949eb4b9c64870df "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,671 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,703 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,705 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,714 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,725 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_b8ab668dbb15452b93448311163a2d3c "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,824 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,857 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,860 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,870 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,878 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/96541635-6aa7-4117-8046-b3886911bcbf/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,880 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,937 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/96541635-6aa7-4117-8046-b3886911bcbf/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:24,969 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/96541635-6aa7-4117-8046-b3886911bcbf/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:25,013 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/96541635-6aa7-4117-8046-b3886911bcbf/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:25,019 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/96541635-6aa7-4117-8046-b3886911bcbf/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:25,029 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_ed2f3a4860cf45fa81d8ee3bf716d5d5 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,622 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,677 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,681 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,703 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,711 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c140315d-6bcb-48d3-bef9-5eb85a6c796f/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,725 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_5cba078db06c48c9af7bfddb032969af "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,882 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,922 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,925 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,939 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,947 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a26e3682-589c-47ad-a164-6956bdd29f79/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,949 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:29,996 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a26e3682-589c-47ad-a164-6956bdd29f79/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,027 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a26e3682-589c-47ad-a164-6956bdd29f79/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,057 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a26e3682-589c-47ad-a164-6956bdd29f79/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,092 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a26e3682-589c-47ad-a164-6956bdd29f79/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,106 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a26e3682-589c-47ad-a164-6956bdd29f79/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,121 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_a0ece00a3f3343b788067be28d1d5112 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,236 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,272 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,274 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,287 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,294 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4b1aaae0-6698-4cb9-bd8c-b507b55739c8/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,297 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,339 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4b1aaae0-6698-4cb9-bd8c-b507b55739c8/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,423 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4b1aaae0-6698-4cb9-bd8c-b507b55739c8/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,452 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4b1aaae0-6698-4cb9-bd8c-b507b55739c8/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,542 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4b1aaae0-6698-4cb9-bd8c-b507b55739c8/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,567 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/4b1aaae0-6698-4cb9-bd8c-b507b55739c8/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,588 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_d45e5d699bc54821a625b31b1ae2c595 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,693 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,723 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,725 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,735 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,740 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/742576fe-9cf5-42b2-93ed-101f9612a313/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,743 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,776 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/742576fe-9cf5-42b2-93ed-101f9612a313/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,791 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/742576fe-9cf5-42b2-93ed-101f9612a313/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,805 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_a09f59a783ea4048991f7704bf856d22 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,913 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,948 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,950 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,959 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,966 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/27a15e33-227a-4ae9-826c-3c4273ff0515/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:30,969 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,037 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/27a15e33-227a-4ae9-826c-3c4273ff0515/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,149 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/27a15e33-227a-4ae9-826c-3c4273ff0515/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,175 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/27a15e33-227a-4ae9-826c-3c4273ff0515/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,188 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/27a15e33-227a-4ae9-826c-3c4273ff0515/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,201 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_cfca63975b8042ef8c301d86a6539941 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,385 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,417 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,420 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,431 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,438 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a7ae760b-c991-4d96-8c01-fb725fddf84a/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,441 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,505 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a7ae760b-c991-4d96-8c01-fb725fddf84a/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,569 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a7ae760b-c991-4d96-8c01-fb725fddf84a/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,642 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a7ae760b-c991-4d96-8c01-fb725fddf84a/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,701 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a7ae760b-c991-4d96-8c01-fb725fddf84a/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,724 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/a7ae760b-c991-4d96-8c01-fb725fddf84a/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,749 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_2a328208cfff4e30978c64950ca60867 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,847 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,876 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,878 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,888 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,895 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/2ca17343-9174-4efa-a29a-0f5ab2ebdae5/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:31,908 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_8e1e61f108c6459ea4a936af1657e8f3 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,030 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,060 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,062 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,073 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,080 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,081 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,113 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,138 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,164 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,221 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,247 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,273 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,291 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/40a69096-d28e-4e05-adb3-12f320547038/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,303 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_bc070777b8e944f584936e487461a48a "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,464 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,499 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,501 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,511 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,522 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_acab67b21e2645e1934a89d7d4bc3898 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,559 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,592 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,594 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,604 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,606 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,643 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c628975e-358b-49bb-9811-c11fae692c4a/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,664 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c628975e-358b-49bb-9811-c11fae692c4a/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,677 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c628975e-358b-49bb-9811-c11fae692c4a/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,684 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c628975e-358b-49bb-9811-c11fae692c4a/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,690 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/c628975e-358b-49bb-9811-c11fae692c4a/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,703 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_ecab78ddcd294158bbbd48ae8ea7e610 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,793 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,827 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,829 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,857 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,863 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/711d97d2-2e1b-444d-9ea5-130e365651e8/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,865 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,898 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/711d97d2-2e1b-444d-9ea5-130e365651e8/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,952 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/711d97d2-2e1b-444d-9ea5-130e365651e8/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,955 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/711d97d2-2e1b-444d-9ea5-130e365651e8/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,970 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/711d97d2-2e1b-444d-9ea5-130e365651e8/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,978 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/711d97d2-2e1b-444d-9ea5-130e365651e8/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:32,989 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_893dace5d17c486986cb5fd344839839 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,338 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,372 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,375 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,384 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,391 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/d148dde2-71ae-426b-a3ca-260cfbe9b769/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,394 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,464 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/d148dde2-71ae-426b-a3ca-260cfbe9b769/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,549 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/d148dde2-71ae-426b-a3ca-260cfbe9b769/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,582 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/d148dde2-71ae-426b-a3ca-260cfbe9b769/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,618 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_237ed49971d748838d26a43147ba621b "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,654 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,687 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,690 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,704 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,705 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,749 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/e00fc9ce-b80f-45dc-b77e-582febd08539/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,787 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,821 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,823 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,835 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,838 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,882 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/3ea4e94f-1fec-4b90-b6fe-6c061ffbfdf1/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,895 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/e00fc9ce-b80f-45dc-b77e-582febd08539/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,926 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/3ea4e94f-1fec-4b90-b6fe-6c061ffbfdf1/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,935 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/e00fc9ce-b80f-45dc-b77e-582febd08539/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,942 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/3ea4e94f-1fec-4b90-b6fe-6c061ffbfdf1/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,958 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_8919687c20584464adbcb5df817394e5 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:33,972 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_e9ee65feaa2e4969b0f2da9e7fdbb62b "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,019 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,056 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,058 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,070 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,073 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,111 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/56606962-b5c7-4482-bc21-28a4886c8380/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,132 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/56606962-b5c7-4482-bc21-28a4886c8380/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,175 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,208 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,210 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,223 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,226 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,266 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/61bf5efb-885d-4055-81f6-f4a68e15e03f/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,280 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/61bf5efb-885d-4055-81f6-f4a68e15e03f/query "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,294 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_e5small_test_9e7a7f1002be4614a7ac93537b440d06 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,307 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_9e7a7f1002be4614a7ac93537b440d06 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,345 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,379 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,382 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,392 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,406 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_c0d800fe35a646e9b491160294f29316 "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,485 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,519 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,522 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,533 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,544 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_03e7edabffad4520996f76dde616b02c "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,670 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/auth/identity "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,707 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,710 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,722 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,729 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/f9b3303d-8edd-4463-9931-7c28c8719149/delete "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,732 1 INFO hta_test httpx: HTTP Request: GET http://chroma:8000/api/v2/pre-flight-checks "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,774 1 INFO hta_test httpx: HTTP Request: POST http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/f9b3303d-8edd-4463-9931-7c28c8719149/upsert "HTTP/1.1 200 OK" 
+2026-12-27 13:40:34,813 1 INFO hta_test httpx: HTTP Request: DELETE http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections/hr_timeoff_policy_test_958b7d32d59f4f3bb241b2301a4103ac "HTTP/1.1 200 OK" 
+2026-12-27 13:40:58,256 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_below_threshold_refuses_without_calling_generate ... 
+2026-12-27 13:40:58,327 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_citations_survive_document_reindexing ... 
+2026-12-27 13:40:58,424 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_employee_can_open_document_form_and_read_attachment ... 
+2026-12-27 13:40:58,502 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_employee_gets_citations_in_history_without_chunk_access ... 
+2026-12-27 13:40:58,576 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_hr_gets_citations_persisted_and_returned_in_history ... 
+2026-12-27 13:40:58,654 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_rag: Starting TestRagIntegration.test_missing_openai_key_does_not_break_non_rag_chat ... 
+2026-12-27 13:41:05,259 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_a_failure_never_blocks_the_leave ... 
+2026-12-27 13:41:05,718 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_approving_an_older_leave_does_not_warn_late ... 
+2026-12-27 13:41:06,332 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_at_the_threshold_nothing_happens ... 
+2026-12-27 13:41:06,685 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_department_head_is_told_when_no_approver_is_set ... 
+2026-12-27 13:41:07,189 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_every_role_reads_the_label_on_the_form ... 
+2026-12-27 13:41:07,894 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_hr_files_the_leave_for_someone_else ... 
+2026-12-27 13:41:08,290 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_label_follows_the_data ... 
+2026-12-27 13:41:08,745 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_leave_type_without_approval_still_warns ... 
+2026-12-27 13:41:09,181 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_manager_is_told_once_through_the_approval_flow ... 
+2026-12-27 13:41:10,231 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_only_active_leaves_of_current_colleagues_count ... 
+2026-12-27 13:41:10,860 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_only_crowded_working_days_are_named ... 
+2026-12-27 13:41:11,281 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_over_the_threshold_labels_the_leave_and_tells_the_manager ... 
+2026-12-27 13:41:11,717 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_settings_page_saves_and_rejects_bad_values ... 
+2026-12-27 13:41:11,911 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_small_team_and_no_department ... 
+2026-12-27 13:41:12,191 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_threshold_comes_from_settings ... 
+2026-12-27 13:41:12,854 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_two_leaves_of_one_colleague_count_once ... 
+2026-12-27 13:41:13,282 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absence_warning: Starting TestTeamAbsenceWarning.test_vietnam_timezone_does_not_shift_the_day ... 
+2026-12-27 13:41:14,770 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absences: Starting TestTeamAbsences.test_asker_without_department_or_employee ... 
+2026-12-27 13:41:15,133 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absences: Starting TestTeamAbsences.test_dates_follow_the_employee_timezone ... 
+2026-12-27 13:41:15,288 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absences: Starting TestTeamAbsences.test_officer_does_not_get_type_or_reason_either ... 
+2026-12-27 13:41:15,547 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absences: Starting TestTeamAbsences.test_only_leaves_touching_the_range_sorted_by_start ... 
+2026-12-27 13:41:15,787 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absences: Starting TestTeamAbsences.test_other_department_refused_and_archived_are_left_out ... 
+2026-12-27 13:41:16,232 1 INFO hta_test odoo.addons.hr_timeoff_assistant.tests.test_team_absences: Starting TestTeamAbsences.test_plain_employee_sees_names_and_dates_only ... 
+2026-12-27 13:41:18,477 1 INFO hta_test odoo.service.server: 297 post-tests in 149.76s, 59069 queries 
+2026-12-27 13:41:18,479 1 INFO hta_test odoo.tests.stats: hr_timeoff_assistant: 387 tests 118.42s 58656 queries 
+2026-12-27 13:41:18,479 1 INFO hta_test odoo.tests.result: 0 failed, 0 error(s) of 297 tests when loading database 'hta_test' 
+Test Odoo: 297 ca đạt trong 229 giây.
+ĐẠT: mọi phần kiểm tra đều xanh.

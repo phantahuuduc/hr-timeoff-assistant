@@ -4,14 +4,14 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Đức — vùng 01, Team Leader & Delivery |
-| Phiên bản | 2.0 — 16/12/2026 |
+| Phiên bản | 2.1 — 29/12/2026 (đồng bộ với Jira, xem mục 8) |
 | Công cụ theo dõi | Jira, dự án `HTA` (phantahuuduc.atlassian.net) |
 | Khung thời gian | Phát triển từ buổi 5 đến buổi 19 (15 buổi), theo lịch chính thức của môn |
 | Tác giả | Đức (vùng 01) |
 | Người đóng góp | Đô (vùng 03), Khiêm (vùng 02) |
 | Reviewer nội bộ | Đức (vùng 01) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 16/12/2026 |
+| Ngày cập nhật | 29/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -105,7 +105,7 @@ Việc đã xong:
 | HTA-10 | Controller `chat/send`, `chat/history` | 3 | Đô | HTA-04 | `type='jsonrpc'`, `auth='user'`; trả JSON `{status, data/error}`; test HttpCase |
 | HTA-11 | Widget OWL ở systray | 5 | **Đức** | HTA-10 | Mở từ mọi màn hình Odoo; gửi và nhận tin nhắn; hiển thị lỗi thân thiện bằng tiếng Việt |
 | HTA-12 | Phân loại ý định ba nhãn | 3 | Đô | HTA-09 | Mô hình nhỏ trả JSON `{intent, confidence}`; 30 câu mẫu đúng ≥ 90% |
-| HTA-13 | Câu trả lời dự phòng | 2 | Hiếu | HTA-09 | Mỗi lỗi ở AI Research mục 7.2 có câu tiếng Việt riêng; test bằng `FakeLlmClient` |
+| HTA-13 | Câu trả lời dự phòng | 2 | **Đức** | HTA-09 | Mỗi lỗi ở AI Research mục 7.2 có câu tiếng Việt riêng; test bằng `FakeLlmClient` |
 | HTA-51 | Workflow CI trên GitHub Actions | 3 | **Tín** | — | `ruff` và test Odoo chạy trên mỗi PR; dùng ảnh `odoo:19.0`; không cần khóa API |
 | HTA-52 | Nhật ký khi quản trị đọc hội thoại người khác | 2 | **Đức** | HTA-10 | Bổ sung thiết kế vào SDS trước; ghi người đọc, hội thoại, chủ hội thoại, thời điểm; không ghi nội dung tin nhắn |
 | HTA-55 | Thống nhất quy trình Development của nhóm | 2 | **Đức** | — | `docs/planning/Quy_Trinh_Development.md`; cả 5 thành viên tự kể lại được quy trình bằng lời của mình |
@@ -120,7 +120,7 @@ Việc đã xong:
 |---|---|---|---|---|---|
 | HTA-14 | Tài liệu quy chế, nạp DOCX | 5 | Khiêm | HTA-04 | Tải DOCX ≤ 20 MB; trạng thái `draft`/`processing`/`indexed`/`failed`; thay bản cũ xóa embedding cũ |
 | HTA-15 | Tách đoạn và tạo embedding | 5 | Đô | HTA-14, HTA-02 | Đoạn 400 token, chồng 60; tiêu đề mục ở đầu đoạn; nạp Chroma theo lô 20; test unit cho bộ tách |
-| HTA-16 | Hỏi đáp có trích dẫn và ngưỡng | 5 | **Khiêm** | HTA-15 | k=5; `distance ≤ 0.38`; dưới ngưỡng thì từ chối kèm lý do; nguồn bấm mở được trong Odoo |
+| HTA-16 | Hỏi đáp có trích dẫn và ngưỡng | 5 | **Khiêm** | HTA-15 | k=5; độ tương đồng từ ngưỡng của mô hình embedding trở lên (E5: 0,85, DEC-18); dưới ngưỡng thì từ chối kèm lý do; nguồn bấm mở được trong Odoo |
 | HTA-17 | Bộ 50 câu hỏi vàng và 20 câu từ chối | 3 | Khiêm | HTA-14 | Câu hỏi và đáp án soạn từ tài liệu quy chế mẫu; lưu dạng JSON để script đánh giá dùng được |
 
 **Tổng Sprint 3:** 18 SP · Milestone: hỏi quy chế có trích dẫn hoạt động.
@@ -133,11 +133,11 @@ Việc đã xong:
 |---|---|---|---|---|---|
 | HTA-18 | Sổ đăng ký công cụ, vòng gọi | 5 | Đô | HTA-09 | Tối đa 3 lượt gọi mô hình; kiểm tra JSON Schema tham số; gọi tuần tự; ghi nhật ký mỗi lần gọi |
 | HTA-19 | `get_leave_balance` | 3 | **Khiêm** | HTA-18 | Gọi `get_allocation_data` bằng `env` người dùng; khớp 100% màn hình Time Off trên 30 ca |
-| HTA-20 | `check_leave_conflict` | 3 | **Khiêm** | HTA-18 | Ngày lễ từ `resource.calendar.leaves`; đồng nghiệp trùng từ `hr.leave.report.calendar` |
-| HTA-21 | `get_my_leave_requests` | 2 | **Tín** | HTA-18 | Tối đa 10 đơn gần nhất; trạng thái tiếng Việt cho 5 trạng thái Odoo 19 |
+| HTA-20 | `check_leave_conflict` | 3 | **Đô** | HTA-18 | Ngày lễ từ `resource.calendar.leaves`; đồng nghiệp trùng từ `hr.leave.report.calendar` |
+| HTA-21 | `get_my_leave_requests` | 2 | **Đức** | HTA-18 | Tối đa 10 đơn gần nhất; trạng thái tiếng Việt cho 5 trạng thái Odoo 19 |
 | HTA-22 | Chuẩn hóa ngày tương đối | 3 | Đô | HTA-18 | ✅ **Đã xong.** 20 mẫu test xanh |
 | HTA-54 | `leave_calculator` quy đổi số ngày nghỉ | 3 | **Đức** | HTA-18 | Bản ghi ảo `hr.leave.new()` rồi đọc `number_of_days`; không tự cộng trừ ngày; test 6 ca gồm nửa ngày và trùng lễ |
-| HTA-23 | Bản nháp và thẻ xác nhận | 5 | **Đức** | HTA-19, HTA-20, HTA-54 | `prepare_leave_request` tạo bản nháp hết hạn 15 phút; thẻ hiện loại phép, ngày, số dư sau đơn, cảnh báo |
+| HTA-23 | Bản nháp đơn nghỉ (phần máy chủ; thẻ xác nhận ở HTA-67) | 5 | **Đức** | HTA-18, HTA-20, HTA-54 | `prepare_leave_request` tạo bản nháp hết hạn 15 phút; trả đủ dữ liệu cho thẻ: loại phép, ngày, số ngày, số dư sau đơn (cảnh báo ở HTA-73) |
 | HTA-24 | Xác nhận và tạo đơn | 3 | **Tín** | HTA-23 | Bản nháp còn hạn, chưa dùng; tạo `hr.leave` bằng quyền người dùng; dịch `ValidationError` sang tiếng Việt |
 | HTA-25 | Rút đơn đang chờ duyệt | 3 | **Tín** | HTA-24 | Xác nhận hai bước; `unlink` đơn `confirm` của mình; đơn đã duyệt → hướng dẫn vào Odoo |
 
@@ -151,8 +151,8 @@ Việc đã xong:
 |---|---|---|---|---|---|
 | HTA-26 | `get_pending_approvals` | 3 | Đô | HTA-18 | Đơn `confirm` của cấp dưới qua record rule `responsible`; không có công cụ duyệt |
 | HTA-27 | Tóm tắt ngữ cảnh trên chatter | 3 | Khiêm | HTA-26 | Bốn chỉ số tính bằng ORM; `message_post` khi đơn vào `confirm`; test TransactionCase |
-| HTA-28 | Lọc dữ liệu gửi ra ngoài | 3 | Hiếu | HTA-18 | `sanitize()` với tên trường Odoo 19; test khẳng định prompt không chứa khóa cấm |
-| HTA-29 | Nhật ký không chứa định danh | 2 | Hiếu | HTA-18 | Lưu loại thao tác, thời gian, kết quả; không lưu nguyên văn câu hỏi; test kiểm tra |
+| HTA-28 | Lọc dữ liệu gửi ra ngoài | 3 | **Đô** | HTA-18 | `sanitize()` với tên trường Odoo 19; test khẳng định prompt không chứa khóa cấm |
+| HTA-29 | Nhật ký không chứa định danh | 2 | **Đô** | HTA-18 | Lưu loại thao tác, thời gian, kết quả; không lưu nguyên văn câu hỏi; test kiểm tra |
 | HTA-53 | Màn hình danh sách nhật ký gọi công cụ | 3 | **Đô** | HTA-29 | View `<list>` lọc theo người dùng, công cụ, khoảng thời gian, trạng thái; form chỉ-đọc; menu theo đúng ACL |
 
 **Tổng Sprint 5:** 14 SP · Milestone: quản lý thấy đơn chờ; bảo mật đạt; quản trị truy vết được sự cố.
@@ -294,3 +294,58 @@ HTA-01 ─┬─► HTA-02 ─────────────────�
 | Một thành viên vắng dài | Không có commit 2 buổi liên tiếp | Vùng 01 chia lại việc trong buổi kế tiếp |
 | Sprint 4 quá tải cho Đô | Đô chưa xong HTA-19/20 cuối buổi 11 | Tín hỗ trợ HTA-21; Hiếu viết test trước cho HTA-19/20 |
 | CI chưa sẵn sàng lâu | HTA-08 chưa xong cuối buổi 6 | Hiếu dành trọn buổi 6 cho CI; vùng 01 hỗ trợ cấu hình GitHub Actions |
+
+---
+
+## 8. Đồng bộ với Jira ngày 29/12/2026
+
+Jira là nguồn đúng về trạng thái và story point. Số dưới đây chốt lúc 08:45 ngày 29/12/2026, không tính Epic. Cột SP ở mục 4 giữ số kế hoạch ban đầu để so được chênh lệch.
+
+### Vì sao Jira có nhiều SP hơn kế hoạch
+
+| Sprint | Kế hoạch 2.0 | Jira | Chênh | Việc phát sinh | Đổi SP |
+|---|---|---|---|---|---|
+| 1 | 19 | 19 | 0 | — | — |
+| 2 | 23 | 37 | +14 | HTA-56 đến HTA-61: góp ý của mentor về tài liệu, chia test, thông điệp commit | — |
+| 3 | 18 | 21 | +3 | HTA-62 (5): lớp gọi AI thật | HTA-17: 3 → 1 |
+| 4 | 30 | 56 | +26 | HTA-63, 64, 65, 67, 71, 72, 73 (18); HTA-80 đến HTA-84 (10): sửa lỗi và bổ sung bằng chứng | HTA-23: 5 → 3 (phần giao diện sang HTA-67) |
+| 5 | 14 | 33 | +19 | HTA-68, 69, 74, 75, 76, 77, 78, 79 | — |
+| 6 | 13 | 12 | −1 | HTA-70 (3) | HTA-30, HTA-31: 5 → 3 |
+| 7 | 11 | 14 | +3 | HTA-66 (3) | — |
+| **Tổng** | **128** | **192** | **+64** | | |
+
+Mentor đối chiếu Sprint 1–4 ngày 28/12: kế hoạch 90 SP, Jira 123 SP. Sau khi thêm HTA-80 đến HTA-84, Jira là 133 SP.
+
+### Tiến độ theo Sprint
+
+| Sprint | Ticket xong | SP xong |
+|---|---|---|
+| 1 | 8/8 | 19/19 |
+| 2 | 14/14 | 37/37 |
+| 3 | 5/5 | 21/21 |
+| 4 | 11/21 | 33/56 |
+| 5 | 7/13 | 18/33 |
+| 6 | 3/4 | 9/12 |
+| 7 | 0/4 | 0/14 |
+| Chưa gắn Sprint | 7/7 | không có SP |
+| **Tổng** | **55/76** | **137/192** |
+
+### Đổi người phụ trách
+
+| Ticket | Từ | Sang | Lý do |
+|---|---|---|---|
+| HTA-21 | Tín | Đức | Tín đang giữ 7 ticket (20 SP), trong đó HTA-24 và HTA-25 chặn luồng tạo đơn |
+| HTA-20 | Khiêm | Đô | Đã đổi trước đó trên Jira, ghi lại cho khớp |
+| HTA-13 | Hiếu | Đức | Như trên |
+| HTA-28, HTA-29 | Hiếu | Đô | Như trên |
+
+### Còn thiếu
+
+- Ngày bắt đầu, ngày kết thúc của từng Sprint và due date: chờ lịch học chính thức theo ngày.
+- Original Estimate theo giờ: chờ nhóm thống nhất số giờ làm được mỗi tuần.
+
+### Quy ước báo cáo tiến độ
+
+1. Ghi rõ giờ chốt số liệu.
+2. Báo cả ticket và SP, tách theo từng Sprint.
+3. Ticket ở *In Progress* từ lúc bắt đầu làm tới khi PR được merge. Mở PR mà Jira còn *To Do* là sai.
