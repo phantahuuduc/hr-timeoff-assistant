@@ -22,8 +22,9 @@ DECIDE_IN_ODOO = (
     description=(
         "Liệt kê các đơn nghỉ của nhân viên đang chờ người đang hỏi duyệt, kèm liên kết mở từng đơn. Người dùng nhờ "
         "duyệt hoặc từ chối đơn (\"duyệt giúp tôi\", \"duyệt hết đi\") thì cũng gọi ngay công cụ này, đừng trả lời là "
-        "chưa hỗ trợ: kết quả đã có liên kết và lời giải thích để họ tự bấm duyệt. Không dùng để xem đơn của chính "
-        "người hỏi."
+        "chưa hỗ trợ: kết quả đã có liên kết và lời giải thích để họ tự bấm duyệt. Hỏi về đơn của một nhân viên (\"tóm "
+        "tắt đơn của An\", \"có nên duyệt đơn của An không\") hay đơn chờ duyệt của phòng, của công ty thì cũng gọi. "
+        "Không dùng để xem đơn của chính người hỏi."
     ),
     schema={"type": "object", "properties": {}, "required": []},
     group="hr_holidays.group_hr_holidays_responsible",
