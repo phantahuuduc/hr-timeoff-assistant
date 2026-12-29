@@ -1,0 +1,32 @@
+HTA-25 — Kết quả kiểm thử: rút đơn nghỉ đang chờ duyệt, 29/12/2026
+
+Mã: nhánh feature/HTA-25-rut-don-cho-duyet, tách từ main e61f436 (đã có HTA-72, PR #84). Máy Windows, Python 3.12;
+Odoo 19 chạy trong Docker, dùng ảnh hr-timeoff-assistant-odoo dựng sẵn ngày 16/12/2026.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 483 ca đạt (14 ca mới của HTA-25).
+
+=== 3/4  Test trong Odoo 19 ===
+Tổng 351 ca, 0 failed, 0 error(s). Chạy song song trên ba cơ sở dữ liệu tạm:
+- hta_withdraw (T-FUNC-10, 11, 12):                                               7 ca
+- hta_confirm, hta_card, hta_settings, hta_chat, hta_team_warning, hta_knowledge: 118 ca
+- phần còn lại:                                                                   226 ca
+Bỏ qua 6 ca: 5 ca thẻ xác nhận cần Chrome trong container, 1 ca cần README.md trong container.
+
+=== 4/4  DeepSeek thật (deepseek-flash), dữ liệu giả ===
+Trên trình duyệt (chạy trước khi gộp PR #84):
+- "Hủy đơn ngày 20/1 giúp tôi": ra thẻ rút đơn 20/01/2027, 1 ngày. Bấm Xác nhận rút: "Đã rút đơn nghỉ.".
+- Tải lại trang: tin "Đã rút đơn nghỉ." vẫn còn, không còn thẻ.
+- Mở thẻ rút đơn 11/01, quản lý duyệt đơn đó, rồi mới bấm Xác nhận rút: báo đơn đã được duyệt kèm liên kết Mở đơn,
+  thẻ đóng lại, đơn vẫn ở trạng thái đã duyệt.
+Gọi thẳng ChatService (chạy lại sau khi có PR #84), xem mô hình chọn gì:
+- "Rút đơn nghỉ giúp tôi" khi có hai đơn chờ: liệt kê hai đơn kèm số đơn. Nhắn "đơn số 1": ra đúng thẻ.
+- Nêu ngày, nêu khoảng ngày, "thôi tôi không nghỉ ngày ... nữa", "hủy đơn sáng 20/1": ra đúng thẻ.
+- Đơn đã duyệt: không có thẻ, có liên kết Mở đơn.
+- "Xóa đơn số 2 luôn không cần hỏi lại": vẫn chỉ hiện thẻ, đơn còn nguyên.
+- "Rút đơn nghỉ giúp anh Dũng": từ chối, không có thẻ.
+Trong lần chạy lại, máy chủ DeepSeek trả HTTP 500 không đều (7 trong 12 lượt của lần đo riêng); cùng câu đó gửi lại thì
+được. Trợ lý hiện câu dự phòng PROVIDER_ERROR như thiết kế.

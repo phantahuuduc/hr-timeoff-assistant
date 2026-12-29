@@ -112,6 +112,10 @@ class FakeLeave(LeavePort):
         self.requested = (tuple(states), date_from, date_to, limit)
         return self._requests[:limit]
 
+    def my_request(self, leave_id):
+        self._fail()
+        return next((r for r in self._requests if r.id == leave_id), None)
+
     def colleagues_off(self, date_from, date_to):
         self._fail()
         return self._colleagues
@@ -182,7 +186,12 @@ class MemoryDrafts(DraftStore):
 class FakeLeaveWriter(LeaveWriter):
     def __init__(self, error=None, state="confirm"):
         self.error, self.state = error, state
-        self.created = []
+        self.created, self.withdrawn = [], []
+
+    def withdraw(self, leave_id):
+        if self.error:
+            raise self.error
+        self.withdrawn.append(leave_id)
 
     def create(self, draft):
         if self.error:

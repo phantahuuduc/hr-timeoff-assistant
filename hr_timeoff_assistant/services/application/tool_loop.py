@@ -51,6 +51,8 @@ SOMEONE_ELSE_REPLY = (
     "Tôi chỉ lập được đơn nghỉ đứng tên anh/chị, không lập được cho người khác. Người đó tự nhắn trợ lý hoặc tự tạo "
     "đơn trên Time Off giúp nhé. Nếu là đơn của chính anh/chị, anh/chị nhắn lại \"cho tôi nghỉ...\" kèm loại phép và "
     "ngày.")
+WITHDRAW_SOMEONE_ELSE_REPLY = (
+    "Tôi chỉ rút được đơn của chính anh/chị. Đồng nghiệp cần tự rút đơn bằng tài khoản của họ.")
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
     "TOOL_NOT_ALLOWED": (
@@ -181,10 +183,8 @@ class ToolLoop:
         error_code = None
         try:
             spec, clean = self.registry.prepare(self.ctx, name, arguments)
-            if spec.requires_confirmation and "date_from" in clean and asks_for_someone_else(said):
-                raise ToolError("NOT_FOR_SELF", SOMEONE_ELSE_REPLY)
-            if spec.requires_confirmation and "date_from" in clean and asks_for_partial_day(said, self.today):
-                raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
+            if spec.requires_confirmation:
+                self._check_request(spec, clean, said)
             if spec.fresh_dates and dates.carried:
                 clean = {key: value for key, value in clean.items() if spec.properties[key].get("format") != "date"}
             self._check_leave_type(spec, clean, said)
@@ -202,6 +202,21 @@ class ToolLoop:
             shown = name if known else "unknown_tool"
             self.log.record("tool", shown, arguments=masked, error_code=error_code, duration_ms=_elapsed(started))
             out["tool_calls"].append({"name": shown, "arguments": masked, "error_code": error_code})
+
+    def _check_request(self, spec: ToolSpec, arguments: dict, said: list[str]) -> None:
+        """Việc trợ lý không lập thẻ: đơn của người khác, đơn nửa ngày hoặc theo giờ."""
+        if "leave_id" in spec.properties:
+            # Rút đơn (HTA-25). Chỉ xét câu hiện tại: câu trước nhờ lập đơn hộ thì không liên quan tới đơn đang rút.
+            # Đơn "nghỉ sáng thứ Sáu" vẫn rút được nên không xét nửa ngày.
+            if asks_for_someone_else(said[:1]):
+                raise ToolError("NOT_FOR_SELF", WITHDRAW_SOMEONE_ELSE_REPLY)
+            return
+        if "date_from" not in arguments:
+            return
+        if asks_for_someone_else(said):
+            raise ToolError("NOT_FOR_SELF", SOMEONE_ELSE_REPLY)
+        if asks_for_partial_day(said, self.today):
+            raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
 
     def _check_leave_type(self, spec: ToolSpec, arguments: dict, said: list[str]) -> None:
         """Không để mô hình tự chọn loại phép thay người dùng (HTA-81). Chỉ xét công cụ lập đơn."""

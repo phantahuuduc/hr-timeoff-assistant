@@ -115,7 +115,7 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
 
 
 def leave_request_service(env) -> LeaveRequestService:
-    """Gửi hoặc hủy bản nháp khi người dùng bấm nút trên thẻ (HTA-24). Không cần cấu hình AI."""
+    """Gửi, hủy bản nháp hoặc rút đơn khi người dùng bấm nút trên thẻ (HTA-24, HTA-25). Không cần cấu hình AI."""
     return LeaveRequestService(
         OdooSession(env), OdooDraftStore(env), OdooLeave(env), OdooLeaveWriter(env),
         OdooConversationStore(env),

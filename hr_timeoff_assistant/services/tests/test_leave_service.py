@@ -1,4 +1,5 @@
-"""Kiểm thử HTA-24 với cổng giả: gửi và hủy bản nháp (T-FUNC-04, T-FUNC-05, T-FUNC-06, T-SEC-07).
+"""Kiểm thử HTA-24, HTA-25 với cổng giả: gửi và hủy bản nháp, rút đơn (T-FUNC-04, T-FUNC-05, T-FUNC-06, T-FUNC-10,
+T-FUNC-11, T-FUNC-12, T-SEC-07).
 
 Chạy từ thư mục hr_timeoff_assistant:
     python -m unittest services.tests.test_leave_service
@@ -17,13 +18,17 @@ from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveCalculatorError
 from ..ports.call_log import CallLog
 from ..ports.drafts import StoredDraft
-from ..ports.leave import LeaveBalance, OwnLeave
+from ..ports.leave import LeaveBalance, LeaveRecord, OwnLeave
 from ..ports.leave_writer import LeaveRefused
 from .fakes import FakeEnv, FakeLeave, FakeLeaveWriter, MemoryConversations, MemoryDrafts
 
 DRAFT = StoredDraft(
     id=17, state="pending", is_overdue=False, leave_type_id=3, leave_type="Phép năm", requires_allocation=True,
     date_from=date(2026, 12, 28), date_to=date(2026, 12, 29), reason="Đi khám bệnh", conversation_id=5)
+
+
+LEAVE = LeaveRecord(88, "Phép năm", date(2026, 12, 28), date(2026, 12, 29), 2.0, "confirm", "/odoo/time-off/88",
+                    ("Trần Thị Quản Lý",))
 
 
 class MemoryLog(CallLog):
@@ -182,6 +187,55 @@ class TestLeaveRequestService(unittest.TestCase):
 
     def test_tools_cannot_reach_the_writer(self):  # BR-02
         self.assertEqual({f.name for f in fields(ToolContext)}, {"session", "leave", "approvals", "drafts"})
+
+    # --- rút đơn đang chờ duyệt (HTA-25) --------------------------------------------
+
+    def withdrawal(self, writer=None, **change):
+        return self.service(leave=FakeLeave(requests=[replace(LEAVE, **change)]), writer=writer)
+
+    def test_withdraw_deletes_the_waiting_leave(self):  # T-FUNC-10
+        for state in ("confirm", "validate1"):
+            with self.subTest(state):
+                result = self.withdrawal(state=state).withdraw(88)
+                self.assertEqual(result, {"leave_id": 88, "withdrawn": True})
+                self.assertEqual(self.writer.withdrawn, [88])
+                self.assertEqual(self.conversations.data[5], [{"role": "assistant", "body": "Đã rút đơn nghỉ."}])
+                self.assertEqual(self.log.rows, [("tool", "withdraw_leave_request", {
+                    "leave_id": 88, "date_from": "2026-12-28", "date_to": "2026-12-29"}, None)])
+                self.assertEqual(self.log_conversations, [5])
+
+    def test_withdraw_without_an_open_conversation(self):
+        service = self.withdrawal()
+        self.conversations.data.clear()
+        self.assertTrue(service.withdraw(88)["withdrawn"])
+        self.assertEqual(self.log_conversations, [None])
+
+    def test_what_cannot_be_withdrawn(self):  # T-FUNC-11
+        cases = (({"state": "validate"}, "đã được duyệt"), ({"state": "refuse"}, "bị từ chối"),
+                 ({"state": "cancel"}, "đã hủy"), ({"date_from": date(2026, 12, 21)}, "ngày nghỉ đã qua"))
+        for change, expected in cases:
+            with self.subTest(expected):
+                service = self.withdrawal(**change)
+                message = self.refused(lambda s=service: s.withdraw(88), "LEAVE_NOT_WITHDRAWABLE")
+                self.assertIn(expected, message)
+                self.assertIn("[Mở đơn](/odoo/time-off/88)", message)
+                self.assertEqual((self.writer.withdrawn, self.conversations.data[5]), ([], []))
+
+    def test_leave_starting_today_can_still_be_withdrawn(self):
+        self.assertTrue(self.withdrawal(date_from=date(2026, 12, 22)).withdraw(88)["withdrawn"])
+
+    def test_odoo_refuses_the_withdrawal(self):
+        service = self.withdrawal(writer=FakeLeaveWriter(error=LeaveRefused()))
+        message = self.refused(lambda: service.withdraw(88), "LEAVE_NOT_WITHDRAWABLE")
+        self.assertIn("[Mở đơn](/odoo/time-off/88)", message)
+        self.assertEqual(self.conversations.data[5], [])
+
+    def test_unknown_leave_is_forbidden(self):  # T-FUNC-12
+        for leave in (FakeLeave(), FakeLeave(error=LeaveCalculatorError("NO_EMPLOYEE"))):
+            service = self.service(leave=leave)
+            self.assertIn("không tìm thấy", self.refused(lambda s=service: s.withdraw(88), "FORBIDDEN"))
+            self.assertEqual(self.log.rows[-1][2], {"leave_id": 88})
+            self.assertEqual(self.writer.withdrawn, [])
 
     # --- hiện lại thẻ khi tải lại trang (HTA-83, T-CHAT-07) ------------------------
 
