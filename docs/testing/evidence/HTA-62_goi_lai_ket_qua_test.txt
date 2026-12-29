@@ -1,0 +1,25 @@
+HTA-62 — Kết quả kiểm thử phần gọi lại khi DeepSeek lỗi, 29/12/2026, trên main e61f436
+
+=== ruff ===
+All checks passed!
+
+=== Test thuần Python ===
+services/tests: 472 ca, OK. leave_rules/tests: 26 ca, OK.
+Với mã cũ, 6 ca của test_deepseek_client đỏ (3 ca mới của TestDeepSeekRetry báo lỗi, 1 ca mới và 2 ca sửa lại không đạt).
+
+=== Test trong Odoo 19 (cài mới, --test-tags /hr_timeoff_assistant) ===
+2026-12-29 09:31:20,914 1 INFO hta_test_h62 odoo.service.server: 344 post-tests in 63.88s, 73433 queries
+2026-12-29 09:31:20,915 1 INFO hta_test_h62 odoo.tests.result: 0 failed, 0 error(s) of 344 tests when loading database 'hta_test_h62'
+
+=== SDK openai thật gọi tới máy chủ giả trên máy ===
+500 hai lần rồi được                       -> ok, 3 lượt, 1.0 giây
+500 sau 11 giây, lượt song song được       -> ok, 2 lượt, 3.0 giây
+401 khóa sai                               -> LlmAuthError (PROVIDER_ERROR), 1 lượt, 0.0 giây
+402 hết tiền                               -> LlmAuthError (PROVIDER_ERROR), 1 lượt, 0.0 giây
+429 quá tải                                -> LlmRateLimited (PROVIDER_RATE_LIMITED), 1 lượt, 0.0 giây
+500 mọi lượt                               -> LlmError (PROVIDER_ERROR), 4 lượt, 0.9 giây
+Mọi lượt đều treo                          -> LlmTimeout (PROVIDER_TIMEOUT), 4 lượt, 20.0 giây
+
+=== DeepSeek thật ===
+60 lượt (30 phân loại, 30 chọn công cụ), 4 lượt song song: đúng 60/60, giữa 0,4 giây, chậm nhất 1,0 giây, không lượt nào phải gọi lại.
+Lúc đo DeepSeek không trả lỗi 500 nào, nên phần gọi lại chỉ được kiểm bằng máy chủ giả ở trên.

@@ -9,11 +9,14 @@ Completions; lỗi giả có ``__module__`` là ``openai._exceptions`` để gi�
 import json
 import os
 import sys
+import threading
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from services.adapters.deepseek_llm import BASE_URL, DeepSeekClient
+from services.adapters import deepseek_llm
+from services.adapters.deepseek_llm import BASE_URL, MAX_ATTEMPTS, DeepSeekClient
 from services.adapters.llm_factory import create_llm_client
 from services.application.tool_loop import ToolLoop
 from services.application.tool_registry import ToolRegistry
@@ -148,10 +151,12 @@ class TestDeepSeekGenerate(unittest.TestCase):
         ])
 
     def test_incomplete_answer_is_not_returned(self):
-        for reason in ("length", "insufficient_system_resource"):
-            with self.subTest(reason=reason), self.assertRaises(LlmBadResponse) as caught:
-                _client(_reply("Anh/chị còn", finish=reason))[0].generate("hệ thống", USER)
+        for reason, attempts in (("length", 1), ("insufficient_system_resource", MAX_ATTEMPTS)):
+            client, sdk = _client(*[_reply("Anh/chị còn", finish=reason)] * MAX_ATTEMPTS)
+            with self.subTest(reason=reason), _no_pause(), self.assertRaises(LlmBadResponse) as caught:
+                client.generate("hệ thống", USER)
             self.assertIn(reason, str(caught.exception))
+            self.assertEqual(len(sdk.requests), attempts)
         with self.assertRaises(LlmBadResponse):
             _client(SimpleNamespace(choices=[], usage=None))[0].generate("hệ thống", USER)
 
@@ -178,30 +183,82 @@ class _NullLog(CallLog):
 
 class TestDeepSeekErrors(unittest.TestCase):
     def test_sdk_errors_become_port_errors_without_key(self):
-        cases = ((_sdk_error("AuthenticationError", 401), LlmAuthError),
-                 (_sdk_error("PermissionDeniedError", 403), LlmAuthError),
-                 (_sdk_error("APIStatusError", 402), LlmAuthError),  # hết số dư
-                 (_sdk_error("RateLimitError", 429), LlmRateLimited),
-                 (_sdk_error("InternalServerError", 503), LlmError))
-        for error, expected in cases:
-            client, sdk = _client(error)
-            with self.subTest(expected=expected), self.assertRaises(LlmError) as caught:
+        cases = ((_sdk_error("AuthenticationError", 401), LlmAuthError, 1),
+                 (_sdk_error("PermissionDeniedError", 403), LlmAuthError, 1),
+                 (_sdk_error("APIStatusError", 402), LlmAuthError, 1),  # hết số dư
+                 (_sdk_error("RateLimitError", 429), LlmRateLimited, 1),
+                 (_sdk_error("InternalServerError", 503), LlmError, MAX_ATTEMPTS),
+                 (_timeout(), LlmTimeout, MAX_ATTEMPTS))
+        for error, expected, attempts in cases:
+            client, sdk = _client(*[error] * MAX_ATTEMPTS)
+            with self.subTest(expected=expected), _no_pause(), self.assertRaises(LlmError) as caught:
                 client.classify("hỏi")
             self.assertIs(type(caught.exception), expected)
             self.assertIn("DeepSeek", str(caught.exception))
             self.assertNotIn(FAKE_KEY, str(caught.exception))
             self.assertIsNone(caught.exception.__cause__)
-            self.assertEqual(len(sdk.requests), 1)
-
-    def test_timeout_is_retried_once(self):
-        client, sdk = _client(_timeout(), _timeout())
-        with self.assertRaises(LlmTimeout):
-            client.classify("hỏi")
-        self.assertEqual(len(sdk.requests), 2)
+            self.assertEqual(len(sdk.requests), attempts)
 
     def test_non_sdk_errors_are_not_swallowed(self):
         with self.assertRaises(KeyError):
             _client(KeyError("lỗi lập trình"))[0].classify("hỏi")
+
+
+class TestDeepSeekRetry(unittest.TestCase):
+    """29/12/2026: DeepSeek trả 500 cho 7/33 lượt gọi, có lượt 15 giây sau mới báo lỗi."""
+
+    def test_server_errors_are_retried_until_an_answer(self):
+        client, sdk = _client(_sdk_error("InternalServerError", 500), _timeout(),
+                              _reply("dở", finish="insufficient_system_resource"), _reply("Còn 9 ngày."))
+        with _no_pause():
+            self.assertEqual(client.generate("hệ thống", USER)["text"], "Còn 9 ngày.")
+        self.assertEqual(len(sdk.requests), 4)
+
+    def test_slow_request_gets_a_parallel_one(self):
+        sdk = _SlowFirst(_reply("Còn 9 ngày."))
+        self.addCleanup(sdk.release.set)
+        with mock.patch.object(deepseek_llm, "HEDGE_AFTER", 0.02):
+            out = DeepSeekClient(api_key=FAKE_KEY, sdk_client=sdk).generate("hệ thống", USER)
+        self.assertEqual((out["text"], len(sdk.requests)), ("Còn 9 ngày.", 2))
+
+    def test_rate_limit_on_the_parallel_request_does_not_lose_the_first(self):
+        sdk = _SlowFirst(_sdk_error("RateLimitError", 429), first=_reply("Còn 9 ngày."))
+        self.addCleanup(sdk.release.set)
+        with mock.patch.object(deepseek_llm, "HEDGE_AFTER", 0.02):
+            threading.Timer(0.2, sdk.release.set).start()
+            out = DeepSeekClient(api_key=FAKE_KEY, sdk_client=sdk).generate("hệ thống", USER)
+        # Bị 429 thì thôi gửi thêm, nhưng vẫn chờ lượt đầu.
+        self.assertEqual((out["text"], len(sdk.requests)), ("Còn 9 ngày.", 2))
+
+    def test_timeout_covers_all_attempts_together(self):  # NFR-04
+        sdk = _SlowFirst(None, always_slow=True)
+        self.addCleanup(sdk.release.set)
+        client = DeepSeekClient(api_key=FAKE_KEY, sdk_client=sdk)
+        client.TIMEOUT = 0.2
+        start = time.monotonic()
+        with mock.patch.object(deepseek_llm, "HEDGE_AFTER", 0.02), _no_pause(), self.assertRaises(LlmTimeout):
+            client.classify("hỏi")
+        self.assertLess(time.monotonic() - start, 2)
+        self.assertEqual(len(sdk.requests), MAX_ATTEMPTS)
+
+
+def _no_pause():
+    return mock.patch.object(deepseek_llm, "RETRY_PAUSE", 0)
+
+
+class _SlowFirst(FakeSdk):
+    """Lượt đầu (hoặc mọi lượt) treo tới khi test gọi ``release.set()``."""
+
+    def __init__(self, *results, first=None, always_slow=False):
+        super().__init__(*results)
+        self.first, self.always_slow, self.release = first, always_slow, threading.Event()
+
+    def _create(self, **kwargs):
+        if self.requests and not self.always_slow:
+            return super()._create(**kwargs)
+        self.requests.append(kwargs)
+        self.release.wait(10)
+        return self.first
 
 
 class TestDeepSeekEmbedding(unittest.TestCase):

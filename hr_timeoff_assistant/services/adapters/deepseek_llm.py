@@ -10,11 +10,17 @@ DeepSeek nhận đúng khuôn Chat Completions của OpenAI nên dùng lại SDK
 from __future__ import annotations
 
 import json
+import logging
 import os
+import time
+from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from typing import Any
 
-from ..ports.llm import CLASSIFY_PROMPT, LlmBadResponse, LlmClient, LlmNotConfigured
+from ..ports.llm import CLASSIFY_PROMPT, LlmBadResponse, LlmClient, LlmNotConfigured, LlmTimeout
 from .openai_llm import translate_openai_error
+
+_logger = logging.getLogger(__name__)
 
 BASE_URL = "https://api.deepseek.com"
 # Đổi mô hình bằng biến môi trường DEEPSEEK_MODEL, không cần sửa mã.
@@ -25,10 +31,19 @@ NO_THINKING = {"thinking": {"type": "disabled"}}
 MAX_TOKENS = {"classify": 200, "generate": 2048}
 # Phản hồi dừng vì các lý do này là dở dang, không được dùng như bản hoàn chỉnh.
 INCOMPLETE = ("length", "insufficient_system_resource")
+# Ngày 29/12/2026 DeepSeek trả lỗi 500 cho 7/33 lượt gọi, có lượt sau 15 giây mới báo lỗi, trong khi lượt
+# tốt xong trong khoảng 1 giây. Gọi mô hình không ghi gì vào Odoo nên gửi thêm lượt song song là an toàn.
+MAX_ATTEMPTS = 4
+HEDGE_AFTER = 3.0  # giây chờ trước khi gửi thêm một lượt
+RETRY_PAUSE = 0.3  # giây nghỉ sau một lượt lỗi
 
 
 class DeepSeekClient(LlmClient):
-    """Thử lại do lớp cha lo (đúng 1 lần khi quá thời gian chờ), nên SDK đặt ``max_retries=0``."""
+    """Gọi lại do ``_first_reply`` lo, nên SDK đặt ``max_retries=0`` và lớp cha không thử lại.
+
+    ``TIMEOUT`` là hạn chung cho mọi lượt của một lần gọi, không phải cho từng lượt (NFR-04)."""
+
+    MAX_RETRY = 0
 
     def __init__(self, *, api_key: str, model: str | None = None, sdk_client: Any = None,
                  temperature: float | None = None, max_output_tokens: int | None = None):
@@ -99,7 +114,8 @@ class DeepSeekClient(LlmClient):
         """Gọi Chat Completions, trả ``(lựa chọn đầu tiên, usage)``."""
         sdk = self._sdk()
         try:
-            reply = sdk.chat.completions.create(model=self.model, extra_body=NO_THINKING, **params)
+            reply = self._first_reply(
+                lambda: sdk.chat.completions.create(model=self.model, extra_body=NO_THINKING, **params))
         except Exception as exc:
             error = translate_openai_error(exc, "DeepSeek")
             if error is None:
@@ -111,6 +127,55 @@ class DeepSeekClient(LlmClient):
         if choice.finish_reason in INCOMPLETE:
             raise LlmBadResponse(f"{step} bị cắt giữa chừng ({choice.finish_reason}).")
         return choice, reply.usage
+
+    def _first_reply(self, call: Callable[[], Any]) -> Any:
+        """Trả kết quả của lượt gọi thành công đầu tiên.
+
+        Gửi thêm một lượt khi lượt trước lỗi phía máy chủ, hoặc khi chờ ``HEDGE_AFTER`` giây chưa xong.
+        Lỗi mà gọi lại cũng vô ích (khóa sai, hết tiền, 429) thì không gửi thêm lượt nào."""
+        end = time.monotonic() + self.TIMEOUT
+        pool = ThreadPoolExecutor(MAX_ATTEMPTS, thread_name_prefix="deepseek")
+        try:
+            running = {pool.submit(call)}
+            sent, can_retry, outcome = 1, True, None
+            while running:
+                left = end - time.monotonic()
+                if left <= 0:
+                    break
+                can_send = can_retry and sent < MAX_ATTEMPTS
+                done, running = wait(running, timeout=min(HEDGE_AFTER, left) if can_send else left,
+                                     return_when=FIRST_COMPLETED)
+                for future in done:
+                    error = future.exception()
+                    if error is None and not is_overloaded(future.result()):
+                        return future.result()
+                    if error is not None and not is_server_error(error):
+                        can_retry = False
+                    outcome = future
+                if can_retry and sent < MAX_ATTEMPTS and time.monotonic() + RETRY_PAUSE < end:
+                    if done:
+                        time.sleep(RETRY_PAUSE)
+                    sent += 1
+                    # Chỉ ghi loại lỗi: câu lỗi gốc có thể chứa khóa (SDS 8.2.2).
+                    _logger.info("DeepSeek %s, gửi lượt %d.", "lỗi" if done else "chậm", sent)
+                    running.add(pool.submit(call))
+            if outcome is None:
+                raise LlmTimeout(f"DeepSeek không trả lời trong {self.TIMEOUT} giây.")
+            return outcome.result()  # lỗi của lượt cuối, hoặc phản hồi dở dang để _create báo lỗi
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+
+def is_server_error(exc: BaseException) -> bool:
+    """Lỗi 5xx hoặc lỗi đường truyền của SDK. So theo tên lớp để không phải import SDK."""
+    if (getattr(exc, "status_code", None) or 0) >= 500:
+        return True
+    return any(cls.__name__ == "APIConnectionError" for cls in type(exc).__mro__)
+
+
+def is_overloaded(reply: Any) -> bool:
+    """DeepSeek dừng giữa chừng vì thiếu tài nguyên: gọi lại thì có thể được."""
+    return bool(reply.choices) and reply.choices[0].finish_reason == "insufficient_system_resource"
 
 
 def to_chat_message(message: dict) -> dict:
