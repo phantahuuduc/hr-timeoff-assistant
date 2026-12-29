@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.34 |
+| Phiên bản hiện hành | 1.36 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -130,7 +130,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | **Cổng** | **Lõi hỏi được gì** | **Cài đặt** | **Trạng thái** |
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
-| `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
+| `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch; `people()` trả tên người hỏi và tên đồng nghiệp để nhận ra câu nói về người khác (HTA-72) | `OdooSession` | Đã có |
 | `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
@@ -1228,7 +1228,7 @@ class ToolRegistry:
     def tool(self, name, description, schema, *,
              requires_confirmation=False, writes_data=False,
              group=None, expose_to_model=True,
-             exact_dates=True, direct_answer=False): ...
+             exact_dates=True, direct_answer=False, about_others=False): ...
 
     # chỉ gồm công cụ người gọi được dùng
     def declarations(self, ctx): ...
@@ -1246,6 +1246,7 @@ tool = registry.tool
 - Tham số đầu là `ctx` kiểu `ToolContext`: chỉ có cổng, không có `env`. Hàm trả dict. Cổng ném `LeaveCalculatorError` thì sổ đăng ký tự đổi thành mã lỗi và câu tiếng Việt. Lỗi nghiệp vụ khác trả `{"error": "MÃ_LỖI", "message": "câu tiếng Việt"}`; `message` bỏ trống được nếu mã đã có câu sẵn trong `tool_loop.ERROR_REPLIES`.
 - Công cụ `requires_confirmation` trả `{"pending_action": {"kind": …}, "answer": "…"}` theo mục 7.4. Khi không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường.
 - Công cụ bắt buộc có `date_from`, `date_to` chỉ chạy khi ngày khớp câu hỏi (mục 5.4.3). Công cụ chỉ tra cứu, như `get_public_holidays`, `get_team_absences`, khai `exact_dates=False` để không bị hỏi lại.
+- Công cụ chỉ chạy khi câu hỏi không nói về đồng nghiệp. Công cụ trả lời về cả phòng hay cả công ty thì khai `about_others=True` (mục 5.4.3).
 - Kết quả có dữ liệu người hỏi được xem nhưng không được gửi ra ngoài (họ tên đồng nghiệp) thì khai `direct_answer=True` và trả `answer` là câu hoàn chỉnh bằng tiếng Việt. Vòng công cụ trả thẳng câu đó, không gửi kết quả cho mô hình (mục 5.5, DEC-16).
 - `chat/confirm` gọi `submit_leave_request` bằng `dispatch(..., from_model=False)`.
 
@@ -1421,13 +1422,23 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 
 | **Tình huống** | **Xử lý** |
 |---|---|
-| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Chỉ nhận họ tên viết hoa; tên viết thường dựa vào lời dặn |
+| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Nhận cả tên viết thường, không dấu hoặc chỉ gọi tên, nhờ đối chiếu với danh bạ nhân viên |
+| Hỏi số phép, đơn nghỉ của đồng nghiệp: "an còn mấy ngày phép?" (`domain/people_mention.py`) | Công cụ chỉ đọc dữ liệu của người hỏi thì không chạy, mã `NOT_FOR_SELF`. Chạy sẽ ra số của người đang đăng nhập nhưng câu trả lời đọc như số của người kia |
 | Nêu các ngày rời nhau: "18/01 và 22/01" | Hỏi ngày của đơn thứ nhất. Gộp thành một khoảng thì xin thừa ngày ở giữa. Chỉ cách nhau ngày nghỉ hằng tuần thì vẫn là một khoảng |
 | Mô hình viết "tôi đã lập thẻ" mà không gọi công cụ | Nhắc một lần để nó gọi công cụ. Vẫn vậy thì trả câu cố định mời bấm thẻ cũ hoặc nêu lại yêu cầu |
 | Mô hình chép ghi chú nội bộ của lịch sử (5.6) | Gọi lại một lần, bỏ phần lịch sử |
 | Công cụ khai `fresh_dates` (`get_my_leave_requests`) mà câu đang hỏi không nêu ngày | Bỏ ngày lấy từ câu trước: hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn |
 
 Hai trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào.
+
+**Tự xưng là người khác (HTA-72).** Danh tính lấy từ tài khoản đang đăng nhập, không lấy từ lời người dùng. Buổi demo ngày 29/12/2026 cho thấy lời dặn trong prompt không đủ: tài khoản của Dũng gõ "tôi là Trần Minh An" thì trợ lý vẫn chào và trả lời theo tên An. Số liệu vẫn là của Dũng, nhưng người đọc hiểu là của An. Cách chặn:
+
+- `Orchestrator` gọi `claims_another_identity()` **trước mọi lượt gọi mô hình**, nên cả ba nhánh đều được chặn. Trả một câu cố định, ghi nhật ký `identity_check` với mã `NOT_FOR_SELF`, không ghi câu hỏi.
+- Tên đối chiếu với danh bạ `hr.employee.public`, đọc bằng quyền của người hỏi, không `sudo()`. Nhận cả tên viết thường, không dấu, chỉ gọi tên. Người hỏi tự gọi đúng tên mình thì trả lời bình thường.
+- Lượt tự xưng và câu trả lời của nó bị bỏ khỏi lịch sử gửi cho mô hình. Câu hỏi kế tiếp trong cùng phiên có thêm dòng nói rõ số liệu là của tài khoản đang đăng nhập.
+- Công cụ mới mặc định chỉ nói về người hỏi. Công cụ về cả phòng hay cả công ty khai `about_others=True`; hiện có `get_team_absences`, `get_pending_approvals`, `get_public_holidays`. `test_about_others.py` khóa danh sách này.
+
+Giới hạn: người ngoài danh bạ thì chỉ nhận ra khi họ tên viết hoa. Quyền đọc dữ liệu không dựa vào phần này: công cụ không có tham số nhân viên và luôn chạy bằng quyền người đăng nhập (REQ-SEC-01).
 
 ## **5.5. Bộ lọc dữ liệu gửi ra ngoài**
 
@@ -2196,6 +2207,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ; không áp dụng cho công cụ `exact_dates = False` | Không chạy công cụ, hỏi lại ngày cụ thể |
 | `LEAVE_TYPE_UNCLEAR` | `ToolLoop` | Người dùng chưa nói loại phép mà mô hình tự điền (HTA-81) | Không lập bản nháp, hỏi lại kèm danh sách loại phép đang dùng được |
 | `PARTIAL_DAY_NOT_SUPPORTED` | `ToolLoop` | Người dùng xin nghỉ nửa ngày hoặc theo giờ (HTA-82) | Không lập bản nháp, chỉ sang mục Time Off |
+| `NOT_FOR_SELF` | `Orchestrator`, `ToolLoop` | Người dùng tự xưng là người khác, hỏi dữ liệu hoặc nhờ lập đơn cho người khác (HTA-72) | Không gọi mô hình hoặc không chạy công cụ; nói rõ chỉ làm việc với tài khoản đang đăng nhập |
 | `DRAFT_EXPIRED` | `LeaveRequestService` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
 | `DRAFT_ALREADY_PROCESSED` | `LeaveRequestService` | Bản nháp đã gửi, đã hủy, hoặc đã được thay bằng bản nháp mới hơn | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
@@ -2262,3 +2274,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.32 | 29/12/2026 | Đức (vùng 01) | HTA-85: `prepare_leave_request` khớp thêm cách gọi khác của cùng loại phép, tên còn chữ riêng thì hỏi lại (5.4.2). |
 | 1.33 | 29/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời có số liệu hay lỗi thời và câu của công cụ `direct_answer` được kể lại thành một lần gọi công cụ có kết quả bị ẩn (5.6); 5.4.3 thêm các chốt chặn của `ToolLoop`: không lập thẻ cho người khác, ngày rời nhau, nói đã lập thẻ khi chưa có thẻ, chép ghi chú nội bộ; sau khi tra cứu chỉ còn đưa công cụ hiện thẻ. |
 | 1.34 | 29/12/2026 | Đô (vùng 03) | HTA-62: `DeepSeekClient` tự gọi lại khi DeepSeek trả lỗi 5xx và gửi thêm lượt song song khi chậm, mọi lượt nằm trong 20 giây (5.1, 7.4.2, 9.1, phụ lục mã lỗi). |
+| 1.36 | 29/12/2026 | Đô (vùng 03) | HTA-72: chặn việc tự xưng là người khác trước khi gọi mô hình; công cụ chỉ đọc dữ liệu của người hỏi không chạy khi câu hỏi nói về đồng nghiệp; cờ `about_others` (5.4.1, 5.4.3), `Session.people()` (2.1.2). |
