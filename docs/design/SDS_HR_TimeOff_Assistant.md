@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.31 |
+| Phiên bản hiện hành | 1.32 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -21,7 +21,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 26/12/2026 |
+| Ngày cập nhật cuối | 29/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -1344,7 +1344,7 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 
 **`prepare_leave_request` (HTA-23)** làm lần lượt:
 
-1. Kiểm tra khoảng ngày, rồi khớp `leave_type_name` với danh sách loại phép người hỏi được dùng, không phân biệt dấu và hoa thường. Khớp cả tên trước, sau đó mới tới một phần tên. Không khớp hoặc khớp nhiều loại thì trả `INVALID_LEAVE_TYPE` kèm danh sách để người dùng chọn, không tự đoán.
+1. Kiểm tra khoảng ngày, rồi khớp `leave_type_name` với danh sách loại phép người hỏi được dùng, không phân biệt dấu và hoa thường. Khớp cả tên trước, rồi một phần tên, cuối cùng là cách gọi khác của cùng một loại (`same_kind`): phép năm và Paid Time Off. Tên còn chữ riêng, như nghỉ chăm con ốm, thì không coi là cùng loại. Không khớp hoặc khớp nhiều loại thì trả `INVALID_LEAVE_TYPE` kèm danh sách để người dùng chọn, không tự đoán.
 2. Hỏi Odoo số ngày, giờ bắt đầu và giờ kết thúc (`LeavePort.duration()`). Ra 0 ngày thì trả `NO_WORKING_DAY`, không lập bản nháp.
 3. Lấy số dư tại **ngày bắt đầu nghỉ**, không phải hôm nay, vì phép năm nay có thể hết hạn trước ngày đó.
 4. Lưu bản nháp qua `DraftStore.create()`, trả `draft_id` và `pending_action` theo mục 7.4. Danh sách `warnings` để rỗng cho tới HTA-73.
@@ -2239,3 +2239,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.29 | 26/12/2026 | Tín (vùng 05) | HTA-24: quy tắc của `LeaveRequestService` (2.4); cổng `LeaveWriter`, `DraftStore` thêm `lock` và `close`, `ConversationStore` thêm `add_notice` (2.1.2); thẻ mới thay thẻ cũ trong cùng phiên (5.6); bật `prepare_leave_request` cho mô hình (5.4.2); câu báo kết quả lưu vào lịch sử; `/chat/cancel` có thể trả `DRAFT_EXPIRED` (7.3). |
 | 1.30 | 27/12/2026 | Đô (vùng 03) | HTA-78: mô hình, temperature, số token và ngưỡng tương đồng trên trang cài đặt được dùng thật (5.1, 5.3.3, 10.3); ngưỡng lưu riêng theo mô hình embedding; `domain/model_settings.py` (3.2). |
 | 1.31 | 29/12/2026 | Đô (vùng 03) | HTA-83: `/chat/history` trả `pending_action` để tải lại trang không mất thẻ (2.4, 6.2, 7.4); `DraftStore.waiting()` (2.1.2). Ghi phần còn thiếu của các ticket đã vào main: cụm mơ hồ chỉ là lý do (HTA-80), mã `LEAVE_TYPE_UNCLEAR` (HTA-81), `PARTIAL_DAY_NOT_SUPPORTED` (HTA-82) (5.4.3, 5.6, phụ lục mã lỗi); 5.3.2 thay `citation_ids` bằng `citations` (DEC-17). |
+| 1.32 | 29/12/2026 | Đức (vùng 01) | HTA-85: `prepare_leave_request` khớp thêm cách gọi khác của cùng loại phép, tên còn chữ riêng thì hỏi lại (5.4.2). |

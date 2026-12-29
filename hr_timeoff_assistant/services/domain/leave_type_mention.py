@@ -13,11 +13,12 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
-# Mỗi dòng là một loại phép với các cách gọi hay gặp, tiếng Việt lẫn tên mặc định tiếng Anh của Odoo.
+# Mỗi dòng là một loại phép với các cách gọi hay gặp, tiếng Việt lẫn tên mặc định của Odoo (tiếng Anh và bản dịch).
 # Người dùng nói "phép năm" trong khi Odoo đặt tên là "Paid Time Off" thì vẫn là một.
 CHOSEN_KINDS = (
-    ("phep nam", "phep thuong nien", "annual leave", "annual time off", "paid time off", "paid leave"),
-    ("khong luong", "khong huong luong", "unpaid"),
+    ("phep nam", "phep thuong nien", "annual leave", "annual time off", "paid time off", "paid leave",
+     "nghi co luong"),
+    ("khong luong", "khong huong luong", "khong thanh toan", "unpaid"),
     ("nghi bu", "phep bu", "compensatory"),
 )
 # Các chữ này còn hay là **lý do** nghỉ. "Phép năm", rồi "lý do con ốm" không phải là đổi sang nghỉ ốm, nên
@@ -30,7 +31,7 @@ REASON_KINDS = (
 )
 # Chữ có mặt trong hầu hết tên loại phép, không giúp phân biệt loại nào với loại nào. "nam" vì "năm" còn là
 # năm 2027 và số 5.
-GENERIC_WORDS = frozenset("nghi phep nam ngay don che do loai co huong time off leave days day".split())
+GENERIC_WORDS = frozenset("nghi phep nam ngay don che do loai co huong time off leave leaves days day".split())
 
 
 def leave_type_was_said(name: str, messages: Iterable[str], known_names: Iterable[str] = ()) -> bool:
@@ -50,10 +51,32 @@ def leave_type_was_said(name: str, messages: Iterable[str], known_names: Iterabl
     return False
 
 
+def same_kind(one: str, other: str) -> bool:
+    """Hai tên cùng chỉ một loại phép: "phép năm" và "Paid Time Off" (HTA-85).
+
+    Tên nhắc tới hai loại, như "phép năm không lương", thì không coi là cùng loại với tên nào. Tên còn chữ
+    riêng cũng vậy: "nghỉ chăm con ốm" không phải nghỉ ốm, "nghỉ sinh nhật" không phải nghỉ thai sản."""
+    one, other = _words(one), _words(other)
+    kinds = _kinds(one)
+    return len(kinds) == 1 and kinds == _kinds(other) and not any(_own_words(n, kinds[0]) for n in (one, other))
+
+
+def _own_words(name: str, kind: tuple[str, ...]) -> list[str]:
+    """Các chữ còn lại sau khi bỏ cách gọi của loại phép, chữ chung chung và con số."""
+    text = f" {name} "
+    for phrase in sorted(kind, key=len, reverse=True):
+        text = text.replace(f" {phrase} ", " ")
+    return [w for w in text.split() if w not in GENERIC_WORDS and not w.isdigit()]
+
+
+def _kinds(name: str) -> list[tuple[str, ...]]:
+    return [kind for kind in CHOSEN_KINDS + REASON_KINDS if any(_contains(name, phrase) for phrase in kind)]
+
+
 def _mentions(name: str, text: str) -> bool:
     if _contains(text, name):
         return True
-    kinds = [kind for kind in CHOSEN_KINDS + REASON_KINDS if any(_contains(name, phrase) for phrase in kind)]
+    kinds = _kinds(name)
     if kinds:
         return any(_contains(text, phrase) for kind in kinds for phrase in kind)
     # Loại phép riêng của công ty: "Nghỉ việc riêng" khớp câu "tôi xin nghỉ hai ngày việc riêng".
