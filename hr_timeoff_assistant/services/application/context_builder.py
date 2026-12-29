@@ -29,10 +29,14 @@ MAX_CLASSIFY_MESSAGE_CHARS = 250
 SUMMARY_QUESTIONS = 10
 MAX_SUMMARY_QUESTION_CHARS = 80
 
-WITHHELD_REPLY = "(Trợ lý đã hiện kết quả tra cứu cho người dùng. Nội dung có dữ liệu riêng nên không gửi lại ở đây.)"
+# Mở đầu chung để ``ToolLoop`` nhận ra khi mô hình chép lại ghi chú này làm câu trả lời.
+HISTORY_NOTE = "(Ghi chú hệ thống:"
+WITHHELD_REPLY = (
+    f"{HISTORY_NOTE} trợ lý đã hiện kết quả tra cứu. Nội dung có dữ liệu riêng nên không ghi lại ở đây; người dùng "
+    "hỏi lại thì gọi lại công cụ.)")
 OUTDATED_REPLY = (
-    "(Trợ lý đã tra và báo số liệu tại lúc đó. Số liệu có thể đã đổi nên không ghi lại ở đây; cần tới thì gọi lại "
-    "công cụ.)")
+    f"{HISTORY_NOTE} trợ lý đã tra và báo số liệu tại lúc đó. Số liệu có thể đã đổi nên không ghi lại ở đây; người "
+    "dùng hỏi lại thì gọi lại công cụ.)")
 ROLE_NAMES = {"user": "Người dùng", "assistant": "Trợ lý"}
 
 

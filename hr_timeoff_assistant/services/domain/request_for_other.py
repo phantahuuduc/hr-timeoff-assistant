@@ -31,6 +31,9 @@ _REASON = re.compile(
 _NOT_A_NAME = frozenset(
     "thứ chủ tết ngày tuần tháng năm lễ giáng noel quốc giỗ phép nghỉ đơn loại công tôi mình em cháu tớ xin".split())
 _MYSELF = re.compile(r"(?<!\w)(?:tôi|mình|em|cháu|tớ|toi|minh)(?!\w)", re.IGNORECASE)
+# "tạo đơn nghỉ từ 03/02": một yêu cầu mới, đủ ý, không nhắc tới ai nữa.
+_NEW_REQUEST = re.compile(
+    r"(?<!\w)(?:tạo|lập|làm|xin|muốn|đăng ký|gửi|cần|cho)\s+(?:\w+\s+){0,3}?(?:đơn|nghỉ)(?!\w)", re.IGNORECASE)
 _FOR_ME = re.compile(
     r"(?<!\w)(?:cho|giúp|hộ)\s+(?:tôi|mình|em|cháu|tớ)(?!\w)(?!\s+[A-ZĐ])\s+(?:xin\s+|được\s+)*nghỉ", re.IGNORECASE)
 
@@ -39,11 +42,12 @@ def asks_for_someone_else(messages: Iterable[str]) -> bool:
     """``messages``: các câu của người dùng, **mới trước cũ sau**.
 
     "Tạo đơn cho Vũ Tiến Dũng", rồi "phép năm ngày 25/01": câu sau vẫn đang nói về đơn của người khác. Gặp câu
-    tự xưng ("tôi nghỉ 25/01") thì dừng, vì từ đó họ nói về mình."""
+    tự xưng ("tôi nghỉ 25/01") hay một yêu cầu mới đủ ý thì dừng, vì từ đó họ nói về mình."""
     for text in messages:
         if _names_someone(text):
             return True
-        if _MYSELF.search(unicodedata.normalize("NFC", text)):
+        text = unicodedata.normalize("NFC", text)
+        if _MYSELF.search(text) or _NEW_REQUEST.search(text):
             return False
     return False
 

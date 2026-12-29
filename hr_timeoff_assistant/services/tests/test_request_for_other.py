@@ -27,6 +27,7 @@ MYSELF = (
     ["Cho Tôi Nghỉ Phép Năm 25/01"],
     ["XIN NGHỈ PHÉP NĂM CHO MÌNH NGÀY 25/01"],
     ["Tôi nghỉ phép năm 25/01", "Tạo đơn nghỉ cho Đỗ Thu Hà"],  # đã chuyển sang nói về mình
+    ["Tạo đơn nghỉ phép năm từ 03/02/2027 vì về quê", "Tạo đơn nghỉ cho Đỗ Thu Hà"],  # yêu cầu mới, không nhắc ai
     [],
 )
 

@@ -25,7 +25,7 @@ from ..domain.request_for_other import asks_for_someone_else
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
-from .context_builder import EMPTY_CONTEXT, ChatContext
+from .context_builder import EMPTY_CONTEXT, HISTORY_NOTE, ChatContext
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
@@ -42,6 +42,8 @@ NO_CARD_NOTE = (
 NO_CARD_REPLY = (
     "Nếu thẻ ở trên đã đúng, anh/chị bấm xác nhận trên thẻ để gửi đơn. Nếu chưa thấy thẻ hoặc cần đổi, anh/chị nhắn "
     "lại loại phép và ngày nghỉ giúp tôi.")
+COPIED_NOTE = (
+    "[Hệ thống] Đó là ghi chú nội bộ, không phải câu trả lời. Gọi công cụ phù hợp để lấy lại dữ liệu mới nhất.")
 CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin rồi bấm xác nhận nếu đúng."
 # Ngoài MVP (SRS 1.2.1). Không lập thẻ trọn ngày thay cho nửa ngày: đơn sẽ trừ nhầm phép (HTA-82).
 PARTIAL_DAY_REPLY = (
@@ -113,6 +115,10 @@ class ToolLoop:
             offered = declarations if data is None else (self._card_tools(declarations) or declarations)
             reply = self._generate(system, messages, offered, out)
             call = reply["tool_call"]
+            if call is None and HISTORY_NOTE in reply["text"]:
+                out["answer"] = CLARIFY_REPLY
+                messages = [*messages, {"role": "user", "content": COPIED_NOTE}]
+                continue
             if call is None and data is None and can_propose and _CLAIMS_CARD.search(reply["text"]):
                 out["answer"] = NO_CARD_REPLY  # dùng khi lượt sau vẫn nói vậy
                 messages = [*messages, {"role": "assistant", "content": reply["text"]},
@@ -254,6 +260,16 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
     return None
 
 
+# Kết quả thô hiện thẳng cho người dùng nên phải là tiếng Việt, không để lộ tên trường.
+_FIELD_LABELS = {
+    "as_of": "tính đến ngày", "name": "tên", "type": "loại", "leave_type": "loại phép", "unit": "đơn vị",
+    "allocated": "được cấp", "taken": "đã dùng", "pending": "đang chờ duyệt", "remaining": "còn lại",
+    "date_from": "từ ngày", "date_to": "đến ngày", "working_days": "số ngày làm việc", "state": "trạng thái",
+    "count": "số người", "requires_allocation": "cần được cấp phép trước",
+}
+_VALUE_LABELS = {"own_leave": "đơn của anh/chị", "public_holiday": "ngày lễ", "colleague": "đồng nghiệp cùng nghỉ"}
+
+
 def _raw_lines(value: Any) -> list[str]:
     if isinstance(value, dict):
         lines = []
@@ -261,12 +277,27 @@ def _raw_lines(value: Any) -> list[str]:
             if isinstance(item, (dict, list)):
                 lines += _raw_lines(item)
             else:
-                lines.append(f"- {key}: {item}")
+                lines.append(f"- {_raw_field(key, item)}")
         return lines
     if isinstance(value, list):
-        return [f"- {'; '.join(f'{k}: {v}' for k, v in item.items())}" if isinstance(item, dict) else f"- {item}"
-                for item in value]
-    return [f"- {value}"]
+        return [f"- {'; '.join(_raw_field(k, v) for k, v in item.items())}" if isinstance(item, dict)
+                else f"- {_raw_value(item)}" for item in value]
+    return [f"- {_raw_value(value)}"]
+
+
+def _raw_field(key: str, value: Any) -> str:
+    return f"{_FIELD_LABELS.get(key, key)}: {_raw_value(value)}"
+
+
+def _raw_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "có" if value else "không"
+    if isinstance(value, float):
+        return f"{round(value, 2):g}".replace(".", ",")
+    text = str(value)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return "/".join(reversed(text.split("-")))
+    return _VALUE_LABELS.get(text, text)
 
 
 def mask_arguments(spec: ToolSpec | None, arguments: dict | None) -> dict:
