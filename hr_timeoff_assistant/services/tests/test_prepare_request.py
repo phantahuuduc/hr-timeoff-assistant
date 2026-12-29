@@ -37,6 +37,26 @@ class TestMatchLeaveType(unittest.TestCase):
         self.assertIs(match_leave_type("phép năm", [longer, ANNUAL]), ANNUAL)
         self.assertIsNone(match_leave_type("phép năm", [ANNUAL, LeaveTypeInfo("Phép Năm", "day", True, id=8)]))
 
+    def test_vietnamese_name_finds_the_default_english_type(self):  # HTA-85
+        names = ("Paid Time Off", "Sick Time Off", "Unpaid", "Compensatory Days", "Extra Hours", "Parental Leaves",
+                 "Training Time Off")
+        types = {name: LeaveTypeInfo(name, "day", True, id=i) for i, name in enumerate(names, 1)}
+        for wanted, name in (("phép năm", "Paid Time Off"), ("Nghỉ phép năm", "Paid Time Off"),
+                             ("nghỉ ốm", "Sick Time Off"), ("Nghỉ không lương", "Unpaid"),
+                             ("nghỉ bù", "Compensatory Days"), ("nghỉ thai sản", "Parental Leaves"),
+                             ("annual leave", "Paid Time Off")):
+            with self.subTest(wanted):
+                self.assertIs(match_leave_type(wanted, types.values()), types[name])
+        for wanted in ("nghỉ phép", "nghỉ cưới", "nghỉ phép năm không lương", "nghỉ việc riêng"):
+            with self.subTest(wanted):
+                self.assertIsNone(match_leave_type(wanted, types.values()))
+
+    def test_other_name_never_beats_the_real_name(self):  # HTA-85
+        paid = LeaveTypeInfo("Paid Time Off", "day", True, id=8)
+        self.assertIs(match_leave_type("phép năm", [paid, ANNUAL]), ANNUAL)
+        two = [paid, LeaveTypeInfo("Annual Leave 2027", "day", True, id=9)]
+        self.assertIsNone(match_leave_type("phép năm", two))
+
 
 class TestPrepareLeaveRequest(unittest.TestCase):
     def setUp(self):

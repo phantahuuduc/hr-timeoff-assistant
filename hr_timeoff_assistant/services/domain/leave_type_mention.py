@@ -50,10 +50,22 @@ def leave_type_was_said(name: str, messages: Iterable[str], known_names: Iterabl
     return False
 
 
+def same_kind(one: str, other: str) -> bool:
+    """Hai tên cùng chỉ một loại phép: "phép năm" và "Paid Time Off" (HTA-85).
+
+    Tên nhắc tới hai loại, như "phép năm không lương", thì không coi là cùng loại với tên nào."""
+    kinds = _kinds(_words(one))
+    return len(kinds) == 1 and kinds == _kinds(_words(other))
+
+
+def _kinds(name: str) -> list[tuple[str, ...]]:
+    return [kind for kind in CHOSEN_KINDS + REASON_KINDS if any(_contains(name, phrase) for phrase in kind)]
+
+
 def _mentions(name: str, text: str) -> bool:
     if _contains(text, name):
         return True
-    kinds = [kind for kind in CHOSEN_KINDS + REASON_KINDS if any(_contains(name, phrase) for phrase in kind)]
+    kinds = _kinds(name)
     if kinds:
         return any(_contains(text, phrase) for kind in kinds for phrase in kind)
     # Loại phép riêng của công ty: "Nghỉ việc riêng" khớp câu "tôi xin nghỉ hai ngày việc riêng".
