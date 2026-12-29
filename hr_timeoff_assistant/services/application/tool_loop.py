@@ -19,6 +19,7 @@ from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_
 from ..domain.leave_request import LeaveCalculatorError
 from ..domain.leave_type_mention import leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
+from ..domain.partial_day import asks_for_partial_day
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
@@ -30,6 +31,10 @@ MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
 CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin rồi bấm xác nhận nếu đúng."
+# Ngoài MVP (SRS 1.2.1). Không lập thẻ trọn ngày thay cho nửa ngày: đơn sẽ trừ nhầm phép (HTA-82).
+PARTIAL_DAY_REPLY = (
+    "Trợ lý chưa hỗ trợ đơn nghỉ nửa ngày hoặc theo giờ. Anh/chị [tạo đơn trên Time Off](/odoo/time-off) giúp nhé. "
+    "Nếu muốn nghỉ trọn ngày, anh/chị nhắn lại \"nghỉ cả ngày\".")
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
     "TOOL_NOT_ALLOWED": (
@@ -140,6 +145,8 @@ class ToolLoop:
         error_code = None
         try:
             spec, clean = self.registry.prepare(self.ctx, name, arguments)
+            if spec.requires_confirmation and "date_from" in clean and asks_for_partial_day(said, self.today):
+                raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
             self._check_leave_type(spec, clean, said)
             question = _date_question(spec, clean, dates)
             if question:
