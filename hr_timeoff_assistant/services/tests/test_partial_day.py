@@ -61,6 +61,71 @@ class TestAsksForPartialDay(unittest.TestCase):
             with self.subTest(text):
                 self.assertFalse(asks_for_partial_day([text], TODAY))
 
+    def test_hours_clock_times_and_no_accents(self):
+        """Bốn câu đầu do Đô tìm ra với DeepSeek thật ở PR #74."""
+        for text in (
+            "Nghỉ phép năm 2 tiếng ngày 21/01/2027",
+            "Tôi xin nghỉ phép năm từ 8h đến 10h ngày 21/01/2027",
+            "nghi phep nam buoi chieu 21/01/2027",
+            "cho toi nghi phep nam sang mai",
+            "nghỉ không lương 3 giờ ngày 21/01/2027",
+            "xin nghỉ ngày 21/01/2027, 2 tiếng",
+            "nghi phep nam 2 tieng ngay mai",
+            "nghi khong luong tu 8h den 10h ngay 21/01/2027",
+            "nghỉ phép năm 8h-10h ngày mai",
+            "nghỉ 8-10h mai",
+            "nghỉ từ 14 giờ ngày 21/01/2027",
+            "nghỉ mai từ 8:30 đến 10:00",
+            "nghỉ phép năm từ 8h30 đến 11h mai",
+            "xin nghỉ hai tiếng chiều mai",
+            "chieu thu 6 toi xin nghi phep nam",
+            "mai toi nghi sang",
+            "nghi phep nam nua ngay mai",
+            "nghỉ phép năm buoi chieu 21/01/2027",
+            "nghi sang thu 6 22/01/2027",
+            "nghỉ sáng t6 tuần sau",
+            "nghi phep nam tu chieu 11/01/2027 den het ngay 13/01/2027",
+            "toi muon nghi buoi sang 21/01/2027",
+            "nghỉ sau 15h ngày mai",
+        ):
+            with self.subTest(text):
+                self.assertTrue(asks_for_partial_day([text], TODAY))
+
+    def test_looks_like_part_of_a_day_but_is_not(self):
+        for text in (
+            "Chiều nay gửi giúp tôi đơn nghỉ phép năm ngày 21/01/2027",
+            "nghỉ phép năm 21/01/2027 do buổi sáng có hẹn khám",
+            "sang nam toi nghi 04/01/2027",
+            "doi sang thu hai nhe",
+            "chuyen sang ngay mai",
+            "toi con 8 gio nghi bu, xin nghi phep nam ngay mai",
+            "xin nghi phep nam ngay 21/01/2027",
+            "xin nghi phep nam tu 11/01/2027 den 13/01/2027",
+            "tu sang thu hai den chieu thu tu tuan sau",
+            "mai nghi ca ngay",
+            "nghi ca sang va chieu mai",
+            "nghỉ 11-12/01/2027",
+            "nghỉ từ 11 đến 12/01/2027",
+            "nghỉ từ 11/01 - 13/01/2027",
+            "nghi phep nam ngay 21/01/2027 vi sang do con thi",
+            "nghỉ phép năm ngày 21/01/2027 để thi 2 tiếng Anh",
+            "nghỉ 5 ngày từ 11/01/2027",
+            "nghi 2 ngay tu 11/01/2027",
+            "chao buoi sang, toi xin nghi ngay 22/01/2027",
+            "Tôi báo trước 2 tiếng, xin nghỉ ngày 21/01/2027",
+            "phép năm",
+            "giờ tôi xin nghỉ ngày 21/01/2027",
+            "nghỉ phép năm 3 ngày từ thứ hai tuần sau",
+            "xin nghỉ từ 10 đến 15 tháng 1",
+            "nghi le tu 1 den 3 thang 2",
+            "lap don nghi khong luong thu 6 nay",
+            "con toi om, xin nghi ngay mai",
+            "nghỉ ngày 11 tháng 1 đến 13 tháng 1",
+            "Tạo đơn nghỉ tuần sau",
+        ):
+            with self.subTest(text):
+                self.assertFalse(asks_for_partial_day([text], TODAY))
+
     def test_over_several_messages(self):  # mới trước cũ sau
         for said, partial in (
             (["phép năm", "sáng mai tôi nghỉ"], True),
