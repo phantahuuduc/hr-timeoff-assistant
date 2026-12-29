@@ -18,7 +18,8 @@ Quy ước:
 - "nghỉ N ngày" tính N ngày làm việc từ ngày bắt đầu, bỏ ngày nghỉ hằng tuần.
   Số ngày Odoo trừ phép vẫn do Odoo tính (POC-16); ở đây chỉ để điền date_to.
 - Cụm mơ hồ ("đầu tháng", "cuối tuần", "Tết"...) không đoán, đưa vào
-  ``ambiguous`` để trợ lý hỏi lại (AI Chatbot Research mục 8).
+  ``ambiguous`` để trợ lý hỏi lại (AI Chatbot Research mục 8). Riêng khi câu đã có ngày cụ thể và cụm
+  đó chỉ là lý do hay lời kể ("từ 03/02 đến 12/02 để về quê ăn Tết") thì bỏ qua (HTA-80).
 """
 
 from __future__ import annotations
@@ -190,6 +191,7 @@ def normalize_dates(
     taken: list[tuple[int, int]] = []
     mentions: list[DateMention] = []
     ambiguous: list[str] = []
+    vague: list[tuple[int, int]] = []
     warnings: list[str] = []
     durations: list[tuple[int, int, float]] = []
 
@@ -282,7 +284,7 @@ def normalize_dates(
     # 7. cụm mơ hồ: không đoán, ghi lại để hỏi lại
     for m in _RE_AMBIGUOUS.finditer(folded):
         if free(m):
-            ambiguous.append(original[m.start():m.end()])
+            vague.append(m.span())
 
     # 8. "tuần sau", "cả tuần này": các ngày làm việc của tuần đó
     for m in _RE_WEEK.finditer(folded):
@@ -321,12 +323,18 @@ def normalize_dates(
     mentions.sort(key=lambda x: x.pos)
     mentions = _merge_weekday_with_absolute(mentions, folded, original, ambiguous, warnings)
     mentions = _inherit_week_modifier(mentions, folded, today)
+    pinned = bool(mentions) and all(_is_pinned(m) for m in mentions)
     mentions = _pair_ranges(mentions, folded, original, warnings)
 
     duration_days = None
     if durations:
         duration_days = durations[0][2]
         mentions = _apply_duration(mentions, durations[0], rest_days, warnings)
+
+    open_start = duration_days is None and any(
+        m.start == m.end and _RE_FROM.search(original[:m.pos].lower()) for m in mentions)
+    ambiguous += [original[a:b] for a, b in vague
+                  if not pinned or open_start or _is_leave_time(original, a, b, mentions)]
 
     for m in mentions:
         if m.end < today:
@@ -343,6 +351,22 @@ def normalize_dates(
 _RE_ONLY_END = re.compile(r"(?:^|\s)(?:đến|tới|den)\s+(?:hết\s+|het\s+)?(?:ngày\s+|ngay\s+)?$")
 # "còn 5 ngày", "được 12 ngày": đang nói số dư, không phải số ngày muốn nghỉ.
 _RE_NOT_A_LENGTH = re.compile(r"(?<!\w)(?:còn|đã|được|duoc|mấy|bao nhiêu|mỗi)(?!\w)|(?<!\w)con\s*$")
+
+
+# Lý do nghỉ ở câu sau: "phép năm, về quê ăn Tết". Có ý đổi ngày thì không tính là lý do.
+_RE_REASON = re.compile(r"(?<!\w)(?:lý do|lí do|ly do|vì|vi|do|để|de|về|ve|ăn|an|đón|don|đi|di|chơi|choi)(?!\w)")
+_RE_CHANGE = re.compile(r"(?<!\w)(?:đổi|doi|dời|chuyển|chuyen|lùi|lui|sang|thay)(?!\w)")
+
+
+def _only_a_reason(text: str) -> bool:
+    """Câu nối tiếp không nêu ngày, chỉ có cụm mơ hồ nằm trong lý do (HTA-80)."""
+    original = unicodedata.normalize("NFC", text)
+    lowered = original.lower()
+    if _RE_CHANGE.search(lowered):
+        return False
+    spans = [m.span() for m in _RE_AMBIGUOUS.finditer(_fold(original))]
+    return bool(spans) and all(
+        _RE_REASON.search(lowered[:a]) and not _is_leave_time(original, a, b, [], after_date=True) for a, b in spans)
 
 
 def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, text: str) -> NormalizedDates:
@@ -375,6 +399,8 @@ def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, t
             return _with_length(current, only, pending)
         return current
 
+    if current.ambiguous and previous.mentions and not previous.ambiguous and _only_a_reason(text):
+        current = replace(current, ambiguous=[])
     if current.ambiguous:
         return replace(current, duration_days=length or previous.duration_days)
     if length is None:
@@ -409,6 +435,45 @@ def _with_length(dates: NormalizedDates, mention: DateMention, days: float) -> N
 
 
 # ---------------------------------------------------------------- hậu xử lý
+
+
+# Nối cụm mơ hồ với ngày thành một khoảng hay một danh sách. So trên chữ có dấu vì "tới" bỏ dấu thì trùng "tôi".
+_RE_FROM = re.compile(r"(?<!\w)(?:từ|tu)\s+(?:ngày\s+|ngay\s+)?$")
+_RE_LEADS_TO = re.compile(r"(?<!\w)(?:đến|den|tới|toi|hết|het|sang|qua)\s+(?:hết\s+|het\s+|tận\s+|tan\s+)?$")
+_RE_GOES_ON = re.compile(r"^\s*(?:đến|den|tới|toi|-|–)\s*(?:hết\s+|het\s+)?(?:ngày\s+|ngay\s+)?$")
+_RE_AND = re.compile(r"^[\s,]*(?:và|va|với|voi|hoặc|hoac|hay|cùng|cung)\s+(?:cả\s+|ca\s+|ngày\s+|ngay\s+)*$")
+_RE_TAKES_OFF = re.compile(r"(?<!\w)(?:nghỉ|nghi)\s+(?:vào\s+|vao\s+|cả\s+|ca\s+|thêm\s+|them\s+)*$")
+
+
+def _is_pinned(mention: DateMention) -> bool:
+    """Cụm ngày tự nó chỉ đúng một ngày. "ngày 5" và "thứ hai" thì chưa: "ngày 5 tháng sau", "thứ hai đầu tháng sau"
+    còn phụ thuộc cụm mơ hồ đi kèm."""
+    if mention.kind in ("weekday", "week"):
+        return mention.kind == "weekday" and mention.weekday_mod is not None
+    return not _RE_DAY_ONLY.fullmatch(_fold(mention.text))
+
+
+def _is_leave_time(original: str, start: int, stop: int, mentions, after_date: bool = False) -> bool:
+    """Cụm mơ hồ ở ``start:stop`` là một phần thời gian xin nghỉ, không phải lý do hay lời kể.
+
+    "từ 28/12 đến Tết", "28/12 và cuối tuần sau", "không nghỉ 28/12 nữa, nghỉ cuối tuần sau" đều phải hỏi lại."""
+    lowered = original.lower()
+    before = lowered[:start]
+    if _RE_LEADS_TO.search(before):
+        return True
+    is_tet = _fold(original[start:stop]).endswith("tet")  # "nghỉ Tết" là lý do, không phải mốc ngày
+    if not is_tet and _RE_TAKES_OFF.search(before) and (after_date or any(m.stop <= start for m in mentions)):
+        return True
+    for m in mentions:
+        if m.stop <= start:
+            gap = lowered[m.stop:start]
+            if _RE_AND.match(gap) or (gap.strip() == "," and not lowered[stop:].strip(" .!?")):
+                return True
+        elif m.pos >= stop:
+            gap = lowered[stop:m.pos]
+            if _RE_AND.match(gap) or _RE_GOES_ON.match(gap):
+                return True
+    return False
 
 
 def _merge_weekday_with_absolute(mentions, folded, original, ambiguous, warnings):
