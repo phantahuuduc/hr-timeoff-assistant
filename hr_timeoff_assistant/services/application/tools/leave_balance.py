@@ -30,6 +30,7 @@ from ..tool_registry import tool
         },
         "required": [],
     },
+    live_data=True,
 )
 def get_leave_balance(ctx, leave_type_name=None):
     try:

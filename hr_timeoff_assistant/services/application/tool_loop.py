@@ -71,6 +71,11 @@ class ToolLoop:
         spec = self.registry.get(name)
         return spec is None or spec.direct_answer
 
+    def is_live(self, name: str) -> bool:
+        """Kết quả của công cụ này đổi khi có đơn mới tạo hoặc mới duyệt, nên câu trả lời cũ không dùng lại được."""
+        spec = self.registry.get(name)
+        return spec is not None and spec.live_data
+
     def run(self, text: str, context: ChatContext = EMPTY_CONTEXT) -> dict:
         """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token.
 

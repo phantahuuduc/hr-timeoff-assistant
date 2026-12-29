@@ -35,6 +35,7 @@ NO_WORKING_DAY_WARNING = "Khoảng này chỉ có ngày nghỉ hằng tuần ho�
         },
         "required": ["date_from", "date_to"],
     },
+    live_data=True,
 )
 def check_leave_conflict(ctx, date_from, date_to):
     request = validate_request(date_from, date_to)

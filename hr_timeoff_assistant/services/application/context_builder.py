@@ -6,8 +6,9 @@ Một lượt là một câu của người dùng cùng câu trả lời của t
 lượt cũ hơn rút thành một dòng liệt kê câu đã hỏi. Việc rút gọn do Python làm: gọi mô hình tóm tắt thì
 mỗi tin nhắn tốn thêm một lượt gọi, vượt giới hạn ba lượt của SDS 5.4.3.
 
-Mọi chữ lấy từ lịch sử đều qua ``sanitize`` (HTA-28). Câu trả lời có họ tên đồng nghiệp thì không gửi
-lại (DEC-16, SDS 5.5).
+Mọi chữ lấy từ lịch sử đều qua ``sanitize`` (HTA-28). Hai loại câu trả lời không gửi lại: câu có họ tên
+đồng nghiệp (DEC-16, SDS 5.5), và câu có số liệu đổi theo thời gian như số dư. Dặn mô hình đừng chép số cũ
+thì nó vẫn chép (đo với DeepSeek ngày 29/12/2026), nên không đưa số cũ cho nó.
 """
 
 from __future__ import annotations
@@ -29,6 +30,9 @@ SUMMARY_QUESTIONS = 10
 MAX_SUMMARY_QUESTION_CHARS = 80
 
 WITHHELD_REPLY = "(Trợ lý đã hiện kết quả tra cứu cho người dùng. Nội dung có dữ liệu riêng nên không gửi lại ở đây.)"
+OUTDATED_REPLY = (
+    "(Trợ lý đã tra và báo số liệu tại lúc đó. Số liệu có thể đã đổi nên không ghi lại ở đây; cần tới thì gọi lại "
+    "công cụ.)")
 ROLE_NAMES = {"user": "Người dùng", "assistant": "Trợ lý"}
 
 
@@ -53,9 +57,10 @@ class ChatContext:
 EMPTY_CONTEXT = ChatContext()
 
 
-def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]) -> ChatContext:
+def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool],
+                  is_live: Callable[[str], bool] = lambda name: False) -> ChatContext:
     """``past``: tin nhắn trước câu hiện tại, cũ trước mới sau. ``is_private``: công cụ mang tên này có
-    trả dữ liệu không được gửi ra ngoài không."""
+    trả dữ liệu không được gửi ra ngoài không. ``is_live``: kết quả của nó có sớm lỗi thời không."""
     turns: list[list[PastMessage]] = []
     for message in past:
         if message.role == "user" or not turns:
@@ -68,10 +73,19 @@ def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]
     for message in (m for turn in recent for m in turn):
         if message.role == "user":
             dates = continue_dates(dates, normalize_dates(message.text, message.on), message.text)
-        hidden = message.role == "assistant" and any(is_private(name) for name in message.tool_names)
-        content = WITHHELD_REPLY if hidden else _shorten(sanitize(message.text), MAX_MESSAGE_CHARS)
-        messages.append({"role": message.role, "content": content})
+        messages.append({"role": message.role, "content": _content(message, is_private, is_live)})
     return ChatContext(tuple(messages), _summarize(older), dates)
+
+
+def _content(message: PastMessage, is_private: Callable[[str], bool], is_live: Callable[[str], bool]) -> str:
+    tools = message.tool_names if message.role == "assistant" else ()
+    if any(is_private(name) for name in tools):
+        return WITHHELD_REPLY
+    # Chỉ xét công cụ chạy sau cùng: tra số dư rồi mới lập đơn thì câu trả lời là của bước lập đơn, có thể đang
+    # hỏi lại loại phép, phải giữ.
+    if tools and is_live(tools[-1]):
+        return OUTDATED_REPLY
+    return _shorten(sanitize(message.text), MAX_MESSAGE_CHARS)
 
 
 def _summarize(turns: list[list[PastMessage]]) -> str:
