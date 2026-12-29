@@ -31,7 +31,18 @@ from ..domain.leave_request import (
     LeaveDuration,
     validate_leave_type_id,
 )
-from ..ports.leave import LeaveBalance, LeavePort, LeaveTypeInfo, OwnLeave, PublicHoliday, TeamAbsence
+from ..ports.leave import (
+    LeaveBalance,
+    LeavePort,
+    LeaveRecord,
+    LeaveTypeInfo,
+    OwnLeave,
+    PublicHoliday,
+    TeamAbsence,
+)
+
+# Màn hình đơn của tôi trong Odoo 19: action ``hr_leave_action_new_request``.
+MY_LEAVES_URL = "/odoo/time-off"
 
 
 class OdooLeave(LeavePort):
@@ -203,6 +214,32 @@ class OdooLeave(LeavePort):
             OwnLeave(leave_type=leave.holiday_status_id.name, date_from=leave.request_date_from,
                      date_to=leave.request_date_to, state=leave.state)
             for leave in self._own_active_leaves(self._employee(), date_from, date_to)
+        ]
+
+    def my_requests(self, states, date_from, date_to, limit):
+        """HTA-21. Lọc theo nhân viên như ``own_leaves``. Người đang chờ duyệt hỏi thẳng Odoo: quản lý hay nhân sự
+        tùy loại phép và tùy đơn đang ở lần duyệt nào."""
+        domain = [("employee_id", "=", self._employee().id)]
+        if states:
+            domain.append(("state", "in", list(states)))
+        if date_from:
+            domain.append(("request_date_to", ">=", date_from))
+        if date_to:
+            domain.append(("request_date_from", "<=", date_to))
+        leaves = self.env["hr.leave"].search(domain, order="request_date_from desc, id desc", limit=limit)
+        return [
+            LeaveRecord(
+                id=leave.id,
+                leave_type=leave.holiday_status_id.name,
+                date_from=leave.request_date_from,
+                date_to=leave.request_date_to,
+                number_of_days=leave.number_of_days,
+                state=leave.state,
+                url=f"{MY_LEAVES_URL}/{leave.id}",
+                waiting_for=tuple(leave._get_responsible_for_approval().mapped("name"))
+                if leave.state in ("confirm", "validate1") else (),
+            )
+            for leave in leaves
         ]
 
     def colleagues_off(self, date_from, date_to):

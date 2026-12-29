@@ -7,7 +7,7 @@
 | Người đóng góp | Đức (vùng 01) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
 | Ngày tạo | 10/12/2026 |
-| Ngày cập nhật | 14/12/2026 |
+| Ngày cập nhật | 29/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 Mã code: `hr_timeoff_assistant/services/leave_rules/` · Test: `leave_rules/tests/test_leave_rules.py`
@@ -74,6 +74,15 @@ Kết quả: nghỉ 8 ngày, **trừ 4 ngày phép**, còn lại 5 − 4 = **1 n
 
 - Odoo tính số ngày nghỉ dựa trên lịch làm việc và "ngày nghỉ chung" (public holidays) của công ty. Để số liệu của chatbot **khớp 100% với màn hình Time Off** (NFR-05), cần đồng bộ `holiday_calendar(year)` vào ngày nghỉ chung của Odoo. Ngoài ra cần cấu hình accrual plan 1 ngày/tháng. Tên model và field phải **đối chiếu với source Odoo 19** trước khi code.
 - `EmployeeLeaveContext` (ngày vào làm, phép đã dùng, phép chờ duyệt) phải do server lấy theo `env.user`. Không nhận từ tham số mà LLM sinh ra.
+
+**Đã làm (HTA-65, 29/12/2026): nạp ngày lễ vào Odoo.** Cán bộ phụ trách nghỉ phép mở **Time Off → Configuration → Public Holidays**, bấm **Nạp ngày lễ Việt Nam**.
+
+- Nạp ngày lễ và ngày nghỉ bù của các năm đã có thông báo, hiện là năm 2027 (11 dòng). Năm chưa có thông báo thì không nạp, vì ngày Tết khi đó mới là dự đoán. Có thông báo mới thì thêm năm vào `PUBLIC_SECTOR_OVERRIDES`.
+- Ngày đã có trong lịch, kể cả nhập tay, được giữ nguyên. Bấm lại không tạo trùng.
+- Lịch làm việc của công ty phải đặt múi giờ Việt Nam. Sai múi giờ thì hệ thống dừng và nói cần sửa gì.
+- Ngày nghỉ bù tính theo các ngày không có ca trong lịch làm việc của công ty.
+- Đơn đã có mà trùng ngày lễ thì Odoo tự tính lại số ngày.
+- Công ty chọn phương án Tết khác khu vực nhà nước thì sửa trực tiếp các dòng sau khi nạp.
 
 ## 6. Nguồn tra cứu (ngày 10/12/2026)
 

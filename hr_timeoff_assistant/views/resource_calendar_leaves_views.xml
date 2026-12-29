@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTA-65: nút "Nạp ngày lễ Việt Nam" ở Time Off → Configuration → Public Holidays (chỉ thêm, không sửa view gốc). -->
+<odoo>
+    <record id="view_public_holidays_list_load_vietnam" model="ir.ui.view">
+        <field name="name">resource.calendar.leaves.list.hta.vietnam.holidays</field>
+        <field name="model">resource.calendar.leaves</field>
+        <field name="inherit_id" ref="hr_holidays.resource_calendar_leaves_tree_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <header>
+                    <button name="action_load_vietnam_holidays" type="object" string="Nạp ngày lễ Việt Nam" display="always"
+                            groups="hr_holidays.group_hr_holidays_user"
+                            confirm="Nạp ngày lễ và ngày nghỉ bù đã được công bố vào lịch công ty? Đơn nghỉ trùng ngày lễ sẽ được Odoo tính lại số ngày."/>
+                </header>
+            </xpath>
+        </field>
+    </record>
+</odoo>

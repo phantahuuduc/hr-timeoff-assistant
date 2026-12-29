@@ -24,6 +24,7 @@
         "views/res_config_settings_views.xml",
         "views/assistant_document_views.xml",
         "views/assistant_log_views.xml",
+        "views/resource_calendar_leaves_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
