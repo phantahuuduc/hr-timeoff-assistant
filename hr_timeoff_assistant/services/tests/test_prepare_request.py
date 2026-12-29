@@ -57,6 +57,21 @@ class TestMatchLeaveType(unittest.TestCase):
         two = [paid, LeaveTypeInfo("Annual Leave 2027", "day", True, id=9)]
         self.assertIsNone(match_leave_type("phép năm", two))
 
+    def test_name_with_its_own_words_is_not_guessed(self):  # HTA-85
+        types = [LeaveTypeInfo(name, "day", True, id=i)
+                 for i, name in enumerate(("Phép năm", "Nghỉ ốm", "Nghỉ kết hôn", "Nghỉ thai sản"), 1)]
+        for wanted in ("nghỉ chăm con ốm", "nghỉ con kết hôn", "nghỉ đám cưới bạn", "nghỉ sinh nhật"):
+            with self.subTest(wanted):
+                self.assertIsNone(match_leave_type(wanted, types))
+        self.assertIs(match_leave_type("nghỉ cưới", types), types[2])
+        self.assertIsNone(match_leave_type("nghỉ ốm", [types[0], LeaveTypeInfo("Nghỉ chăm con ốm", "day", True, id=9)]))
+
+    def test_vietnamese_translation_of_the_default_types(self):  # HTA-85
+        paid = LeaveTypeInfo("Ngày nghỉ có lương", "day", True, id=1)
+        unpaid = LeaveTypeInfo("Không thanh toán", "day", False, id=2)
+        self.assertIs(match_leave_type("phép năm", [paid, unpaid]), paid)
+        self.assertIs(match_leave_type("nghỉ không lương", [paid, unpaid]), unpaid)
+
 
 class TestPrepareLeaveRequest(unittest.TestCase):
     def setUp(self):

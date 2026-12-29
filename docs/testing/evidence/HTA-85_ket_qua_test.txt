@@ -25,3 +25,12 @@ Sau khi sửa (commit 8382f7d):
   Xin nghỉ không lương ngày 30/12/2026                       -> thẻ Unpaid
   Tạo đơn nghỉ ngày 30/12/2026                               -> hỏi loại phép, không có thẻ
   Tạo đơn nghỉ cưới ngày 30/12/2026                          -> hỏi lại loại phép, không có thẻ
+
+=== Chạy lại sau góp ý của Đô (29/12/2026 13:28) ===
+Sửa: tên còn chữ riêng ("nghỉ chăm con ốm", "nghỉ con kết hôn", "nghỉ sinh nhật") không khớp sang loại khác;
+nhận thêm bản dịch của Odoo 19: "Ngày nghỉ có lương", "Không thanh toán" (addons/hr_holidays/i18n/vi.po).
+Hai ca test mới đỏ trước khi sửa, xanh sau khi sửa.
+ruff: All checks passed!
+Test thuần Python: 26 + 451 ca, OK
+2026-12-29 06:28:09 INFO hta_t85b odoo.service.server: 339 post-tests in 110.22s, 74354 queries 
+2026-12-29 06:28:09 INFO hta_t85b odoo.tests.result: 0 failed, 0 error(s) of 339 tests when loading database 'hta_t85b' 
