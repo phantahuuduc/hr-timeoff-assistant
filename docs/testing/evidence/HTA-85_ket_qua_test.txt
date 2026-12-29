@@ -1,0 +1,27 @@
+HTA-85 — Kết quả kiểm thử: hiểu "phép năm" khi Odoo đặt tên Paid Time Off, 29/12/2026
+
+=== ruff ===
+All checks passed!
+
+=== Test thuần Python ===
+Ran 26 tests in 0.003s
+
+OK
+Ran 449 tests in 0.423s
+
+OK
+
+=== Test trong Odoo 19 (cài mới, --test-tags /hr_timeoff_assistant) ===
+2026-12-29 05:29:04 INFO hta_test85 odoo.service.server: 339 post-tests in 100.64s, 74373 queries 
+2026-12-29 05:29:04 INFO hta_test85 odoo.tests.result: 0 failed, 0 error(s) of 339 tests when loading database 'hta_test85' 
+
+=== Thử tay với DeepSeek thật, Odoo 19 trong Docker, dữ liệu demo tên tiếng Anh ===
+Trước khi sửa (main db0dbb5): "Tạo đơn nghỉ phép năm...", "Cho tôi nghỉ phép năm...", "Tôi muốn nghỉ ốm..."
+  -> cả ba trả lời "Tôi chưa rõ anh/chị muốn dùng loại phép nào", nhật ký ghi INVALID_LEAVE_TYPE.
+Sau khi sửa (commit 8382f7d):
+  Tạo đơn nghỉ phép năm ngày 30/12/2026, lý do việc gia đình -> thẻ Paid Time Off, số dư 19
+  Cho tôi nghỉ phép năm ngày 30/12/2026                      -> thẻ Paid Time Off, số dư 19
+  Tôi muốn nghỉ ốm ngày 30/12/2026                           -> thẻ Sick Time Off
+  Xin nghỉ không lương ngày 30/12/2026                       -> thẻ Unpaid
+  Tạo đơn nghỉ ngày 30/12/2026                               -> hỏi loại phép, không có thẻ
+  Tạo đơn nghỉ cưới ngày 30/12/2026                          -> hỏi lại loại phép, không có thẻ
