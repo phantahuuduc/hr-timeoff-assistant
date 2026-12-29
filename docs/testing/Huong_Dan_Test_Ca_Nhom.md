@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.9 — 29/12/2026 (T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.10 — 29/12/2026 (thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -106,6 +106,7 @@ Trạng thái:
 | T-CHAT-01 | Gửi, nhận tin nhắn | `tests/test_chat_controller.py` | `hta_chat` | HTA-10, Đô |
 | T-CHAT-02 | Câu dự phòng | `tests/test_chat_controller.py`, `services/tests/test_fallback.py` | `hta_chat` | HTA-13, Đức |
 | T-CHAT-04, T-CHAT-05 | Câu hỏi nối tiếp, lọc lịch sử | `services/tests/test_follow_up.py`, `tests/test_chat_controller.py` | `hta_chat` | HTA-72, Đô |
+| T-CHAT-07 | Thẻ hiện lại khi tải lại trang | `services/tests/test_leave_service.py`, `tests/test_leave_confirm.py`, `tests/test_confirmation_card.py` | `hta_confirm`, `hta_card` | HTA-83, Đô |
 | T-INT-01 | Phân loại ý định (với nhãn giả) | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
 | T-INT-02 | Từ chối ngoài phạm vi | `services/tests/test_intent_router.py` | thuần Python | HTA-12, Đô |
 | T-FUNC-02 | Xung đột lịch | `services/tests/test_leave_conflict.py`, `tests/test_leave_conflict.py` | `hta_leave_conflict` | HTA-20, Đô |

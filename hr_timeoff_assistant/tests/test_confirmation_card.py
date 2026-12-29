@@ -1,6 +1,6 @@
-"""Kiểm thử thẻ xác nhận trên trình duyệt thật (HTA-67; REQ-FUNC-04, REQ-FUNC-05, REQ-FUNC-07; T-CHAT-06).
+"""Kiểm thử thẻ xác nhận trên trình duyệt thật (HTA-67, HTA-83; REQ-FUNC-04, 05, 07; T-CHAT-06, T-CHAT-07).
 
-Bốn tour ở ``static/tests/tours/confirmation_card_tour.js``, chạy với câu trả lời máy chủ giả. Cần Chrome và gói
+Năm tour ở ``static/tests/tours/confirmation_card_tour.js``, chạy với câu trả lời máy chủ giả. Cần Chrome và gói
 ``websocket-client``; ảnh ``odoo:19.0`` không có nên trên CI các ca này tự bỏ qua, phải chạy ở máy có Chrome.
 """
 from odoo.tests import HttpCase, new_test_user, tagged
@@ -25,6 +25,9 @@ class TestConfirmationCard(HttpCase):
 
     def test_expired(self):
         self.run_tour("hta_card_expired")
+
+    def test_restored_after_reload(self):
+        self.run_tour("hta_card_restored")
 
     def test_withdraw(self):
         self.run_tour("hta_card_withdraw")
