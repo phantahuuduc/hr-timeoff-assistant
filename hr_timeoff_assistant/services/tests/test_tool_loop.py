@@ -14,7 +14,7 @@ from ..adapters.fake_llm import FakeLlmClient
 from ..adapters.odoo_call_log import OdooCallLog
 from ..application.orchestrator import TOOLS_PENDING_REPLY, Orchestrator
 from ..application.prompt_builder import CAN_PROPOSE_RULE, CANNOT_PROPOSE_RULE
-from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, SOMEONE_ELSE_REPLY, ToolLoop
+from ..application.tool_loop import CLARIFY_REPLY, ERROR_REPLIES, NO_CARD_REPLY, SOMEONE_ELSE_REPLY, ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..ports.llm import LlmTimeout
 from .fakes import FakeEnv, fake_context
@@ -105,6 +105,16 @@ class TestHappyPath(LoopCase):
         first, second = (sorted(d["name"] for d in args["tools"]) for args in self.generate_calls())
         self.assertIn("get_leave_balance", first)
         self.assertEqual(second, ["prepare_leave_request"])
+
+    def test_claiming_a_card_that_does_not_exist(self):  # HTA-72
+        claim = "Tôi đã lập thẻ đơn nghỉ phép năm ngày 28/12/2026. Anh/chị bấm xác nhận giúp tôi."
+        day = call("prepare_leave_request", date_from="2026-12-28", date_to="2026-12-28")
+        self.assertIsNotNone(self.run_loop("Tôi nghỉ 28/12", claim, day)["pending_action"])  # nhắc một lần là đủ
+        self.assertEqual(self.run_loop("Tôi nghỉ 28/12", claim, claim)["answer"], NO_CARD_REPLY)
+        for honest in ("Anh/chị đã gửi đơn rồi.", "Tôi chưa lập thẻ được vì thiếu ngày.",
+                       "Tôi đã rõ, anh/chị nghỉ ngày nào?"):
+            with self.subTest(honest):
+                self.assertEqual(self.run_loop("Tôi nghỉ", honest)["answer"], honest)
 
     def test_no_card_for_a_colleague(self):  # HTA-72
         result = self.run_loop("Tạo đơn nghỉ cho Vũ Tiến Dũng ngày 28/12",

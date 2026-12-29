@@ -24,8 +24,9 @@ NO_WORKING_DAY_WARNING = "Khoảng này chỉ có ngày nghỉ hằng tuần ho�
     description=(
         "Kiểm tra khoảng ngày người đang hỏi định nghỉ có vướng gì không: số ngày làm việc trong khoảng, "
         "đơn nghỉ đã có của chính họ bị trùng, ngày lễ rơi vào khoảng, và số đồng nghiệp cùng phòng cũng "
-        "nghỉ (chỉ có con số, không có tên hay lý do). Dùng trước khi lập đơn, hoặc khi người dùng hỏi "
-        "nghỉ những ngày đó có được không, có trùng gì không, mất mấy ngày. Không tạo đơn."
+        "nghỉ (chỉ có con số, không có tên hay lý do). Dùng khi người dùng hỏi nghỉ những ngày đó có được "
+        "không, có trùng gì không, mất mấy ngày. Không tạo đơn. Họ đã nói muốn nghỉ và đủ loại phép, ngày nghỉ thì "
+        "gọi thẳng công cụ lập đơn, không kiểm tra trước: công cụ lập đơn tự kiểm tra."
     ),
     schema={
         "type": "object",

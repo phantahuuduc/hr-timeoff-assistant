@@ -132,7 +132,10 @@ def match_leave_type(wanted: str, leave_types: Iterable[NamedT]) -> NamedT | Non
     target = _plain(wanted)
     if not target:
         return None
-    for matches in (lambda name: name == target, lambda name: f" {target} " in f" {name} "):
+    # Mô hình hay chép cả động từ: "nghỉ phép năm" là loại "Phép năm".
+    bare = target.removeprefix("nghi ")
+    for matches in (lambda name: name == target, lambda name: name == bare,
+                    lambda name: f" {target} " in f" {name} "):
         found = [t for t in leave_types if matches(_plain(t.name))]
         if found:
             return found[0] if len(found) == 1 else None

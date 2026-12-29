@@ -12,6 +12,7 @@ Tệp chỉ biết các cổng: ``LlmClient``, ``CallLog`` và ``ToolContext``.
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any
 
@@ -31,6 +32,16 @@ from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
+# Mô hình nói đã lập thẻ mà không gọi công cụ nào: người dùng sẽ ngồi tìm một thẻ không có (HTA-72).
+_CLAIMS_CARD = re.compile(
+    r"(?:(?<!\w)tôi|^|[.!?:,\n])\s*(?:vừa\s+|cũng\s+)?(?:đã|vừa)\s+(?:\w+\s+)?"
+    r"(?:lập|tạo|chuẩn bị|cập nhật|đổi|sửa|gửi|hiện)\s+(?:\w+\s+){0,3}?(?:thẻ|đơn|bản nháp)(?!\w)", re.IGNORECASE)
+NO_CARD_NOTE = (
+    "[Hệ thống] Lượt này chưa gọi công cụ nào nên chưa có thẻ mới. Đủ loại phép và ngày nghỉ thì gọi công cụ lập đơn "
+    "ngay; thiếu thì hỏi lại. Không nói đã lập thẻ.")
+NO_CARD_REPLY = (
+    "Nếu thẻ ở trên đã đúng, anh/chị bấm xác nhận trên thẻ để gửi đơn. Nếu chưa thấy thẻ hoặc cần đổi, anh/chị nhắn "
+    "lại loại phép và ngày nghỉ giúp tôi.")
 CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin rồi bấm xác nhận nếu đúng."
 # Ngoài MVP (SRS 1.2.1). Không lập thẻ trọn ngày thay cho nửa ngày: đơn sẽ trừ nhầm phép (HTA-82).
 PARTIAL_DAY_REPLY = (
@@ -102,6 +113,11 @@ class ToolLoop:
             offered = declarations if data is None else (self._card_tools(declarations) or declarations)
             reply = self._generate(system, messages, offered, out)
             call = reply["tool_call"]
+            if call is None and data is None and can_propose and _CLAIMS_CARD.search(reply["text"]):
+                out["answer"] = NO_CARD_REPLY  # dùng khi lượt sau vẫn nói vậy
+                messages = [*messages, {"role": "assistant", "content": reply["text"]},
+                            {"role": "user", "content": NO_CARD_NOTE}]
+                continue
             # Đã có kết quả thì lượt này để diễn đạt; mô hình đòi tra thêm cũng không chạy nữa. Riêng công cụ
             # hiện thẻ thì chạy: thẻ trả thẳng cho người dùng, không tốn thêm lượt gọi mô hình (HTA-72).
             if call is None or (data is not None and not self._shows_card(call["name"])):
@@ -129,7 +145,7 @@ class ToolLoop:
                 {"role": "tool", "content": content, "name": call["name"], "call_id": call["call_id"]},
             ]
 
-        out["answer"] = self._raw_answer(data)
+        out["answer"] = out["answer"] or self._raw_answer(data)
         return out
 
     # --- từng bước ------------------------------------------------------------
