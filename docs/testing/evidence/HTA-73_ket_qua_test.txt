@@ -1,0 +1,26 @@
+Bắt đầu 2026-12-29 15:54:11 — Python 3.12.10 — win32
+
+=== 1/3  Kiểm tra mã (ruff) ===
+> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m ruff check hr_timeoff_assistant
+All checks passed!
+
+=== 2/3  Test thuần Python (không cần Docker) ===
+> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s leave_rules/tests -t .
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.008s
+
+OK
+> D:\Downloads\hr-timeoff-assistant\.venv\Scripts\python.exe -m unittest discover -s services/tests -t .
+..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 462 tests in 1.779s
+
+OK
+Bộ leave_rules: 26 ca đạt.
+Bộ services/tests: 462 ca đạt.
+
+Bỏ qua test trong Odoo (--fast). CI vẫn chạy phần này trên mọi PR.
+
+ĐẠT: mọi phần kiểm tra đều xanh.
+Nhật ký: D:\Downloads\hr-timeoff-assistant\run_tests.log — chép vào docs/testing/evidence/HTA-xx_ket_qua_test.txt khi mở PR.
