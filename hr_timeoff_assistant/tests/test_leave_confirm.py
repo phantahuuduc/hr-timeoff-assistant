@@ -1,5 +1,5 @@
-"""Kiểm thử HTA-24 trong Odoo thật: ``chat/confirm``, ``chat/cancel`` và ``LeaveRequestService``
-(T-FUNC-04, T-FUNC-05, T-FUNC-06, T-SEC-07; REQ-FUNC-05, REQ-LEAVE-01, BR-02, BR-09, BR-11).
+"""Kiểm thử HTA-24, HTA-83 trong Odoo thật: ``chat/confirm``, ``chat/cancel``, thẻ hiện lại trong ``chat/history``
+(T-CHAT-07, T-FUNC-04, T-FUNC-05, T-FUNC-06, T-SEC-07; REQ-FUNC-05, REQ-LEAVE-01, BR-02, BR-09, BR-11).
 
 Chạy bằng quyền nhân viên thường. Các bước với cổng giả ở ``services/tests/test_leave_service.py``.
 """
@@ -30,7 +30,10 @@ class ConfirmCase(HtaCommon):
         cls.Draft = cls.env["hr.timeoff.assistant.draft"]
         cls.Leave = cls.env["hr.leave"]
 
-    def prepare(self, leave_type=None, start=None, days=2, user=None, conversation=None, **arguments):
+    def prepare(self, *args, **kwargs):
+        return self.Draft.browse(self.prepare_card(*args, **kwargs)["draft_id"])
+
+    def prepare_card(self, leave_type=None, start=None, days=2, user=None, conversation=None, **arguments):
         user = user or self.u_a
         start = start or self.monday
         conversation = conversation or (self.conversation if user == self.u_a else None)
@@ -38,7 +41,7 @@ class ConfirmCase(HtaCommon):
         result = registry.dispatch(context, "prepare_leave_request", {
             "leave_type_name": (leave_type or self.lt_alloc).name, "date_from": str(start),
             "date_to": str(start + timedelta(days=days - 1)), **arguments}, from_model=False)
-        return self.Draft.browse(result["draft_id"])
+        return result["pending_action"]
 
     def leaves_of_a(self):
         return self.Leave.search([("employee_id", "=", self.emp_a.id)])
@@ -203,6 +206,45 @@ class TestLeaveConfirmHttp(ConfirmCase, HttpCase):
         history = self.call(HISTORY, conversation_id=self.conversation.id)["data"]["messages"]
         self.assertEqual([(m["role"], m["body"]) for m in history], [
             ("assistant", f"Đã gửi đơn nghỉ, đơn đang chờ duyệt. [Mở đơn]({first['data']['url']})")])
+
+    def test_reload_brings_back_the_same_card(self):
+        """HTA-83: thẻ hiện lại trùng thẻ ban đầu với mọi kiểu loại phép, và bấm được."""
+        hourly = self.env["hr.leave.type"].create({
+            "name": "HTA theo giờ", "requires_allocation": False, "request_unit": "hour"})
+        for index, leave_type in enumerate((hourly, self.lt_free, self.lt_alloc)):
+            with self.subTest(leave_type.name):
+                card = self.prepare_card(leave_type, start=self.monday + timedelta(weeks=index), reason="Việc nhà")
+                self.assertEqual(self.reloaded_card(), card)
+        self.assertEqual(self.call(CONFIRM, draft_id=self.reloaded_card()["draft_id"])["status"], "ok")
+        self.assertEqual(len(self.leaves_of_a()), 1)
+
+    def test_reload_keeps_the_warnings(self):
+        warnings = [{"code": "TEAM_OVERLAP", "text": "Có 1 đồng nghiệp cùng phòng nghỉ."}]
+        self.prepare().warnings = warnings
+        self.assertEqual(self.reloaded_card()["warnings"], warnings)
+
+    def test_reload_shows_no_card_once_closed_or_expired(self):
+        self.assertIsNone(self.reloaded_card())
+        self.call(CONFIRM, draft_id=self.prepare().id)
+        self.assertIsNone(self.reloaded_card())
+        self.call(CANCEL, draft_id=self.prepare(start=self.monday + timedelta(weeks=1)).id)
+        self.assertIsNone(self.reloaded_card())
+        draft = self.prepare(start=self.monday + timedelta(weeks=2))
+        draft.expires_at = fields.Datetime.now() - timedelta(seconds=1)
+        self.assertIsNone(self.reloaded_card())
+        self.assertEqual(draft.state, "pending")  # mở lịch sử chỉ đọc, không đổi bản nháp
+
+    def test_reload_never_shows_someone_elses_card(self):
+        """Người dùng sửa được bản nháp của mình qua RPC: gắn vào phiên của người khác cũng không hiện ở đó."""
+        draft = self.prepare(self.lt_free)
+        foreign = self.env["hr.timeoff.assistant.conversation"].create({"user_id": self.u_b.id})
+        draft.with_user(self.u_a).write({"conversation_id": foreign.id})
+        self.assertIsNone(self.reloaded_card("nv_b", foreign))
+        self.assertIsNone(self.reloaded_card())
+
+    def reloaded_card(self, login="nv_a", conversation=None):
+        history = self.call(HISTORY, login, conversation_id=(conversation or self.conversation).id)
+        return history["data"]["pending_action"]
 
     def test_expired_state_is_saved(self):
         draft = self.prepare()

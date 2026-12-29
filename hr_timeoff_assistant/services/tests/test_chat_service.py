@@ -99,6 +99,19 @@ class TestChatService(unittest.TestCase):
         self.assertTrue(ctx.exception.message.endswith(GUIDE_TOOLS))
         self.assertEqual(rows, [("provider_error", "generate", "PROVIDER_TIMEOUT")])
 
+    def test_history_brings_back_the_waiting_card(self):
+        """HTA-83: thẻ theo đúng phiên đang mở lại; không có phiên thì không hỏi thẻ."""
+        asked = []
+        store = MemoryConversations(owned=(3,))
+        chat = ChatService(store, None, waiting_card=lambda cid: asked.append(cid) or {"draft_id": 17})
+        self.assertEqual(chat.history()["pending_action"], {"draft_id": 17})
+        with self.assertRaises(ChatError):
+            chat.history(99)
+        self.assertEqual(asked, [3])
+        empty = ChatService(MemoryConversations(), None, waiting_card=asked.append)
+        self.assertEqual(empty.history(), {"conversation_id": None, "messages": [], "pending_action": None})
+        self.assertEqual(asked, [3])
+
     def test_history_limit(self):
         chat = self.service(owned=[1])
         self.store.data[1] = [{"body": i} for i in range(80)]

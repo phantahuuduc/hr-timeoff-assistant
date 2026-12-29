@@ -1,0 +1,22 @@
+HTA-83 — Kết quả kiểm thử: tải lại trang thì thẻ xác nhận còn hạn hiện lại và bấm được, 29/12/2026
+
+Mã: nhánh feature/HTA-83-giu-the-khi-tai-lai, tách từ main 77d1cfd. Máy Windows, Python 3; Odoo 19 chạy trong Docker.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+Bộ leave_rules: đạt. Bộ services/tests: 444 ca đạt (4 ca mới).
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 332 tests when loading database 'hta_test_h83'
+Bỏ qua 6 ca: 5 ca thẻ xác nhận cần websocket-client (chạy tay ở phần 4), 1 ca cần README.md trong container.
+
+=== 4/4  Trình duyệt thật, DeepSeek thật (deepseek-flash), dữ liệu giả ===
+- Nhắn "Tạo đơn nghỉ phép năm ngày 11/01/2027 đến 12/01/2027, việc gia đình": ra thẻ 2 ngày, còn 10, sau đơn còn 8.
+- Tải lại trang rồi mở trợ lý: thẻ hiện lại, chữ trên thẻ trùng hẳn trước khi tải, ô nhập khóa.
+- Bấm Xác nhận gửi trên thẻ đã hiện lại: "Đã gửi đơn nghỉ, đơn đang chờ duyệt". Tải lại: không còn thẻ.
+- Lập thẻ mới, sửa hạn bản nháp về quá khứ, tải lại: không có thẻ, ô nhập mở.
+- Chạy tay 5 tour trong trình duyệt: hta_card_restored (mới), hta_card_confirm, hta_card_cancel, hta_card_expired,
+  hta_card_withdraw đều đạt.
+Trường hợp đã hủy rồi tải lại được kiểm bằng test HTTP (nhóm hta_confirm), không thử tay với DeepSeek.

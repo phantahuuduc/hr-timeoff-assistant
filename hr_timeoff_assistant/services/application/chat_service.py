@@ -39,13 +39,15 @@ class ChatError(Exception):
 class ChatService:
     def __init__(self, store: ConversationStore, assistant_for: Callable[[int], Orchestrator],
                  call_log_for: Callable[[int | None], CallLog] | None = None,
-                 usage: UsageMeter | None = None, limits: ChatLimits = ChatLimits()):
+                 usage: UsageMeter | None = None, limits: ChatLimits = ChatLimits(),
+                 waiting_card: Callable[[int], dict | None] | None = None):
         self.store = store
         # Tạo trợ lý sau khi đã lưu tin nhắn: thiếu cấu hình AI thì câu hỏi vẫn còn trong lịch sử.
         self.assistant_for = assistant_for
         self.call_log_for = call_log_for
         self.usage = usage
         self.limits = limits
+        self.waiting_card = waiting_card  # thẻ còn chờ bấm của phiên, để tải lại trang không mất (HTA-83)
 
     def send(self, message, conversation_id: int | None = None) -> dict:
         if not isinstance(message, str) or not message.strip():
@@ -99,8 +101,12 @@ class ChatService:
         if conversation_id is None:
             conversation_id = self.store.latest_open_today()
             if conversation_id is None:
-                return {"conversation_id": None, "messages": []}
+                return {"conversation_id": None, "messages": [], "pending_action": None}
         elif not self.store.owns(conversation_id):
             raise ChatError("FORBIDDEN")
         limit = min(limit or HISTORY_LIMIT, HISTORY_LIMIT)
-        return {"conversation_id": conversation_id, "messages": self.store.messages(conversation_id, limit)}
+        return {
+            "conversation_id": conversation_id,
+            "messages": self.store.messages(conversation_id, limit),
+            "pending_action": self.waiting_card(conversation_id) if self.waiting_card else None,
+        }

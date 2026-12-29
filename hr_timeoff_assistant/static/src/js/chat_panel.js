@@ -31,6 +31,9 @@ const CARDS = {
 // Gặp các mã này thì bấm lại cũng vô ích, nên gỡ thẻ. Lỗi khác giữ thẻ để thử lại hoặc hủy.
 const FINAL_ERRORS = ["DRAFT_EXPIRED", "DRAFT_ALREADY_PROCESSED", "LEAVE_NOT_WITHDRAWABLE", "FORBIDDEN"];
 
+// Loại thẻ lạ thì bỏ qua: khóa ô nhập mà không có nút bấm là người dùng bị kẹt.
+const knownCard = (action) => (CARDS[action?.kind] ? action : null);
+
 export class ChatPanel extends Component {
     static template = "hr_timeoff_assistant.ChatPanel";
     static components = { MessageList };
@@ -124,6 +127,8 @@ export class ChatPanel extends Component {
                 body: m.body,
                 citations: m.citations || [],
             }));
+            // Bản nháp còn hạn thì thẻ hiện lại và bấm được như trước khi tải lại trang (HTA-83).
+            this.state.pendingAction = knownCard(res.data.pending_action);
         } catch (error) {
             this.state.error = this.networkError(error);
         }
@@ -150,8 +155,7 @@ export class ChatPanel extends Component {
                 const data = res.data;
                 this.state.conversationId = data.conversation_id;
                 this.pushMessage("assistant", data.answer, data.message_id, data.citations || []);
-                // Loại thẻ lạ thì bỏ qua: khóa ô nhập mà không có nút bấm là người dùng bị kẹt.
-                this.state.pendingAction = CARDS[data.pending_action?.kind] ? data.pending_action : null;
+                this.state.pendingAction = knownCard(data.pending_action);
             } else {
                 // Lỗi nhà cung cấp vẫn kèm conversation_id: tin của người dùng đã lưu ở máy chủ.
                 if (res.error?.conversation_id) {

@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.29 |
+| Phiên bản hiện hành | 1.31 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -134,7 +134,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
-| `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24) |
+| `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24), `waiting` (HTA-83) |
 | `LeaveWriter` (`ports/leave_writer.py`) | Tạo đơn nghỉ từ bản nháp của người bấm nút | `OdooLeaveWriter`; bản giả `FakeLeaveWriter` | Đã có `create` (HTA-24). Không nằm trong `ToolContext`, nên công cụ không có đường nào ghi `hr.leave` (BR-02) |
 | `ApprovalPort` (`ports/approvals.py`) | Đơn đang chờ người hỏi duyệt, chỉ đọc | `OdooApprovals`; bản giả `FakeApprovals` | Đã có `pending()` (HTA-26), `summary()` và `post_summary()` (HTA-27), `team_load()` và `post_team_warning()` (HTA-74) |
 | `Embedder` (`ports/embedding.py`) | Tạo vector cho đoạn quy chế và cho câu hỏi; ngưỡng tương đồng hợp với mô hình | `LocalEmbedder`; `OpenAIClient`; bản giả `FakeLlmClient` | Đã có (DEC-18) |
@@ -306,6 +306,13 @@ Ba lần kiểm tra ở bước [4] là ba lớp bảo vệ độc lập: lớp 
 - Bấm lại bản nháp đã gửi thì câu báo lỗi có liên kết tới đơn đã tạo; đơn không còn thì chỉ sang mục Time Off.
 - Nhật ký `kind = tool`, thao tác `submit_leave_request` hoặc `cancel_leave_draft`, chỉ có mã bản nháp, mã đơn và ngày.
 
+**Tải lại trang khi thẻ còn chờ (HTA-83).** `/chat/history` trả lại `pending_action` của bản nháp còn `pending` và còn hạn trong phiên, nên thẻ hiện lại và bấm được như trước.
+
+- Thẻ dựng lại từ bản nháp bằng cùng hàm với lúc lập (`services/application/leave_card.py`). Lý do và cảnh báo lấy từ bản nháp; số ngày và số dư hỏi lại Odoo. Không lưu bản sao của thẻ, vì số dư chép lại có thể đã cũ.
+- Bản nháp đã gửi, đã hủy, hết hạn hoặc của người khác thì `pending_action` là `null`. Mở lịch sử chỉ đọc, không đổi trạng thái và không gia hạn bản nháp.
+- Không dựng được thẻ (ví dụ loại phép vừa bị lưu trữ) thì ghi cảnh báo vào log máy chủ, lịch sử vẫn mở bình thường.
+- Thẻ rút đơn không hiện lại: thẻ đó không có bản nháp, người dùng nhắn rút lại là được.
+
 ## **2.5. Luồng lập chỉ mục tài liệu**
 
 ```
@@ -463,6 +470,7 @@ hr_timeoff_assistant/
 │   │   ├── tool_registry.py        # sổ đăng ký công cụ (HTA-18)
 │   │   ├── tool_loop.py            # vòng gọi công cụ, tối đa 3 lượt mô hình (HTA-18)
 │   │   ├── leave_service.py        # gửi và rút đơn sau khi người dùng bấm (HTA-24, 25)
+│   │   ├── leave_card.py           # dựng thẻ tạo đơn, dùng khi lập thẻ và khi tải lại trang (HTA-83)
 │   │   ├── rate_limiter.py         # hạn mức tần suất theo người dùng
 │   │   ├── budget_guard.py         # kiểm soát ngân sách token
 │   │   ├── fallback.py             # câu trả lời dự phòng theo tình huống
@@ -1146,7 +1154,7 @@ def answer(self, question, history, document_ids):
                   citations=[_format_citation(h) for h in hits])   # khuôn ở 7.4
 ```
 
-HTA-15 đã có sẵn cho bước này: `bootstrap.embedding_service(env)`, `bootstrap.knowledge_index(env)`, và `FakeKnowledgeIndex` để test không cần ChromaDB. Mỗi kết quả là `KnowledgeHit(item, score)`; `item` có tên tài liệu, tiêu đề mục, ngày hiệu lực, nội dung. Từ `item.vector_id` tìm được bản ghi đoạn trong Odoo để ghi vào `citation_ids` của tin nhắn.
+HTA-15 đã có sẵn cho bước này: `bootstrap.embedding_service(env)`, `bootstrap.knowledge_index(env)`, và `FakeKnowledgeIndex` để test không cần ChromaDB. Mỗi kết quả là `KnowledgeHit(item, score)`; `item` có tên tài liệu, tiêu đề mục, ngày hiệu lực, nội dung. Nguồn được lưu vào `citations` của tin nhắn dưới dạng bản chụp JSON (DEC-17, 3.3.2).
 
 Prompt hệ thống cho nhánh tri thức:
 
@@ -1379,7 +1387,12 @@ System prompt liệt kê đúng những việc có trong danh sách khai báo g�
 
 Lịch sử gửi lại ở lượt 2 gồm ba phần tử: `{role: user}`, `{role: assistant, content, tool_call}`, `{role: tool, content, name, call_id}`. `content` của phần tử `tool` là JSON đã qua `sanitize()`. Lớp cài đặt nhà cung cấp tự đổi sang khuôn riêng của OpenAI hoặc Claude.
 
-Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`services/domain/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán. Phép đối chiếu này áp dụng cho mọi công cụ **bắt buộc** có `date_from` và `date_to`; công cụ dùng ngày làm bộ lọc tùy chọn (`get_my_leave_requests`) và công cụ chỉ tra cứu khai `exact_dates=False` thì không. Lý do: "Tháng sau có nghỉ lễ không?" không cần ngày chính xác, hỏi lại chỉ làm phiền người dùng. `prompt_hint()` cũng tách hai trường hợp: tra cứu thì mô hình chọn khoảng bao trùm và nói rõ khoảng đã tra; xin nghỉ thì phải hỏi lại.
+Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`services/domain/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán. Cụm mơ hồ chỉ là lý do thì bỏ qua (HTA-80): mọi ngày trong câu đã rõ, và cụm đó không nối với ngày nghỉ. "Nghỉ từ 03/02/2027 đến 12/02/2027 vì về quê ăn Tết" lập được thẻ; "từ 28/01/2027 đến Tết" và "28/01/2027 và cuối tuần sau" vẫn hỏi lại. Phép đối chiếu này áp dụng cho mọi công cụ **bắt buộc** có `date_from` và `date_to`; công cụ dùng ngày làm bộ lọc tùy chọn (`get_my_leave_requests`) và công cụ chỉ tra cứu khai `exact_dates=False` thì không. Lý do: "Tháng sau có nghỉ lễ không?" không cần ngày chính xác, hỏi lại chỉ làm phiền người dùng. `prompt_hint()` cũng tách hai trường hợp: tra cứu thì mô hình chọn khoảng bao trùm và nói rõ khoảng đã tra; xin nghỉ thì phải hỏi lại.
+
+Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi đối chiếu ngày. Cả hai đều xét câu người dùng đã nói, không tin tham số mô hình điền:
+
+- Xin nghỉ nửa ngày hoặc theo giờ thì báo chưa hỗ trợ (`PARTIAL_DAY_NOT_SUPPORTED`), không lập thẻ trọn ngày (HTA-82, `domain/partial_day.py`).
+- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`).
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
@@ -1438,6 +1451,7 @@ Việc rút gọn do Python làm. Gọi mô hình để tóm tắt thì mỗi ti
 | "nghỉ 2 ngày" | "từ thứ hai tuần sau" | Thứ Hai và thứ Ba tuần sau |
 | "nghỉ thứ hai tuần sau" | "đổi sang thứ tư tuần sau" | Thứ Tư tuần sau |
 | "nghỉ đầu tuần sau" | "phép năm" | Vẫn chưa rõ, trợ lý hỏi lại |
+| "nghỉ 03/02/2027 đến 12/02/2027" | "phép năm, về quê ăn Tết" | 03/02 đến 12/02/2027: "Tết" chỉ là lý do (HTA-80) |
 
 - Cụm tương đối tính theo ngày câu đó được gửi: "mai" nói hôm qua là hôm nay.
 - Con số đi sau "còn", "được", "đã", "mấy" là số dư hay quy định, không phải số ngày muốn nghỉ.
@@ -1470,7 +1484,7 @@ AssistantSystray                 (đăng ký vào systray của web client)
 | `conversationId` | number \| null | Phiên hiện tại; `null` nghĩa là phiên mới chưa được tạo ở server. |
 | `messages` | mảng | Danh sách tin nhắn đang hiển thị. |
 | `isLoading` | boolean | Đang chờ phản hồi; khóa ô nhập và hiện chỉ báo. |
-| `pendingAction` | object \| null | Dữ liệu thẻ xác nhận đang chờ người dùng quyết định. |
+| `pendingAction` | object \| null | Dữ liệu thẻ xác nhận đang chờ người dùng quyết định. Lấy từ `chat/send`, hoặc từ `chat/history` khi mở lại trang (HTA-83). |
 | `error` | string \| null | Thông điệp lỗi thân thiện hiển thị trong panel. |
 
 Quy tắc bất biến của giao diện: khi `pendingAction` khác `null`, ô nhập bị vô hiệu hóa. Người dùng phải xử lý thẻ xác nhận trước khi hỏi tiếp. Điều này tránh tình huống bản nháp bị bỏ quên trong khi hội thoại đã chuyển sang chủ đề khác, rồi người dùng vô tình bấm xác nhận một đơn không còn phù hợp.
@@ -1676,7 +1690,7 @@ Bảng 7.3 nêu tham số vào và mã lỗi. Bảng dưới ghép thêm **hình
 | **Endpoint** | **Nhận** | **Gửi về (`data`)** |
 |---|---|---|
 | `/chat/send` | `{message, conversation_id?}` | `{message_id, conversation_id, answer, citations[], pending_action, intent}` |
-| `/chat/history` | `{conversation_id, limit?}` | `{conversation_id, messages[{id, role, body, citations[], created_at}]}` |
+| `/chat/history` | `{conversation_id, limit?}` | `{conversation_id, messages[{id, role, body, citations[], intent, created_at}], pending_action}` — `pending_action` là thẻ tạo đơn còn chờ bấm, cùng khuôn với `/chat/send` (HTA-83) |
 | `/chat/confirm` | `{draft_id}` | `{leave_id, leave_name, url, state}` |
 | `/chat/cancel` | `{draft_id}` | `{draft_id, state}` — `state` luôn là `cancelled` |
 | `/chat/withdraw` | `{leave_id}` | `{leave_id, withdrawn}` — `withdrawn` là `true` khi `unlink()` thành công |
@@ -2144,6 +2158,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
 | `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ; không áp dụng cho công cụ `exact_dates = False` | Không chạy công cụ, hỏi lại ngày cụ thể |
+| `LEAVE_TYPE_UNCLEAR` | `ToolLoop` | Người dùng chưa nói loại phép mà mô hình tự điền (HTA-81) | Không lập bản nháp, hỏi lại kèm danh sách loại phép đang dùng được |
+| `PARTIAL_DAY_NOT_SUPPORTED` | `ToolLoop` | Người dùng xin nghỉ nửa ngày hoặc theo giờ (HTA-82) | Không lập bản nháp, chỉ sang mục Time Off |
 | `DRAFT_EXPIRED` | `LeaveRequestService` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
 | `DRAFT_ALREADY_PROCESSED` | `LeaveRequestService` | Bản nháp đã gửi, đã hủy, hoặc đã được thay bằng bản nháp mới hơn | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
@@ -2205,3 +2221,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |
 | 1.28 | 26/12/2026 | Đô (vùng 03) | HTA-74, DEC-19: thêm 3.3.8 về cảnh báo nhiều người cùng phòng nghỉ một ngày, chốt tên tệp cho REQ-LEAVE-05; `ApprovalPort` thêm `team_load()`, `post_team_warning()` (2.1.2); 3.3.6 ghi ngoại lệ `activity_update()` |
 | 1.29 | 26/12/2026 | Tín (vùng 05) | HTA-24: quy tắc của `LeaveRequestService` (2.4); cổng `LeaveWriter`, `DraftStore` thêm `lock` và `close`, `ConversationStore` thêm `add_notice` (2.1.2); thẻ mới thay thẻ cũ trong cùng phiên (5.6); bật `prepare_leave_request` cho mô hình (5.4.2); câu báo kết quả lưu vào lịch sử; `/chat/cancel` có thể trả `DRAFT_EXPIRED` (7.3). |
+| 1.31 | 29/12/2026 | Đô (vùng 03) | HTA-83: `/chat/history` trả `pending_action` để tải lại trang không mất thẻ (2.4, 6.2, 7.4); `DraftStore.waiting()` (2.1.2). Ghi phần còn thiếu của các ticket đã vào main: cụm mơ hồ chỉ là lý do (HTA-80), mã `LEAVE_TYPE_UNCLEAR` (HTA-81), `PARTIAL_DAY_NOT_SUPPORTED` (HTA-82) (5.4.3, 5.6, phụ lục mã lỗi); 5.3.2 thay `citation_ids` bằng `citations` (DEC-17). Bản 1.30 dành cho PR #72 (HTA-78) |
