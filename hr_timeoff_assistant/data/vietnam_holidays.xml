@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTA-65, DEC-20: ngày lễ tự có trong lịch công ty, không chờ ai bấm nút. -->
+<odoo>
+    <!-- Chạy mỗi lần cài hoặc nâng cấp module. -->
+    <function model="resource.calendar.leaves" name="_auto_load_vietnam_holidays"/>
+
+    <!-- Mỗi ngày: công ty mới tạo, lịch vừa đổi sang giờ Việt Nam, hoặc sang năm mới. -->
+    <data noupdate="1">
+        <record id="cron_vietnam_holidays" model="ir.cron">
+            <field name="name">Trợ lý nghỉ phép: nạp ngày lễ Việt Nam</field>
+            <field name="model_id" ref="resource.model_resource_calendar_leaves"/>
+            <field name="state">code</field>
+            <field name="code">model._auto_load_vietnam_holidays()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+    </data>
+</odoo>

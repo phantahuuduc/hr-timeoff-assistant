@@ -153,6 +153,12 @@ class OdooLeave(LeavePort):
         return [PublicHoliday(name=h.name, date_from=local_date(h.date_from), date_to=local_date(h.date_to))
                 for h in holidays]
 
+    def missing_holidays(self, date_from, date_to):
+        employee = self._employee()
+        missing = self.env["resource.calendar.leaves"]._missing_vietnam_holidays(
+            employee.company_id or self.env.company, employee.resource_calendar_id, date_from, date_to)
+        return [PublicHoliday(name=h.name, date_from=h.day, date_to=h.day) for h in missing]
+
     @staticmethod
     def _utc_bounds(employee, date_from, date_to):
         """Đầu và cuối khoảng theo UTC. Odoo lưu giờ UTC, nên phải quy ranh giới ngày theo múi giờ của

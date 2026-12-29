@@ -15,6 +15,7 @@ import logging
 from datetime import date
 from typing import Callable
 
+from ..domain.holiday_periods import no_working_day_message, not_loaded_message
 from ..domain.leave_request import LEAVE_STATE_LABELS, LeaveCalculatorError, validate_request
 from ..ports.call_log import CallLog
 from ..ports.conversation import ConversationStore
@@ -148,6 +149,13 @@ class LeaveRequestService:
             leaves = "; ".join(f"{o.leave_type} {_full_range(o.date_from, o.date_to)} "
                                f"({LEAVE_STATE_LABELS.get(o.state, o.state)})" for o in overlaps)
             return f"Khoảng nghỉ này trùng với đơn anh/chị đã có: {leaves}. Odoo không nhận hai đơn trùng ngày."
+        # Lịch ngày lễ đổi sau khi thẻ hiện ra.
+        missing = self.leave.missing_holidays(draft.date_from, draft.date_to)
+        if missing:
+            return not_loaded_message(missing)
+        request = validate_request(draft.date_from, draft.date_to)
+        if not self.leave.duration(draft.leave_type_id, request).number_of_days:
+            return no_working_day_message(self.leave.public_holidays(draft.date_from, draft.date_to))
         if refused.mandatory_day:
             return MANDATORY_DAY
         return self._short_balance(draft) or REFUSED

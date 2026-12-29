@@ -12,6 +12,7 @@ Giữ ``exact_dates`` mặc định: người dùng dựa vào kết quả này 
 khớp câu hỏi, lệch thì hỏi lại (SDS 5.4.3).
 """
 
+from ...domain.holiday_periods import not_loaded_message
 from ...domain.leave_request import LEAVE_STATE_LABELS, validate_request
 from ..tool_registry import tool
 
@@ -41,6 +42,9 @@ NO_WORKING_DAY_WARNING = "Khoảng này chỉ có ngày nghỉ hằng tuần ho�
 def check_leave_conflict(ctx, date_from, date_to):
     request = validate_request(date_from, date_to)
     start, end = request.date_from, request.date_to
+    missing = ctx.leave.missing_holidays(start, end)
+    if missing:
+        return {"error": "HOLIDAYS_NOT_LOADED", "message": not_loaded_message(missing)}
     working_days = ctx.leave.working_days(start, end)
 
     conflicts = [{

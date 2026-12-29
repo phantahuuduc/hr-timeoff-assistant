@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged  # noqa: F401
 
+from ..services.domain.holiday_periods import known_holidays
+
 MODULE = "hr_timeoff_assistant"
 
 # ============================ ĐIỂM NỐI VỚI MÃ THẬT (HEXAGONAL) ===============
@@ -180,10 +182,17 @@ def use_fake_llm(fake):
 
 
 def future_monday(weeks=10):
-    """Thứ Hai trong tương lai, để không vướng luật 'không hủy đơn đã qua'."""
-    today = date.today()
-    d = today + timedelta(weeks=weeks)
-    return d - timedelta(days=d.weekday())
+    """Thứ Hai trong tương lai, để không vướng luật 'không hủy đơn đã qua'. Bỏ qua tuần có ngày lễ."""
+    monday = date.today() - timedelta(days=date.today().weekday())
+    while weeks:
+        monday += timedelta(weeks=1)
+        weeks -= not _has_holiday(monday)
+    return monday
+
+
+def _has_holiday(monday):
+    """Tuần có ngày lễ thì đơn mẫu bị chặn hoặc ra số ngày khác, tùy hôm chạy test (HTA-65)."""
+    return any(monday <= holiday.day < monday + timedelta(days=7) for holiday in known_holidays(monday.year, {5, 6}))
 
 
 class HtaCommon(TransactionCase):

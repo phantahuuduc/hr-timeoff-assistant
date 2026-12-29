@@ -10,7 +10,7 @@
                 <header>
                     <button name="action_load_vietnam_holidays" type="object" string="Nạp ngày lễ Việt Nam" display="always"
                             groups="hr_holidays.group_hr_holidays_user"
-                            confirm="Nạp ngày lễ và ngày nghỉ bù đã được công bố vào lịch công ty? Đơn nghỉ trùng ngày lễ sẽ được Odoo tính lại số ngày."/>
+                            confirm="Nạp ngày lễ và ngày nghỉ bù của năm nay và hai năm tới vào lịch công ty? Đơn nghỉ trùng ngày lễ sẽ được Odoo tính lại số ngày."/>
                 </header>
             </xpath>
         </field>

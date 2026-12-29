@@ -20,6 +20,7 @@
         # Thứ tự quan trọng: quyền nạp trước view (SDS 3.1)
         "security/ir.model.access.csv",
         "security/security_rules.xml",
+        "data/vietnam_holidays.xml",
         "views/hr_leave_views.xml",
         "views/res_config_settings_views.xml",
         "views/assistant_document_views.xml",

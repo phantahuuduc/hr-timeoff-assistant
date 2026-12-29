@@ -10,6 +10,7 @@ Khai ``exact_dates=False`` (#40): đây là tra cứu, "tuần sau có lễ khô
 vài ngày vẫn đúng ý, không cần hỏi lại người dùng như khi lập đơn.
 """
 
+from ...domain.holiday_periods import not_loaded_message
 from ...domain.leave_request import ERROR_MESSAGES, LeaveCalculatorError, validate_request
 from ..tool_registry import tool
 
@@ -37,6 +38,10 @@ RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/ch�
 def get_public_holidays(ctx, date_from, date_to):
     try:
         request = validate_request(date_from, date_to)
+        # Thiếu mà trả danh sách rỗng thì trợ lý sẽ nói 01/01 là ngày làm việc bình thường.
+        missing = ctx.leave.missing_holidays(request.date_from, request.date_to)
+        if missing:
+            return {"error": "HOLIDAYS_NOT_LOADED", "message": not_loaded_message(missing)}
         holidays = ctx.leave.public_holidays(request.date_from, request.date_to)
     except LeaveCalculatorError as exc:
         message = RANGE_TOO_LONG_MESSAGE if exc.code == "RANGE_TOO_LONG" else ERROR_MESSAGES.get(exc.code, "")

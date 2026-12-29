@@ -10,3 +10,7 @@
 {"id": "T-10", "question": "Nghỉ việc riêng có được hưởng lương không?", "label": "policy_query"}
 {"id": "T-11", "question": "Có nên duyệt đơn của An không?", "label": "data_action"}
 {"id": "T-12", "question": "Từ chối đơn của An giúp tôi", "label": "data_action"}
+{"id": "T-13", "question": "Tết 2027 nghỉ mấy ngày?", "label": "data_action"}
+{"id": "T-14", "question": "Nghỉ từ 31/12/2026 đến 04/01/2027 thì mất mấy ngày phép?", "label": "data_action"}
+{"id": "T-15", "question": "Ngày 01/01/2027 có phải ngày lễ không?", "label": "data_action"}
+{"id": "T-16", "question": "Nghỉ lễ có được hưởng lương không?", "label": "policy_query"}
