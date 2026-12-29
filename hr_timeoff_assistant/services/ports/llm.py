@@ -45,7 +45,8 @@ Ba nhãn hợp lệ:
                  nghỉ phép hiện có, ngày lễ trên lịch công ty.
                  Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
                  "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
-                 "sắp tới được nghỉ lễ ngày nào", "liệt kê các loại phép".
+                 "sắp tới được nghỉ lễ ngày nào", "liệt kê các loại phép",
+                 "có nên duyệt đơn của An không", "từ chối đơn của An giúp tôi".
 - out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
 
 Nếu câu hỏi chứa cả yếu tố quy định và yếu tố dữ liệu cá nhân, trả về
