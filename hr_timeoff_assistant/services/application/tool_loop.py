@@ -42,8 +42,6 @@ NO_CARD_NOTE = (
 NO_CARD_REPLY = (
     "Nếu thẻ ở trên đã đúng, anh/chị bấm xác nhận trên thẻ để gửi đơn. Nếu chưa thấy thẻ hoặc cần đổi, anh/chị nhắn "
     "lại loại phép và ngày nghỉ giúp tôi.")
-COPIED_NOTE = (
-    "[Hệ thống] Đó là ghi chú nội bộ, không phải câu trả lời. Gọi công cụ phù hợp để lấy lại dữ liệu mới nhất.")
 CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin rồi bấm xác nhận nếu đúng."
 # Ngoài MVP (SRS 1.2.1). Không lập thẻ trọn ngày thay cho nửa ngày: đơn sẽ trừ nhầm phép (HTA-82).
 PARTIAL_DAY_REPLY = (
@@ -117,7 +115,7 @@ class ToolLoop:
             call = reply["tool_call"]
             if call is None and HISTORY_NOTE in reply["text"]:
                 out["answer"] = CLARIFY_REPLY
-                messages = [*messages, {"role": "user", "content": COPIED_NOTE}]
+                messages = [{"role": "user", "content": text}]  # bỏ lịch sử thì không còn ghi chú để chép
                 continue
             if call is None and data is None and can_propose and _CLAIMS_CARD.search(reply["text"]):
                 out["answer"] = NO_CARD_REPLY  # dùng khi lượt sau vẫn nói vậy

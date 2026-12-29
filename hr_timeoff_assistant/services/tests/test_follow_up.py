@@ -130,7 +130,10 @@ class TestBuildContext(unittest.TestCase):
     def test_reply_from_a_private_tool_is_not_sent_again(self):
         past = [user("Ai đang nghỉ?"), bot("- Lê Thị Chi: ngày 22/12/2026", "get_team_absences")]
         context = build_context(past, lambda name: name == "get_team_absences")
-        self.assertEqual(context.messages[-1], {"role": "assistant", "content": WITHHELD_REPLY})
+        # Kể lại thành một lần gọi công cụ: mô hình bắt chước việc gọi, không chép câu chữ.
+        call, result = context.messages[-2:]
+        self.assertEqual((call["content"], result["role"], result["content"]), ("", "tool", WITHHELD_REPLY))
+        self.assertEqual(call["tool_call"]["call_id"], result["call_id"])
         self.assertNotIn("Lê Thị Chi", context.for_classifier("thế còn tháng sau?"))
 
     def test_reply_with_live_figures_is_not_sent_again(self):
@@ -140,7 +143,10 @@ class TestBuildContext(unittest.TestCase):
 
         past = [user("Còn mấy ngày phép?"), bot("Anh/chị còn 10 ngày.", "get_leave_balance")]
         context = build_context(past, public, live)
-        self.assertEqual(context.messages[-1], {"role": "assistant", "content": OUTDATED_REPLY})
+        # Kể lại thành một lần gọi công cụ: mô hình bắt chước việc gọi, không chép câu chữ.
+        call, result = context.messages[-2:]
+        self.assertEqual((call["content"], result["role"], result["content"]), ("", "tool", OUTDATED_REPLY))
+        self.assertEqual(call["tool_call"]["call_id"], result["call_id"])
         self.assertNotIn("10 ngày", context.for_classifier("còn mấy ngày?"))
         # Tra số dư rồi mới lập đơn: câu trả lời hỏi loại phép là của bước lập đơn, phải giữ.
         past = [user("Tôi muốn nghỉ 28/12"), bot("Dùng loại phép nào?", "get_leave_balance", "prepare_leave_request")]

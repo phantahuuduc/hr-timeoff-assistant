@@ -8,7 +8,9 @@ mỗi tin nhắn tốn thêm một lượt gọi, vượt giới hạn ba lượ
 
 Mọi chữ lấy từ lịch sử đều qua ``sanitize`` (HTA-28). Hai loại câu trả lời không gửi lại: câu có họ tên
 đồng nghiệp (DEC-16, SDS 5.5), và câu có số liệu đổi theo thời gian như số dư. Dặn mô hình đừng chép số cũ
-thì nó vẫn chép (đo với DeepSeek ngày 29/12/2026), nên không đưa số cũ cho nó.
+thì nó vẫn chép (đo với DeepSeek ngày 29/12/2026), nên không đưa số cũ cho nó. Hai loại này được kể lại thành một
+lần gọi công cụ có kết quả bị ẩn: viết thành câu trả lời thì mô hình chép luôn câu đó, còn thấy lần trước đã gọi
+công cụ thì nó gọi lại.
 """
 
 from __future__ import annotations
@@ -37,14 +39,14 @@ WITHHELD_REPLY = (
 OUTDATED_REPLY = (
     f"{HISTORY_NOTE} trợ lý đã tra và báo số liệu tại lúc đó. Số liệu có thể đã đổi nên không ghi lại ở đây; người "
     "dùng hỏi lại thì gọi lại công cụ.)")
-ROLE_NAMES = {"user": "Người dùng", "assistant": "Trợ lý"}
+ROLE_NAMES = {"user": "Người dùng", "assistant": "Trợ lý", "tool": "Trợ lý"}
 
 
 @dataclass(frozen=True)
 class ChatContext:
     """Phần của lịch sử được phép gửi cho mô hình, và ngày người dùng đã nêu."""
 
-    messages: tuple[dict, ...] = ()  # {"role", "content"}, cũ trước mới sau
+    messages: tuple[dict, ...] = ()  # cũ trước mới sau, cùng khuôn với ``LlmClient.generate``
     summary: str = ""
     dates: NormalizedDates | None = None
 
@@ -54,7 +56,8 @@ class ChatContext:
         recent = self.messages[users[-CLASSIFY_TURNS:][0]:] if users else self.messages[-1:]
         if not recent:
             return text
-        lines = [f"{ROLE_NAMES[m['role']]}: {_shorten(m['content'], MAX_CLASSIFY_MESSAGE_CHARS)}" for m in recent]
+        lines = [f"{ROLE_NAMES[m['role']]}: {_shorten(m['content'], MAX_CLASSIFY_MESSAGE_CHARS)}"
+                 for m in recent if "tool_call" not in m]
         return "\n".join([PREVIOUS_TURNS, *lines, CURRENT_QUESTION, text])
 
 
@@ -77,11 +80,20 @@ def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]
     for message in (m for turn in recent for m in turn):
         if message.role == "user":
             dates = continue_dates(dates, normalize_dates(message.text, message.on), message.text)
-        messages.append({"role": message.role, "content": _content(message, is_private, is_live)})
+        note = _hidden(message, is_private, is_live)
+        if note:
+            name, call_id = message.tool_names[-1], f"past_{len(messages)}"
+            messages += [
+                {"role": "assistant", "content": "", "tool_call": {"name": name, "arguments": {}, "call_id": call_id}},
+                {"role": "tool", "content": note, "name": name, "call_id": call_id},
+            ]
+        else:
+            messages.append({"role": message.role, "content": _shorten(sanitize(message.text), MAX_MESSAGE_CHARS)})
     return ChatContext(tuple(messages), _summarize(older), dates)
 
 
-def _content(message: PastMessage, is_private: Callable[[str], bool], is_live: Callable[[str], bool]) -> str:
+def _hidden(message: PastMessage, is_private: Callable[[str], bool], is_live: Callable[[str], bool]) -> str:
+    """Ghi chú thay cho câu trả lời không được gửi lại; rỗng nếu gửi lại được."""
     tools = message.tool_names if message.role == "assistant" else ()
     if any(is_private(name) for name in tools):
         return WITHHELD_REPLY
@@ -89,7 +101,7 @@ def _content(message: PastMessage, is_private: Callable[[str], bool], is_live: C
     # hỏi lại loại phép, phải giữ.
     if tools and is_live(tools[-1]):
         return OUTDATED_REPLY
-    return _shorten(sanitize(message.text), MAX_MESSAGE_CHARS)
+    return ""
 
 
 def _summarize(turns: list[list[PastMessage]]) -> str:
