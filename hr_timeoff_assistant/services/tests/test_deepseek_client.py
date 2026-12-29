@@ -107,6 +107,27 @@ class TestDeepSeekGenerate(unittest.TestCase):
             "tool_call": {"name": "get_balance", "arguments": {"year": 2026}, "call_id": "c1"}})
         self.assertEqual(sdk.requests[0]["tools"], [{"type": "function", "function": TOOL}])
 
+    def test_settings_apply_to_answers_but_not_to_classification(self):  # HTA-78
+        client, sdk = _client(_reply('{"intent": "data_action", "confidence": 0.9}'), _reply("Còn 9 ngày."),
+                              temperature=0.0, max_output_tokens=500)
+        client.classify("tôi còn mấy ngày phép")
+        client.generate("hệ thống", USER)
+        classify, generate = sdk.requests
+        self.assertEqual((classify["temperature"], classify["max_tokens"]), (0, 200))
+        self.assertEqual((generate["temperature"], generate["max_tokens"]), (0.0, 500))
+
+        client, sdk = _client(_reply('{"intent": "data_action", "confidence": 0.9}'), _reply("Còn 9 ngày."),
+                              temperature=0.8)
+        client.classify("tôi còn mấy ngày phép")
+        client.generate("hệ thống", USER)
+        self.assertEqual([request["temperature"] for request in sdk.requests], [0, 0.8])
+
+    def test_without_settings_nothing_extra_is_sent(self):
+        client, sdk = _client(_reply("Còn 9 ngày."))
+        client.generate("hệ thống", USER)
+        self.assertNotIn("temperature", sdk.requests[0])
+        self.assertEqual(sdk.requests[0]["max_tokens"], 2048)
+
     def test_tool_result_is_sent_back(self):
         history = [
             *USER,

@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.29 |
+| Phiên bản hiện hành | 1.30 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -438,6 +438,7 @@ hr_timeoff_assistant/
 │   │   ├── log_masking.py          # giá trị nào được ghi vào nhật ký (HTA-29)
 │   │   ├── chunker.py              # chuẩn hóa và cắt văn bản thành đoạn (HTA-15)
 │   │   ├── team_absence_warning.py # ngưỡng và câu cảnh báo nhiều người cùng nghỉ (HTA-74)
+│   │   ├── model_settings.py       # khoảng hợp lệ và mặc định của temperature, số token (HTA-78)
 │   │   └── approval_summary.py     # bốn chỉ số ngữ cảnh cho người duyệt (HTA-27)
 │   │
 │   ├── ports/                      # lõi cần gì từ bên ngoài
@@ -1036,7 +1037,7 @@ Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, th�
 | Sinh câu trả lời, gọi công cụ | Công cụ khai theo khuôn `function`; mỗi lượt chỉ lấy lời gọi đầu tiên (mục 5.4.3). `finish_reason` là `length` hoặc `insufficient_system_resource` thì ném `LlmBadResponse` |
 | Tắt suy luận | Gửi `thinking = disabled`: trả lời nhanh hơn và không phải gửi lại `reasoning_content` ở lượt sau |
 | Embedding | DeepSeek không có. `embed()` ném `PROVIDER_NOT_CONFIGURED`; nhánh tra quy chế lấy vector từ `bootstrap.embedding_service` (DEC-18) |
-| Đổi mô hình | Biến môi trường `DEEPSEEK_MODEL` |
+| Đổi mô hình | Trang cài đặt, hoặc biến môi trường `DEEPSEEK_MODEL` (được ưu tiên). DeepSeek dùng một mô hình cho cả phân loại và trả lời |
 | Lỗi | Đổi như `OpenAIClient` ở bảng dưới; thêm HTTP 402 (hết số dư) → `LlmAuthError`, dùng câu dự phòng không mời thử lại |
 | Thử với khóa thật | `tools/thu_deepseek_that.py` chạy 30 câu của T-INT-01 và 10 câu ranh giới giữa công cụ với quy chế, cách chạy ghi ở đầu tệp |
 
@@ -1048,12 +1049,25 @@ Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, th�
 | Sinh câu trả lời, gọi công cụ | Responses API, mô hình `gpt-6.2-sol`. Công cụ khai `strict=True`, `parallel_tool_calls=False`. Vì `strict` buộc mọi tham số nằm trong `required`, tham số tùy chọn được khai thành "kiểu đó hoặc `null`"; `ToolRegistry.prepare` bỏ tham số không bắt buộc mang `null` (mục 5.4.1), nên công cụ nhận đúng như khi không truyền. Phản hồi bị cắt (`status = "incomplete"`) ném `LlmBadResponse`, không trả câu dở dang như câu hoàn chỉnh |
 | Lịch sử lượt 2 | Lời gọi công cụ thành phần tử `function_call`, kết quả thành `function_call_output`, nối bằng `call_id` |
 | Embedding | Embeddings API, `text-embedding-3-small`, chỉ dùng khi `EMBED_PROVIDER=openai` |
-| Đổi mô hình | Biến môi trường `OPENAI_MODEL_GENERATE`, `OPENAI_MODEL_CLASSIFY`, `OPENAI_MODEL_EMBED`, không cần sửa mã |
+| Đổi mô hình | Trang cài đặt chỉ đổi mô hình trả lời. Biến môi trường `OPENAI_MODEL_GENERATE` (được ưu tiên), `OPENAI_MODEL_CLASSIFY`, `OPENAI_MODEL_EMBED` đổi cả ba, không cần sửa mã |
 | Thử lại | SDK đặt `max_retries=0`; chỉ lớp cha thử lại đúng 1 lần khi quá 20 giây |
 | Lưu trữ phía OpenAI | `store=False`: OpenAI không giữ nội dung hội thoại nhân sự. Hệ thống không dùng `previous_response_id`, lịch sử đã nằm trong Odoo (mục 4.3) |
 | Lỗi | `AuthenticationError`, `PermissionDeniedError` → `LlmAuthError`; `RateLimitError` → `PROVIDER_RATE_LIMITED`; `APITimeoutError` → `PROVIDER_TIMEOUT`; lỗi khác của SDK → `PROVIDER_ERROR`. Câu lỗi gốc không được giữ lại, vì lỗi sai khóa của OpenAI có kèm một phần khóa |
 
 SDK chỉ được import khi có lời gọi thật, nên test thuần Python và CI không cần cài gói `openai`. `ClaudeClient` làm ở HTA-66.
+
+**Tham số lấy từ trang cài đặt (HTA-78).** `bootstrap.llm_options(env, provider)` đọc `ir.config_parameter` ở mỗi lượt hỏi, nên bấm Save là có tác dụng từ câu kế tiếp:
+
+| Ô trên trang | Tham số `hr_timeoff_assistant.` | Mặc định | Khoảng hợp lệ | Áp dụng vào đâu |
+|---|---|---|---|---|
+| Mô hình | `model` | `deepseek-flash` | Danh sách của nhà cung cấp đang chọn | Mô hình trả lời. Bỏ qua khi `AI_PROVIDER` khác nhà cung cấp chọn trên trang, để không gọi bên này bằng tên mô hình của bên kia |
+| Temperature | `temperature` | 0,2 | 0,0–1,0 | Chỉ câu trả lời của DeepSeek. Phân loại ý định luôn là 0 |
+| Số token đầu ra tối đa | `max_output_tokens` | 2048 | 256–128.000 | Câu trả lời của cả hai nhà cung cấp. Phân loại giữ hạn mức riêng |
+| Ngưỡng tương đồng | `similarity_threshold_local`, `similarity_threshold_openai` | Ngưỡng của mô hình embedding | 0,0–1,0 | Bước tra quy chế, xem mục 5.3.3 |
+
+- **Không gửi `temperature` cho OpenAI.** Tài liệu của OpenAI ghi có mô hình báo lỗi 400 khi nhận `temperature` lúc đang suy luận, không nói rõ `gpt-6.2-sol`; mô hình này lại không cho tắt suy luận. Nhóm chưa có khóa để thử, mà gửi sai thì hỏng mọi câu trả lời.
+- **Số token có mức tối thiểu 256.** Thấp hơn thì câu trả lời hoặc tham số công cụ dễ bị cắt, và phản hồi bị cắt được coi là lỗi.
+- **Giá trị hỏng** (sửa tay, bản cũ) thì cả trang cài đặt lẫn lúc gọi mô hình đều dùng mặc định, vì hai nơi đọc qua cùng một hàm ở `domain/model_settings.py`.
 
 Việc đặt `MAX_RETRY = 1` là có cân nhắc: thử lại nhiều lần làm người dùng chờ lâu hơn mà xác suất thành công tăng không đáng kể, trong khi một câu trả lời dự phòng nhanh thì hữu ích hơn một câu đúng đến sau 60 giây.
 
@@ -1180,6 +1194,8 @@ Quy tắc 1 được viết nhấn mạnh có chủ đích. Mô hình ngôn ng�
 | Không có kết quả | Như trên, kèm gợi ý HR bổ sung tài liệu nếu đây là câu hỏi thường gặp. |
 
 Ngưỡng theo mô hình: 0,85 cho `multilingual-e5-small`, 0,62 cho `text-embedding-3-small`. Điểm của E5 dồn ở mức cao, câu không liên quan vẫn được khoảng 0,76, nên dùng nhầm 0,62 thì không chặn được câu nào.
+
+**Đổi ngưỡng trên trang cài đặt (HTA-78).** Ngưỡng chỉ có nghĩa với mô hình đã đo ra nó, nên mỗi giá trị `EMBED_PROVIDER` lưu một tham số riêng: `hr_timeoff_assistant.similarity_threshold_local` và `..._openai`. Trang hiện ngưỡng đang có tác dụng kèm ngưỡng đề xuất. Để nguyên mức đề xuất thì không lưu gì, nên sau này đo lại và sửa `min_score` trong mã là có tác dụng ngay. Tham số chung `similarity_threshold` của bản trước không được đọc nữa: bấm Save ở bản đó là lưu 0,62, dù đang dùng E5.
 
 **Ngưỡng một mình không đủ để từ chối.** Đo ngày 26/12/2026 trên quy chế mẫu, ngưỡng 0,85 giữ đủ 50/50 câu có đáp án nhưng chỉ chặn 7/20 câu ngoài quy chế: câu "Nghỉ chăm con ốm được mấy ngày một năm?" rất giống Điều 4 về nghỉ ốm dù quy chế không quy định. Các câu còn lại dựa vào bước mô hình tự nhận là thiếu căn cứ, nên bước đó bắt buộc phải có (HTA-16) và phải đo riêng (HTA-70). Số đo: `docs/testing/evidence/HTA-15_embedding_e5_ket_qua_test.txt`.
 
@@ -2019,7 +2035,7 @@ volumes:
 | `CHROMA_PORT` | Không | `8000` | Cổng ChromaDB. |
 | `AI_PROVIDER` | Không | `deepseek` | `deepseek` (DEC-15) hoặc `openai` (DEC-02). `claude` chờ HTA-66. |
 | `DEEPSEEK_API_KEY` | Không | — | Khóa cho phần chat; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings. Settings lưu khóa riêng cho từng nhà cung cấp ở `hr_timeoff_assistant.api_key_deepseek`, `api_key_openai`, `api_key_claude`; trợ lý chỉ đọc khóa của bên đang dùng, để khóa của bên này không bị gửi sang bên kia. |
-| `DEEPSEEK_MODEL` | Không | `deepseek-flash` | Đổi mô hình chat mà không sửa mã. |
+| `DEEPSEEK_MODEL` | Không | — | Mô hình chat. Đặt ở đây thì được ưu tiên hơn mô hình chọn ở Settings; để trống thì dùng Settings (mặc định `deepseek-flash`). |
 | `EMBED_PROVIDER` | Không | `local` | `local`: mô hình chạy trong Docker, không cần khóa. `openai`: `text-embedding-3-small`. Đổi thì phải lập chỉ mục lại (DEC-18). |
 | `EMBED_URL` | Không | `http://embedding:80` | Địa chỉ dịch vụ embedding khi không chạy trong Compose. |
 | `EMBED_IMAGE_TAG` | Không | `cpu-1.10` | Máy Mac chip M đặt `cpu-arm64-1.10`. |
@@ -2205,3 +2221,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |
 | 1.28 | 26/12/2026 | Đô (vùng 03) | HTA-74, DEC-19: thêm 3.3.8 về cảnh báo nhiều người cùng phòng nghỉ một ngày, chốt tên tệp cho REQ-LEAVE-05; `ApprovalPort` thêm `team_load()`, `post_team_warning()` (2.1.2); 3.3.6 ghi ngoại lệ `activity_update()` |
 | 1.29 | 26/12/2026 | Tín (vùng 05) | HTA-24: quy tắc của `LeaveRequestService` (2.4); cổng `LeaveWriter`, `DraftStore` thêm `lock` và `close`, `ConversationStore` thêm `add_notice` (2.1.2); thẻ mới thay thẻ cũ trong cùng phiên (5.6); bật `prepare_leave_request` cho mô hình (5.4.2); câu báo kết quả lưu vào lịch sử; `/chat/cancel` có thể trả `DRAFT_EXPIRED` (7.3). |
+| 1.30 | 27/12/2026 | Đô (vùng 03) | HTA-78: mô hình, temperature, số token và ngưỡng tương đồng trên trang cài đặt được dùng thật (5.1, 5.3.3, 10.3); ngưỡng lưu riêng theo mô hình embedding; `domain/model_settings.py` (3.2). |

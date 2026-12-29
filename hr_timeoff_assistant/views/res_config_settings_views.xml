@@ -23,7 +23,7 @@
                         <span>% quân số phòng ban</span>
                     </setting>
                     <setting id="hta_provider_setting" string="Kết nối mô hình"
-                             help="Mỗi nhà cung cấp có khóa riêng, không hiển thị lại sau khi lưu. Biến môi trường trên máy chủ (AI_PROVIDER, DEEPSEEK_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY), nếu có, được ưu tiên hơn trang này. Claude chưa dùng được ở bản này.">
+                             help="Mỗi nhà cung cấp có khóa riêng, không hiển thị lại sau khi lưu. Biến môi trường trên máy chủ (AI_PROVIDER, DEEPSEEK_MODEL, OPENAI_MODEL_GENERATE và các khóa API), nếu có, được ưu tiên hơn trang này. Claude chưa dùng được ở bản này.">
                         <div class="content-group">
                             <div class="row mt8">
                                 <label for="hta_provider" class="col-lg-5 o_light_label"/>
@@ -51,10 +51,9 @@
                                         noSaveDialog="true"/>
                             </div>
                         </div>
-                        <div class="text-warning mt8">Mô hình chọn ở đây mới được lưu, chưa áp dụng vào câu trả lời.</div>
                     </setting>
                     <setting id="hta_generation_setting" string="Tham số trả lời"
-                             help="Temperature và ngưỡng tương đồng trong khoảng 0,0 đến 1,0. Đoạn quy chế dưới ngưỡng không được dùng làm căn cứ.">
+                             help="Có tác dụng từ câu hỏi kế tiếp. Temperature từ 0,0 đến 1,0, càng thấp câu trả lời càng ổn định; chỉ áp dụng cho DeepSeek. Số token từ 256 đến 128.000. Đoạn quy chế có điểm dưới ngưỡng tương đồng không được dùng làm căn cứ.">
                         <div class="content-group">
                             <div class="row mt8">
                                 <label for="hta_temperature" class="col-lg-5 o_light_label"/>
@@ -69,7 +68,10 @@
                                 <field name="hta_similarity_threshold"/>
                             </div>
                         </div>
-                        <div class="text-warning mt8">Ba tham số này mới được lưu, chưa áp dụng vào câu trả lời.</div>
+                        <div class="text-muted mt8">
+                            Ngưỡng đề xuất cho mô hình embedding đang dùng:
+                            <field name="hta_recommended_threshold" class="oe_inline" readonly="1"/>
+                        </div>
                     </setting>
                 </block>
             </xpath>
