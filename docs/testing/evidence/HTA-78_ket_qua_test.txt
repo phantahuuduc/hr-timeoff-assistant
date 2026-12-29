@@ -1,0 +1,33 @@
+HTA-78 — Áp dụng mô hình, temperature, số token và ngưỡng trong trang cài đặt. Kết quả kiểm thử ngày 27/12/2026.
+Nhánh feature/HTA-78-ap-dung-cai-dat-mo-hinh, tách từ main 007361b. Odoo 19, PostgreSQL 16, Docker.
+
+1. Test trong Odoo
+   Toàn bộ module: 309 ca, 0 failed, 0 error(s). Nhóm hta_settings: 29 ca, 12 ca mới. main có 297 ca.
+
+2. Test Python thuần
+   services/tests: 394 ca (7 ca mới), leave_rules: 26 ca, đạt hết. ruff check hr_timeoff_assistant: sạch.
+
+3. Lỗi tìm thấy khi viết test
+   ir.config_parameter trả False khi chưa ai lưu cài đặt. Bản đầu đọc False thành số 0, nên ngưỡng tương đồng thành 0
+   và không chặn câu nào. Đã sửa ở domain/model_settings.py; ca test_unset_parameter_is_not_read_as_zero giữ chỗ này.
+
+4. Phá thử để chắc bộ test bắt được lỗi (làm trên bản sao)
+   Bỏ ngưỡng khỏi bước tra quy chế, bỏ temperature, dùng chung một ngưỡng cho mọi mô hình embedding: 8/29 ca đỏ.
+
+5. Bấm thử trên trình duyệt, DeepSeek thật và e5-small thật, quy chế mẫu (11 đoạn)
+   CSDL được đặt sẵn giá trị cũ similarity_threshold = 0,62 và số token hỏng = 100. Mở trang cài đặt: ngưỡng hiện
+   0,850, số token hiện 2.048.
+   Đặt ngưỡng 0,95 rồi bấm Save, hỏi "Nghỉ cưới được mấy ngày?": trợ lý nói chưa tìm thấy quy định.
+   Đưa về 0,85, hỏi lại câu đó: trả lời 3 ngày làm việc, nguồn đầu tiên là Điều 5. Tham số không còn lưu trong CSDL.
+   "Nghỉ ốm cần giấy tờ gì?": trả lời theo Điều 4. "Nghỉ chăm con ốm được mấy ngày một năm?": từ chối đúng.
+   Bốn câu gọi công cụ và ngoài phạm vi (số dư, loại phép, lịch nghỉ của phòng, lương) đi đúng nhánh, không lỗi.
+
+6. Chưa kiểm chứng
+   Chưa thử OpenAI thật vì nhóm chưa có khóa. Vì vậy temperature không được gửi cho OpenAI (SDS 5.1).
+
+7. Chạy lại sau khi gộp main 77d1cfd (có HTA-24, HTA-80, HTA-82), ngày 29/12/2026
+   Odoo: 339 ca, 0 failed, 0 error(s), hta_settings 29 ca. Tự bỏ qua 5 ca: 4 ca hta_card (ảnh Docker không có Chrome)
+   và test_ops_01. services/tests: 447 ca, leave_rules: 26 ca, đạt hết. ruff sạch.
+   DeepSeek thật: lập thẻ, xác nhận, hủy và đổi ngày chạy đúng với temperature 0,1 và 1.500 token.
+   Lưu ngưỡng qua trang cài đặt khi máy chủ đang chạy: 0,95 thì từ chối "Nghỉ kết hôn được mấy ngày?"; về 0,85 thì trả
+   lời đúng 3/3 lần, không phải khởi động lại.

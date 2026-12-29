@@ -3,6 +3,8 @@
 Truy vết: HTA-24 → REQ-FUNC-05, REQ-LEAVE-02, BR-02, BR-09, BR-11 → SDS 2.4, 3.3.7, 7.4 → T-FUNC-04,
 T-FUNC-05, T-FUNC-06, T-SEC-07.
 
+HTA-83: ``waiting_card`` dựng lại thẻ của bản nháp còn hạn khi người dùng tải lại trang (REQ-CHAT-03).
+
 Không gọi mô hình và không nhận gì từ mô hình: đầu vào duy nhất là mã bản nháp do giao diện gửi lại. HTA-25
 thêm rút đơn vào lớp này.
 """
@@ -22,6 +24,7 @@ from ..ports.leave_writer import LeaveRefused, LeaveWriter
 from ..ports.session import Session
 from .chat_service import ChatError
 from .error_log import describe_error
+from .leave_card import create_leave_action, leave_summary
 
 _logger = logging.getLogger(__name__)
 
@@ -88,6 +91,26 @@ class LeaveRequestService:
         self.drafts.close(draft.id, "cancelled")
         self._record(operation, draft)
         return {"draft_id": draft.id, "state": "cancelled"}
+
+    def waiting_card(self, conversation_id: int) -> dict | None:
+        """Thẻ của bản nháp còn bấm được trong phiên, None nếu không có. Số ngày và số dư hỏi lại Odoo.
+
+        Không dựng được thẻ thì bỏ qua: lịch sử hội thoại vẫn phải mở được."""
+        try:
+            with self.session.atomic():
+                draft = self.drafts.waiting(conversation_id)
+                if draft is None:
+                    return None
+                request = validate_request(draft.date_from, draft.date_to)
+                duration = self.leave.duration(draft.leave_type_id, request)
+                summary = leave_summary(self.leave, draft.leave_type, draft.requires_allocation,
+                                        duration.request_unit, request, duration, draft.reason)
+                return create_leave_action(draft.id, summary, draft.warnings)
+        except Exception as exc:
+            if self.session.must_retry(exc):
+                raise
+            _logger.warning("Không hiện lại được thẻ của phiên %s: %s", conversation_id, describe_error(exc))
+            return None
 
     # --- từng bước ------------------------------------------------------------
 

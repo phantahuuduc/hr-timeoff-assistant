@@ -36,6 +36,7 @@ class StoredDraft:
     reason: str = ""
     conversation_id: int | None = None
     leave_id: int | None = None  # đơn đã tạo từ bản nháp này, nếu đơn còn
+    warnings: list[dict] = field(default_factory=list)  # cảnh báo đã hiện trên thẻ lúc lập
 
 
 class DraftStore(ABC):
@@ -45,6 +46,11 @@ class DraftStore(ABC):
 
         Bản nháp còn chờ trước đó trong cùng phiên chuyển sang "cancelled": người dùng đổi ngày rồi bấm
         nhầm thẻ cũ thì không được ra hai đơn (HTA-24)."""
+
+    @abstractmethod
+    def waiting(self, conversation_id: int) -> StoredDraft | None:
+        """Bản nháp của người hỏi trong phiên này còn chờ và còn hạn, để hiện lại thẻ (HTA-83). Chỉ đọc, không
+        khóa."""
 
     @abstractmethod
     def lock(self, draft_id: int) -> StoredDraft | None:

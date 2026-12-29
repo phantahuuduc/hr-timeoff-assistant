@@ -30,12 +30,16 @@ INCOMPLETE = ("length", "insufficient_system_resource")
 class DeepSeekClient(LlmClient):
     """Thử lại do lớp cha lo (đúng 1 lần khi quá thời gian chờ), nên SDK đặt ``max_retries=0``."""
 
-    def __init__(self, *, api_key: str, model: str | None = None, sdk_client: Any = None):
+    def __init__(self, *, api_key: str, model: str | None = None, sdk_client: Any = None,
+                 temperature: float | None = None, max_output_tokens: int | None = None):
         if not api_key and sdk_client is None:
             raise LlmNotConfigured("Chưa cấu hình khóa API.")
         self._api_key = api_key
         self._sdk_client = sdk_client  # test truyền bản giả; chạy thật thì tạo lúc cần
         self.model = model or os.environ.get("DEEPSEEK_MODEL") or DEFAULT_MODEL
+        # Chỉ dùng khi sinh câu trả lời (HTA-78). Để trống temperature thì DeepSeek tự dùng mặc định của họ.
+        self.temperature = temperature
+        self.max_output_tokens = max_output_tokens or MAX_TOKENS["generate"]
 
     # --- ba phương thức của LlmClient ------------------------------------------
 
@@ -55,11 +59,15 @@ class DeepSeekClient(LlmClient):
         return content
 
     def _generate(self, system, messages, tools):
-        extra = {"tools": [{"type": "function", "function": tool} for tool in tools]} if tools else {}
+        extra: dict[str, Any] = {}
+        if tools:
+            extra["tools"] = [{"type": "function", "function": tool} for tool in tools]
+        if self.temperature is not None:
+            extra["temperature"] = self.temperature
         choice, usage = self._create(
             "Sinh câu trả lời",
             messages=[{"role": "system", "content": system}, *map(to_chat_message, messages)],
-            max_tokens=MAX_TOKENS["generate"],
+            max_tokens=self.max_output_tokens,
             **extra,
         )
         # Mỗi lượt chỉ chạy một công cụ (SDS 5.4.3), nên bỏ các lời gọi song song phía sau.

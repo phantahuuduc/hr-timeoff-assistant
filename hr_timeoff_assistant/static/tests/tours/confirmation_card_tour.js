@@ -1,5 +1,5 @@
 /**
- * Tour kiểm thử thẻ xác nhận trên trình duyệt (HTA-67, T-CHAT-06; SDS 6.2, 6.3, 7.4).
+ * Tour kiểm thử thẻ xác nhận trên trình duyệt (HTA-67, HTA-83, T-CHAT-06, T-CHAT-07; SDS 6.2, 6.3, 7.4).
  *
  * Máy chủ được thay bằng câu trả lời giả đúng khuôn SDS 7.4, nên tour không cần khóa AI và không chờ HTA-24,
  * HTA-25. Phần máy chủ tạo đơn thật do T-FUNC-04 đến T-FUNC-06 kiểm. Chạy từ ``tests/test_confirmation_card.py``.
@@ -39,8 +39,10 @@ function checkCalls(...expected) {
     check(JSON.stringify(calls) === JSON.stringify(expected), `Gọi máy chủ sai: ${JSON.stringify(calls)}`);
 }
 
+const NO_HISTORY = { conversation_id: null, messages: [], pending_action: null };
+
 /** ``replies``: endpoint → các câu trả lời theo thứ tự gọi. */
-function fakeServer(pendingAction, replies) {
+function fakeServer(pendingAction, replies, history = NO_HISTORY) {
     calls = [];
     const original = rpc._rpc;
     let messageId = 100;
@@ -56,7 +58,7 @@ function fakeServer(pendingAction, replies) {
             return Promise.resolve(ok({ assistant_enabled: true, provider_configured: true, rate_limit_per_hour: 60 }));
         }
         if (name === "history") {
-            return Promise.resolve(ok({ conversation_id: null, messages: [] }));
+            return Promise.resolve(ok(history));
         }
         if (name === "send") {
             return Promise.resolve(send());
@@ -133,6 +135,34 @@ tour("hta_card_expired", [
     ...openCard(CREATE, { confirm: [fail("DRAFT_EXPIRED", "Đơn này đã quá 15 phút. Anh/chị nhắn lại giúp.")] }),
     { trigger: `${CARD} .o_hta_card_confirm`, run: "click" },
     { trigger: `${closed} .o_hta_bubble_error:contains(quá 15 phút)` },
+]);
+
+tour("hta_card_restored", [
+    {
+        content: "Mở trợ lý sau khi tải lại trang, máy chủ báo còn bản nháp chờ",
+        trigger: ".o_hta_systray_toggle",
+        run(helpers) {
+            fakeServer(null, { confirm: [ok({ leave_id: 9, url: "/odoo/time-off/9", state: "confirm" })] }, {
+                conversation_id: 1,
+                messages: [{ id: 5, role: "assistant", body: "Anh/chị xem lại giúp.", citations: [] }],
+                pending_action: CREATE,
+            });
+            return helpers.click();
+        },
+    },
+    {
+        content: "Thẻ hiện lại cùng câu trả lời cũ, ô nhập khóa, chưa gọi máy chủ",
+        trigger: `.o_hta_panel:has(.o_hta_bubble_assistant:contains(xem lại giúp)):has(${INPUT}:disabled) ${CARD}`,
+        run() {
+            check(this.anchor.textContent.includes("28/12/2026"), "Thẻ thiếu ngày");
+            checkCalls();
+        },
+    },
+    { trigger: `${CARD} .o_hta_card_confirm:enabled`, run: "click" },
+    {
+        trigger: `${closed} .o_hta_bubble_assistant:contains(đang chờ duyệt)`,
+        run: () => checkCalls(["confirm", { draft_id: 17 }]),
+    },
 ]);
 
 tour("hta_card_withdraw", [

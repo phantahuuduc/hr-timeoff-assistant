@@ -74,20 +74,20 @@ def build_draft_warnings(
             ),
         })
 
-    if min_notice_days > 0:
-        actual_notice = (date_from - today).days
-        if actual_notice < min_notice_days:
-            if actual_notice < 0:
-                actual_label = "đã qua ngày bắt đầu"
-            else:
-                actual_label = f"còn {actual_notice} ngày"
-            warnings.append({
-                "code": "LATE_NOTICE",
-                "text": (
-                    f"Nộp muộn: loại phép này yêu cầu báo trước tối thiểu {min_notice_days} ngày "
-                    f"(hiện {actual_label})."
-                ),
-            })
+    actual_notice = (date_from - today).days
+    if actual_notice < 0:
+        warnings.append({
+            "code": "PAST_DATE",
+            "text": f"Ngày bắt đầu {_fmt_date(date_from)} đã qua. Anh/chị kiểm tra lại ngày trước khi gửi.",
+        })
+    elif actual_notice < min_notice_days:
+        warnings.append({
+            "code": "LATE_NOTICE",
+            "text": (
+                f"Nộp muộn: loại phép này yêu cầu báo trước tối thiểu {min_notice_days} ngày "
+                f"(hiện còn {actual_notice} ngày)."
+            ),
+        })
 
     if holidays:
         labels = ", ".join(f"{h.name} ({_fmt_range(h.date_from, h.date_to)})" for h in holidays)

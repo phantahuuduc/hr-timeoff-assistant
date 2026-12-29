@@ -1,4 +1,4 @@
-"""Cài đặt cổng DraftStore bằng model ``hr.timeoff.assistant.draft`` (HTA-23, HTA-24, SDS 3.3.4, 4.6).
+"""Cài đặt cổng DraftStore bằng model ``hr.timeoff.assistant.draft`` (HTA-23, HTA-24, HTA-83, SDS 3.3.4, 4.6).
 
 Chạy bằng quyền người hỏi, không ``sudo()``. ``user_id``, ``state`` và ``expires_at`` để model tự đặt,
 nên lõi không thể lập bản nháp cho người khác hay kéo dài hạn xác nhận.
@@ -12,6 +12,11 @@ from ..domain.leave_request import LeaveCalculatorError
 from ..ports.drafts import DraftStore, StoredDraft
 
 DRAFT_MODEL = "hr.timeoff.assistant.draft"
+
+
+def _utc_now() -> datetime:
+    """Giờ UTC không kèm múi giờ, như Odoo lưu."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class OdooDraftStore(DraftStore):
@@ -41,6 +46,16 @@ class OdooDraftStore(DraftStore):
             "warnings": draft.warnings,
         }).id
 
+    def waiting(self, conversation_id):
+        # Lọc theo người dùng như ở lock(): quản trị đọc được bản nháp của mọi người.
+        draft = self.env[DRAFT_MODEL].search([
+            ("user_id", "=", self.env.uid),
+            ("conversation_id", "=", conversation_id),
+            ("state", "=", "pending"),
+            ("expires_at", ">=", _utc_now()),
+        ], limit=1)
+        return self._stored(draft) if draft else None
+
     def lock(self, draft_id):
         # Lọc theo người dùng chứ không dựa riêng vào record rule: quản trị đọc được bản nháp của mọi người.
         draft = self.env[DRAFT_MODEL].search([("id", "=", draft_id), ("user_id", "=", self.env.uid)])
@@ -50,11 +65,14 @@ class OdooDraftStore(DraftStore):
         # đổi bản nháp thì PostgreSQL báo lỗi tuần tự hóa, Odoo chạy lại yêu cầu này và thấy trạng thái mới.
         self.env.cr.execute(
             "SELECT id FROM hr_timeoff_assistant_draft WHERE id = %s FOR NO KEY UPDATE", [draft.id])
+        return self._stored(draft)
+
+    def _stored(self, draft):
         leave_type = draft.holiday_status_id
         return StoredDraft(
             id=draft.id,
             state=draft.state,
-            is_overdue=draft.expires_at < datetime.now(timezone.utc).replace(tzinfo=None),
+            is_overdue=draft.expires_at < _utc_now(),
             leave_type_id=leave_type.id,
             leave_type=leave_type.name,
             requires_allocation=bool(leave_type.requires_allocation),
@@ -63,6 +81,7 @@ class OdooDraftStore(DraftStore):
             reason=draft.reason or "",
             conversation_id=draft.conversation_id.id or None,
             leave_id=draft.leave_id.id or None,
+            warnings=list(draft.warnings or []),
         )
 
     def close(self, draft_id, state, leave_id=None):

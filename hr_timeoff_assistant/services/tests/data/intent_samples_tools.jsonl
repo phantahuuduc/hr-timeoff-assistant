@@ -8,3 +8,5 @@
 {"id": "T-08", "question": "Nghỉ thai sản được mấy tháng?", "label": "policy_query"}
 {"id": "T-09", "question": "Điều kiện để được nghỉ không lương là gì?", "label": "policy_query"}
 {"id": "T-10", "question": "Nghỉ việc riêng có được hưởng lương không?", "label": "policy_query"}
+{"id": "T-11", "question": "Có nên duyệt đơn của An không?", "label": "data_action"}
+{"id": "T-12", "question": "Từ chối đơn của An giúp tôi", "label": "data_action"}

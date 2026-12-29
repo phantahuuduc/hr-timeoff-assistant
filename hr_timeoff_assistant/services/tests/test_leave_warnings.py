@@ -79,6 +79,20 @@ class TestLeaveWarningsDomain(unittest.TestCase):
         self.assertIn("4 giờ", warnings[0]["text"])
         self.assertIn("thiếu 4 giờ", warnings[0]["text"])
 
+    def test_past_date_warns_even_when_min_notice_is_zero(self):
+        warnings = build_draft_warnings(
+            date_from=date(2026, 12, 1),
+            today=date(2026, 12, 29),
+            requires_allocation=False,
+            balance_before=None,
+            balance_after=None,
+            min_notice_days=0,
+        )
+        self.assertEqual(len(warnings), 1)
+        self.assertEqual(warnings[0]["code"], "PAST_DATE")
+        self.assertIn("01/12/2026", warnings[0]["text"])
+        self.assertIn("đã qua", warnings[0]["text"])
+
 
 class TestPrepareRequestWarnings(unittest.TestCase):
     def setUp(self):

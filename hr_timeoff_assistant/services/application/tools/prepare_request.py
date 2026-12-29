@@ -9,6 +9,7 @@ Không tạo ``hr.leave``. Số ngày và số dư đều hỏi Odoo qua ``ctx.l
 from ...domain.leave_request import LeaveCalculatorError, match_leave_type, validate_request
 from ...domain.leave_warnings import build_draft_warnings, own_overlap_message
 from ...ports.drafts import NewDraft
+from ..leave_card import create_leave_action, leave_summary
 from ..tool_registry import tool
 
 DRAFT_REPLY = "Tôi đã lập sẵn đơn nghỉ, anh/chị xem lại giúp rồi bấm xác nhận nếu đúng."
@@ -52,25 +53,17 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
     if own_overlaps:
         return {"error": "LEAVE_OVERLAP", "message": own_overlap_message(own_overlaps)}
 
-    balance = _balance(ctx, leave_type, duration, request.date_from)
-    summary = {
-        "leave_type": leave_type.name,
-        "date_from": request.date_from.isoformat(),
-        "date_to": request.date_to.isoformat(),
-        "number_of_days": duration.number_of_days,
-        **balance,
-    }
     reason = (reason or "").strip()
-    if reason:
-        summary["reason"] = reason
+    summary = leave_summary(ctx.leave, leave_type.name, leave_type.requires_allocation, leave_type.request_unit,
+                            request, duration, reason)
     by_hour = leave_type.request_unit == "hour"
     warnings = build_draft_warnings(
         date_from=request.date_from,
         today=ctx.session.today,
         requires_allocation=leave_type.requires_allocation,
-        balance_before=balance.get("balance_before"),
-        balance_after=balance.get("balance_after"),
-        balance_unit=balance.get("balance_unit", "day"),
+        balance_before=summary.get("balance_before"),
+        balance_after=summary.get("balance_after"),
+        balance_unit=summary.get("balance_unit", "day"),
         requested_amount=duration.number_of_hours if by_hour else duration.number_of_days,
         min_notice_days=leave_type.min_notice_days,
         holidays=ctx.leave.public_holidays(request.date_from, request.date_to),
@@ -82,20 +75,8 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
     return {
         "draft_id": draft_id,
         "answer": DRAFT_REPLY,
-        "pending_action": {"kind": "create_leave", "draft_id": draft_id, "summary": summary, "warnings": warnings},
+        "pending_action": create_leave_action(draft_id, summary, warnings),
     }
-
-
-def _balance(ctx, leave_type, duration, on) -> dict:
-    """Số dư tại ngày bắt đầu nghỉ, không phải hôm nay: phép năm nay có thể hết hạn trước ngày đó."""
-    if not leave_type.requires_allocation:
-        return {"balance_before": None, "balance_after": None}
-    before = next((b.remaining for b in ctx.leave.balances(on) if b.leave_type == leave_type.name), 0.0)
-    # Loại phép tính theo giờ thì Odoo trả số dư theo giờ.
-    by_hour = leave_type.request_unit == "hour"
-    used = duration.number_of_hours if by_hour else duration.number_of_days
-    return {"balance_before": before, "balance_after": round(before - used, 2),
-            "balance_unit": "hour" if by_hour else "day"}
 
 
 def _choose_type(leave_types) -> str:

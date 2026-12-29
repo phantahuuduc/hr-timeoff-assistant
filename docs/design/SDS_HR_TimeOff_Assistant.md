@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.29 |
+| Phiên bản hiện hành | 1.32 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -21,7 +21,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 26/12/2026 |
+| Ngày cập nhật cuối | 29/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -134,7 +134,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 | `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
-| `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24) |
+| `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24), `waiting` (HTA-83) |
 | `LeaveWriter` (`ports/leave_writer.py`) | Tạo đơn nghỉ từ bản nháp của người bấm nút | `OdooLeaveWriter`; bản giả `FakeLeaveWriter` | Đã có `create` (HTA-24). Không nằm trong `ToolContext`, nên công cụ không có đường nào ghi `hr.leave` (BR-02) |
 | `ApprovalPort` (`ports/approvals.py`) | Đơn đang chờ người hỏi duyệt, chỉ đọc | `OdooApprovals`; bản giả `FakeApprovals` | Đã có `pending()` (HTA-26), `summary()` và `post_summary()` (HTA-27), `team_load()` và `post_team_warning()` (HTA-74) |
 | `Embedder` (`ports/embedding.py`) | Tạo vector cho đoạn quy chế và cho câu hỏi; ngưỡng tương đồng hợp với mô hình | `LocalEmbedder`; `OpenAIClient`; bản giả `FakeLlmClient` | Đã có (DEC-18) |
@@ -306,6 +306,13 @@ Ba lần kiểm tra ở bước [4] là ba lớp bảo vệ độc lập: lớp 
 - Bấm lại bản nháp đã gửi thì câu báo lỗi có liên kết tới đơn đã tạo; đơn không còn thì chỉ sang mục Time Off.
 - Nhật ký `kind = tool`, thao tác `submit_leave_request` hoặc `cancel_leave_draft`, chỉ có mã bản nháp, mã đơn và ngày.
 
+**Tải lại trang khi thẻ còn chờ (HTA-83).** `/chat/history` trả lại `pending_action` của bản nháp còn `pending` và còn hạn trong phiên, nên thẻ hiện lại và bấm được như trước.
+
+- Thẻ dựng lại từ bản nháp bằng cùng hàm với lúc lập (`services/application/leave_card.py`). Lý do và cảnh báo lấy từ bản nháp; số ngày và số dư hỏi lại Odoo. Không lưu bản sao của thẻ, vì số dư chép lại có thể đã cũ.
+- Bản nháp đã gửi, đã hủy, hết hạn hoặc của người khác thì `pending_action` là `null`. Mở lịch sử chỉ đọc, không đổi trạng thái và không gia hạn bản nháp.
+- Không dựng được thẻ (ví dụ loại phép vừa bị lưu trữ) thì ghi cảnh báo vào log máy chủ, lịch sử vẫn mở bình thường.
+- Thẻ rút đơn không hiện lại: thẻ đó không có bản nháp, người dùng nhắn rút lại là được.
+
 ## **2.5. Luồng lập chỉ mục tài liệu**
 
 ```
@@ -438,6 +445,7 @@ hr_timeoff_assistant/
 │   │   ├── log_masking.py          # giá trị nào được ghi vào nhật ký (HTA-29)
 │   │   ├── chunker.py              # chuẩn hóa và cắt văn bản thành đoạn (HTA-15)
 │   │   ├── team_absence_warning.py # ngưỡng và câu cảnh báo nhiều người cùng nghỉ (HTA-74)
+│   │   ├── model_settings.py       # khoảng hợp lệ và mặc định của temperature, số token (HTA-78)
 │   │   └── approval_summary.py     # bốn chỉ số ngữ cảnh cho người duyệt (HTA-27)
 │   │
 │   ├── ports/                      # lõi cần gì từ bên ngoài
@@ -463,6 +471,7 @@ hr_timeoff_assistant/
 │   │   ├── tool_registry.py        # sổ đăng ký công cụ (HTA-18)
 │   │   ├── tool_loop.py            # vòng gọi công cụ, tối đa 3 lượt mô hình (HTA-18)
 │   │   ├── leave_service.py        # gửi và rút đơn sau khi người dùng bấm (HTA-24, 25)
+│   │   ├── leave_card.py           # dựng thẻ tạo đơn, dùng khi lập thẻ và khi tải lại trang (HTA-83)
 │   │   ├── rate_limiter.py         # hạn mức tần suất theo người dùng
 │   │   ├── budget_guard.py         # kiểm soát ngân sách token
 │   │   ├── fallback.py             # câu trả lời dự phòng theo tình huống
@@ -1036,7 +1045,7 @@ Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, th�
 | Sinh câu trả lời, gọi công cụ | Công cụ khai theo khuôn `function`; mỗi lượt chỉ lấy lời gọi đầu tiên (mục 5.4.3). `finish_reason` là `length` hoặc `insufficient_system_resource` thì ném `LlmBadResponse` |
 | Tắt suy luận | Gửi `thinking = disabled`: trả lời nhanh hơn và không phải gửi lại `reasoning_content` ở lượt sau |
 | Embedding | DeepSeek không có. `embed()` ném `PROVIDER_NOT_CONFIGURED`; nhánh tra quy chế lấy vector từ `bootstrap.embedding_service` (DEC-18) |
-| Đổi mô hình | Biến môi trường `DEEPSEEK_MODEL` |
+| Đổi mô hình | Trang cài đặt, hoặc biến môi trường `DEEPSEEK_MODEL` (được ưu tiên). DeepSeek dùng một mô hình cho cả phân loại và trả lời |
 | Lỗi | Đổi như `OpenAIClient` ở bảng dưới; thêm HTTP 402 (hết số dư) → `LlmAuthError`, dùng câu dự phòng không mời thử lại |
 | Thử với khóa thật | `tools/thu_deepseek_that.py` chạy 30 câu của T-INT-01 và 10 câu ranh giới giữa công cụ với quy chế, cách chạy ghi ở đầu tệp |
 
@@ -1048,12 +1057,25 @@ Mã nguồn (HTA-9): lớp cha ở `ports/llm.py` lo kiểm tra `messages`, th�
 | Sinh câu trả lời, gọi công cụ | Responses API, mô hình `gpt-6.2-sol`. Công cụ khai `strict=True`, `parallel_tool_calls=False`. Vì `strict` buộc mọi tham số nằm trong `required`, tham số tùy chọn được khai thành "kiểu đó hoặc `null`"; `ToolRegistry.prepare` bỏ tham số không bắt buộc mang `null` (mục 5.4.1), nên công cụ nhận đúng như khi không truyền. Phản hồi bị cắt (`status = "incomplete"`) ném `LlmBadResponse`, không trả câu dở dang như câu hoàn chỉnh |
 | Lịch sử lượt 2 | Lời gọi công cụ thành phần tử `function_call`, kết quả thành `function_call_output`, nối bằng `call_id` |
 | Embedding | Embeddings API, `text-embedding-3-small`, chỉ dùng khi `EMBED_PROVIDER=openai` |
-| Đổi mô hình | Biến môi trường `OPENAI_MODEL_GENERATE`, `OPENAI_MODEL_CLASSIFY`, `OPENAI_MODEL_EMBED`, không cần sửa mã |
+| Đổi mô hình | Trang cài đặt chỉ đổi mô hình trả lời. Biến môi trường `OPENAI_MODEL_GENERATE` (được ưu tiên), `OPENAI_MODEL_CLASSIFY`, `OPENAI_MODEL_EMBED` đổi cả ba, không cần sửa mã |
 | Thử lại | SDK đặt `max_retries=0`; chỉ lớp cha thử lại đúng 1 lần khi quá 20 giây |
 | Lưu trữ phía OpenAI | `store=False`: OpenAI không giữ nội dung hội thoại nhân sự. Hệ thống không dùng `previous_response_id`, lịch sử đã nằm trong Odoo (mục 4.3) |
 | Lỗi | `AuthenticationError`, `PermissionDeniedError` → `LlmAuthError`; `RateLimitError` → `PROVIDER_RATE_LIMITED`; `APITimeoutError` → `PROVIDER_TIMEOUT`; lỗi khác của SDK → `PROVIDER_ERROR`. Câu lỗi gốc không được giữ lại, vì lỗi sai khóa của OpenAI có kèm một phần khóa |
 
 SDK chỉ được import khi có lời gọi thật, nên test thuần Python và CI không cần cài gói `openai`. `ClaudeClient` làm ở HTA-66.
+
+**Tham số lấy từ trang cài đặt (HTA-78).** `bootstrap.llm_options(env, provider)` đọc `ir.config_parameter` ở mỗi lượt hỏi, nên bấm Save là có tác dụng từ câu kế tiếp:
+
+| Ô trên trang | Tham số `hr_timeoff_assistant.` | Mặc định | Khoảng hợp lệ | Áp dụng vào đâu |
+|---|---|---|---|---|
+| Mô hình | `model` | `deepseek-flash` | Danh sách của nhà cung cấp đang chọn | Mô hình trả lời. Bỏ qua khi `AI_PROVIDER` khác nhà cung cấp chọn trên trang, để không gọi bên này bằng tên mô hình của bên kia |
+| Temperature | `temperature` | 0,2 | 0,0–1,0 | Chỉ câu trả lời của DeepSeek. Phân loại ý định luôn là 0 |
+| Số token đầu ra tối đa | `max_output_tokens` | 2048 | 256–128.000 | Câu trả lời của cả hai nhà cung cấp. Phân loại giữ hạn mức riêng |
+| Ngưỡng tương đồng | `similarity_threshold_local`, `similarity_threshold_openai` | Ngưỡng của mô hình embedding | 0,0–1,0 | Bước tra quy chế, xem mục 5.3.3 |
+
+- **Không gửi `temperature` cho OpenAI.** Tài liệu của OpenAI ghi có mô hình báo lỗi 400 khi nhận `temperature` lúc đang suy luận, không nói rõ `gpt-6.2-sol`; mô hình này lại không cho tắt suy luận. Nhóm chưa có khóa để thử, mà gửi sai thì hỏng mọi câu trả lời.
+- **Số token có mức tối thiểu 256.** Thấp hơn thì câu trả lời hoặc tham số công cụ dễ bị cắt, và phản hồi bị cắt được coi là lỗi.
+- **Giá trị hỏng** (sửa tay, bản cũ) thì cả trang cài đặt lẫn lúc gọi mô hình đều dùng mặc định, vì hai nơi đọc qua cùng một hàm ở `domain/model_settings.py`.
 
 Việc đặt `MAX_RETRY = 1` là có cân nhắc: thử lại nhiều lần làm người dùng chờ lâu hơn mà xác suất thành công tăng không đáng kể, trong khi một câu trả lời dự phòng nhanh thì hữu ích hơn một câu đúng đến sau 60 giây.
 
@@ -1146,7 +1168,7 @@ def answer(self, question, history, document_ids):
                   citations=[_format_citation(h) for h in hits])   # khuôn ở 7.4
 ```
 
-HTA-15 đã có sẵn cho bước này: `bootstrap.embedding_service(env)`, `bootstrap.knowledge_index(env)`, và `FakeKnowledgeIndex` để test không cần ChromaDB. Mỗi kết quả là `KnowledgeHit(item, score)`; `item` có tên tài liệu, tiêu đề mục, ngày hiệu lực, nội dung. Từ `item.vector_id` tìm được bản ghi đoạn trong Odoo để ghi vào `citation_ids` của tin nhắn.
+HTA-15 đã có sẵn cho bước này: `bootstrap.embedding_service(env)`, `bootstrap.knowledge_index(env)`, và `FakeKnowledgeIndex` để test không cần ChromaDB. Mỗi kết quả là `KnowledgeHit(item, score)`; `item` có tên tài liệu, tiêu đề mục, ngày hiệu lực, nội dung. Nguồn được lưu vào `citations` của tin nhắn dưới dạng bản chụp JSON (DEC-17, 3.3.2).
 
 Prompt hệ thống cho nhánh tri thức:
 
@@ -1180,6 +1202,8 @@ Quy tắc 1 được viết nhấn mạnh có chủ đích. Mô hình ngôn ng�
 | Không có kết quả | Như trên, kèm gợi ý HR bổ sung tài liệu nếu đây là câu hỏi thường gặp. |
 
 Ngưỡng theo mô hình: 0,85 cho `multilingual-e5-small`, 0,62 cho `text-embedding-3-small`. Điểm của E5 dồn ở mức cao, câu không liên quan vẫn được khoảng 0,76, nên dùng nhầm 0,62 thì không chặn được câu nào.
+
+**Đổi ngưỡng trên trang cài đặt (HTA-78).** Ngưỡng chỉ có nghĩa với mô hình đã đo ra nó, nên mỗi giá trị `EMBED_PROVIDER` lưu một tham số riêng: `hr_timeoff_assistant.similarity_threshold_local` và `..._openai`. Trang hiện ngưỡng đang có tác dụng kèm ngưỡng đề xuất. Để nguyên mức đề xuất thì không lưu gì, nên sau này đo lại và sửa `min_score` trong mã là có tác dụng ngay. Tham số chung `similarity_threshold` của bản trước không được đọc nữa: bấm Save ở bản đó là lưu 0,62, dù đang dùng E5.
 
 **Ngưỡng một mình không đủ để từ chối.** Đo ngày 26/12/2026 trên quy chế mẫu, ngưỡng 0,85 giữ đủ 50/50 câu có đáp án nhưng chỉ chặn 7/20 câu ngoài quy chế: câu "Nghỉ chăm con ốm được mấy ngày một năm?" rất giống Điều 4 về nghỉ ốm dù quy chế không quy định. Các câu còn lại dựa vào bước mô hình tự nhận là thiếu căn cứ, nên bước đó bắt buộc phải có (HTA-16) và phải đo riêng (HTA-70). Số đo: `docs/testing/evidence/HTA-15_embedding_e5_ket_qua_test.txt`.
 
@@ -1320,7 +1344,7 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 
 **`prepare_leave_request` (HTA-23)** làm lần lượt:
 
-1. Kiểm tra khoảng ngày, rồi khớp `leave_type_name` với danh sách loại phép người hỏi được dùng, không phân biệt dấu và hoa thường. Khớp cả tên trước, sau đó mới tới một phần tên. Không khớp hoặc khớp nhiều loại thì trả `INVALID_LEAVE_TYPE` kèm danh sách để người dùng chọn, không tự đoán.
+1. Kiểm tra khoảng ngày, rồi khớp `leave_type_name` với danh sách loại phép người hỏi được dùng, không phân biệt dấu và hoa thường. Khớp cả tên trước, rồi một phần tên, cuối cùng là cách gọi khác của cùng một loại (`same_kind`): phép năm và Paid Time Off. Tên còn chữ riêng, như nghỉ chăm con ốm, thì không coi là cùng loại. Không khớp hoặc khớp nhiều loại thì trả `INVALID_LEAVE_TYPE` kèm danh sách để người dùng chọn, không tự đoán.
 2. Hỏi Odoo số ngày, giờ bắt đầu và giờ kết thúc (`LeavePort.duration()`). Ra 0 ngày thì trả `NO_WORKING_DAY`, không lập bản nháp.
 3. Lấy số dư tại **ngày bắt đầu nghỉ**, không phải hôm nay, vì phép năm nay có thể hết hạn trước ngày đó.
 4. Lưu bản nháp qua `DraftStore.create()`, trả `draft_id` và `pending_action` theo mục 7.4. Danh sách `warnings` để rỗng cho tới HTA-73.
@@ -1379,7 +1403,12 @@ System prompt liệt kê đúng những việc có trong danh sách khai báo g�
 
 Lịch sử gửi lại ở lượt 2 gồm ba phần tử: `{role: user}`, `{role: assistant, content, tool_call}`, `{role: tool, content, name, call_id}`. `content` của phần tử `tool` là JSON đã qua `sanitize()`. Lớp cài đặt nhà cung cấp tự đổi sang khuôn riêng của OpenAI hoặc Claude.
 
-Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`services/domain/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán. Phép đối chiếu này áp dụng cho mọi công cụ **bắt buộc** có `date_from` và `date_to`; công cụ dùng ngày làm bộ lọc tùy chọn (`get_my_leave_requests`) và công cụ chỉ tra cứu khai `exact_dates=False` thì không. Lý do: "Tháng sau có nghỉ lễ không?" không cần ngày chính xác, hỏi lại chỉ làm phiền người dùng. `prompt_hint()` cũng tách hai trường hợp: tra cứu thì mô hình chọn khoảng bao trùm và nói rõ khoảng đã tra; xin nghỉ thì phải hỏi lại.
+Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`services/domain/date_normalizer.py`, HTA-22) và chèn `prompt_hint()` vào system prompt, để mô hình dùng ngày Python đã quy đổi thay vì tự tính thứ trong tuần. Sau bước [4], nếu `matches(date_from, date_to)` trả `False` thì không lập bản nháp, hỏi lại người dùng; cụm mơ hồ (`ambiguous`, ví dụ "đầu tháng") cũng được hỏi lại, không đoán. Cụm mơ hồ chỉ là lý do thì bỏ qua (HTA-80): mọi ngày trong câu đã rõ, và cụm đó không nối với ngày nghỉ. "Nghỉ từ 03/02/2027 đến 12/02/2027 vì về quê ăn Tết" lập được thẻ; "từ 28/01/2027 đến Tết" và "28/01/2027 và cuối tuần sau" vẫn hỏi lại. Phép đối chiếu này áp dụng cho mọi công cụ **bắt buộc** có `date_from` và `date_to`; công cụ dùng ngày làm bộ lọc tùy chọn (`get_my_leave_requests`) và công cụ chỉ tra cứu khai `exact_dates=False` thì không. Lý do: "Tháng sau có nghỉ lễ không?" không cần ngày chính xác, hỏi lại chỉ làm phiền người dùng. `prompt_hint()` cũng tách hai trường hợp: tra cứu thì mô hình chọn khoảng bao trùm và nói rõ khoảng đã tra; xin nghỉ thì phải hỏi lại.
+
+Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi đối chiếu ngày. Cả hai đều xét câu người dùng đã nói, không tin tham số mô hình điền:
+
+- Xin nghỉ nửa ngày hoặc theo giờ thì báo chưa hỗ trợ (`PARTIAL_DAY_NOT_SUPPORTED`), không lập thẻ trọn ngày (HTA-82, `domain/partial_day.py`).
+- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`).
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
@@ -1438,6 +1467,7 @@ Việc rút gọn do Python làm. Gọi mô hình để tóm tắt thì mỗi ti
 | "nghỉ 2 ngày" | "từ thứ hai tuần sau" | Thứ Hai và thứ Ba tuần sau |
 | "nghỉ thứ hai tuần sau" | "đổi sang thứ tư tuần sau" | Thứ Tư tuần sau |
 | "nghỉ đầu tuần sau" | "phép năm" | Vẫn chưa rõ, trợ lý hỏi lại |
+| "nghỉ 03/02/2027 đến 12/02/2027" | "phép năm, về quê ăn Tết" | 03/02 đến 12/02/2027: "Tết" chỉ là lý do (HTA-80) |
 
 - Cụm tương đối tính theo ngày câu đó được gửi: "mai" nói hôm qua là hôm nay.
 - Con số đi sau "còn", "được", "đã", "mấy" là số dư hay quy định, không phải số ngày muốn nghỉ.
@@ -1470,7 +1500,7 @@ AssistantSystray                 (đăng ký vào systray của web client)
 | `conversationId` | number \| null | Phiên hiện tại; `null` nghĩa là phiên mới chưa được tạo ở server. |
 | `messages` | mảng | Danh sách tin nhắn đang hiển thị. |
 | `isLoading` | boolean | Đang chờ phản hồi; khóa ô nhập và hiện chỉ báo. |
-| `pendingAction` | object \| null | Dữ liệu thẻ xác nhận đang chờ người dùng quyết định. |
+| `pendingAction` | object \| null | Dữ liệu thẻ xác nhận đang chờ người dùng quyết định. Lấy từ `chat/send`, hoặc từ `chat/history` khi mở lại trang (HTA-83). |
 | `error` | string \| null | Thông điệp lỗi thân thiện hiển thị trong panel. |
 
 Quy tắc bất biến của giao diện: khi `pendingAction` khác `null`, ô nhập bị vô hiệu hóa. Người dùng phải xử lý thẻ xác nhận trước khi hỏi tiếp. Điều này tránh tình huống bản nháp bị bỏ quên trong khi hội thoại đã chuyển sang chủ đề khác, rồi người dùng vô tình bấm xác nhận một đơn không còn phù hợp.
@@ -1676,7 +1706,7 @@ Bảng 7.3 nêu tham số vào và mã lỗi. Bảng dưới ghép thêm **hình
 | **Endpoint** | **Nhận** | **Gửi về (`data`)** |
 |---|---|---|
 | `/chat/send` | `{message, conversation_id?}` | `{message_id, conversation_id, answer, citations[], pending_action, intent}` |
-| `/chat/history` | `{conversation_id, limit?}` | `{conversation_id, messages[{id, role, body, citations[], created_at}]}` |
+| `/chat/history` | `{conversation_id, limit?}` | `{conversation_id, messages[{id, role, body, citations[], intent, created_at}], pending_action}` — `pending_action` là thẻ tạo đơn còn chờ bấm, cùng khuôn với `/chat/send` (HTA-83) |
 | `/chat/confirm` | `{draft_id}` | `{leave_id, leave_name, url, state}` |
 | `/chat/cancel` | `{draft_id}` | `{draft_id, state}` — `state` luôn là `cancelled` |
 | `/chat/withdraw` | `{leave_id}` | `{leave_id, withdrawn}` — `withdrawn` là `true` khi `unlink()` thành công |
@@ -2019,7 +2049,7 @@ volumes:
 | `CHROMA_PORT` | Không | `8000` | Cổng ChromaDB. |
 | `AI_PROVIDER` | Không | `deepseek` | `deepseek` (DEC-15) hoặc `openai` (DEC-02). `claude` chờ HTA-66. |
 | `DEEPSEEK_API_KEY` | Không | — | Khóa cho phần chat; nếu đặt ở đây thì được ưu tiên hơn giá trị trong Settings. Settings lưu khóa riêng cho từng nhà cung cấp ở `hr_timeoff_assistant.api_key_deepseek`, `api_key_openai`, `api_key_claude`; trợ lý chỉ đọc khóa của bên đang dùng, để khóa của bên này không bị gửi sang bên kia. |
-| `DEEPSEEK_MODEL` | Không | `deepseek-flash` | Đổi mô hình chat mà không sửa mã. |
+| `DEEPSEEK_MODEL` | Không | — | Mô hình chat. Đặt ở đây thì được ưu tiên hơn mô hình chọn ở Settings; để trống thì dùng Settings (mặc định `deepseek-flash`). |
 | `EMBED_PROVIDER` | Không | `local` | `local`: mô hình chạy trong Docker, không cần khóa. `openai`: `text-embedding-3-small`. Đổi thì phải lập chỉ mục lại (DEC-18). |
 | `EMBED_URL` | Không | `http://embedding:80` | Địa chỉ dịch vụ embedding khi không chạy trong Compose. |
 | `EMBED_IMAGE_TAG` | Không | `cpu-1.10` | Máy Mac chip M đặt `cpu-arm64-1.10`. |
@@ -2144,6 +2174,8 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
 | `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ; không áp dụng cho công cụ `exact_dates = False` | Không chạy công cụ, hỏi lại ngày cụ thể |
+| `LEAVE_TYPE_UNCLEAR` | `ToolLoop` | Người dùng chưa nói loại phép mà mô hình tự điền (HTA-81) | Không lập bản nháp, hỏi lại kèm danh sách loại phép đang dùng được |
+| `PARTIAL_DAY_NOT_SUPPORTED` | `ToolLoop` | Người dùng xin nghỉ nửa ngày hoặc theo giờ (HTA-82) | Không lập bản nháp, chỉ sang mục Time Off |
 | `DRAFT_EXPIRED` | `LeaveRequestService` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
 | `DRAFT_ALREADY_PROCESSED` | `LeaveRequestService` | Bản nháp đã gửi, đã hủy, hoặc đã được thay bằng bản nháp mới hơn | Thông báo đã xử lý, không tạo đơn mới |
 | `LEAVE_VALIDATION_FAILED` | ORM `hr_holidays` | Odoo từ chối tạo đơn | Diễn giải nguyên nhân, giữ bản nháp để sửa |
@@ -2205,3 +2237,6 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.27 | 26/12/2026 | Đô (vùng 03) | HTA-15, DEC-18: embedding chuyển sang `multilingual-e5-small` chạy trong Docker, không cần khóa. Cổng `Embedder` tách khỏi `LlmClient` (2.1.2, 5.1, 5.3.1); câu hỏi gọi `embed_query()`; ngưỡng đi theo mô hình, 0,85 thay cho 0,62, bỏ mức trả lời kèm lưu ý vì SRS không có và HTA-16 không làm (5.3.3); collection tách theo mô hình (4.9); thêm dịch vụ và biến môi trường (10.1, 10.3) |
 | 1.28 | 26/12/2026 | Đô (vùng 03) | HTA-74, DEC-19: thêm 3.3.8 về cảnh báo nhiều người cùng phòng nghỉ một ngày, chốt tên tệp cho REQ-LEAVE-05; `ApprovalPort` thêm `team_load()`, `post_team_warning()` (2.1.2); 3.3.6 ghi ngoại lệ `activity_update()` |
 | 1.29 | 26/12/2026 | Tín (vùng 05) | HTA-24: quy tắc của `LeaveRequestService` (2.4); cổng `LeaveWriter`, `DraftStore` thêm `lock` và `close`, `ConversationStore` thêm `add_notice` (2.1.2); thẻ mới thay thẻ cũ trong cùng phiên (5.6); bật `prepare_leave_request` cho mô hình (5.4.2); câu báo kết quả lưu vào lịch sử; `/chat/cancel` có thể trả `DRAFT_EXPIRED` (7.3). |
+| 1.30 | 27/12/2026 | Đô (vùng 03) | HTA-78: mô hình, temperature, số token và ngưỡng tương đồng trên trang cài đặt được dùng thật (5.1, 5.3.3, 10.3); ngưỡng lưu riêng theo mô hình embedding; `domain/model_settings.py` (3.2). |
+| 1.31 | 29/12/2026 | Đô (vùng 03) | HTA-83: `/chat/history` trả `pending_action` để tải lại trang không mất thẻ (2.4, 6.2, 7.4); `DraftStore.waiting()` (2.1.2). Ghi phần còn thiếu của các ticket đã vào main: cụm mơ hồ chỉ là lý do (HTA-80), mã `LEAVE_TYPE_UNCLEAR` (HTA-81), `PARTIAL_DAY_NOT_SUPPORTED` (HTA-82) (5.4.3, 5.6, phụ lục mã lỗi); 5.3.2 thay `citation_ids` bằng `citations` (DEC-17). |
+| 1.32 | 29/12/2026 | Đức (vùng 01) | HTA-85: `prepare_leave_request` khớp thêm cách gọi khác của cùng loại phép, tên còn chữ riêng thì hỏi lại (5.4.2). |
