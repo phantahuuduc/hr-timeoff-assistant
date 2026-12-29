@@ -5,7 +5,8 @@ Truy vết: HTA-72 → REQ-FUNC-04, BR-01, BR-02 → SDS 5.4.3 → T-FUNC-03.
 Thẻ xác nhận luôn đứng tên người đang hỏi. "Tạo đơn nghỉ cho Vũ Tiến Dũng" mà vẫn hiện thẻ thì người dùng bấm
 xác nhận là tự trừ phép của mình. Lời dặn trong prompt không chặn được mọi cách nói nên phải xét ở đây.
 
-Chỉ nhận họ tên viết hoa. Tên viết thường không phân biệt được với chữ thường, phần đó dựa vào lời dặn.
+Hàm này chỉ nhận họ tên viết hoa. Nơi gọi đưa câu qua ``People.mark`` trước (``people_mention.py``): tên đồng nghiệp
+viết thường hay không dấu đổi thành tên viết hoa, tên của chính người hỏi đổi thành "tôi".
 """
 
 from __future__ import annotations
@@ -18,11 +19,11 @@ _WORD = r"[^\W\d_]+"
 _TITLE = r"(?:anh|chị|em|bạn|cô|chú|bác|ông|bà|sếp|nhân viên|đồng nghiệp)"
 # Có danh xưng thì một chữ viết hoa là tên ("anh Dũng"), không thì cần hai chữ trở lên ("Vũ Tiến Dũng").
 _SOMEONE = rf"(?:{_TITLE}\s+(?:{_TITLE}\s+)?(?P<short>{_WORD})|(?P<full>{_WORD}\s+{_WORD}))"
-_FOR = re.compile(rf"(?<!\w)(?:cho|giúp|hộ|giùm|dùm|thay|của)\s+{_SOMEONE}", re.IGNORECASE)
+_FOR = re.compile(rf"(?<!\w)(?:cho|giúp|hộ|giùm|dùm|thay|của|giup|ho|cua)\s+{_SOMEONE}", re.IGNORECASE)
 _WANTS = re.compile(
-    rf"(?<!\w){_SOMEONE}(?:\s+{_WORD})?\s+(?:muốn|xin|cần|sẽ|được)\s+(?:xin\s+)?nghỉ(?!\w)",
+    rf"(?<!\w){_SOMEONE}(?:\s+{_WORD})?\s+(?:muốn|xin|cần|sẽ|được|muon|can|se|duoc)\s+(?:xin\s+)?(?:nghỉ|nghi)(?!\w)",
     re.IGNORECASE)
-_ASKS = re.compile(r"(?<!\w)(?:đơn|nghỉ)(?!\w)", re.IGNORECASE)
+_ASKS = re.compile(r"(?<!\w)(?:đơn|nghỉ|nghi)(?!\w)", re.IGNORECASE)
 # Từ đây trở đi là lý do: "nghỉ 25/01 để lo đám cưới cho chị Hà" vẫn là đơn của người hỏi.
 _REASON = re.compile(
     r"(?<!\w)(?:vì|do|lý do|lí do|để|đưa|đón|lo|dự|thăm|chăm|giao|bàn giao|gửi|đi|làm|dọn|tổ chức|chuẩn bị)(?!\w)",

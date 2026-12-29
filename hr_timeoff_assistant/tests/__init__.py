@@ -32,3 +32,4 @@ from . import test_cross_account
 from . import test_approval_summary
 from . import test_my_requests
 from . import test_confirmation_card
+from . import test_identity

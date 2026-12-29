@@ -100,11 +100,12 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
             lambda: env["hr.timeoff.assistant.document"].get_retrievable_documents().ids,
             min_score=similarity_threshold(env),
         )
+        context = tool_context(env, conversation_id)
         return Orchestrator(
             llm,
-            tools=ToolLoop(llm, registry, tool_context(env, conversation_id),
-                           OdooCallLog(env, conversation_id), forbidden),
+            tools=ToolLoop(llm, registry, context, OdooCallLog(env, conversation_id), forbidden),
             rag=rag,
+            people=context.session.people,
         )
 
     def call_log_for(conversation_id: int | None) -> OdooCallLog:

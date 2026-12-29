@@ -21,6 +21,7 @@ from ..domain.leave_request import LeaveCalculatorError
 from ..domain.leave_type_mention import leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
+from ..domain.people_mention import asks_about_someone_else
 from ..domain.request_for_other import asks_for_someone_else
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
@@ -51,6 +52,9 @@ SOMEONE_ELSE_REPLY = (
     "Tôi chỉ lập được đơn nghỉ đứng tên anh/chị, không lập được cho người khác. Người đó tự nhắn trợ lý hoặc tự tạo "
     "đơn trên Time Off giúp nhé. Nếu là đơn của chính anh/chị, anh/chị nhắn lại \"cho tôi nghỉ...\" kèm loại phép và "
     "ngày.")
+OTHERS_DATA_REPLY = (
+    "Tôi chỉ tra được số phép và đơn nghỉ của chính tài khoản đang đăng nhập, không tra được của người khác. Người đó "
+    "tự đăng nhập rồi hỏi giúp nhé. Nếu anh/chị là người duyệt, anh/chị hỏi tôi \"có đơn nào chờ tôi duyệt không\".")
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
     "TOOL_NOT_ALLOWED": (
@@ -181,8 +185,11 @@ class ToolLoop:
         error_code = None
         try:
             spec, clean = self.registry.prepare(self.ctx, name, arguments)
-            if spec.requires_confirmation and "date_from" in clean and asks_for_someone_else(said):
+            people = self.ctx.session.people()
+            if spec.requires_confirmation and "date_from" in clean and asks_for_someone_else(map(people.mark, said)):
                 raise ToolError("NOT_FOR_SELF", SOMEONE_ELSE_REPLY)
+            if not spec.about_others and asks_about_someone_else(said[0], people):
+                raise ToolError("NOT_FOR_SELF", SOMEONE_ELSE_REPLY if spec.requires_confirmation else OTHERS_DATA_REPLY)
             if spec.requires_confirmation and "date_from" in clean and asks_for_partial_day(said, self.today):
                 raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
             if spec.fresh_dates and dates.carried:

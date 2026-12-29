@@ -6,6 +6,8 @@ from abc import ABC, abstractmethod
 from contextlib import AbstractContextManager
 from datetime import date
 
+from ..domain.people_mention import People
+
 
 class Session(ABC):
     user_id: int
@@ -14,6 +16,12 @@ class Session(ABC):
     @abstractmethod
     def has_group(self, group: str) -> bool:
         """Người đang hỏi có thuộc nhóm quyền này không."""
+
+    @abstractmethod
+    def people(self) -> People:
+        """Tên người đang hỏi và tên đồng nghiệp, để nhận ra câu tự xưng là người khác (HTA-72).
+
+        Chỉ dùng để so khớp trong bộ nhớ: không gửi ra dịch vụ AI, không ghi nhật ký (DEC-16)."""
 
     @abstractmethod
     def atomic(self) -> AbstractContextManager:

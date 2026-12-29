@@ -29,6 +29,7 @@ DECIDE_IN_ODOO = (
     schema={"type": "object", "properties": {}, "required": []},
     group="hr_holidays.group_hr_holidays_responsible",
     direct_answer=True,
+    about_others=True,
 )
 def get_pending_approvals(ctx):
     return {"answer": _answer(ctx.approvals.pending(), ctx.session.today)}

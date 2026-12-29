@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Callable
 
+from ..domain.people_mention import People, claims_another_identity
 from ..ports.conversation import PastMessage
 from ..ports.knowledge import KnowledgeError
 from ..ports.llm import LlmClient, LlmError
@@ -49,6 +50,14 @@ TOOLS_PENDING_REPLY = (
     "Phần này đang được hoàn thiện; trong lúc chờ, anh/chị dùng mục Time Off của Odoo."
 )
 
+# HTA-72. Không nhắc lại tên ai: câu trả lời nằm trong lịch sử và được gửi cho mô hình ở lượt sau (DEC-16).
+OTHER_IDENTITY_REPLY = (
+    "Tên anh/chị vừa nêu không phải chủ tài khoản đang đăng nhập nên tôi không trả lời theo tên đó. Tôi chỉ tra số "
+    "phép, xem đơn và lập đơn cho đúng tài khoản đang đăng nhập.\n\n"
+    "Nếu đây không phải tài khoản của anh/chị, anh/chị đăng xuất rồi đăng nhập lại. Nếu muốn hỏi cho tài khoản này, "
+    "anh/chị nhắn lại câu hỏi, không kèm tên người khác.")
+ACCOUNT_NOTE = "Thông tin dưới đây là của tài khoản đang đăng nhập, không phải của người anh/chị vừa nêu tên."
+
 # Một nhánh nhận câu hỏi, kết quả phân loại và bối cảnh các lượt trước; trả dict có ít nhất khóa "answer".
 Branch = Callable[[str, IntentResult, ChatContext], dict]
 
@@ -64,10 +73,12 @@ class Orchestrator:
         router: IntentRouter | None = None,
         tools: ToolLoop | None = None,
         rag: RagService | None = None,
+        people: Callable[[], People] = People,
     ):
         self.llm = llm
         self.tools = tools
         self.rag = rag
+        self.people = people  # tên người hỏi và đồng nghiệp, đọc khi cần
         self.router = router or IntentRouter(llm)
         self._branches: dict[str, Branch] = {
             BRANCH_REFUSE: self._refuse,
@@ -77,6 +88,10 @@ class Orchestrator:
 
     def handle(self, text: str, past: Iterable[PastMessage] = ()) -> dict:
         """``past``: các tin nhắn trước câu này trong cùng phiên (HTA-72)."""
+        people = self.people()
+        if claims_another_identity(text, people):
+            return self._other_identity()
+        past, claimed_before = _without_false_claims(past, people)
         # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
         context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name),
                                 lambda name: self.tools is not None and self.tools.is_live(name))
@@ -88,9 +103,12 @@ class Orchestrator:
             except LlmError as exc:
                 exc.branch = name  # để chọn câu dự phòng theo nhánh (HTA-13)
                 raise
+        answers = [p["answer"] for p in parts if p.get("answer")]
+        if claimed_before and BRANCH_TOOLS in intent.branches:
+            answers.insert(0, ACCOUNT_NOTE)
         return {
             # Chế độ hỗn hợp (REQ-INT-02): phần số liệu trước, phần quy chế sau, cách một dòng trống.
-            "answer": "\n\n".join(p["answer"] for p in parts if p.get("answer")),
+            "answer": "\n\n".join(answers),
             "citations": [c for p in parts for c in p.get("citations", [])],
             "pending_action": next((p["pending_action"] for p in parts if p.get("pending_action")), None),
             "intent": intent.intent,
@@ -100,6 +118,13 @@ class Orchestrator:
             "token_in": sum(p.get("token_in", 0) for p in parts),
             "token_out": sum(p.get("token_out", 0) for p in parts),
         }
+
+    def _other_identity(self) -> dict:
+        """Dừng trước khi gọi mô hình: không nhánh nào được trả lời theo một danh tính không phải của tài khoản."""
+        if self.tools is not None:
+            self.tools.log.record("tool", "identity_check", error_code="NOT_FOR_SELF")
+        return {"answer": OTHER_IDENTITY_REPLY, "citations": [], "pending_action": None, "intent": "out_of_scope",
+                "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
 
     # --- các nhánh ---------------------------------------------------------
 
@@ -118,3 +143,18 @@ class Orchestrator:
         if self.tools is None or not self.tools.available():
             return {"answer": TOOLS_PENDING_REPLY}
         return self.tools.run(text, context)
+
+
+def _without_false_claims(past: Iterable[PastMessage], people: People) -> tuple[list[PastMessage], bool]:
+    """Bỏ các lượt người dùng tự xưng là người khác, kèm câu trả lời của lượt đó, và cho biết có lượt nào như vậy không.
+
+    Còn để trong lịch sử thì mô hình tiếp tục gọi họ bằng tên đó, và "tạo đơn đi" ở câu sau lại thành đơn của
+    người kia."""
+    kept, false_turn, found = [], False, False
+    for message in past:
+        if message.role == "user":
+            false_turn = claims_another_identity(message.text, people)
+            found = found or false_turn
+        if not false_turn:
+            kept.append(message)
+    return kept, found
