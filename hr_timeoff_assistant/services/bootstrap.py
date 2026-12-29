@@ -111,7 +111,7 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
         return OdooCallLog(env, conversation_id)
 
     return ChatService(OdooConversationStore(env), assistant_for, call_log_for,
-                       OdooUsageMeter(env), limits)
+                       OdooUsageMeter(env), limits, leave_request_service(env).waiting_card)
 
 
 def leave_request_service(env) -> LeaveRequestService:

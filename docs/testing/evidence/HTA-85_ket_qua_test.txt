@@ -34,3 +34,9 @@ ruff: All checks passed!
 Test thuần Python: 26 + 451 ca, OK
 2026-12-29 06:28:09 INFO hta_t85b odoo.service.server: 339 post-tests in 110.22s, 74354 queries 
 2026-12-29 06:28:09 INFO hta_t85b odoo.tests.result: 0 failed, 0 error(s) of 339 tests when loading database 'hta_t85b' 
+
+=== Chạy lại sau khi gộp main 1c69c02 (#82, #85) ===
+ruff: All checks passed!
+Test thuần Python services/tests: 455 ca, OK
+2026-12-29 06:34:27 INFO hta_t85c odoo.service.server: 344 post-tests in 99.48s, 76070 queries 
+2026-12-29 06:34:27 INFO hta_t85c odoo.tests.result: 0 failed, 0 error(s) of 344 tests when loading database 'hta_t85c' 

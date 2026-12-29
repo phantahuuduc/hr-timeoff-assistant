@@ -8,6 +8,7 @@ Không tạo ``hr.leave``. Số ngày và số dư đều hỏi Odoo qua ``ctx.l
 
 from ...domain.leave_request import LeaveCalculatorError, match_leave_type, validate_request
 from ...ports.drafts import NewDraft
+from ..leave_card import create_leave_action, leave_summary
 from ..tool_registry import tool
 
 DRAFT_REPLY = "Tôi đã lập sẵn đơn nghỉ, anh/chị xem lại giúp rồi bấm xác nhận nếu đúng."
@@ -46,16 +47,9 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
     if not duration.number_of_days:
         return {"error": "NO_WORKING_DAY", "message": NO_WORKING_DAY}
 
-    summary = {
-        "leave_type": leave_type.name,
-        "date_from": request.date_from.isoformat(),
-        "date_to": request.date_to.isoformat(),
-        "number_of_days": duration.number_of_days,
-        **_balance(ctx, leave_type, duration, request.date_from),
-    }
     reason = (reason or "").strip()
-    if reason:
-        summary["reason"] = reason
+    summary = leave_summary(ctx.leave, leave_type.name, leave_type.requires_allocation, leave_type.request_unit,
+                            request, duration, reason)
     warnings = []
     draft_id = ctx.drafts.create(NewDraft(
         leave_type_id=leave_type.id, starts_at=duration.starts_at, ends_at=duration.ends_at,
@@ -63,20 +57,8 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
     return {
         "draft_id": draft_id,
         "answer": DRAFT_REPLY,
-        "pending_action": {"kind": "create_leave", "draft_id": draft_id, "summary": summary, "warnings": warnings},
+        "pending_action": create_leave_action(draft_id, summary, warnings),
     }
-
-
-def _balance(ctx, leave_type, duration, on) -> dict:
-    """Số dư tại ngày bắt đầu nghỉ, không phải hôm nay: phép năm nay có thể hết hạn trước ngày đó."""
-    if not leave_type.requires_allocation:
-        return {"balance_before": None, "balance_after": None}
-    before = next((b.remaining for b in ctx.leave.balances(on) if b.leave_type == leave_type.name), 0.0)
-    # Loại phép tính theo giờ thì Odoo trả số dư theo giờ.
-    by_hour = leave_type.request_unit == "hour"
-    used = duration.number_of_hours if by_hour else duration.number_of_days
-    return {"balance_before": before, "balance_after": round(before - used, 2),
-            "balance_unit": "hour" if by_hour else "day"}
 
 
 def _choose_type(leave_types) -> str:
