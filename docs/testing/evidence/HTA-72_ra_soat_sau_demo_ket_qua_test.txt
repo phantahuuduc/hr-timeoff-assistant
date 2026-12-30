@@ -1,0 +1,41 @@
+HTA-72 — Kết quả kiểm thử: rà soát trợ lý sau buổi demo với mentor, 30/12/2026
+
+Mã: nhánh fix/HTA-72-ra-soat-tro-ly, tách từ main ceb24ac. Máy Windows, Python 3; Odoo 19 chạy trong Docker.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 495 ca đạt.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 345 tests (chạy thành hai nửa song song: 173 + 172)
+
+=== 4/4  DeepSeek thật (deepseek-flash), dữ liệu giả, qua chat/send ===
+Chạy trên bản gộp thử của PR 77, 88, 89, 90 và nhánh này: 370/370 ca Odoo đạt, 534 ca Python đạt.
+Hỏi khoảng 200 câu bằng bốn vai (nhân viên, quản lý, nhân sự, quản trị). Lỗi tìm thấy và kết quả sau khi sửa:
+- "Nghỉ phép năm ngày 29/02/2027": trước tự hiểu là 28/02; sau nói lịch không có ngày này và hỏi lại.
+- Ngày 30/12/2026 xin phép năm cho 08/03/2027, phép năm 2027 đã cấp: trước báo không có loại phép này; sau ra thẻ,
+  số dư 12 còn 11 ngày.
+- Người chưa được cấp phép năm: trước bị hỏi lại "loại phép nào"; sau nói rõ chưa được cấp, nhờ phòng Nhân sự.
+- "Tôi còn bao nhiêu ngày nghỉ ốm?": trước trả lời không có loại này; sau nói loại này không quản lý bằng số dư.
+- "Tôi còn đủ phép để nghỉ từ 08/03 đến 26/03/2027 không?": trước hiện dữ liệu thô; sau trả lời thiếu 5 ngày.
+- "08/03/2027, à không, 09/03/2027": trước hỏi "từ 08/03 đến 09/03, đúng không?"; sau ra thẻ ngày 09/03.
+- "phép năm 08/03 và nghỉ ốm 10/03": trước hỏi "từ 08/03 đến 10/03, đúng không?"; sau hỏi từng đơn.
+- "kéo dài thêm 1 ngày" khi đang có thẻ 08/03: trước hỏi lại khó hiểu; sau ra thẻ 08/03 đến 09/03.
+- "xin chào", "cảm ơn", "bạn là ai?": trước bị trả lời ngoài phạm vi; sau chào và nêu việc làm được.
+
+=== Chạy lại sau khi gộp main (có PR 77, 88, 89) và nhánh của PR 90, 30/12/2026 ===
+ruff: All checks passed!
+Test thuần Python: leave_rules 26 ca đạt, services/tests 542 ca đạt.
+Odoo 19: 0 failed, 0 error(s) of 370 tests (hai nửa song song: 185 + 185).
+DeepSeek thật: 81 tình huống, mỗi tình huống 2 lượt (ngày lễ, đơn của người khác, rút đơn, các câu ở mục 4/4).
+Hai câu sai tìm thấy khi các phần chạy chung, đã sửa và hỏi lại 18 tình huống x 2 lượt đều đúng:
+- Dũng gõ "xin chào, tôi là Vũ Tiến Dũng": trước bị trả lời ngoài phạm vi; sau chào lại. An gõ câu này vẫn bị chặn.
+- Người chưa được cấp phép năm xin nghỉ 01/01/2027: trước bị bảo liên hệ phòng Nhân sự; sau báo ngày lễ được nghỉ
+  sẵn, không cần xin phép.
+
+Còn lại, không sửa ở đây:
+- Nghỉ kết hôn trong dữ liệu mẫu không đặt giới hạn số ngày nên xin 18 ngày vẫn ra thẻ; quy chế mẫu ghi 3 ngày.
+  Muốn chặn thì phòng Nhân sự đặt loại phép này cần cấp phép trước.
+- Nghỉ nửa ngày, theo giờ: ngoài phạm vi MVP.

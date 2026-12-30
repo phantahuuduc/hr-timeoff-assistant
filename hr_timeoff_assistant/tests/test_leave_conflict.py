@@ -74,6 +74,7 @@ class TestLeaveConflict(AssistantCase):
                 {"type": "public_holiday", "name": "HTA lễ", "date_from": "2027-03-09", "date_to": "2027-03-09"},
                 {"type": "colleague", "count": 1},
             ],
+            "balances": [],  # loại phép không quản lý bằng số dư
             "warnings": [],
         })
         self.assertNotIn(self.employee_b.name, repr(result))

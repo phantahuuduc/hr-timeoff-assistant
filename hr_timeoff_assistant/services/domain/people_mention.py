@@ -140,6 +140,12 @@ class People:
         cũng vậy vì đã rõ là tự xưng."""
         return self._replace(_nfc(text), own_only=True)
 
+    def names_replaced(self, text: str) -> str:
+        """Thay mọi tên nhận ra, kể cả tên một chữ và tên sau "tôi là": tên người hỏi thành ``tôi``.
+
+        Chỉ để so khớp ("xin chào, tôi là Vũ Tiến Dũng" do chính Dũng gõ là lời chào), không gửi cho mô hình."""
+        return self._replace(_nfc(text))
+
     def _replace(self, text: str, own_only: bool = False) -> str:
         words = list(_WORD.finditer(text))
         no_accents = _fold(text) == text.casefold()

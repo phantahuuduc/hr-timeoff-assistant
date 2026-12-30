@@ -55,7 +55,7 @@ def get_team_absences(ctx, date_from=None, date_to=None):
 def _answer(absences, start, end, today) -> str:
     when = _span(start, end)
     if not absences:
-        return f"Không có đồng nghiệp cùng phòng nào có đơn nghỉ {when}."
+        return f"Không có đồng nghiệp cùng phòng nào có đơn nghỉ {when}. Tôi chỉ xem được người cùng phòng với anh/chị."
     lines = [f"Đồng nghiệp cùng phòng có đơn nghỉ (đã duyệt hoặc đang chờ duyệt) {when}:"]
     for absence in absences[:MAX_LINES]:
         now = " (có hôm nay)" if absence.date_from <= today <= absence.date_to else ""

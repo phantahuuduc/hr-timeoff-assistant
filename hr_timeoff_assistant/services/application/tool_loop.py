@@ -266,16 +266,24 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
 
     Chỉ áp dụng cho công cụ bắt buộc có khoảng ngày. Công cụ dùng ngày làm bộ lọc tùy chọn
     (ví dụ xem lại đơn cũ) và công cụ chỉ tra cứu (``exact_dates=False``, ví dụ ngày lễ) không cần
-    khớp từng ngày với câu hỏi."""
+    khớp từng ngày với câu hỏi. Riêng ngày không có trong lịch thì công cụ nào cũng phải hỏi lại."""
+    uses_dates = any(spec.properties[key].get("format") == "date" for key in arguments)
+    if dates.invalid and uses_dates and (spec.exact_dates or not dates.carried):
+        names = ", ".join(dates.invalid)
+        return f"Lịch không có ngày {names}. Anh/chị kiểm tra lại rồi nhắn ngày đúng giúp tôi nhé."
     if not spec.exact_dates or not {"date_from", "date_to"} <= set(spec.required):
         return None
     if dates.ambiguous:
         phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)
         return f"Tôi chưa rõ {phrases} là ngày nào. Anh/chị cho tôi ngày cụ thể, ví dụ 28/12/2026, giúp nhé."
     if dates.separate:
-        return ("Mỗi đơn chỉ gồm một khoảng ngày liền nhau, còn anh/chị đang nêu những ngày rời nhau. Anh/chị cho tôi "
-                "ngày của đơn thứ nhất trước, xong tôi lập đơn tiếp theo nhé.")
+        return ("Mỗi đơn chỉ gồm một loại phép và một khoảng ngày liền nhau, còn anh/chị đang nêu nhiều lần nghỉ "
+                "rời nhau. Anh/chị cho tôi loại phép và ngày của đơn thứ nhất trước, xong tôi lập đơn tiếp theo nhé.")
     if not dates.matches(arguments["date_from"], arguments["date_to"]):
+        if len(dates.mentions) > 1:
+            listed = ", ".join(mention.text for mention in dates.mentions)
+            return (f"Anh/chị đang nêu nhiều ngày ({listed}) nên tôi chưa chắc cần dùng khoảng nào. Anh/chị nhắn lại "
+                    "ngày bắt đầu và ngày kết thúc giúp tôi nhé.")
         start, end = dates.span()
         when = f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
         return f"Anh/chị muốn nói {when}, đúng không? Anh/chị nhắn lại ngày cụ thể giúp tôi nhé."
@@ -288,6 +296,7 @@ _FIELD_LABELS = {
     "allocated": "được cấp", "taken": "đã dùng", "pending": "đang chờ duyệt", "remaining": "còn lại",
     "date_from": "từ ngày", "date_to": "đến ngày", "working_days": "số ngày làm việc", "state": "trạng thái",
     "count": "số người", "requires_allocation": "cần được cấp phép trước",
+    "remaining_before": "còn lại trước khi nghỉ", "remaining_after": "còn lại sau khi nghỉ", "enough": "đủ phép",
 }
 _VALUE_LABELS = {"own_leave": "đơn của anh/chị", "public_holiday": "ngày lễ", "colleague": "đồng nghiệp cùng nghỉ"}
 

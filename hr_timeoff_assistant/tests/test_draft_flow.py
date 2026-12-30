@@ -80,7 +80,7 @@ class TestPrepareDraft(AssistantCase):
     def test_type_not_granted_to_the_asker_is_refused(self):
         with self.assertRaises(ToolError) as caught:  # B chưa được cấp loại phép này
             self.prepare(user=self.user_b)
-        self.assertEqual(caught.exception.code, "INVALID_LEAVE_TYPE")
+        self.assertEqual(caught.exception.code, "NO_ALLOCATION")
 
     def test_user_without_employee_is_refused(self):
         stranger = new_test_user(self.env, login="hta_no_employee", groups="base.group_user")

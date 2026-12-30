@@ -85,6 +85,26 @@ class TestInfoTools(AssistantCase):
             "name": self.type_allocated.name, "unit": "nửa ngày", "requires_allocation": True})
         self.assertEqual(rows[self.leave_type.name]["unit"], "ngày")
 
+    def test_allocation_of_next_year_is_usable_this_year(self):
+        # HTA-72: cuối tháng 12 xin nghỉ cho tháng 1, phép năm sau đã cấp. Tìm loại phép không kèm ngày thì Odoo chỉ
+        # xét năm hiện tại nên báo chưa được cấp.
+        year = date.today().year + 1
+        self.env["hr.leave.allocation"].create({
+            "name": "HTA năm sau", "employee_id": self.employee_a.id, "holiday_status_id": self.type_not_allocated.id,
+            "number_of_days": 12, "date_from": date(year, 1, 1), "date_to": date(year, 12, 31)}).action_approve()
+        leave, name = tool_context(self._as(self.user_a)).leave, self.type_not_allocated.name
+
+        def names(types):
+            return [leave_type.name for leave_type in types]
+
+        this_year, next_year = date.today(), date(year, 3, 8)
+        self.assertIn(name, names(leave.leave_types()))
+        self.assertIn(name, names(leave.leave_types(next_year, next_year)))
+        self.assertNotIn(name, names(leave.ungranted_types(next_year, next_year)))
+        self.assertNotIn(name, names(leave.leave_types(this_year, this_year)))
+        self.assertIn(name, names(leave.ungranted_types(this_year, this_year)))
+        self.assertNotIn(self.type_other_company.name, names(leave.ungranted_types(this_year, this_year)))
+
     def test_allocation_of_someone_else_does_not_count(self):
         names = [row["name"] for row in self._call(self.user_b, "get_leave_types")["leave_types"]]
         self.assertNotIn(self.type_allocated.name, names)

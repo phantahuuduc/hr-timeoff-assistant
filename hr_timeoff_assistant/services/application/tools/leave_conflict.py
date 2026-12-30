@@ -25,8 +25,9 @@ NO_WORKING_DAY_WARNING = "Khoảng này chỉ có ngày nghỉ hằng tuần ho�
     description=(
         "Kiểm tra khoảng ngày người đang hỏi định nghỉ có vướng gì không: số ngày làm việc trong khoảng, "
         "đơn nghỉ đã có của chính họ bị trùng, ngày lễ rơi vào khoảng, và số đồng nghiệp cùng phòng cũng "
-        "nghỉ (chỉ có con số, không có tên hay lý do). Dùng khi người dùng hỏi nghỉ những ngày đó có được "
-        "không, có trùng gì không, mất mấy ngày. Không tạo đơn. Họ đã nói muốn nghỉ và đủ loại phép, ngày nghỉ thì "
+        "nghỉ (chỉ có con số, không có tên hay lý do); kèm số phép còn lại trước và sau khi nghỉ khoảng đó. Dùng khi "
+        "người dùng hỏi nghỉ những ngày đó có được không, có trùng gì không, mất mấy ngày, có đủ phép không, nghỉ xong "
+        "còn mấy ngày. Không tạo đơn. Họ đã nói muốn nghỉ và đủ loại phép, ngày nghỉ thì "
         "gọi thẳng công cụ lập đơn, không kiểm tra trước: công cụ lập đơn tự kiểm tra."
     ),
     schema={
@@ -74,5 +75,19 @@ def check_leave_conflict(ctx, date_from, date_to):
         "date_to": end.isoformat(),
         "working_days": working_days,
         "conflicts": conflicts,
+        "balances": _balances(ctx, start, working_days),
         "warnings": warnings,
     }
+
+
+def _balances(ctx, start, working_days) -> list[dict]:
+    """Số phép còn lại tại ngày bắt đầu nghỉ, như trên thẻ xác nhận. Phép tính theo giờ thì không trừ theo ngày được."""
+    rows = []
+    for row in ctx.leave.balances(start):
+        by_hour = row.request_unit == "hour"
+        item = {"name": row.leave_type, "remaining_before": row.remaining, "unit": "giờ" if by_hour else "ngày"}
+        if not by_hour:
+            item["remaining_after"] = round(row.remaining - working_days, 2)
+            item["enough"] = item["remaining_after"] >= 0
+        rows.append(item)
+    return rows

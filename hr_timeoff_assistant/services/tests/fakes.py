@@ -79,13 +79,14 @@ class FakeLeave(LeavePort):
     """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
 
     def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=(),
-                 own_leaves=(), colleagues=0, absences=(), requests=(), missing=()):
+                 own_leaves=(), colleagues=0, absences=(), requests=(), missing=(), ungranted=()):
         self._balances, self._days, self._error = list(balances), days, error
         self._leave_types, self._holidays = list(leave_types), list(holidays)
         self._own_leaves, self._colleagues = list(own_leaves), colleagues
         self._absences = list(absences)
         self._requests = list(requests)
         self._missing = list(missing)
+        self._ungranted = list(ungranted)
 
     def _fail(self):
         if self._error:
@@ -101,9 +102,14 @@ class FakeLeave(LeavePort):
         return LeaveDuration(self._days, self._days * 8, "day", False,
                              starts_at=datetime(2026, 12, 28, 1), ends_at=datetime(2026, 12, 28, 10))
 
-    def leave_types(self):
+    def leave_types(self, date_from=None, date_to=None):
         self._fail()
+        self.type_range = (date_from, date_to)
         return self._leave_types
+
+    def ungranted_types(self, date_from=None, date_to=None):
+        self._fail()
+        return self._ungranted
 
     def public_holidays(self, date_from, date_to):
         self._fail()

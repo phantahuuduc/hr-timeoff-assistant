@@ -70,6 +70,21 @@ class TestContinueDates(unittest.TestCase):
             with self.subTest(texts):
                 self.assertEqual(self.spans(*texts).span(), expected)
 
+    def test_more_days_are_added_to_the_same_request(self):  # HTA-72
+        for texts, expected in (
+            (("Nghỉ phép năm ngày 28/12", "kéo dài thêm 1 ngày"), (MON, TUE)),
+            (("Nghỉ phép năm ngày 28/12", "2 ngày nữa"), (MON, WED)),
+            (("Nghỉ từ 28/12 đến 31/12", "nghỉ thêm 2 ngày nhé"), (MON, date(2027, 1, 4))),  # bỏ cuối tuần
+        ):
+            with self.subTest(texts):
+                self.assertEqual(self.spans(*texts).span(), expected)
+
+    def test_impossible_date_is_not_replaced_by_the_old_one(self):  # HTA-72
+        self.assertTrue(self.spans("Nghỉ phép năm ngày 28/12", "đổi sang 29/02/2027").invalid)
+        self.assertTrue(self.spans("Nghỉ 29/02/2027", "phép năm").invalid)
+        fixed = self.spans("Nghỉ 29/02/2027", "phép năm", "28/12")
+        self.assertEqual((fixed.span(), fixed.invalid), ((MON, MON), ()))
+
     def test_new_date_replaces_the_old_one(self):
         for texts, expected in (
             (("Nghỉ thứ hai tuần sau", "đổi sang thứ tư tuần sau"), (WED, WED)),
@@ -287,6 +302,21 @@ class TestConversation(unittest.TestCase):
         self.assertEqual(self.ran, [])
         self.assertIsNone(data["pending_action"])
         self.assertIn("rời nhau", data["answer"])
+
+    def test_impossible_date_is_asked_again(self):  # HTA-72
+        # Mô hình tự lấy ngày gần nhất: thẻ lập cho 28/02 trong khi người dùng nói 29/02.
+        chat = self.chat(self.prepare(date(2027, 2, 26), date(2027, 2, 26)))
+        data = chat.send("Nghỉ phép năm ngày 29/02/2027")
+        self.assertEqual(self.ran, [])
+        self.assertIn("Lịch không có ngày 29/02/2027", data["answer"])
+
+    def test_several_dates_are_never_read_back_as_one_range(self):  # HTA-72
+        # Hỏi "từ 28/12 đến 04/01, đúng không?" rồi người dùng đáp "đúng" là xin thừa cả tuần.
+        chat = self.chat(self.prepare(MON, MON))
+        data = chat.send("Nghỉ phép năm 28/12 chứ đừng lấy 04/01/2027")
+        self.assertEqual(self.ran, [])
+        self.assertNotIn("đúng không", data["answer"])
+        self.assertIn("28/12, 04/01/2027", data["answer"])
 
     def test_first_message_sends_no_history(self):
         chat = self.chat("Chào anh/chị.")

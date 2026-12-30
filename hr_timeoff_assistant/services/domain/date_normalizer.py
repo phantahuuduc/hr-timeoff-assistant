@@ -89,7 +89,6 @@ _RE_DURATION = re.compile(
 
 _GAP_SAME_DAY = re.compile(r"^[\s,(]*(?:ngay\s*)?$")
 _GAP_LIST = re.compile(r"^\s*(?:va|,|den|toi|-|–|hoac)\s*$")
-_GAP_SEPARATE = re.compile(r"^\s*(?:,|va|,\s*va|hoac)\s*(?:ca\s+)?(?:ngay\s+)?$")
 _GAP_RANGE = re.compile(r"^\s*(?:den|toi|-|–|~)\s*(?:het\s+)?(?:ngay\s+)?$")
 
 
@@ -128,6 +127,8 @@ class NormalizedDates:
     carried: bool = False  # True: câu hiện tại không nêu ngày, đây là ngày ở lượt trước (HTA-72)
     # "18/01 và 22/01": hai lần nghỉ rời nhau, gộp thành một khoảng thì xin thừa ngày ở giữa.
     separate: bool = False
+    # "29/02/2027", "31/4": chữ là ngày nhưng lịch không có. Không hỏi lại thì mô hình tự lấy ngày gần đó (HTA-72).
+    invalid: tuple[str, ...] = ()
 
     def span(self) -> tuple[date, date] | None:
         """Khoảng ngày bao trùm mọi cụm đã quy đổi; None nếu không có cụm nào."""
@@ -150,6 +151,10 @@ class NormalizedDates:
 
     def prompt_hint(self) -> str:
         """Đoạn văn chèn vào system prompt trước khi gọi mô hình. Rỗng nếu không có gì."""
+        if self.invalid:
+            names = ", ".join(f'"{text}"' for text in self.invalid)
+            return (f"Người dùng nêu {names}, lịch không có ngày này. Không tự đổi sang ngày khác; nói rõ là lịch "
+                    "không có ngày đó và hỏi lại.")
         if not self.mentions and not self.ambiguous:
             return ""
         lines = [
@@ -184,6 +189,7 @@ class NormalizedDates:
             "duration_days": self.duration_days,
             "ambiguous": list(self.ambiguous),
             "warnings": list(self.warnings),
+            "invalid": list(self.invalid),
         }
 
 
@@ -202,6 +208,13 @@ def normalize_dates(
     vague: list[tuple[int, int]] = []
     warnings: list[str] = []
     durations: list[tuple[int, int, float]] = []
+    invalid: list[str] = []
+
+    def reject(m: re.Match):
+        a, b = m.span()
+        taken.append((a, b))
+        invalid.append(original[a:b])
+        warnings.append(f'"{original[a:b]}" không phải ngày hợp lệ.')
 
     def free(m: re.Match) -> bool:
         a, b = m.span()
@@ -217,26 +230,32 @@ def normalize_dates(
     # 1. ISO yyyy-mm-dd
     for m in _RE_ISO.finditer(folded):
         d = _safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-        if d and free(m):
+        if d is None:
+            reject(m)
+        elif free(m):
             add(m, d, d, "absolute")
 
     # 2. "từ 28 đến 30/12": ngày đầu dùng chung tháng với ngày cuối
     for m in _RE_RANGE_SHARED.finditer(folded):
         d1, d2, mo, yr = int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4)
+        if not _is_free(m, taken):
+            continue
         end = _resolve_dm(d2, mo, yr, today)
-        start = _safe_date(end.year, mo, d1) if end else None
-        if not (start and end) or start > end:
+        start = _range_start(d1, end) if end else None
+        if start is None:
+            reject(m)
             continue
         if free(m):
             add(m, start, end, "range")
 
     for m in _RE_LIST_SHARED.finditer(folded):
         days = _resolve_list(re.findall(r"\d+", m.group(1)), int(m.group(2)), m.group(3), today)
-        if not free(m):
+        if not _is_free(m, taken):
             continue
         if not all(days):
-            warnings.append(f'"{original[m.start():m.end()]}" có ngày không hợp lệ.')
+            reject(m)
         else:
+            free(m)
             for i, d in enumerate(days):
                 # Các ngày cùng một cụm chữ; ``pos`` tăng dần để giữ thứ tự khi sắp xếp.
                 mentions.append(DateMention(
@@ -252,8 +271,7 @@ def normalize_dates(
             continue
         d = _resolve_dm(int(m.group(1)), int(m.group(2)), m.group(3), today)
         if d is None:
-            warnings.append(f'"{original[m.start():m.end()]}" không phải ngày hợp lệ.')
-            taken.append(m.span())
+            reject(m)
             continue
         free(m)
         add(m, d, d, "absolute")
@@ -264,8 +282,7 @@ def normalize_dates(
             continue
         d = _resolve_dm(int(m.group(1)), int(m.group(2)), m.group(3), today)
         if d is None:
-            warnings.append(f'"{original[m.start():m.end()]}" không phải ngày hợp lệ.')
-            taken.append(m.span())
+            reject(m)
             continue
         free(m)
         add(m, d, d, "absolute")
@@ -322,8 +339,7 @@ def normalize_dates(
             continue
         d = _resolve_day_only(int(m.group(1)), today)
         if d is None:
-            warnings.append(f'"{original[m.start():m.end()]}" không phải ngày hợp lệ.')
-            taken.append(m.span())
+            reject(m)
             continue
         free(m)
         add(m, d, d, "absolute")
@@ -341,6 +357,7 @@ def normalize_dates(
             durations.append((m.start(), m.end(), n))
 
     mentions.sort(key=lambda x: x.pos)
+    mentions = _drop_corrected(mentions, original)
     mentions = _merge_weekday_with_absolute(mentions, folded, original, ambiguous, warnings)
     mentions = _inherit_week_modifier(mentions, folded, today)
     pinned = bool(mentions) and all(_is_pinned(m) for m in mentions)
@@ -363,7 +380,7 @@ def normalize_dates(
             warnings.append(f'"{m.text}" rơi vào {WEEKDAY_NAMES[m.start.weekday()]}, ngày nghỉ hằng tuần.')
 
     return NormalizedDates(today, mentions, ambiguous, warnings, duration_days,
-                           separate=_are_separate(mentions, folded, rest_days))
+                           separate=_are_separate(mentions, original, rest_days), invalid=tuple(invalid))
 
 
 # ---------------------------------------------------------------- câu nối tiếp (HTA-72)
@@ -376,6 +393,9 @@ _RE_NOT_A_LENGTH = re.compile(r"(?<!\w)(?:còn|đã|được|duoc|mấy|bao nhi�
 
 # Lý do nghỉ ở câu sau: "phép năm, về quê ăn Tết". Có ý đổi ngày thì không tính là lý do.
 _RE_REASON = re.compile(r"(?<!\w)(?:lý do|lí do|ly do|vì|vi|do|để|de|về|ve|ăn|an|đón|don|đi|di|chơi|choi)(?!\w)")
+# "kéo dài thêm 1 ngày", "nghỉ 2 ngày nữa": cộng vào khoảng đang nói, không phải nghỉ tổng cộng ngần ấy ngày.
+_RE_MORE_BEFORE = re.compile(r"(?<!\w)(?:thêm|them)\s+(?:khoảng\s+|khoang\s+)?$")
+_RE_MORE_AFTER = re.compile(r"^\s*(?:nữa|nua)(?!\w)")
 _RE_CHANGE = re.compile(r"(?<!\w)(?:đổi|doi|dời|chuyển|chuyen|lùi|lui|sang|thay)(?!\w)")
 
 
@@ -398,7 +418,7 @@ def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, t
     khi chắc ý; còn lại lấy ngày của câu mới, mô hình điền khác thì trợ lý hỏi lại."""
     length = _requested_length(current, text)
     current = replace(current, duration_days=length)
-    if previous is None:
+    if previous is None or current.invalid:
         return current
 
     if current.mentions:
@@ -426,6 +446,8 @@ def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, t
         return replace(current, duration_days=length or previous.duration_days)
     if length is None:
         return replace(previous, today=current.today, carried=True)
+    if previous.mentions and length == int(length) and _asks_for_more(text):
+        return _extend(replace(previous, today=current.today), int(length))
     if len(previous.mentions) == 1 and previous.mentions[0].kind != "week":  # "nghỉ thứ hai" rồi "2 ngày"
         only = previous.mentions[0]
         return _with_length(replace(previous, today=current.today), replace(only, end=only.start), length)
@@ -446,6 +468,26 @@ def _requested_length(dates: NormalizedDates, text: str) -> float | None:
     found = _RE_DURATION.search(_fold(original))
     before = original[:found.start()].lower() if found else original.lower()
     return None if _RE_NOT_A_LENGTH.search(before) else dates.duration_days
+
+
+def _asks_for_more(text: str) -> bool:
+    original = unicodedata.normalize("NFC", text)
+    found = _RE_DURATION.search(_fold(original))
+    lowered = original.lower()
+    return bool(found) and bool(
+        _RE_MORE_BEFORE.search(lowered[:found.start()]) or _RE_MORE_AFTER.search(lowered[found.end():]))
+
+
+def _extend(dates: NormalizedDates, days: int) -> NormalizedDates:
+    """Kéo dài khoảng đang nói thêm ``days`` ngày làm việc."""
+    start, end = dates.span()
+    while days:
+        end += timedelta(days=1)
+        if end.weekday() not in DEFAULT_REST_DAYS:
+            days -= 1
+    text = f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
+    mention = replace(dates.mentions[0], text=text, start=start, end=end, kind="range")
+    return replace(dates, mentions=[mention], separate=False, duration_days=None)
 
 
 def _with_length(dates: NormalizedDates, mention: DateMention, days: float) -> NormalizedDates:
@@ -558,12 +600,43 @@ def _pair_ranges(mentions, folded, original, warnings):
     return out
 
 
-def _are_separate(mentions, folded, rest_days) -> bool:
+# "08/03, à không, 09/03": ngày trước đã bị chính người dùng bỏ. So trên chữ có dấu.
+_RE_CORRECTED = re.compile(
+    r"(?<!\w)(?:à không|à nhầm|a khong|a nham|nhầm|nham|nói lại|sửa lại|sửa thành|đổi lại|đổi thành|đổi sang|"
+    r"ý tôi là|ý mình là|ý em là|đúng ra là|chính xác là|mà là)(?!\w)")
+_RE_CHANGED_FROM = re.compile(r"(?<!\w)(?:đổi|doi|dời|chuyển|chuyen)(?!\w)[^.;!?\n]*$")
+_RE_CHANGED_TO = re.compile(r"^[^.;!?\n]*?(?<!\w)(?:sang|thành|thanh|qua)(?!\w)")
+# Có một trong các chữ này ở giữa thì hai ngày là hai đầu của một khoảng.
+_RE_ONE_RANGE = re.compile(r"(?<!\w)(?:đến|den|tới|hết|het|kết thúc|ket thuc|quay lại|đi làm lại)(?!\w)")
+_RE_NEXT_LEAVE = re.compile(r"^\s*(?:[,;.]|(?:và|va|rồi|roi|hoặc|hoac|hay|còn)(?!\w))")
+# "phép năm 08/03 và nghỉ ốm 09/03": hai ngày liền nhau nhưng là hai loại phép, tức hai đơn.
+_RE_OTHER_TYPE = re.compile(r"(?<!\w)(?:phép|phep|ốm|om|bù|không lương|khong luong|cưới|kết hôn|thai sản)(?!\w)")
+
+
+def _drop_corrected(mentions, original):
+    """Bỏ các ngày đứng trước lời đính chính: "08/03, à không, 09/03", "đổi từ 08/03 sang 09/03"."""
+    lowered = original.lower()
+    kept = list(mentions)
+    for i in range(len(mentions) - 1, 0, -1):
+        before, after = mentions[i - 1], mentions[i]
+        gap = lowered[before.stop:after.pos]
+        moved = _RE_CHANGED_FROM.search(lowered[:before.pos]) and _RE_CHANGED_TO.search(gap)
+        if _RE_CORRECTED.search(gap) or moved:
+            kept = list(mentions[i:])
+            break
+    return kept
+
+
+def _are_separate(mentions, original, rest_days) -> bool:
     """Có hai lần nghỉ nối bằng "và", dấu phẩy, "hoặc" mà ở giữa còn ngày làm việc không."""
+    lowered = original.lower()
     for cur, nxt in zip(mentions, mentions[1:]):
         same_phrase = nxt.pos < cur.stop  # "18, 20/1" là một cụm chữ
-        if not same_phrase and not _GAP_SEPARATE.match(folded[cur.stop:nxt.pos]):
+        gap = lowered[cur.stop:nxt.pos]
+        if not same_phrase and (not _RE_NEXT_LEAVE.match(gap) or _RE_ONE_RANGE.search(gap)):
             continue
+        if not same_phrase and _RE_OTHER_TYPE.search(gap):
+            return True
         between = cur.end + timedelta(days=1)
         while between < nxt.start:
             if between.weekday() not in rest_days:
@@ -648,6 +721,16 @@ def _resolve_dm(day: int, month: int, year: str | None, today: date) -> date | N
         if best is None or key < best[0]:
             best = (key, d)
     return best[1] if best else None
+
+
+def _range_start(day: int, end: date) -> date | None:
+    """Ngày đầu của "từ 28 đến 30/12". "từ 28 đến 3/1" thì 28 thuộc tháng trước; cách hơn hai tuần thì không đoán."""
+    start = _safe_date(end.year, end.month, day)
+    if start and start <= end:
+        return start
+    last_month = end.replace(day=1) - timedelta(days=1)
+    start = _safe_date(last_month.year, last_month.month, day)
+    return start if start and end - start <= timedelta(days=14) else None
 
 
 def _resolve_list(days: list[str], month: int, year: str | None, today: date) -> list[date | None]:

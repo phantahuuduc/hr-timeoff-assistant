@@ -26,6 +26,7 @@ from dataclasses import replace
 from typing import Callable
 
 from ..domain.people_mention import People, claims_another_identity
+from ..domain.small_talk import small_talk_reply
 from ..ports.conversation import PastMessage
 from ..ports.knowledge import KnowledgeError
 from ..ports.llm import LlmClient, LlmError
@@ -94,6 +95,10 @@ class Orchestrator:
             return self._other_identity()
         past, claimed_before = _without_false_claims(past, people)
         text = people.own_name_as_self(text)
+        greeting = small_talk_reply(people.names_replaced(text))
+        if greeting:
+            return {"answer": greeting, "citations": [], "pending_action": None, "intent": "out_of_scope",
+                    "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
         # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
         context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name),
                                 lambda name: self.tools is not None and self.tools.is_live(name))

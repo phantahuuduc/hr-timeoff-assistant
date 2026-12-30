@@ -320,8 +320,8 @@ class TestObservabilityOps(HtaCommon):
                 raise OSError(f"Mạng ngoài bị chặn trong test: {address}")
             return real_connect(sock, address)
 
-        fake = FakeLlmClient(intents={"Xin chào": ("policy_query", 0.95)})
+        fake = FakeLlmClient(intents={"Nghỉ kết hôn được mấy ngày?": ("policy_query", 0.95)})
         with patch.object(socket.socket, "connect", guarded):
-            res = Orchestrator(fake).handle("Xin chào")
+            res = Orchestrator(fake).handle("Nghỉ kết hôn được mấy ngày?")
         self.assertTrue(res["answer"])
         self.assertEqual(len(fake.calls), 1)
