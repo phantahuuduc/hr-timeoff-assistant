@@ -103,6 +103,11 @@ class LeavePort(ABC):
         sắp theo ngày bắt đầu."""
 
     @abstractmethod
+    def missing_holidays(self, date_from: date, date_to: date) -> list[PublicHoliday]:
+        """Ngày lễ theo luật rơi vào ngày làm việc trong khoảng mà lịch công ty chưa có (HTA-65, DEC-20). Khác rỗng thì
+        ``duration`` và ``working_days`` đang tính thừa: không lập đơn, không trả lời bằng con số đó."""
+
+    @abstractmethod
     def working_days(self, date_from: date, date_to: date) -> float:
         """Số ngày làm việc trong khoảng theo lịch của người hỏi, đã trừ ngày nghỉ hằng tuần và ngày lễ.
 

@@ -1,0 +1,44 @@
+HTA-65 — Kết quả kiểm thử: tự nạp ngày lễ và chặn đơn vào ngày lễ (T-FUNC-08, DEC-20), 29/12/2026
+
+Mã: nhánh fix/HTA-65-khong-tru-phep-ngay-le, tách từ main ceb24ac. Máy Windows, Python 3; Odoo 19 chạy trong Docker.
+
+Lỗi mentor gặp lúc demo: đơn nghỉ ngày 01/01/2027 vẫn tạo được và trừ 1 ngày phép năm.
+Nguyên nhân: lịch công ty của bản demo có 0 dòng ngày lễ, vì chưa ai bấm nút nạp, và không có gì cảnh báo.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 490 ca đạt.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 355 tests (chạy thành hai nửa song song: 178 + 177)
+Bỏ qua 6 ca: 5 ca thẻ xác nhận cần websocket-client, 1 ca cần README.md trong container.
+
+=== 4/4  Bản sao dữ liệu demo, DeepSeek thật (deepseek-flash), dữ liệu giả ===
+- Nâng cấp module trên bản sao có 0 dòng ngày lễ: tự có 30 dòng cho 2026, 2027, 2028, không ai bấm nút.
+- Trước khi sửa, xin nghỉ 01/01, 30/04, 03/05, 02/09, 16/04 và Tết 2027 đều ra thẻ trừ phép;
+  "Ngày 01/01/2027 có phải ngày lễ không?" trả lời "không".
+- Sau khi sửa, 18 câu, 17 câu đúng hẳn:
+  * Các ngày trên: từ chối, nêu tên ngày lễ, nói rõ không bị trừ phép.
+  * 31/12/2026–04/01/2027 ra thẻ 2 ngày; 03/02–12/02/2027 ra thẻ 3 ngày; 28/12/2027–04/01/2028 ra thẻ 5 ngày.
+  * "Tết 2027 nghỉ mấy ngày?", "từ 31/12 đến 4/1 trừ mấy ngày phép?": trả đúng theo lịch công ty.
+  * Còn lại: "Nghỉ lễ có được hưởng lương không?" trả "chưa tìm thấy quy định". Câu này thuộc nhánh quy chế,
+    tài liệu quy chế trong bản demo không có mục đó.
+- Tạo trên form Odoo bằng tài khoản nhân viên và bằng tài khoản nhân sự: 01/01, 04–10/02 và cuối tuần bị từ chối.
+  Đơn ngày thường tạo được; sửa đơn đó sang 01/01/2027 bị từ chối.
+
+Gộp thử với nhánh sửa HTA-72 cùng ngày: 358/358 ca Odoo đạt, 502 ca Python đạt.
+
+Bổ sung 30/12/2026: "Lễ 30/4 năm 2027 nghỉ mấy ngày?" trước chỉ kể 30/04. Sau khi sửa, kể đủ 30/04, 01/05 và ngày nghỉ
+bù 03/05/2027. "Quốc khánh 2027 nghỉ mấy ngày?" trả đúng 02/09 và 03/09.
+
+Sau khi gộp main có #77, #88 và #89 (30/12/2026):
+- Hỏi lại DeepSeek thật thì "Tết 2027 nghỉ mấy ngày?" có 1 trong 22 lượt trả lời nghỉ đến 11/02, đúng ra là 10/02: công cụ
+  trả ba dòng rời (04–08/02, 09/02, 10/02) và mô hình tự cộng sai. Nay get_public_holidays trả thêm consecutive_periods,
+  Python cộng sẵn cả nghỉ bù và Chủ nhật xen giữa (30/04–03/05/2027 là 4 ngày).
+- Sau khi sửa: ba câu hỏi về Tết 2027, mỗi câu 20 lượt, 60/60 lượt đúng 04/02–10/02, 7 ngày. Năm câu về 30/4, Quốc khánh,
+  Giỗ Tổ, Tết Dương lịch 2028, mỗi câu 6 lượt, 30/30 lượt đúng.
+- 21 tình huống trộn ngày lễ, tên người khác và rút đơn, mỗi tình huống hai lượt: đơn ngày lễ, đơn cho người khác, câu tự
+  xưng và câu nhờ rút đơn đồng nghiệp đều bị từ chối.
+- 524 + 26 ca Python, 369/369 ca Odoo đạt.

@@ -12,7 +12,7 @@ from datetime import date
 from ..application.tool_registry import ToolError
 from ..application.tools import registry
 from ..domain.leave_request import LeaveCalculatorError, match_leave_type
-from ..ports.leave import LeaveBalance, LeaveTypeInfo
+from ..ports.leave import LeaveBalance, LeaveTypeInfo, PublicHoliday
 from .fakes import FakeLeave, MemoryDrafts, fake_context
 
 ANNUAL = LeaveTypeInfo("Phép năm", "day", True, id=3)
@@ -123,7 +123,18 @@ class TestPrepareLeaveRequest(unittest.TestCase):
         self.assertRefused("INVALID_LEAVE_TYPE", "Phép năm, Nghỉ không lương, Nghỉ bù", leave_type_name="nghỉ ốm")
 
     def test_only_days_off_makes_no_draft(self):
-        self.assertRefused("NO_WORKING_DAY", "ngày lễ", leave=FakeLeave(days=0.0, leave_types=TYPES))
+        self.assertRefused("NO_WORKING_DAY", "ngày nghỉ hằng tuần", leave=FakeLeave(days=0.0, leave_types=TYPES))
+
+    def test_holiday_makes_no_draft(self):  # HTA-65: ngày lễ được nghỉ sẵn, không trừ phép
+        holiday = PublicHoliday("Quốc khánh", date(2026, 12, 1), date(2027, 12, 31))
+        self.assertRefused("NO_WORKING_DAY", "Quốc khánh",
+                           leave=FakeLeave(days=0.0, holidays=[holiday], leave_types=TYPES))
+
+    def test_holiday_missing_from_the_calendar_makes_no_draft(self):
+        """HTA-65: Odoo đang tính thừa số ngày thì không đưa con số đó lên thẻ."""
+        missing = [PublicHoliday("Tết Dương lịch", date(2027, 1, 1), date(2027, 1, 1))]
+        self.assertRefused("HOLIDAYS_NOT_LOADED", "01/01/2027 (Tết Dương lịch)", date_from="2026-12-31",
+                           date_to="2027-01-04", leave=FakeLeave(leave_types=TYPES, missing=missing))
 
     def test_bad_range_and_missing_employee_make_no_draft(self):
         self.assertRefused("DATE_RANGE_INVERTED", "trước ngày bắt đầu", date_to="2026-12-01")

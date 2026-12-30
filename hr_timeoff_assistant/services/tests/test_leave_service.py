@@ -18,7 +18,7 @@ from ..application.tool_registry import ToolContext
 from ..domain.leave_request import LeaveCalculatorError
 from ..ports.call_log import CallLog
 from ..ports.drafts import StoredDraft
-from ..ports.leave import LeaveBalance, LeaveRecord, OwnLeave
+from ..ports.leave import LeaveBalance, LeaveRecord, OwnLeave, PublicHoliday
 from ..ports.leave_writer import LeaveRefused
 from .fakes import FakeEnv, FakeLeave, FakeLeaveWriter, MemoryConversations, MemoryDrafts
 
@@ -137,11 +137,14 @@ class TestLeaveRequestService(unittest.TestCase):
 
     def test_refusal_is_explained_and_keeps_the_draft(self):
         own = OwnLeave("Nghỉ ốm", date(2026, 12, 29), date(2026, 12, 30), "validate")
+        holiday = PublicHoliday("Quốc khánh", DRAFT.date_from, DRAFT.date_to)
         poor = [LeaveBalance("Phép năm", allocated=5, taken=3.5, pending=0, remaining=1.5)]
         rich = [LeaveBalance("Phép năm", allocated=12, taken=0, pending=0, remaining=12)]
         cases = [
             ("trùng ngày", FakeLeave(poor, own_leaves=[own]), LeaveRefused(True),
              "Nghỉ ốm từ 29/12/2026 đến 30/12/2026 (đã duyệt)"),
+            ("lịch vừa có ngày lễ", FakeLeave(rich, days=0.0, holidays=[holiday]), LeaveRefused(), "không bị trừ phép"),
+            ("lịch thiếu ngày lễ", FakeLeave(rich, days=2.0, missing=[holiday]), LeaveRefused(), "Nạp ngày lễ"),
             ("ngày bắt buộc", FakeLeave(poor, days=2.0), LeaveRefused(True), "yêu cầu đi làm"),
             ("thiếu số dư", FakeLeave(poor, days=2.0), LeaveRefused(), "cần 2 ngày, anh/chị còn 1,5 ngày"),
             ("chưa được cấp", FakeLeave([], days=2.0), LeaveRefused(), "còn 0 ngày"),

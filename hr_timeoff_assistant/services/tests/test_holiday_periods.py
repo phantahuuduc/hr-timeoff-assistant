@@ -9,7 +9,15 @@ from __future__ import annotations
 import unittest
 from datetime import date, timedelta
 
-from ..domain.holiday_periods import announced_years, holiday_periods
+from ..domain.holiday_periods import (
+    consecutive_periods,
+    holiday_periods,
+    is_announced,
+    known_holidays,
+    missing_holidays,
+    no_working_day_message,
+    years_to_load,
+)
 
 SAT_SUN = {5, 6}
 
@@ -40,9 +48,72 @@ class TestHolidayPeriods(unittest.TestCase):
         names = [name for name, _start, _end in rows(2027, {6})]
         self.assertEqual(sum(name.startswith("Nghỉ bù") for name in names), 1)
 
-    def test_only_announced_years(self):
-        self.assertEqual(announced_years(date(2026, 12, 29)), [2027])
-        self.assertEqual(announced_years(date(2028, 1, 1)), [])
+    def test_years_to_load(self):
+        self.assertEqual(years_to_load(date(2026, 12, 29)), [2026, 2027, 2028])
+        self.assertEqual([is_announced(year) for year in (2026, 2027, 2028)], [False, True, False])
+
+    def test_year_without_an_announcement(self):
+        """2028: mùng 1 Tết là 26/01, 01/01 và 02/9 đều là thứ Bảy. Ngày 24/01, 29/01 và 01/9, 03/9 tùy phương án."""
+        days = [holiday.day.isoformat() for holiday in known_holidays(2028, SAT_SUN)]
+        self.assertEqual(days, [
+            "2028-01-01", "2028-01-03", "2028-01-25", "2028-01-26", "2028-01-27", "2028-01-28", "2028-04-04",
+            "2028-04-30", "2028-05-01", "2028-05-02", "2028-07-27", "2028-09-02", "2028-09-04", "2028-11-24"])
+
+
+class TestMissingHolidays(unittest.TestCase):
+    """Lịch công ty thiếu ngày lễ thì phải biết, không được lẳng lặng trừ phép."""
+
+    def _missing(self, start, end, on_calendar=(), loaded_years=(), rest=SAT_SUN, today=date(2026, 12, 29)):
+        return [holiday.day.isoformat() for holiday in missing_holidays(
+            date.fromisoformat(start), date.fromisoformat(end), today=today, weekly_rest_days=rest,
+            on_calendar=on_calendar, loaded_years=loaded_years)]
+
+    def test_empty_calendar(self):
+        self.assertEqual(self._missing("2027-01-01", "2027-01-01"), ["2027-01-01"])
+        self.assertEqual(self._missing("2026-12-31", "2027-01-04"), ["2027-01-01"])
+        self.assertEqual(self._missing("2028-01-26", "2028-01-26"), ["2028-01-26"])
+        self.assertEqual(self._missing("2027-01-04", "2027-01-08"), [])
+
+    def test_loaded_calendar(self):
+        self.assertEqual(self._missing("2027-01-01", "2027-01-01", {date(2027, 1, 1)}, {2027}), [])
+
+    def test_weekly_rest_days_need_nothing(self):
+        self.assertEqual(self._missing("2027-05-01", "2027-05-01"), [])  # thứ Bảy
+        self.assertEqual(self._missing("2027-05-01", "2027-05-01", rest={6}), ["2027-05-01"])
+
+    def test_company_may_drop_compensation_but_not_the_holiday(self):
+        """Đã nạp rồi nhân sự xóa: ngày nghỉ bù 03/5 thì theo ý công ty, ngày lễ 30/4 thì vẫn phải có."""
+        self.assertEqual(self._missing("2027-04-30", "2027-05-03", loaded_years={2027}), ["2027-04-30"])
+        self.assertEqual(self._missing("2027-04-30", "2027-05-03"), ["2027-04-30", "2027-05-03"])
+
+    def test_past_years_are_left_alone(self):
+        self.assertEqual(self._missing("2026-11-24", "2026-11-24", today=date(2027, 1, 5)), [])
+
+    def test_message_names_the_holiday(self):
+        self.assertIn("Tết Dương lịch", no_working_day_message(known_holidays(2027, SAT_SUN)[:1]))
+        self.assertNotIn("ngày lễ", no_working_day_message([]))
+
+
+class TestConsecutivePeriods(unittest.TestCase):
+    """Mô hình tự cộng Tết 04–08/02 với nghỉ bù 09, 10/02 có lúc ra 11/02 nên Python cộng sẵn."""
+
+    def _periods(self, rest):
+        def is_free(first, last):
+            return all((first + timedelta(days=n)).weekday() in rest for n in range((last - first).days + 1))
+        return [(p.name, f"{p.date_from:%d/%m}", f"{p.date_to:%d/%m}")
+                for p in consecutive_periods(holiday_periods(2027, rest), is_free)]
+
+    def test_compensation_and_weekends_join_the_holiday(self):
+        self.assertEqual(self._periods(SAT_SUN), [
+            ("Tết Âm lịch", "04/02", "10/02"),
+            ("Ngày Chiến thắng 30/4, Ngày Quốc tế Lao động 1/5", "30/04", "03/05")])
+
+    def test_a_working_day_in_between_separates(self):
+        days = date(2027, 4, 30), date(2027, 5, 1)
+        victory, labour = (p for p in holiday_periods(2027, {6}) if p.date_from in days)
+        later = type(labour)("Nghỉ bù", labour.date_from + timedelta(days=3), labour.date_from + timedelta(days=3))
+        [period] = consecutive_periods([later, labour, victory], lambda first, last: False)
+        self.assertEqual((period.date_from, period.date_to), (victory.date_from, labour.date_to))
 
 
 if __name__ == "__main__":

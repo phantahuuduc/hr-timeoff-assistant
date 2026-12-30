@@ -42,10 +42,12 @@ Ba nhãn hợp lệ:
 - data_action  : tra cứu hoặc thao tác trên dữ liệu nghỉ phép trong hệ thống:
                  số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
                  lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
-                 nghỉ phép hiện có, ngày lễ trên lịch công ty.
+                 nghỉ phép hiện có, ngày lễ trên lịch công ty, một khoảng
+                 ngày cụ thể thì mất mấy ngày phép.
                  Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
                  "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
-                 "sắp tới được nghỉ lễ ngày nào", "liệt kê các loại phép",
+                 "sắp tới được nghỉ lễ ngày nào", "Tết 2027 nghỉ mấy ngày",
+                 "nghỉ từ 31/12 đến 04/01 thì mất mấy ngày phép", "liệt kê các loại phép",
                  "có nên duyệt đơn của An không", "từ chối đơn của An giúp tôi".
 - out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
 

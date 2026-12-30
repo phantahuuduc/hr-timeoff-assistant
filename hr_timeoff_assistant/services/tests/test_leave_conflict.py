@@ -58,6 +58,15 @@ class TestCheckLeaveConflict(unittest.TestCase):
         self.assertEqual(call(FakeLeave(days=1.0), "2026-12-22", "2026-12-22")["warnings"], [])
         self.assertEqual(call(FakeLeave(days=0.0), "2027-01-02", "2027-01-03")["warnings"], [NO_WORKING_DAY_WARNING])
 
+    def test_holiday_missing_from_the_calendar(self):  # HTA-65
+        """Không trả số ngày sai, cũng không nói 01/01 là ngày làm việc bình thường."""
+        for name in (NAME, "get_public_holidays"):
+            with self.subTest(name), self.assertRaises(ToolError) as caught:
+                registry.dispatch(fake_context(leave=FakeLeave(missing=[HOLIDAY])), name,
+                                  {"date_from": "2027-01-01", "date_to": "2027-01-05"})
+            self.assertEqual(caught.exception.code, "HOLIDAYS_NOT_LOADED")
+            self.assertIn("01/01/2027 (Tết Dương lịch)", caught.exception.message)
+
     def test_bad_input_and_missing_employee_are_business_errors(self):
         for leave, args, code in (
             (FakeLeave(), ("2027-01-05", "2027-01-01"), "DATE_RANGE_INVERTED"),
