@@ -73,11 +73,9 @@ class ResourceCalendarLeaves(models.Model):
         """Chạy khi cài, khi nâng cấp module và mỗi ngày một lần. Mỗi năm chỉ tự nạp một lần: nhân sự xóa ngày nghỉ bù
         theo phương án riêng của công ty thì hôm sau không tự thêm lại."""
         for company in self.env["res.company"].search([]):
-            if not self._follows_vietnam_law(company):
-                continue
-            if not self._on_vietnam_time(company):
-                _logger.warning("Chưa tự nạp được ngày lễ cho công ty mã %s: lịch làm việc không theo giờ Việt Nam.",
-                                company.id)
+            problem = self._vietnam_holiday_problem(company)
+            if problem:
+                _logger.warning("Chưa tự nạp ngày lễ Việt Nam cho công ty mã %s. %s", company.id, problem)
                 continue
             done = self._vietnam_holidays_loaded(company)
             for year in years_to_load(fields.Date.context_today(self)):
@@ -96,6 +94,27 @@ class ResourceCalendarLeaves(models.Model):
             loaded_years={int(marker.split(":")[0]) for marker in self._vietnam_holidays_loaded(company)})
 
     # --- từng bước ------------------------------------------------------------
+
+    @api.model
+    def _vietnam_holiday_problem(self, company):
+        """Vì sao ngày lễ chưa tự nạp cho công ty này, kèm cách sửa. Rỗng là không vướng gì.
+
+        Dữ liệu mẫu của Odoo khai công ty ở United States: bỏ qua trong im lặng thì đơn nghỉ 01/01 vẫn trừ phép
+        mà không ai biết vì sao. Câu này hiện ở trang cài đặt và ghi vào log máy chủ."""
+        problems = []
+        if not self._follows_vietnam_law(company):
+            problems.append(
+                f"Công ty đang khai quốc gia {company.country_id.name} nên hệ thống không tự nạp ngày lễ Việt Nam và "
+                "không chặn đơn nghỉ khi lịch thiếu ngày lễ. Công ty ở Việt Nam thì vào Settings → Users & Companies → "
+                "Companies, đổi Country thành Vietnam.")
+        if not self._on_vietnam_time(company):
+            problems.append(
+                f"Lịch làm việc của công ty đang đặt múi giờ {company.resource_calendar_id.tz or 'trống'}, "
+                f"cần đổi thành {VN_TZ}.")
+        if problems:
+            problems.append(
+                "Đổi xong, vào Time Off → Configuration → Public Holidays, bấm \"Nạp ngày lễ Việt Nam\".")
+        return " ".join(problems)
 
     @api.model
     def _follows_vietnam_law(self, company):

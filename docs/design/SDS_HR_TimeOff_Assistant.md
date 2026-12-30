@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.39 |
+| Phiên bản hiện hành | 1.40 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1366,6 +1366,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 - Chỉ xét đơn `confirm`, `validate1`, `validate`. Mỗi đồng nghiệp tính một lần. Người hỏi chưa có phòng ban thì không đếm ai.
 - Ngày lễ quy theo múi giờ của lịch làm việc. Lịch công ty phải đặt `Asia/Ho_Chi_Minh`, nếu để UTC thì ngày lễ nhập theo giờ Việt Nam sẽ hiện sớm một ngày.
 - Lịch thiếu ngày lễ thì `check_leave_conflict` và `get_public_holidays` trả `HOLIDAYS_NOT_LOADED`, không trả số ngày sai và không nói 01/01 là ngày làm việc bình thường (HTA-65).
+- Ngày lễ chỉ tự nạp, và đơn chỉ bị chặn khi lịch thiếu ngày lễ, nếu công ty khai quốc gia Việt Nam hoặc để trống. Dữ liệu mẫu của Odoo khai United States. Khi công ty khai nước khác hoặc lịch làm việc không theo giờ Việt Nam, trang cài đặt hiện lý do kèm cách sửa (`hta_holiday_problem`) và log máy chủ có một dòng `WARNING` mỗi lần cài, nâng cấp và mỗi ngày (HTA-65).
 
 Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull Request: bất kỳ công cụ nào có `writes_data = True` mà `requires_confirmation = False` đều là lỗi thiết kế, trừ `submit_leave_request` vốn chỉ chạy sau khi người dùng đã bấm xác nhận.
 
@@ -2316,3 +2317,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.37 | 29/12/2026 | Đô (vùng 03) | HTA-65, DEC-20: tự nạp ngày lễ, chặn đơn chỉ gồm ngày lễ và đơn chạm ngày lễ chưa có trong lịch; `LeavePort.missing_holidays()` (2.1.2), mã `HOLIDAYS_NOT_LOADED` (5.4.2, phụ lục A); câu hỏi số ngày nghỉ Tết và số ngày phép của một khoảng vào nhánh dữ liệu (5.2). |
 | 1.38 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát sau buổi demo: hỏi lại ngày không có trong lịch, hiểu lời đính chính và lời kéo dài đơn (5.4.3); chào hỏi không gọi mô hình (5.2); `get_leave_balance` nói vì sao không có số dư, `check_leave_conflict` trả số dư trước và sau khi nghỉ (5.4.2); loại phép dùng được xét theo khoảng ngày xin nghỉ, `LeavePort.ungranted_types()` (2.1.2). |
 | 1.39 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát trước buổi demo lại: câu hỏi ngày lễ có bị trừ phép không thuộc `data_action` (5.2); tra lịch trước khi gọi mô hình, chặn xin nghỉ hộ không nêu tên (5.4.3); `year_totals` (5.4.2); "Tết dương lịch" hiểu là 01/01; chế độ hỗn hợp không nói ngược phần đã trả lời (5.2). |
+| 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |

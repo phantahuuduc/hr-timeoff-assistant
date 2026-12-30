@@ -155,9 +155,28 @@ class TestVietnamHolidays(AssistantCase):
         self.assertFalse(self._holidays())
         self.calendar.tz = VN_TZ
         self.env.company.country_id = self.env.ref("base.fr")
-        self.Leaves._auto_load_vietnam_holidays()
+        with self.assertLogs(resource_calendar_leaves._logger, "WARNING"):
+            self.Leaves._auto_load_vietnam_holidays()
         self.assertFalse(self._holidays())
         self.assertEqual(self._new_leave(self.employee_a, "2027-04-30").number_of_days, 1)
+
+    def test_settings_say_why_the_holidays_are_missing(self):
+        """Dữ liệu mẫu của Odoo khai United States: quản trị phải thấy lý do, không chỉ nằm trong log."""
+        def problem():
+            self.env.invalidate_all()
+            return self.env["res.config.settings"].create({}).hta_holiday_problem
+
+        self.assertFalse(problem())
+        self.env.company.country_id = self.env.ref("base.us")
+        self.assertIn("United States", problem())
+        self.assertNotIn("múi giờ", problem())
+        self.calendar.tz = "UTC"
+        self.assertIn(VN_TZ, problem())
+        self.calendar.tz = VN_TZ
+        self.env.company.country_id = self.env.ref("base.vn")
+        self.assertFalse(problem())
+        self.Leaves._auto_load_vietnam_holidays()
+        self.assertTrue(self._holidays())
 
     def test_daily_job_is_installed(self):
         cron = self.env.ref("hr_timeoff_assistant.cron_vietnam_holidays")

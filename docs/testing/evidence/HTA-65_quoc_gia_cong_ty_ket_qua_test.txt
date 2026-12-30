@@ -1,0 +1,16 @@
+HTA-65 — Kết quả kiểm thử: báo khi công ty không khai quốc gia Việt Nam, 30/12/2026
+
+Mã: nhánh fix/HTA-65-canh-bao-quoc-gia, nối tiếp nhánh của PR 92. Máy Windows; Odoo 19 trong Docker.
+
+ruff: All checks passed!
+Test thuần Python: services/tests 553 ca đạt, leave_rules 26 ca đạt.
+Test trong Odoo 19: 0 failed, 0 error(s) of 371 tests (hai nửa song song: 186 + 185). hta_vn_holidays: 20 ca.
+
+Dựng lại tình huống Đức báo ngày 30/12/2026, qua API bằng quyền người dùng thật:
+1. Công ty khai United States, lịch chưa có ngày lễ: nhân viên tạo được đơn 01/01/2027 và bị trừ phép.
+   Trước: không có dấu hiệu gì. Sau: trang cài đặt hiện "Ngày lễ Việt Nam chưa tự nạp" kèm lý do và cách sửa;
+   log máy chủ có một dòng WARNING mỗi lần cài, nâng cấp và mỗi ngày.
+2. Đổi quốc gia thành Vietnam, chưa nạp ngày lễ: đơn 01/01/2027 bị từ chối vì lịch thiếu ngày lễ, cảnh báo tự mất.
+3. Bấm "Nạp ngày lễ Việt Nam": đơn 01/01/2027 bị từ chối vì là ngày được nghỉ sẵn.
+
+Không chặn đơn của công ty khai quốc gia khác, vì công ty đó có thể thật sự không theo lịch lễ Việt Nam.
