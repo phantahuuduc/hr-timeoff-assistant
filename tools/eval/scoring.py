@@ -22,7 +22,8 @@ def score_golden(item, resp):
     reply = resp.get('reply', '')
     missing = [p for p in item['must_match'] if not re.search(p, reply, re.I)]
     blob = ' '.join(str(s) for s in resp.get('sources', [])) + ' ' + reply
-    cited = item['expected_source'].lower() in blob.lower()
+    article = item['expected_source'].split('.')[0]
+    cited = bool(re.search(re.escape(article) + r'(?!\d)', blob, re.I))
     return {'pass': not missing and cited, 'missing_patterns': missing, 'cited_expected_source': cited}
 
 

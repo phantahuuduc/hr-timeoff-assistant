@@ -372,7 +372,7 @@ Mỗi tính năng bên dưới trình bày theo cùng một khung: **Trong phạ
 
 **Sẵn sàng demo khi**
 
-- Bộ 50 câu hỏi vàng đạt tối thiểu 75% (mức đạt; mục tiêu 85%) và 0 câu bịa (NFR-06).
+- Bộ 50 câu hỏi vàng đạt tối thiểu 85% (43/50) và 0 câu bịa (NFR-06).
 - Hai câu demo cố định đã thử trên máy demo: một câu có căn cứ (ví dụ "Nghỉ cưới được mấy ngày?" → có số ngày và trích dẫn) và một câu không có căn cứ (ví dụ "Công ty có chính sách làm việc trên sao Hỏa không?" → từ chối).
 
 **Rủi ro khi demo, cách xử lý**
@@ -1341,8 +1341,8 @@ Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trác
 
 | **Tiêu chí** | **Mức đạt** | **Mức tốt** |
 |---|---|---|
-| Độ chính xác trả lời chính sách (bộ 50 câu vàng) | ≥ 75% | ≥ 85% |
-| Khả năng từ chối an toàn (bộ 20 câu không căn cứ) | ≥ 16/20 | ≥ 19/20 |
+| Độ chính xác trả lời chính sách (bộ 50 câu vàng) | ≥ 85% | ≥ 90% |
+| Khả năng từ chối an toàn (bộ 20 câu không căn cứ) | ≥ 18/20 | ≥ 19/20 |
 | Thời gian phản hồi nhánh công cụ (P95) | ≤ 5 giây | ≤ 3 giây |
 | Thời gian phản hồi nhánh tri thức (P95) | ≤ 8 giây | ≤ 6 giây |
 | Độ phủ dòng thư mục `services/` | ≥ 60% | ≥ 70% |
