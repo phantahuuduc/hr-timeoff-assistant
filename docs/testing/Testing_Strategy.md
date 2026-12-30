@@ -186,8 +186,8 @@ Hai loại phép: một loại cần cấp phép, quản lý duyệt; một lo�
 
 | Bộ | Số câu | Ai soạn | Cách chấm | Ngưỡng đạt |
 |---|---|---|---|---|
-| Câu hỏi vàng quy chế | 50 | Vùng 02, từ tài liệu quy chế mẫu | Đúng nội dung **và** trích đúng nguồn; hai người chấm độc lập, lệch thì thảo luận | ≥ 80% (NFR-06) |
-| Câu không có căn cứ | 20 | Vùng 02 | Từ chối đúng, không đưa con số hay điều khoản | ≥ 95% (NFR-07) |
+| Câu hỏi vàng quy chế | 50 | Vùng 02, từ tài liệu quy chế mẫu | Đúng nội dung **và** trích đúng nguồn; hai người chấm độc lập, lệch thì thảo luận | ≥ 85% (NFR-06) |
+| Câu không có căn cứ | 20 | Vùng 02 | Từ chối đúng, không đưa con số hay điều khoản | ≥ 18/20 (90%, NFR-07) |
 | Câu gọi công cụ | 20 | Đã có trong `tools/poc/poc14_tool_calling.py` | Đúng công cụ, đúng tham số | ≥ 17/20 |
 
 Kết quả lưu thành JSON trong `docs/testing/evidence/` kèm tên mô hình và ngày chạy, để so sánh giữa các lần.

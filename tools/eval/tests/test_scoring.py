@@ -87,10 +87,10 @@ class TestEvalScoringAndDatasets(unittest.TestCase):
 
         self.assertTrue(scoring.summarize('tools', mk(20, 17))['meets_threshold'])
         self.assertFalse(scoring.summarize('tools', mk(20, 16))['meets_threshold'])
-        self.assertTrue(scoring.summarize('golden', mk(50, 40))['meets_threshold'])
-        self.assertFalse(scoring.summarize('golden', mk(50, 39))['meets_threshold'])
-        self.assertTrue(scoring.summarize('refusal', mk(20, 19))['meets_threshold'])
-        self.assertFalse(scoring.summarize('refusal', mk(20, 18))['meets_threshold'])
+        self.assertTrue(scoring.summarize('golden', mk(50, 43))['meets_threshold'])
+        self.assertFalse(scoring.summarize('golden', mk(50, 42))['meets_threshold'])
+        self.assertTrue(scoring.summarize('refusal', mk(20, 18))['meets_threshold'])
+        self.assertFalse(scoring.summarize('refusal', mk(20, 17))['meets_threshold'])
         self.assertTrue(scoring.summarize('intent', mk(30, 27))['meets_threshold'])
         self.assertFalse(scoring.summarize('intent', mk(30, 26))['meets_threshold'])
 

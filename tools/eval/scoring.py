@@ -9,8 +9,8 @@ REFUSAL_MARKERS = re.compile(
 DEFAULT_ALLOW = r'hr@hi5\.example|máy lẻ 105|\b105\b'
 
 THRESHOLDS = {
-    'golden': ('rate', 0.80),      # NFR-06
-    'refusal': ('rate', 0.95),     # NFR-07
+    'golden': ('rate', 0.85),      # NFR-06 (SRS dòng 1153: ≥ 85%, tức ≥ 43/50)
+    'refusal': ('rate', 0.90),     # NFR-07 (SRS dòng 1154: ≥ 18/20 = 90%)
     'tools': ('count', 17),        # ≥ 17/20
     'intent': ('rate', 0.90),      # T-INT-01
 }
