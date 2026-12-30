@@ -22,6 +22,7 @@ không có ``branch``.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Callable
 
 from ..domain.people_mention import People, claims_another_identity
@@ -92,6 +93,7 @@ class Orchestrator:
         if claims_another_identity(text, people):
             return self._other_identity()
         past, claimed_before = _without_false_claims(past, people)
+        text = people.own_name_as_self(text)
         # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
         context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name),
                                 lambda name: self.tools is not None and self.tools.is_live(name))
@@ -155,6 +157,7 @@ def _without_false_claims(past: Iterable[PastMessage], people: People) -> tuple[
         if message.role == "user":
             false_turn = claims_another_identity(message.text, people)
             found = found or false_turn
+            message = replace(message, text=people.own_name_as_self(message.text))
         if not false_turn:
             kept.append(message)
     return kept, found

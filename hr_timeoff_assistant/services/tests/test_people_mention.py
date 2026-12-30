@@ -167,6 +167,20 @@ class TestPeopleMention(unittest.TestCase):
         self.assertFalse(asks_about_someone_else("Số phép của An?", people))
         self.assertTrue(claims_another_identity("Tôi là Trần Minh An", people))
 
+    def test_own_full_name_becomes_self(self):
+        for text, expected in (
+            ("rút đơn của Vũ Tiến Dũng", "rút đơn của tôi"),
+            ("Vũ Tiến Dũng còn bao nhiêu ngày phép?", "tôi còn bao nhiêu ngày phép?"),
+            ("đơn của vu tien dung duyệt chưa", "đơn của tôi duyệt chưa"),
+            ("Đơn của Tiến Dũng, ngày 08/03/2027?", "Đơn của tôi, ngày 08/03/2027?"),
+            ("Tôi là Vũ Tiến Dũng, còn mấy phép?", "Tôi là Vũ Tiến Dũng, còn mấy phép?"),  # đã rõ là tự xưng
+            ("rút đơn của Trần Minh An", "rút đơn của Trần Minh An"),  # tên người khác giữ nguyên
+            ("nghỉ hai tuần, lý do \"về quê\"", "nghỉ hai tuần, lý do \"về quê\""),
+            ("có dũng cảm xin nghỉ", "có dũng cảm xin nghỉ"),
+        ):
+            with self.subTest(text):
+                self.assertEqual(PEOPLE.own_name_as_self(text), expected)
+
     def test_works_without_a_directory(self):
         """Tài khoản không đọc được danh bạ: vẫn nhận ra tên viết hoa."""
         self.assertTrue(claims_another_identity("Tôi là Trần Minh An", People()))

@@ -108,15 +108,29 @@ class People:
                     self._index.setdefault(_fold(form[0]), {})[form] = label
 
     def mark(self, text: str) -> str:
-        """Thay tên người hỏi bằng ``tôi``, tên đồng nghiệp bằng ``OTHER``."""
+        """Thay tên người hỏi bằng ``tôi``, tên đồng nghiệp bằng ``OTHER``. Chỉ để so mẫu câu."""
         text = re.sub(r"[\"'“”‘’`*]", "", _nfc(text))
         if text.isupper():  # viết hoa cả câu thì chữ hoa không nói lên gì
             text = text.lower()
+        return self._replace(text)
+
+    def own_name_as_self(self, text: str) -> str:
+        """Thay họ tên của chính người hỏi bằng ``tôi``, giữ nguyên phần còn lại, trước khi gửi cho mô hình.
+
+        Mô hình không biết người hỏi tên gì (DEC-16) nên "rút đơn của Trần Minh An" do chính An gõ bị nó coi là đơn của
+        người khác. Tên gọi một chữ thì để nguyên vì dễ trùng chữ thường và trùng đồng nghiệp; "tôi là Trần Minh An"
+        cũng vậy vì đã rõ là tự xưng."""
+        return self._replace(_nfc(text), own_only=True)
+
+    def _replace(self, text: str, own_only: bool = False) -> str:
         words = list(_WORD.finditer(text))
         no_accents = _fold(text) == text.casefold()
         pieces, done, i = [], 0, 0
         while i < len(words):
             length, label = self._longest(text, words, i, no_accents)
+            if length and own_only and (label != SELF or length < 2 or _introduces(text, words, i)):
+                i += length
+                continue
             if not length:
                 i += 1
                 continue
@@ -201,6 +215,12 @@ def _capitals(phrase: str) -> list[str]:
 def _follows(text: str, start: int, words: frozenset[str]) -> bool:
     before = _WORD.findall(text[:start])
     return bool(before) and before[-1].casefold() in words and not re.search(r"[.!?,;\n]\s*$", text[:start])
+
+
+def _introduces(text: str, words: list, i: int) -> bool:
+    if not i or not _adjacent(text, words[i - 1:i + 1]):
+        return False
+    return words[i - 1].group().casefold() in ("là", "la", "tên", "ten")
 
 
 def _forms(words: list[str]) -> set[tuple[str, ...]]:
