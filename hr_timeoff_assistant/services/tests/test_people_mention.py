@@ -97,6 +97,11 @@ NOT_CLAIMS = (
     "Tôi là An toàn viên",
 )
 ABOUT_OTHERS = (
+    "Trưởng phòng còn mấy ngày phép?",
+    "Sếp tôi còn bao nhiêu ngày phép năm?",
+    "Cho tôi hỏi giám đốc còn mấy ngày phép",
+    "Đơn nghỉ của trưởng phòng duyệt chưa?",
+    "so du phep cua sep la bao nhieu",
     "Trần Minh An còn bao nhiêu ngày phép?",
     "an còn bao nhiêu ngày phép năm",
     "trần minh an còn mấy phép",
@@ -119,6 +124,9 @@ ABOUT_OTHERS = (
     "số ngày phép còn lại của Lê Văn Dũng",
 )
 ABOUT_SELF = (
+    "Đơn của tôi trưởng phòng duyệt chưa?",
+    "Nghỉ phép có cần ý kiến của sếp không?",
+    "Tôi là quản lý, tôi còn mấy ngày phép?",
     "Tôi còn bao nhiêu ngày phép?",
     "Dũng còn mấy phép",
     "số phép của Vũ Tiến Dũng",

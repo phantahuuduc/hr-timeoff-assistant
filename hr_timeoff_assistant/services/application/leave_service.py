@@ -17,7 +17,7 @@ from datetime import date
 from typing import Callable
 
 from ..domain.holiday_periods import no_working_day_message, not_loaded_message
-from ..domain.leave_request import LEAVE_STATE_LABELS, LeaveCalculatorError, validate_request
+from ..domain.leave_request import LEAVE_STATE_LABELS, SUBMITTED, LeaveCalculatorError, validate_request
 from ..ports.call_log import CallLog
 from ..ports.conversation import ConversationStore
 from ..ports.drafts import DraftStore, StoredDraft
@@ -30,8 +30,7 @@ from .leave_card import create_leave_action, leave_summary, withdraw_refusal
 
 _logger = logging.getLogger(__name__)
 
-# Trùng chữ với thông báo mà khung chat hiện ngay lúc bấm (chat_panel.js, successMessage).
-SUBMITTED = "Đã gửi đơn nghỉ, đơn đang chờ duyệt."
+# ``SUBMITTED`` trùng chữ với thông báo mà khung chat hiện ngay lúc bấm (chat_panel.js, successMessage).
 CREATED = "Đã tạo đơn nghỉ."  # loại phép không cần duyệt
 WITHDRAWN = "Đã rút đơn nghỉ."
 # Không phân biệt "không tồn tại" với "không phải của bạn" (SDS 7.4.2).

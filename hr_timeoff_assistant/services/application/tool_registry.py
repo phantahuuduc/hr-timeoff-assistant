@@ -163,6 +163,10 @@ class ToolRegistry:
         return any(spec.requires_confirmation and spec.expose_to_model and _allowed(ctx, spec)
                    for spec in self._tools.values())
 
+    def can_use(self, ctx: ToolContext, name: str) -> bool:
+        spec = self._tools.get(name)
+        return spec is not None and _allowed(ctx, spec)
+
     # --- thực thi ------------------------------------------------------------
 
     def dispatch(self, ctx: ToolContext, name: str, arguments: dict | None = None, *, from_model: bool = True) -> dict:

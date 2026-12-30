@@ -24,6 +24,7 @@ from ..application.prompt_builder import HISTORY_RULE
 from ..application.tool_loop import ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..domain.date_normalizer import continue_dates, normalize_dates
+from ..domain.leave_request import SUBMITTED
 from ..ports.call_log import CallLog
 from ..ports.conversation import PastMessage
 from .fakes import MemoryConversations, fake_context
@@ -166,6 +167,15 @@ class TestBuildContext(unittest.TestCase):
         # Tra số dư rồi mới lập đơn: câu trả lời hỏi loại phép là của bước lập đơn, phải giữ.
         past = [user("Tôi muốn nghỉ 28/12"), bot("Dùng loại phép nào?", "get_leave_balance", "prepare_leave_request")]
         self.assertEqual(build_context(past, public, live).messages[-1]["content"], "Dùng loại phép nào?")
+
+    def test_a_sent_request_is_not_said_to_be_waiting(self):
+        # Gửi lại "đơn đang chờ duyệt" thì hỏi số dư sau khi đơn được duyệt, mô hình vẫn nói đơn đang chờ.
+        past = [user("Tạo đơn nghỉ 28/12"), bot(f"{SUBMITTED} [Mở đơn](/odoo/time-off/6)")]
+        context = build_context(past, public)
+        self.assertEqual(context.messages[-1]["content"], "Đã gửi đơn nghỉ. [Mở đơn](/odoo/time-off/6)")
+        self.assertNotIn("chờ duyệt", context.for_classifier("còn mấy ngày?"))
+        # Chữ của người dùng thì giữ nguyên.
+        self.assertEqual(build_context([user(SUBMITTED)], public).messages[-1]["content"], SUBMITTED)
 
     def test_long_messages_are_cut(self):
         context = build_context([user("a" * 2000), bot("b" * 3000)], public)

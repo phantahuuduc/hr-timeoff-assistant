@@ -33,15 +33,29 @@ REASON_KINDS = (
 # năm 2027 và số 5.
 GENERIC_WORDS = frozenset("nghi phep nam ngay don che do loai co huong time off leave leaves days day".split())
 
+# "Tôi còn bao nhiêu ngày phép năm?", "Nghỉ cưới có hưởng lương không?" là tra cứu, chưa phải chọn loại phép cho đơn
+# nói tới ở câu sau.
+_LOOKS_UP = re.compile(
+    r"\b(?:bao nhieu|may ngay|con may|con lai|so du|quy dinh|quy che|the nao|la gi|khi nao|dieu kien|giay to"
+    r"|bao lau|sang nam)\b|\b(?:khong|ko|chua|sao)$")
+_REQUESTS = re.compile(
+    r"\b(?:cho (?:toi|minh|em)(?! (?:hoi|biet|xem))|xin(?! (?:hoi|chao|cho biet))|muon (?:nghi|xin|dung|tao|lap)"
+    r"|tao don|lap don|lam don|dang ky|(?<!da )(?<!chua )dung|lay|chon)\b"
+    # "Phép năm được không?", "Tôi nghỉ phép năm ngày 25/01 được không?" là xin nghỉ, dù có chữ "không" cuối câu.
+    r"|^(?:\w+ ){1,3}duoc (?:khong|ko)$|\b(?:(?:toi|minh|em) nghi|ngay (?:\d|mai|kia))\b.*\bduoc (?:khong|ko)$")
+
 
 def leave_type_was_said(name: str, messages: Iterable[str], known_names: Iterable[str] = ()) -> bool:
     """``messages``: các câu của người dùng, **mới trước cũ sau**. ``known_names``: loại phép đang dùng được.
 
-    Câu gần nhất có chọn loại phép là câu được tính: người dùng đổi ý thì bỏ qua các câu cũ hơn."""
+    Câu gần nhất có chọn loại phép là câu được tính: người dùng đổi ý thì bỏ qua các câu cũ hơn. Câu cũ chỉ hỏi số dư
+    hay quy định thì không tính (HTA-72)."""
     name = _words(name)
     others = [_words(other) for other in known_names]
-    for message in messages:
+    for age, message in enumerate(messages):
         text = _words(message)
+        if age and (_LOOKS_UP.search(text) or "?" in message) and not _REQUESTS.search(text):
+            continue
         if _mentions(name, text):
             return True
         if any(_contains(text, phrase) for kind in CHOSEN_KINDS for phrase in kind):

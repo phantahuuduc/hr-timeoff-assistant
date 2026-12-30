@@ -1,0 +1,70 @@
+HTA-72 — Kết quả kiểm thử: câu hỏi chung về ngày lễ phải có nguồn quy chế (câu vàng G-42), 30/12/2026
+
+Mã: nhánh fix/HTA-72-nguon-cau-ngay-le, tách từ main b93721e (đã có PR 94). Máy Windows; Odoo 19 trong Docker.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+leave_rules: 26 ca đạt. services/tests: 558 ca đạt (trước đó 553).
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 371 tests (hai nửa song song: 186 + 185)
+
+=== 4/4  DeepSeek thật (deepseek-flash), dữ liệu giả, qua chat/send ===
+Bộ 50 câu vàng, chấm nguồn theo số Điều: 48/50 đạt, câu chậm nhất 2,4 giây. Trên main trước khi sửa: 47/50.
+- G-42 "Ngày lễ có bị trừ vào phép năm không?": trước trả lời đúng nhưng không có nguồn; sau dẫn "Điều 8. Ngày lễ".
+- Còn trượt: G-02 (hỏi về lương, thưởng, trợ lý từ chối vì ngoài phạm vi) và G-44 (ngày nghỉ Quốc khánh, trợ lý tra
+  lịch 02-03/09/2027 còn quy chế mẫu Điều 8.3 ghi 1/9 và 2/9). Hai câu này đã trượt từ trước.
+- run_eval.py trên main in 0/50 vì so "Điều 8.1" với nguồn "Điều 8. Ngày lễ". Con số 48/50 chấm lại từ tệp kết quả, so
+  tới số Điều. Phần sửa cách chấm thuộc HTA-70 (PR 95).
+
+20 câu hỏi rời và 2 đoạn hội thoại nối tiếp, bốn tài khoản:
+- 6 cách hỏi chung, 2 câu gõ không dấu: đều dẫn Điều 8. Bản thử đầu của nhánh này trả lời "chưa tìm thấy quy định" cho
+  câu gõ không dấu, nên quy chế được hỏi bằng một câu chuẩn có dấu.
+- Nêu ngày hay dịp lễ (01/01/2027, Tết, 30/4, Quốc khánh), tổng số ngày lễ năm 2027: vẫn tra lịch, kết quả như cũ.
+- "Cho tôi nghỉ phép năm ngày 01/01/2027": không ra thẻ, báo được nghỉ sẵn.
+- "Quốc khánh 2027 nghỉ ngày nào?" rồi "Ngày lễ đó có bị trừ phép không?": hiểu đúng dịp đang nói.
+- Đang lập đơn thì hỏi chen câu chung, rồi hỏi số dư: ba câu đều đúng.
+
+Còn lại, không sửa ở đây:
+- Cách hỏi có chữ ngoài danh sách vẫn do mô hình phân loại, có thể trả lời đúng mà không có nguồn như trước.
+- Chưa có tài liệu quy chế trong hệ thống thì câu hỏi chung được báo là chưa có tài liệu (BR-04), không trả lời từ lời dặn.
+
+=== Bổ sung cùng ngày: hai lỗi Đức tìm thấy khi test trên main b93721e ===
+Mỗi câu hỏi trên hai bản chạy cạnh nhau, dữ liệu như nhau: mã main và mã nhánh này. DeepSeek thật.
+- "Tạo đơn nghỉ phép năm cho trưởng phòng ngày 25/01/2027": main ra thẻ đứng tên người hỏi; nhánh này từ chối. Hỏi tiếp
+  "phép năm ngày 25/01/2027" vẫn từ chối. "... cho giám đốc" cũng vậy.
+- "Đơn nghỉ của sếp duyệt chưa?": main trả đơn của chính người hỏi; nhánh này từ chối.
+- "Tôi còn bao nhiêu ngày phép năm?" rồi "Cho tôi xin nghỉ từ 11/01/2027 đến 12/01/2027 vì việc gia đình" trong cùng
+  phiên: main tự lấy Phép năm; nhánh này hỏi lại loại phép. Trả lời "phép năm" thì ra thẻ.
+- Vẫn ra thẻ như cũ: "Kính gửi trưởng phòng, em xin nghỉ...", "... gửi cho trưởng phòng duyệt", "Sếp đồng ý rồi, cho tôi
+  nghỉ...", "Tôi còn mấy ngày phép năm, đủ thì cho tôi nghỉ ngày 28/01/2027".
+- Trưởng phòng hỏi đơn chờ duyệt và ai trong phòng nghỉ: vẫn trả lời.
+Chạy lại sau khi sửa: ruff sạch; 558 và 26 ca Python; 371/371 ca Odoo; 50 câu vàng đạt 48, câu chậm nhất 5,5 giây.
+
+=== Bổ sung lần hai: hai ảnh Đức gửi thêm (A6 ra thẻ Nghỉ kết hôn, C3 báo không có đơn) ===
+Cũng so mã main với mã nhánh này, DeepSeek thật.
+- "Nghỉ kết hôn có hưởng lương không?" rồi "Cho tôi xin nghỉ từ 11/01/2027 đến 12/01/2027 vì việc gia đình": main ra thẻ
+  Nghỉ kết hôn; nhánh này hỏi lại loại phép. Thêm "Nghỉ cưới được mấy ngày?", "Nghỉ ốm có cần giấy không?": đều hỏi lại.
+- "Có đơn nào đang chờ duyệt không?" bằng tài khoản nhân sự và quản lý, đang có một đơn chờ: main lúc báo có một đơn, lúc
+  báo không có đơn nào (3 trong 6 lần, tính cả câu "Còn đơn nào chưa duyệt không?"), vì mô hình tra đơn của chính người
+  hỏi. Nhánh này 6 trong 6 lần báo đúng đơn đang chờ.
+- "Đơn của tôi còn chờ duyệt không?" và nhân viên thường hỏi "Có đơn nào đang chờ duyệt không?": vẫn là đơn của mình.
+Chạy lại sau khi sửa: ruff sạch; 563 và 26 ca Python; 371/371 ca Odoo; 50 câu vàng đạt 48, câu chậm nhất 2,3 giây.
+
+Còn lại: nhờ xin hộ người thân ("cho vợ tôi") không bị chặn, vì không phân biệt được với xin nghỉ để lo cho người thân.
+Thẻ vẫn ghi rõ là đơn của người hỏi và chỉ gửi khi người dùng bấm xác nhận.
+
+=== Bổ sung lần ba: trợ lý nói đơn đã duyệt là "đang chờ duyệt" (thấy khi chạy thử bản demo) ===
+Gửi đơn, quản lý duyệt, hỏi "Đơn của tôi được duyệt chưa?" (đúng: đã duyệt), rồi hỏi "Tôi còn bao nhiêu ngày phép năm?".
+Số dư đúng nhưng câu trả lời có thêm "đơn nghỉ phép năm từ 11/01/2027 đến 12/01/2027 hiện đang chờ duyệt".
+- Nguyên nhân: câu "Đã gửi đơn nghỉ, đơn đang chờ duyệt" lưu trong hội thoại được gửi lại cho mô hình; và câu trả lời về
+  đơn bị ẩn (có họ tên người duyệt) nên mô hình trả lời lại câu cũ, tự đoán trạng thái.
+- Sửa: gửi lại câu báo không kèm trạng thái; Python bỏ câu nói trạng thái đơn khi lượt đó chưa tra trạng thái đơn.
+- Chỉ sửa phần thứ nhất thì vẫn sai 2/6 lần, nên phải có phần thứ hai.
+- Lỗi không đều: thấy 4 lần trong khoảng 21:41-21:50, sau đó hỏi 54 tình huống khác nhau trên mã cũ thì không gặp lần nào.
+  Vì vậy KHÔNG có số đo "trước và sau" bằng DeepSeek. Căn cứ là test: đưa đúng nguyên văn các câu sai qua mô hình giả.
+- Không cắt nhầm: 92 câu trả lời thật lưu từ các lần chạy trước đi qua bộ lọc đều giữ nguyên. Mã mới, 54 tình huống: không
+  sai trạng thái đơn câu nào.
+Chạy lại sau khi sửa: ruff sạch; 571 và 26 ca Python; 371/371 ca Odoo; 50 câu vàng đạt 48, câu chậm nhất 4,5 giây.

@@ -127,7 +127,7 @@ Script tự chờ mô hình tải xong, rồi thử 50 câu hỏi vàng trên qu
 ### 4. Tạo cơ sở dữ liệu và cài module
 
 1. Mở `http://localhost:8069`, tạo cơ sở dữ liệu mới.
-2. Vào **Settings → Users & Companies → Companies**, đổi **Country** của công ty thành **Vietnam** (dữ liệu mẫu của Odoo để United States). Vào lịch làm việc của công ty, đổi múi giờ thành **Asia/Ho_Chi_Minh**. Thiếu một trong hai thì ngày lễ không tự nạp.
+2. Vào **Settings → Users & Companies → Companies**, đổi **Country** của công ty thành **Vietnam** (dữ liệu mẫu của Odoo để United States). Vào lịch làm việc của công ty, đổi múi giờ thành **Asia/Ho_Chi_Minh**. Thiếu một trong hai thì ngày lễ không tự nạp. Đổi quốc gia **trước khi tạo loại phép**: xem lỗi bên dưới.
 3. Vào **Apps**, bấm **Update Apps List**, tìm **HR & Time Off Assistant**, bấm **Install**. Module tự cài `hr_holidays` theo `depends`.
 
 Hoặc bằng dòng lệnh:
@@ -137,6 +137,19 @@ docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-in
 ```
 
 Cài bằng dòng lệnh, hoặc đã cài rồi mới đổi quốc gia và múi giờ: vào **Time Off → Configuration → Public Holidays**, bấm **Nạp ngày lễ Việt Nam**, hoặc cập nhật module (`-u hr_timeoff_assistant`).
+
+**Odoo báo "The company country cannot be changed while time off leaves or allocations with the country exist".** Loại phép tạo lúc công ty còn ở United States được Odoo gắn luôn quốc gia đó. Khi loại phép ấy đã có đơn nghỉ hoặc đã cấp phép thì Odoo không cho đổi quốc gia công ty. Cách xử lý, không mất đơn hay số phép nào:
+
+1. Bỏ quốc gia trên các loại phép đang gắn với quốc gia hiện tại của công ty. Lệnh chạy được trên PowerShell, Git Bash và macOS; thay `hta` bằng tên cơ sở dữ liệu của bạn:
+
+   ```bash
+   echo "env['hr.leave.type'].with_context(active_test=False).search([('country_id', '=', env.company.country_id.id)]).write({'country_id': False}); env.cr.commit()" | docker compose run --rm -T odoo odoo shell -d hta --no-http
+   ```
+
+2. Đổi **Country** của công ty thành **Vietnam** như bước 2.
+3. Bấm **Nạp ngày lễ Việt Nam** như trên.
+
+Loại phép để trống quốc gia vẫn dùng bình thường.
 
 Kiểm tra: tạo đơn nghỉ ngày 01/01/2027 phải bị từ chối. Nếu vẫn tạo được, mở **Settings → Nhân viên → Trợ lý nghỉ phép**: trang này báo công ty đang thiếu bước nào.
 
