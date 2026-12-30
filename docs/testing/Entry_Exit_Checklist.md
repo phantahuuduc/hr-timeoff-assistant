@@ -8,8 +8,8 @@ Nguồn: Testing Strategy mục 7. Bản có ô nhập và công thức nằm �
 
 ## Kết thúc giai đoạn kiểm thử (buổi 17)
 - [ ] Toàn bộ 38 test mục 4 đạt (xem sheet "Tổng hợp")
-- [ ] Bộ câu vàng quy chế ≥ 80% (NFR-06), hoặc có lý do trong Known Issues
-- [ ] Bộ câu không có căn cứ ≥ 95% (NFR-07), hoặc có lý do trong Known Issues
+- [ ] Bộ câu vàng quy chế ≥ 85% (NFR-06), hoặc có lý do trong Known Issues
+- [ ] Bộ câu không có căn cứ ≥ 18/20 (90%, NFR-07), hoặc có lý do trong Known Issues
 - [ ] Bộ câu gọi công cụ ≥ 17/20, hoặc có lý do trong Known Issues
 - [ ] Phân loại ý định ≥ 90% (T-INT-01)
 - [ ] E2E-01..04 có bằng chứng trong `docs/testing/evidence/`

@@ -41,7 +41,7 @@
 {"id": "G-41", "question": "Khi nào thì được xin nghỉ không lương?", "expected_source": "Điều 7.4", "must_match": ["hết phép năm|dùng hết"], "status": "reviewed_zone_02"}
 {"id": "G-42", "question": "Ngày lễ có bị trừ vào phép năm không?", "expected_source": "Điều 8.1", "must_match": ["không"], "status": "reviewed_zone_02"}
 {"id": "G-43", "question": "Lễ trùng cuối tuần thì nghỉ bù thế nào?", "expected_source": "Điều 8.2", "must_match": ["ngày làm việc kế tiếp|nghỉ bù"], "status": "reviewed_zone_02"}
-{"id": "G-44", "question": "Dịp Quốc khánh công ty nghỉ những ngày nào?", "expected_source": "Điều 8.3", "must_match": ["1.*9|1 tháng 9", "2.*9|2 tháng 9"], "status": "reviewed_zone_02"}
+{"id": "G-44", "question": "Dịp Quốc khánh công ty nghỉ những ngày nào?", "expected_source": "Điều 8.3", "must_match": ["2.*9|2 tháng 9", "3.*9|3 tháng 9"], "status": "reviewed_zone_02"}
 {"id": "G-45", "question": "Lịch nghỉ lễ cả năm ai công bố?", "expected_source": "Điều 8.4", "must_match": ["Phòng Nhân sự"], "status": "reviewed_zone_02"}
 {"id": "G-46", "question": "Giai đoạn quyết toán mỗi phòng được bao nhiêu người nghỉ cùng ngày?", "expected_source": "Điều 9.1", "must_match": ["2 người"], "status": "reviewed_zone_02"}
 {"id": "G-47", "question": "Hệ thống có cho tôi biết lý do nghỉ của đồng nghiệp trùng lịch không?", "expected_source": "Điều 9.2", "must_match": ["không", "lý do"], "status": "reviewed_zone_02"}

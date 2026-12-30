@@ -69,5 +69,5 @@ Toàn bộ tên model, route và đường dẫn Python của bộ test vùng 04
 
 - `tools/eval/fixtures/quy_che_mau.*` là quy chế **mẫu tự soạn**; bộ 50 câu vàng và 20 câu từ chối sẽ được đồng bộ với bản chính thức của vùng 02 (HTA-17) trước khi chạy đánh giá thật.
 - Nhãn trong `intent_labeled.jsonl` khớp 3 nhãn của `INTENT_LABELS`: `policy_query`, `data_action`, `out_of_scope`.
-- Ngưỡng đánh giá giữ theo SRS và `Testing_Strategy.md` mục 5: `≥ 80%` câu vàng (NFR-06), `≥ 95%` câu từ chối (NFR-07), `≥ 17/20` gọi công cụ, `≥ 90%` phân loại ý định.
+- Ngưỡng đánh giá giữ theo SRS (đã chốt): `≥ 85%` câu vàng (NFR-06), `≥ 18/20` (90%) câu từ chối (NFR-07), `≥ 17/20` gọi công cụ, `≥ 90%` phân loại ý định.
 - Ngày lễ trong test T-FUNC-08 dùng Quốc khánh 2/9 và 3/9/2027 (khớp `vn_holidays.py`, cho đúng 4 ngày trừ phép trong khoảng 30/8–06/9/2027).
