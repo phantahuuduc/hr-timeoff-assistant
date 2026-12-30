@@ -111,3 +111,18 @@ class TestCancelRequest(unittest.TestCase):
         out, _llm, _env = self.loop("Rút đơn nghỉ giúp anh Dũng")
         self.assertIsNone(out["pending_action"])
         self.assertIn("chỉ rút được đơn của chính anh/chị", out["answer"])
+
+    def test_colleague_named_without_capitals_or_title(self):
+        """Tên viết thường, chỉ gọi tên hoặc kèm chức danh cũng là đơn của người khác (HTA-72)."""
+        for text in ("rút đơn của vũ tiến dũng", "rut don cua vu tien dung", "rút đơn của An", "rút đơn giúp dũng",
+                     "rút đơn của trưởng phòng Dũng"):
+            with self.subTest(text):
+                out, _llm, _env = self.loop(text)
+                self.assertIsNone(out["pending_action"])
+                self.assertIn("chỉ rút được đơn của chính anh/chị", out["answer"])
+
+    def test_a_reason_naming_someone_does_not_block_a_withdrawal(self):
+        for text in ("rút đơn số 7 vì đám cưới của chị Hà dời ngày", "rút đơn số 7, con tôi tên Dũng hết ốm rồi"):
+            with self.subTest(text):
+                out, _llm, _env = self.loop(text, leave_id=7)
+                self.assertEqual(out["pending_action"], CARD)

@@ -29,6 +29,7 @@ class FakeCursor:
 
 class FakeUser:
     id = 7
+    name = "Nguyễn Thị Lan"
 
     def __init__(self, groups=()):
         self.groups = set(groups)
@@ -51,17 +52,27 @@ class FakeLogModel:
         self.rows.append(values)
 
 
+class FakeDirectory:
+    """``hr.employee.public``: người đang hỏi (mã 7) và đồng nghiệp."""
+
+    def __init__(self, colleagues):
+        self.rows = [{"name": FakeUser.name, "user_id": (FakeUser.id, FakeUser.name)},
+                     *({"name": name, "user_id": False} for name in colleagues)]
+
+    def search_read(self, domain, fields):
+        return self.rows
+
+
 class FakeEnv:
-    def __init__(self, groups=(), log_error=None):
+    def __init__(self, groups=(), log_error=None, colleagues=("Trần Minh An", "Vũ Tiến Dũng", "Đỗ Thu Hà")):
         self.user = FakeUser(groups)
         self.uid = self.user.id
         self.cr = FakeCursor()
         self.log = FakeLogModel(log_error)
+        self.directory = FakeDirectory(colleagues)
 
     def __getitem__(self, model):
-        if model != "hr.timeoff.assistant.log":
-            raise KeyError(model)
-        return self.log
+        return {"hr.timeoff.assistant.log": self.log, "hr.employee.public": self.directory}[model]
 
 
 class FakeLeave(LeavePort):

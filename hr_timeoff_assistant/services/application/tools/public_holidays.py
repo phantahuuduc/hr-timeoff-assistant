@@ -33,6 +33,7 @@ RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/ch�
         "required": ["date_from", "date_to"],
     },
     exact_dates=False,
+    about_others=True,
 )
 def get_public_holidays(ctx, date_from, date_to):
     try:

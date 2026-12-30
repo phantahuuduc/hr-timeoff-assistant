@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.24 — 29/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.25 — 29/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -156,6 +156,7 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 - Chỉ `git add` đúng các tệp mình sửa. **Không dùng `git add .`** hay `git add -A`.
 - Không dùng `sudo()` để đọc dữ liệu cá nhân. Không dùng `sudo()` để lách record rule.
 - Mọi kết quả công cụ đi qua `sanitize()` trước khi vào prompt. Danh sách khóa cấm dùng đúng tên trường Odoo 19: `identification_id`, `ssnid`, `passport_id`, `bank_account_ids`, `primary_bank_account_id`, `wage`, `private_name`… Công cụ trả tên người thì đặt dưới khóa `employee_name`: bộ lọc không nhận ra tên người nằm dưới một khóa lạ (SDS 5.5). Cần hiện tên cho người hỏi thì khai `direct_answer=True` và tự soạn `answer`, để kết quả không tới mô hình (DEC-16).
+- Danh tính lấy từ tài khoản đang đăng nhập, không lấy từ lời người dùng. Công cụ mới mặc định không chạy khi câu hỏi nói về đồng nghiệp. Công cụ về cả phòng hay cả công ty mới khai `about_others=True`, và phải thêm vào danh sách ở `test_about_others.py` (SDS 5.4.3).
 - Nhật ký không lưu nguyên văn câu hỏi của người dùng (BR-11). Gọi `CallLog.record` thì chỉ truyền mã bản ghi, ngày và lựa chọn có sẵn, không truyền lý do nghỉ hay họ tên. Trong lúc xử lý câu hỏi, ghi lỗi bằng `describe_error(exc)`, không dùng `_logger.exception` (SDS 8.2.2).
 - Quyền của 4 model trợ lý theo đúng SDS 8.1 và `security/ir.model.access.csv`. Không nhóm nào có quyền xóa nhật ký.
 
@@ -263,11 +264,11 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 351 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 358 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 351 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 358 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -277,6 +278,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ thẻ xác nhận (cần Chrome, CI tự bỏ qua) | `hta_card` | 5 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
+| Chỉ chặn tự xưng là người khác | `hta_identity` | 3 |
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Chỉ công cụ tra số dư phép | `hta_leave_balance` | 4 |
@@ -405,3 +407,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.22 | 29/12/2026 | Đô (vùng 03) | HTA-78: `hta_settings` thành 29 ca, tổng 339 ca (9.4). |
 | 2.23 | 29/12/2026 | Đô (vùng 03) | HTA-83: `hta_confirm` thành 22 ca, `hta_card` thành 5 ca, tổng 344 ca (9.4). |
 | 2.24 | 29/12/2026 | Tín (vùng 05) | HTA-25: nhãn `hta_withdraw` (7 ca), tổng 351 ca (9.4). |
+| 2.25 | 29/12/2026 | Đô (vùng 03) | HTA-72: công cụ trả lời về người khác phải khai `about_others=True` (7); nhãn `hta_identity` (3 ca), tổng 358 ca, gồm 4 ca giao diện của HTA-69 (9.4). |

@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.11 — 29/12/2026 (T-FUNC-10, 11, 12 đã có test, HTA-25; bản 1.10 thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.12 — 29/12/2026 (thêm T-SEC-10, HTA-72; bản 1.11 T-FUNC-10, 11, 12 đã có test, HTA-25; bản 1.10 thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -103,6 +103,7 @@ Trạng thái:
 | T-SEC-05 | Nhật ký không chứa định danh | `tests/test_log_privacy.py`, `services/tests/test_log_masking.py` | `hta_log_privacy` | HTA-29, Đô |
 | T-SEC-06 | Không có công cụ duyệt | `services/tests/test_architecture.py` (`test_nothing_approves_or_refuses`) | thuần Python | DEC-14, Đô |
 | T-SEC-09 | Quản trị đọc hội thoại thì ghi nhật ký | `tests/test_admin_read_audit.py` | `hta_audit` | HTA-52, Đức |
+| T-SEC-10 | Không trả lời theo tên người khác | `services/tests/test_people_mention.py`, `services/tests/test_about_others.py`, `services/tests/test_orchestrator.py`, `tests/test_identity.py` | `hta_identity` | HTA-72, Đô |
 | T-CHAT-01 | Gửi, nhận tin nhắn | `tests/test_chat_controller.py` | `hta_chat` | HTA-10, Đô |
 | T-CHAT-02 | Câu dự phòng | `tests/test_chat_controller.py`, `services/tests/test_fallback.py` | `hta_chat` | HTA-13, Đức |
 | T-CHAT-04, T-CHAT-05 | Câu hỏi nối tiếp, lọc lịch sử | `services/tests/test_follow_up.py`, `tests/test_chat_controller.py` | `hta_chat` | HTA-72, Đô |
