@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.41 |
+| Phiên bản hiện hành | 1.42 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1461,9 +1461,10 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 | Nêu nhiều ngày mà không rõ là một khoảng | Liệt kê các ngày đã nghe được rồi hỏi ngày bắt đầu và ngày kết thúc. Không hỏi "từ ngày đầu đến ngày cuối, đúng không?" vì đáp "đúng" sẽ xin thừa ngày ở giữa |
 | Mô hình viết "tôi đã lập thẻ" mà không gọi công cụ | Nhắc một lần để nó gọi công cụ. Vẫn vậy thì trả câu cố định mời bấm thẻ cũ hoặc nêu lại yêu cầu |
 | Mô hình chép ghi chú nội bộ của lịch sử (5.6) | Gọi lại một lần, bỏ phần lịch sử |
+| Mô hình nói một đơn đang chờ, đã duyệt hay bị từ chối mà lượt này chưa tra trạng thái đơn (`domain/status_claim.py`) | Đã tra số liệu khác, ví dụ số dư: bỏ câu đó, giữ phần còn lại. Chưa tra gì: nhắc một lần để nó gọi công cụ. Kết quả của `check_leave_conflict` có trạng thái đơn thì được nói lại |
 | Công cụ khai `fresh_dates` (`get_my_leave_requests`) mà câu đang hỏi không nêu ngày | Bỏ ngày lấy từ câu trước: hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn |
 
-Hai trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào.
+Các trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào.
 
 **Tự xưng là người khác (HTA-72).** Danh tính lấy từ tài khoản đang đăng nhập, không lấy từ lời người dùng. Buổi demo ngày 29/12/2026 cho thấy lời dặn trong prompt không đủ: tài khoản của Dũng gõ "tôi là Trần Minh An" thì trợ lý vẫn chào và trả lời theo tên An. Số liệu vẫn là của Dũng, nhưng người đọc hiểu là của An. Cách chặn:
 
@@ -1521,6 +1522,8 @@ Việc rút gọn do Python làm. Gọi mô hình để tóm tắt thì mỗi ti
 **Dữ liệu cá nhân.** Mọi chữ lấy từ lịch sử đều qua `sanitize()`. Câu trả lời của công cụ khai `direct_answer` (có họ tên đồng nghiệp, HTA-64) không gửi lại; nhận ra bằng tên công cụ trong `message.tool_calls`. Công cụ không còn trong sổ thì cũng coi là riêng tư.
 
 **Số liệu hay lỗi thời.** Công cụ khai `live_data` (`get_leave_balance`, `check_leave_conflict`) thì câu trả lời cũ cũng không gửi lại. Gửi lại "còn 10 ngày" thì lần hỏi sau mô hình có lúc chép đúng số đó, dù đơn vừa được duyệt. Chỉ xét công cụ chạy sau cùng của lượt: tra số dư rồi mới lập đơn thì câu trả lời là của bước lập đơn, phải giữ.
+
+Câu "Đã gửi đơn nghỉ, đơn đang chờ duyệt." lưu lúc bấm gửi đơn thì gửi lại cho mô hình chỉ còn "Đã gửi đơn nghỉ.", vì đơn có thể đã được duyệt. Khung chat vẫn hiện nguyên câu.
 
 Hai loại trên được kể lại thành `{role: assistant, tool_call}` và `{role: tool, content: ghi chú}`, tham số để trống. Viết ghi chú thành câu trả lời của trợ lý thì mô hình có lúc chép luôn câu đó ra khung chat; thấy lần trước đã gọi công cụ thì nó gọi lại công cụ.
 
@@ -2322,3 +2325,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.39 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát trước buổi demo lại: câu hỏi ngày lễ có bị trừ phép không thuộc `data_action` (5.2); tra lịch trước khi gọi mô hình, chặn xin nghỉ hộ không nêu tên (5.4.3); `year_totals` (5.4.2); "Tết dương lịch" hiểu là 01/01; chế độ hỗn hợp không nói ngược phần đã trả lời (5.2). |
 | 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |
 | 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2); nhận ra người khác khi chỉ gọi bằng chức danh hay đại từ, câu tra cứu trước đó không tính là đã chọn loại phép (5.4.3); câu hỏi chung về đơn chờ duyệt trả đúng đơn chờ người hỏi duyệt (5.4.2). |
+| 1.42 | 30/12/2026 | Đô (vùng 03) | HTA-72: bỏ câu mô hình tự đoán trạng thái đơn khi chưa tra (5.4.3); câu báo vừa gửi đơn gửi lại cho mô hình không kèm trạng thái (5.6). |

@@ -25,6 +25,7 @@ from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
 from ..domain.people_mention import People, asks_about_someone_else
 from ..domain.request_for_other import asks_for_someone_else
+from ..domain.status_claim import without_status_claims
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
@@ -47,6 +48,12 @@ NO_CARD_NOTE = (
 NO_CARD_REPLY = (
     "Nếu thẻ ở trên đã đúng, anh/chị bấm xác nhận trên thẻ để gửi đơn. Nếu chưa thấy thẻ hoặc cần đổi, anh/chị nhắn "
     "lại loại phép và ngày nghỉ giúp tôi.")
+# Mô hình nói đơn đang chờ hay đã duyệt mà chưa tra: đơn có thể vừa đổi trạng thái (HTA-72).
+NO_STATUS_NOTE = (
+    "[Hệ thống] Lượt này chưa tra đơn nào nên chưa biết trạng thái đơn. Trả lời đúng câu hỏi hiện tại; cần số dư hay "
+    "trạng thái đơn thì gọi công cụ. Không nói đơn đang chờ hay đã duyệt.")
+STATUS_REPLY = (
+    "Tôi chưa tra trạng thái đơn trong lượt này. Anh/chị nhắn \"đơn của tôi được duyệt chưa\", tôi sẽ tra lại ngay.")
 CONFIRM_REPLY = "Tôi đã chuẩn bị xong. Anh/chị kiểm tra thông tin rồi bấm xác nhận nếu đúng."
 # Ngoài MVP (SRS 1.2.1). Không lập thẻ trọn ngày thay cho nửa ngày: đơn sẽ trừ nhầm phép (HTA-82).
 PARTIAL_DAY_REPLY = (
@@ -123,6 +130,7 @@ class ToolLoop:
         out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
         data: dict | None = None
         said = _user_messages(text, context)
+        unchecked = None
 
         for _turn in range(MAX_MODEL_CALLS):
             # Đã tra xong thì chỉ còn diễn đạt hoặc hiện thẻ. Còn đưa công cụ tra cứu thì có lúc mô hình lại đòi tra
@@ -139,6 +147,14 @@ class ToolLoop:
                 messages = [*messages, {"role": "assistant", "content": reply["text"]},
                             {"role": "user", "content": NO_CARD_NOTE}]
                 continue
+            if call is None and not _has_status(data):
+                checked = without_status_claims(reply["text"])
+                if checked != reply["text"] and data is None:
+                    out["answer"] = unchecked = checked or STATUS_REPLY  # dùng khi lượt sau vẫn nói vậy
+                    messages = [*messages, {"role": "assistant", "content": reply["text"]},
+                                {"role": "user", "content": NO_STATUS_NOTE}]
+                    continue
+                reply = {**reply, "text": checked}
             # Đã có kết quả thì lượt này để diễn đạt; mô hình đòi tra thêm cũng không chạy nữa. Riêng công cụ
             # hiện thẻ thì chạy: thẻ trả thẳng cho người dùng, không tốn thêm lượt gọi mô hình (HTA-72).
             if call is None or (data is not None and not self._shows_card(call["name"])):
@@ -166,6 +182,8 @@ class ToolLoop:
                 {"role": "tool", "content": content, "name": call["name"], "call_id": call["call_id"]},
             ]
 
+        if data is not None and out["answer"] == unchecked:
+            out["answer"] = ""  # lượt sau đã tra được số liệu
         out["answer"] = out["answer"] or self._raw_answer(data)
         return out
 
@@ -300,6 +318,11 @@ class ToolLoop:
             return CLARIFY_REPLY
         lines = _raw_lines(sanitize(data, self.forbidden_keys))
         return "\n".join(["Tôi tra được dữ liệu sau:", *lines]) if lines else CLARIFY_REPLY
+
+
+def _has_status(data: dict | None) -> bool:
+    """Kết quả vừa tra có trạng thái của từng đơn, nên mô hình được phép nói lại."""
+    return any("state" in row for row in (data or {}).get("conflicts", []))
 
 
 def _user_messages(text: str, context: ChatContext) -> list[str]:

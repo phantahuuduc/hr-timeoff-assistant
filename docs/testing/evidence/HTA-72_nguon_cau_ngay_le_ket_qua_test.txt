@@ -55,3 +55,16 @@ Chạy lại sau khi sửa: ruff sạch; 563 và 26 ca Python; 371/371 ca Odoo; 
 
 Còn lại: nhờ xin hộ người thân ("cho vợ tôi") không bị chặn, vì không phân biệt được với xin nghỉ để lo cho người thân.
 Thẻ vẫn ghi rõ là đơn của người hỏi và chỉ gửi khi người dùng bấm xác nhận.
+
+=== Bổ sung lần ba: trợ lý nói đơn đã duyệt là "đang chờ duyệt" (thấy khi chạy thử bản demo) ===
+Gửi đơn, quản lý duyệt, hỏi "Đơn của tôi được duyệt chưa?" (đúng: đã duyệt), rồi hỏi "Tôi còn bao nhiêu ngày phép năm?".
+Số dư đúng nhưng câu trả lời có thêm "đơn nghỉ phép năm từ 11/01/2027 đến 12/01/2027 hiện đang chờ duyệt".
+- Nguyên nhân: câu "Đã gửi đơn nghỉ, đơn đang chờ duyệt" lưu trong hội thoại được gửi lại cho mô hình; và câu trả lời về
+  đơn bị ẩn (có họ tên người duyệt) nên mô hình trả lời lại câu cũ, tự đoán trạng thái.
+- Sửa: gửi lại câu báo không kèm trạng thái; Python bỏ câu nói trạng thái đơn khi lượt đó chưa tra trạng thái đơn.
+- Chỉ sửa phần thứ nhất thì vẫn sai 2/6 lần, nên phải có phần thứ hai.
+- Lỗi không đều: thấy 4 lần trong khoảng 21:41-21:50, sau đó hỏi 54 tình huống khác nhau trên mã cũ thì không gặp lần nào.
+  Vì vậy KHÔNG có số đo "trước và sau" bằng DeepSeek. Căn cứ là test: đưa đúng nguyên văn các câu sai qua mô hình giả.
+- Không cắt nhầm: 92 câu trả lời thật lưu từ các lần chạy trước đi qua bộ lọc đều giữ nguyên. Mã mới, 54 tình huống: không
+  sai trạng thái đơn câu nào.
+Chạy lại sau khi sửa: ruff sạch; 571 và 26 ca Python; 371/371 ca Odoo; 50 câu vàng đạt 48, câu chậm nhất 4,5 giây.
