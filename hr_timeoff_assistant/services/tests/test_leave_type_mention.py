@@ -58,6 +58,24 @@ class TestLeaveTypeWasSaid(unittest.TestCase):
         said = ["nghỉ việc riêng nhé", "phép năm"]
         self.assertFalse(leave_type_was_said("Nghỉ phép năm", said, ["Nghỉ phép năm", "Nghỉ việc riêng"]))
 
+    def test_an_earlier_lookup_is_not_a_choice(self):  # HTA-72: Đức test 30/12
+        request = "Cho tôi xin nghỉ từ 11/01/2027 đến 12/01/2027"
+        for asked in ("Tôi còn bao nhiêu ngày phép năm?", "Cho tôi hỏi số dư phép năm",
+                      "Tôi đã dùng mấy ngày phép năm?", "Quy định về phép năm là gì?",
+                      "Phép năm chưa dùng hết có chuyển sang năm sau không?"):
+            with self.subTest(asked):
+                self.assertFalse(leave_type_was_said("Phép năm", [request, asked]))
+                self.assertTrue(leave_type_was_said("Phép năm", ["phép năm", request, asked]))
+        for asked in ("Nghỉ cưới được mấy ngày?", "Nghỉ cưới có hưởng lương không?", "Nghỉ kết hôn thì sao?",
+                      "Con kết hôn được nghỉ không", "Nghỉ kết hôn phải báo trước bao lâu?"):
+            with self.subTest(asked):
+                self.assertFalse(leave_type_was_said("Nghỉ kết hôn", [request, asked]))
+        for asked in ("Tôi còn mấy ngày phép năm, cho tôi nghỉ tuần sau", "Dùng phép năm được không?", "phép năm",
+                      "Phép năm được không?", "Tôi nghỉ phép năm ngày 25/01 được không?", "Nghỉ phép năm ngày mai nhé"):
+            with self.subTest(asked):
+                self.assertTrue(leave_type_was_said("Phép năm", [request, asked]))
+        self.assertTrue(leave_type_was_said("Phép năm", ["Tôi còn mấy ngày phép năm, đủ thì xin nghỉ 11/01"]))
+
     def test_a_reason_is_not_a_new_choice(self):
         self.assertTrue(leave_type_was_said("Nghỉ phép năm", ["lý do con ốm", "ngày mai", "phép năm"]))
 

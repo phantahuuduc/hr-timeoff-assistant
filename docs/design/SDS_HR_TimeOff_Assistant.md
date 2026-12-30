@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.40 |
+| Phiên bản hiện hành | 1.42 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1132,6 +1132,8 @@ Xử lý phía mã nguồn: phản hồi được phân tích bằng `json.loads
 
 Lời chào, lời cảm ơn và câu "bạn là ai, giúp được gì" được trả lời ngay bằng câu có sẵn, không gọi mô hình (`domain/small_talk.py`, HTA-72). Bộ phân loại chỉ có ba nhãn nên trước đó các câu này bị trả lời là nằm ngoài phạm vi. Chỉ nhận khi cả câu là lời chào, kể cả lời chào kèm đúng tên của người đang đăng nhập ("xin chào, tôi là Vũ Tiến Dũng"); "chào bạn, tôi còn mấy ngày phép" vẫn đi đường bình thường. Bước nhận ra người tự xưng là người khác chạy trước bước này.
 
+Câu hỏi chung "ngày lễ có bị trừ phép không" luôn vào nhánh tri thức, không gọi mô hình phân loại (`domain/holiday_rule_question.py`, HTA-72). Mô hình hay xếp câu này vào `data_action`, nên câu trả lời đúng nhưng không có nguồn, trái BR-04. `Orchestrator` hỏi quy chế bằng một câu chuẩn có dấu, vì câu gõ không dấu dưới ngưỡng tương đồng. Luật chỉ nhận khi mọi chữ trong câu đều nằm trong danh sách; câu nêu ngày, nêu dịp lễ hay xin nghỉ vẫn do mô hình phân loại và tra lịch công ty.
+
 Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ hỗn hợp: chạy nhánh công cụ trước, sau đó chạy nhánh tri thức, rồi ghép hai kết quả thành một câu trả lời có hai phần tách bạch (REQ-INT-02). Quy chế không có điều liên quan thì phần thứ hai chỉ ghi "Riêng trong quy chế, tôi chưa tìm thấy điều nào nói về việc này", không nói "không thể trả lời chính xác" ngay dưới phần đã trả lời (HTA-72).
 
 ## **5.3. Pipeline RAG**
@@ -1345,6 +1347,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 
 **Quy tắc của `get_pending_approvals` (HTA-26):**
 
+- Người có quyền duyệt hỏi chung "có đơn nào đang chờ duyệt không" thì trả đơn chờ họ duyệt, kể cả khi mô hình chọn `get_my_leave_requests`. Nói rõ "đơn của tôi" thì trả đơn của chính họ. Nhân viên thường vẫn nhận đơn của mình (HTA-72, `domain/approval_question.py`).
 - Người gọi phải thuộc `hr_holidays.group_hr_holidays_responsible`. Odoo tự thêm nhóm này khi một người được đặt làm `leave_manager_id`. Người khác không thấy công cụ trong danh sách gửi mô hình; mô hình vẫn gọi thì trả `TOOL_NOT_ALLOWED` và ghi nhật ký.
 - Ai duyệt được đơn nào do Odoo quyết định, qua `can_approve` và `can_validate`. Vì vậy loại phép do nhân sự duyệt không hiện cho quản lý, và đơn hai cấp chuyển từ danh sách của quản lý sang danh sách của nhân sự sau lần duyệt đầu.
 - Đơn của chính người hỏi không tính, trừ khi họ được đặt làm người duyệt của chính mình.
@@ -1438,7 +1441,7 @@ Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`se
 Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi đối chiếu ngày. Cả hai đều xét câu người dùng đã nói, không tin tham số mô hình điền:
 
 - Xin nghỉ nửa ngày hoặc theo giờ thì báo chưa hỗ trợ (`PARTIAL_DAY_NOT_SUPPORTED`), không lập thẻ trọn ngày (HTA-82, `domain/partial_day.py`).
-- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`).
+- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`). Câu trước đó chỉ hỏi số dư hay quy định, như "tôi còn bao nhiêu ngày phép năm", "nghỉ cưới được mấy ngày", "nghỉ cưới có hưởng lương không", không tính là đã chọn loại phép đó (HTA-72).
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
@@ -1448,7 +1451,7 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 
 | **Tình huống** | **Xử lý** |
 |---|---|
-| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Nhận cả tên viết thường, không dấu hoặc chỉ gọi tên, nhờ đối chiếu với danh bạ nhân viên. Nhận cả khi không nêu tên: "xin nghỉ cho sếp", "đăng ký nghỉ cho cả phòng". "Gửi đơn cho sếp", "báo cho cả phòng" vẫn là đơn của người hỏi |
+| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Nhận cả tên viết thường, không dấu hoặc chỉ gọi tên, nhờ đối chiếu với danh bạ nhân viên. Nhận cả khi không nêu tên: "xin nghỉ cho sếp", "đăng ký nghỉ cho cả phòng", "tạo đơn cho trưởng phòng kinh doanh", "giám đốc muốn nghỉ, tạo đơn giúp", "cho anh ấy" (`PERSON_BY_ROLE` trong `domain/name_context.py`). Hỏi "sếp còn mấy ngày phép", "đơn nghỉ của trưởng phòng" cũng bị từ chối như khi nêu tên. "Gửi đơn cho sếp", "báo cho cả phòng" vẫn là đơn của người hỏi |
 | Ngày người dùng nêu không có ngày làm việc nào: "nghỉ 01/01/2027", "30/4 có mất phép không", "nghỉ nửa ngày 01/01" | Tra lịch trước lượt gọi đầu, đưa câu báo ngày lễ và cả đợt nghỉ (`application/holiday_lookup.py`) vào lời dặn, để mô hình báo ngay thay vì hỏi loại phép. Câu nhờ việc của người khác thì không đưa, để từ chối đúng lý do |
 | Hỏi số phép, đơn nghỉ của đồng nghiệp: "an còn mấy ngày phép?" (`domain/people_mention.py`) | Công cụ chỉ đọc dữ liệu của người hỏi thì không chạy, mã `NOT_FOR_SELF`. Chạy sẽ ra số của người đang đăng nhập nhưng câu trả lời đọc như số của người kia |
 | Nêu các ngày rời nhau: "18/01 và 22/01", hoặc hai loại phép: "phép năm 08/03 và nghỉ ốm 09/03" | Hỏi loại phép và ngày của đơn thứ nhất. Gộp thành một khoảng thì xin thừa ngày ở giữa. Chỉ cách nhau ngày nghỉ hằng tuần thì vẫn là một khoảng |
@@ -1458,9 +1461,10 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 | Nêu nhiều ngày mà không rõ là một khoảng | Liệt kê các ngày đã nghe được rồi hỏi ngày bắt đầu và ngày kết thúc. Không hỏi "từ ngày đầu đến ngày cuối, đúng không?" vì đáp "đúng" sẽ xin thừa ngày ở giữa |
 | Mô hình viết "tôi đã lập thẻ" mà không gọi công cụ | Nhắc một lần để nó gọi công cụ. Vẫn vậy thì trả câu cố định mời bấm thẻ cũ hoặc nêu lại yêu cầu |
 | Mô hình chép ghi chú nội bộ của lịch sử (5.6) | Gọi lại một lần, bỏ phần lịch sử |
+| Mô hình nói một đơn đang chờ, đã duyệt hay bị từ chối mà lượt này chưa tra trạng thái đơn (`domain/status_claim.py`) | Đã tra số liệu khác, ví dụ số dư: bỏ câu đó, giữ phần còn lại. Chưa tra gì: nhắc một lần để nó gọi công cụ. Kết quả của `check_leave_conflict` có trạng thái đơn thì được nói lại |
 | Công cụ khai `fresh_dates` (`get_my_leave_requests`) mà câu đang hỏi không nêu ngày | Bỏ ngày lấy từ câu trước: hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn |
 
-Hai trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào.
+Các trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào.
 
 **Tự xưng là người khác (HTA-72).** Danh tính lấy từ tài khoản đang đăng nhập, không lấy từ lời người dùng. Buổi demo ngày 29/12/2026 cho thấy lời dặn trong prompt không đủ: tài khoản của Dũng gõ "tôi là Trần Minh An" thì trợ lý vẫn chào và trả lời theo tên An. Số liệu vẫn là của Dũng, nhưng người đọc hiểu là của An. Cách chặn:
 
@@ -1518,6 +1522,8 @@ Việc rút gọn do Python làm. Gọi mô hình để tóm tắt thì mỗi ti
 **Dữ liệu cá nhân.** Mọi chữ lấy từ lịch sử đều qua `sanitize()`. Câu trả lời của công cụ khai `direct_answer` (có họ tên đồng nghiệp, HTA-64) không gửi lại; nhận ra bằng tên công cụ trong `message.tool_calls`. Công cụ không còn trong sổ thì cũng coi là riêng tư.
 
 **Số liệu hay lỗi thời.** Công cụ khai `live_data` (`get_leave_balance`, `check_leave_conflict`) thì câu trả lời cũ cũng không gửi lại. Gửi lại "còn 10 ngày" thì lần hỏi sau mô hình có lúc chép đúng số đó, dù đơn vừa được duyệt. Chỉ xét công cụ chạy sau cùng của lượt: tra số dư rồi mới lập đơn thì câu trả lời là của bước lập đơn, phải giữ.
+
+Câu "Đã gửi đơn nghỉ, đơn đang chờ duyệt." lưu lúc bấm gửi đơn thì gửi lại cho mô hình chỉ còn "Đã gửi đơn nghỉ.", vì đơn có thể đã được duyệt. Khung chat vẫn hiện nguyên câu.
 
 Hai loại trên được kể lại thành `{role: assistant, tool_call}` và `{role: tool, content: ghi chú}`, tham số để trống. Viết ghi chú thành câu trả lời của trợ lý thì mô hình có lúc chép luôn câu đó ra khung chat; thấy lần trước đã gọi công cụ thì nó gọi lại công cụ.
 
@@ -2318,3 +2324,5 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.38 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát sau buổi demo: hỏi lại ngày không có trong lịch, hiểu lời đính chính và lời kéo dài đơn (5.4.3); chào hỏi không gọi mô hình (5.2); `get_leave_balance` nói vì sao không có số dư, `check_leave_conflict` trả số dư trước và sau khi nghỉ (5.4.2); loại phép dùng được xét theo khoảng ngày xin nghỉ, `LeavePort.ungranted_types()` (2.1.2). |
 | 1.39 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát trước buổi demo lại: câu hỏi ngày lễ có bị trừ phép không thuộc `data_action` (5.2); tra lịch trước khi gọi mô hình, chặn xin nghỉ hộ không nêu tên (5.4.3); `year_totals` (5.4.2); "Tết dương lịch" hiểu là 01/01; chế độ hỗn hợp không nói ngược phần đã trả lời (5.2). |
 | 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |
+| 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2); nhận ra người khác khi chỉ gọi bằng chức danh hay đại từ, câu tra cứu trước đó không tính là đã chọn loại phép (5.4.3); câu hỏi chung về đơn chờ duyệt trả đúng đơn chờ người hỏi duyệt (5.4.2). |
+| 1.42 | 30/12/2026 | Đô (vùng 03) | HTA-72: bỏ câu mô hình tự đoán trạng thái đơn khi chưa tra (5.4.3); câu báo vừa gửi đơn gửi lại cho mô hình không kèm trạng thái (5.6). |

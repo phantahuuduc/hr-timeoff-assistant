@@ -36,6 +36,11 @@ ERROR_MESSAGES = {
 }
 
 
+# Câu báo lưu vào hội thoại khi người dùng bấm gửi đơn (HTA-24), và bản gửi lại cho mô hình ở các câu sau. Bản sau
+# không nói trạng thái: đơn có thể vừa được duyệt mà mô hình thì chép luôn "đang chờ duyệt" (HTA-72).
+SUBMITTED = "Đã gửi đơn nghỉ, đơn đang chờ duyệt."
+SUBMITTED_BEFORE = "Đã gửi đơn nghỉ."
+
 # Đơn còn hiệu lực: chờ duyệt hoặc đã duyệt. Đơn bị từ chối hay đã hủy không chiếm ngày nào.
 ACTIVE_LEAVE_STATES = ("confirm", "validate1", "validate")
 # Chưa duyệt xong nên còn rút được (DEC-09).

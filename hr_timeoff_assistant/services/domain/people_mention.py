@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from .name_context import (
     CAPITALISED,
     OTHER,
+    PERSON_BY_ROLE,
     RELATIVE,
     SURNAMES,
     drop_job_titles,
@@ -104,6 +105,14 @@ _LEAVE_DATA = re.compile(
     r"(?<!\w)(?:đơn|don|phép|phep|số dư|so du|lịch|lich|ngày nghỉ|ngay nghi|lý do nghỉ|còn lại|con lai)"
     r"(?:\s+(?!(?:vì|do|để|dự|thăm|chăm|đưa|đón|lo)\s)[^\W\d_]+){0,3}\s+$", re.IGNORECASE)
 _AMOUNT = re.compile(r"\s*(?:[^\W\d_]+\s+){0,3}(?:mấy|may|bao nhiêu|bao nhieu)(?!\w)", re.IGNORECASE)
+# "Sếp còn mấy ngày phép?", "đơn nghỉ của trưởng phòng": không nêu tên nhưng vẫn là dữ liệu của người khác.
+_ROLE_HAS = re.compile(
+    rf"(?:^|[,.;!?\n]|(?<!\w)(?:biết|hỏi|xem|thế|vậy|còn|biet|hoi)(?!\w))\s*{PERSON_BY_ROLE}\s+"
+    r"(?:(?:hiện|hiện tại|giờ|đang|năm nay|có|co|đã|da)\s+){0,2}(?:còn|con|dùng|dung|nghỉ|nghi)\s+"
+    r"(?:[^\W\d_]+\s+){0,2}?(?:mấy|may|bao nhiêu|bao nhieu)(?!\w)", re.IGNORECASE)
+_ROLE_DATA = re.compile(
+    rf"(?<!\w)(?:số dư|so du|phép|phep|phép năm|phep nam|đơn|don|đơn nghỉ|don nghi|đơn nghỉ phép|don nghi phep)\s+"
+    rf"(?:của|cua)\s+{PERSON_BY_ROLE}(?!\w)", re.IGNORECASE)
 _TOGETHER = re.compile(
     rf"(?<!\w)(?:tôi|mình|em|tớ)\s+(?:và|với|cùng)\s+{_PERSON}|{_PERSON}\s+(?:và|với|cùng)\s+(?:tôi|mình|em|tớ)(?!\w)"
     .replace("?P<short>", "?:").replace("?P<full>", "?:"), re.IGNORECASE)
@@ -216,6 +225,8 @@ def asks_about_someone_else(text: str, people: People) -> bool:
     if any((_names_a_person(match) or match.group("full") == RELATIVE)
            and _is_their_data(match, marked, in_request=request.startswith(marked[:match.end()]))
            for match in _THEIRS.finditer(marked)):
+        return True
+    if _ROLE_HAS.search(request) or _ROLE_DATA.search(request):
         return True
     if _TOGETHER.search(marked):
         return False

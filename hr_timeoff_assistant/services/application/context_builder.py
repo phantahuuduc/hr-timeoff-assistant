@@ -10,7 +10,7 @@ Mọi chữ lấy từ lịch sử đều qua ``sanitize`` (HTA-28). Hai loại 
 đồng nghiệp (DEC-16, SDS 5.5), và câu có số liệu đổi theo thời gian như số dư. Dặn mô hình đừng chép số cũ
 thì nó vẫn chép (đo với DeepSeek ngày 29/12/2026), nên không đưa số cũ cho nó. Hai loại này được kể lại thành một
 lần gọi công cụ có kết quả bị ẩn: viết thành câu trả lời thì mô hình chép luôn câu đó, còn thấy lần trước đã gọi
-công cụ thì nó gọi lại.
+công cụ thì nó gọi lại. Riêng câu báo vừa gửi đơn thì gửi lại không kèm trạng thái, vì đơn có thể đã được duyệt.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
+from ..domain.leave_request import SUBMITTED, SUBMITTED_BEFORE
 from ..ports.conversation import PastMessage
 from ..ports.llm import CURRENT_QUESTION, PREVIOUS_TURNS
 from .prompt_builder import sanitize
@@ -34,8 +35,8 @@ MAX_SUMMARY_QUESTION_CHARS = 80
 # Mở đầu chung để ``ToolLoop`` nhận ra khi mô hình chép lại ghi chú này làm câu trả lời.
 HISTORY_NOTE = "(Ghi chú hệ thống:"
 WITHHELD_REPLY = (
-    f"{HISTORY_NOTE} trợ lý đã hiện kết quả tra cứu. Nội dung có dữ liệu riêng nên không ghi lại ở đây; người dùng "
-    "hỏi lại thì gọi lại công cụ.)")
+    f"{HISTORY_NOTE} trợ lý đã trả lời xong câu này. Nội dung có dữ liệu riêng nên không ghi lại ở đây, không trả "
+    "lời lại câu này; người dùng hỏi lại thì gọi lại công cụ.)")
 OUTDATED_REPLY = (
     f"{HISTORY_NOTE} trợ lý đã tra và báo số liệu tại lúc đó. Số liệu có thể đã đổi nên không ghi lại ở đây; người "
     "dùng hỏi lại thì gọi lại công cụ.)")
@@ -88,7 +89,8 @@ def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]
                 {"role": "tool", "content": note, "name": name, "call_id": call_id},
             ]
         else:
-            messages.append({"role": message.role, "content": _shorten(sanitize(message.text), MAX_MESSAGE_CHARS)})
+            text = message.text.replace(SUBMITTED, SUBMITTED_BEFORE) if message.role == "assistant" else message.text
+            messages.append({"role": message.role, "content": _shorten(sanitize(text), MAX_MESSAGE_CHARS)})
     return ChatContext(tuple(messages), _summarize(older), dates)
 
 

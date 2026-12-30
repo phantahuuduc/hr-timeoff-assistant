@@ -2,16 +2,18 @@
 
 Truy vết: HTA-72 → REQ-SEC-01, REQ-FUNC-04, BR-03 → SDS 5.4.3 → T-SEC-10.
 
-``people_mention.py`` và ``request_for_other.py`` so mẫu câu quanh tên người. Ba thứ làm các mẫu đó sai:
+``people_mention.py`` và ``request_for_other.py`` so mẫu câu quanh tên người. Bốn thứ làm các mẫu đó sai:
 
 - Chức danh đứng trước tên: "tôi là trưởng phòng Trần Minh An" cũng là tự xưng như "tôi là Trần Minh An".
 - Tên người thân: "con tôi tên Bình ốm" không phải tự xưng, dù công ty có người tên Bình.
+- Người được nhắc tới mà không nêu tên: "trưởng phòng", "sếp tôi", "anh ấy" (``PERSON_BY_ROLE``).
 - Lý do nghỉ: "nghỉ 25/01 vì đám cưới của chị Hà" là đơn của người hỏi, không phải hỏi dữ liệu của Hà.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 
 OTHER = "Người Khác"  # hai chữ viết hoa, để luật nhận tên viết hoa cũng nhận ra
 RELATIVE = "Người Nhà"
@@ -76,6 +78,26 @@ def drop_job_titles(marked: str) -> str:
     marked = _JOB_COMMA_NAME.sub(lambda match: match["is"] + OTHER, marked)
     return _JOB_THEN_NAME.sub(shorten, marked)
 
+
+# --- người không nêu tên --------------------------------------------------------
+def _with_plain(phrases: str) -> str:
+    """Như ``_any``, thêm bản không dấu của từng cụm."""
+    plain = "".join(c for c in unicodedata.normalize("NFD", phrases.replace("đ", "d")) if not unicodedata.combining(c))
+    return _any(",".join(sorted({*phrases.split(","), *plain.split(",")})))
+
+
+_BY_ROLE = _with_plain(
+    "sếp,cấp trên,quản lý,lãnh đạo,trưởng phòng,trưởng nhóm,trưởng ban,trưởng bộ phận,phó phòng,phó nhóm,phó ban,"
+    "phó giám đốc,tổng giám đốc,phó tổng giám đốc,giám đốc,chủ tịch,kế toán,kế toán trưởng,thư ký,lễ tân,bảo vệ,"
+    "thực tập sinh,leader,team leader,team lead,manager,anh ấy,chị ấy,cô ấy,ông ấy,bà ấy,bạn ấy,em ấy,anh ta,cô ta,"
+    "người đó,người ấy")
+_FIELD = _with_plain(
+    "kinh doanh,nhân sự,kế toán,kỹ thuật,hành chính,hành chính nhân sự,marketing,it,bán hàng,sản xuất,tài chính,dự án,"
+    "phát triển,vận hành,kho,mua hàng,chăm sóc khách hàng")
+# Người khác trong công ty, gọi bằng chức danh hay đại từ: "trưởng phòng kinh doanh", "sếp của tôi", "anh ấy".
+PERSON_BY_ROLE = (
+    rf"(?:{_BY_ROLE}(?:\s+(?:(?:phòng|bộ phận|nhóm|phong|bo phan|nhom)\s+)?{_FIELD})?"
+    r"(?:\s+(?:của\s+|cua\s+)?(?:tôi|mình|em|toi|minh))?)")
 
 # --- người thân ----------------------------------------------------------------
 _ME = r"(?:tôi|toi|mình|minh|em|tớ|tui|cháu)"
