@@ -127,13 +127,18 @@ Script tự chờ mô hình tải xong, rồi thử 50 câu hỏi vàng trên qu
 ### 4. Tạo cơ sở dữ liệu và cài module
 
 1. Mở `http://localhost:8069`, tạo cơ sở dữ liệu mới.
-2. Vào **Apps**, bấm **Update Apps List**, tìm **HR & Time Off Assistant**, bấm **Install**. Module tự cài `hr_holidays` theo `depends`.
+2. Vào **Settings → Users & Companies → Companies**, đổi **Country** của công ty thành **Vietnam** (dữ liệu mẫu của Odoo để United States). Vào lịch làm việc của công ty, đổi múi giờ thành **Asia/Ho_Chi_Minh**. Thiếu một trong hai thì ngày lễ không tự nạp.
+3. Vào **Apps**, bấm **Update Apps List**, tìm **HR & Time Off Assistant**, bấm **Install**. Module tự cài `hr_holidays` theo `depends`.
 
 Hoặc bằng dòng lệnh:
 
 ```bash
 docker compose run --rm odoo odoo -d hta -i hr_timeoff_assistant --stop-after-init
 ```
+
+Cài bằng dòng lệnh, hoặc đã cài rồi mới đổi quốc gia và múi giờ: vào **Time Off → Configuration → Public Holidays**, bấm **Nạp ngày lễ Việt Nam**, hoặc cập nhật module (`-u hr_timeoff_assistant`).
+
+Kiểm tra: tạo đơn nghỉ ngày 01/01/2027 phải bị từ chối. Nếu vẫn tạo được, mở **Settings → Nhân viên → Trợ lý nghỉ phép**: trang này báo công ty đang thiếu bước nào.
 
 ### 5. Cấu hình trợ lý
 

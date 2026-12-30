@@ -1,5 +1,5 @@
 """Trang cài đặt trợ lý: Settings → Nhân sự → Trợ lý nghỉ phép
-(HTA-07, HTA-74, HTA-78, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05, REQ-LEAVE-05, REQ-RAG-04;
+(HTA-07, HTA-65, HTA-74, HTA-78, HTA-79; REQ-CORE-02, REQ-CORE-03, REQ-CORE-05, REQ-LEAVE-05, REQ-RAG-04;
 SDS 3.3.8, 5.1, 5.3.3, 7.1, 7.4).
 
 Mọi giá trị lưu ở ``ir.config_parameter`` với tiền tố ``hr_timeoff_assistant.``. Khóa API không bao giờ
@@ -98,6 +98,14 @@ class ResConfigSettings(models.TransientModel):
         config_parameter=PARAM_TEAM_ABSENCE,
         default=DEFAULT_PERCENT,
     )
+
+    hta_holiday_problem = fields.Char(string="Ngày lễ Việt Nam", compute="_compute_hta_holiday_problem")
+
+    @api.depends("company_id")
+    def _compute_hta_holiday_problem(self):
+        """HTA-65: quên đổi quốc gia hay múi giờ thì ngày lễ không tự nạp, quản trị phải thấy ngay ở đây."""
+        for rec in self:
+            rec.hta_holiday_problem = self.env["resource.calendar.leaves"]._vietnam_holiday_problem(rec.company_id)
 
     @api.depends("hta_provider")
     def _compute_hta_api_key_set(self):

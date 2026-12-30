@@ -8,6 +8,12 @@
         <field name="arch" type="xml">
             <xpath expr="//app[@name='hr']" position="inside">
                 <block title="Trợ lý nghỉ phép" name="hta_assistant_setting_container">
+                    <setting id="hta_holiday_setting" string="Ngày lễ Việt Nam chưa tự nạp"
+                             invisible="not hta_holiday_problem">
+                        <div class="alert alert-warning mb-0" role="alert">
+                            <field name="hta_holiday_problem" readonly="1" class="w-100"/>
+                        </div>
+                    </setting>
                     <setting id="hta_enabled_setting"
                              help="Tắt thì trợ lý ngừng nhận câu hỏi của mọi người dùng và không gọi mô hình AI.">
                         <field name="hta_assistant_enabled"/>
