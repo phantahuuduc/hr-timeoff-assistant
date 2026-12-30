@@ -25,8 +25,9 @@ from ..application.tool_loop import (
     _raw_lines,
 )
 from ..application.tool_registry import ToolRegistry
+from ..ports.leave import PublicHoliday
 from ..ports.llm import LlmTimeout
-from .fakes import FakeEnv, fake_context
+from .fakes import FakeEnv, FakeLeave, fake_context
 
 TODAY = date(2026, 12, 22)  # thứ Ba
 DATES = {
@@ -337,6 +338,39 @@ class TestDates(LoopCase):
         self.assertIn("Tháng sau", system)
         self.assertIn("phải hỏi lại", system)
         self.assertIn("chỉ để tra cứu", system)
+
+
+class TestDayOff(unittest.TestCase):
+    """HTA-72: người dùng nêu đúng ngày nghỉ sẵn thì lịch đã nằm trong lời dặn, khỏi hỏi loại phép rồi mới báo."""
+
+    def prompt(self, text, days, holidays=()):
+        env, llm = FakeEnv(), FakeLlmClient(replies=["Được nghỉ sẵn."])
+        registry = ToolRegistry()
+        registry.tool(name="get_leave_types", description="Loại phép.",
+                      schema={"type": "object", "properties": {}})(lambda ctx: {})
+        new_year = PublicHoliday("Tết Dương lịch", date(2027, 1, 1), date(2027, 1, 1))
+        leave = FakeLeave(days=days, holidays=holidays or [new_year])
+        ToolLoop(llm, registry, fake_context(env, TODAY, leave=leave), OdooCallLog(env, 3)).run(text)
+        return next(args for kind, args in llm.calls if kind == "generate")["system"]
+
+    def test_holiday_named_by_the_user_is_looked_up_first(self):
+        for text in ("Cho tôi nghỉ ngày 01/01/2027", "Nghỉ Tết dương lịch có bị trừ phép không?"):
+            with self.subTest(text):
+                self.assertIn("được nghỉ sẵn (Tết Dương lịch)", self.prompt(text, 0.0))
+
+    def test_whole_holiday_is_in_the_hint(self):
+        # "30/4 nghỉ từ ngày nào đến ngày nào": thiếu cả đợt thì câu trả lời bỏ sót ngày nghỉ bù 03/05.
+        days = (("Ngày Chiến thắng", 4, 30), ("Quốc tế Lao động", 5, 1), ("Nghỉ bù Quốc tế Lao động", 5, 3))
+        holidays = [PublicHoliday(name, date(2027, m, d), date(2027, m, d)) for name, m, d in days]
+        self.assertIn("nghỉ liền 4 ngày, từ 30/04/2027 đến 03/05/2027, đã tính nghỉ bù;",
+                      self.prompt("Lễ 30/4 nghỉ mấy ngày?", 0.0, holidays))
+        self.assertIn("nghỉ 1 ngày, 01/01/2027;", self.prompt("Tết dương lịch nghỉ mấy ngày?", 0.0))
+
+    def test_no_hint_for_working_days_or_unclear_dates(self):
+        for text, days in (("Cho tôi nghỉ ngày 04/01/2027", 1.0), ("Tôi muốn nghỉ cuối tuần sau", 0.0),
+                           ("Tôi còn mấy ngày phép?", 0.0), ("Làm đơn nghỉ 01/01/2027 cho đồng nghiệp", 0.0)):
+            with self.subTest(text):
+                self.assertNotIn("được nghỉ sẵn (", self.prompt(text, days))
 
 
 class TestLogging(LoopCase):

@@ -10,16 +10,13 @@ Khai ``exact_dates=False`` (#40): đây là tra cứu, "tuần sau có lễ khô
 vài ngày vẫn đúng ý, không cần hỏi lại người dùng như khi lập đơn.
 """
 
-from datetime import timedelta
-
-from ...domain.holiday_periods import consecutive_periods, not_loaded_message
+from ...domain.holiday_periods import not_loaded_message, year_totals
 from ...domain.leave_request import ERROR_MESSAGES, LeaveCalculatorError, validate_request
+from ..holiday_lookup import holidays_around
 from ..tool_registry import tool
 
 # Câu của domain nói về "khoảng nghỉ"; ở đây là khoảng tra ngày lễ.
 RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/chị chia nhỏ khoảng ngày giúp."
-
-NEARBY = timedelta(days=7)
 
 
 @tool(
@@ -30,8 +27,10 @@ NEARBY = timedelta(days=7)
         "dài để biết ngày nào không bị trừ phép. Kèm ngày lễ và ngày nghỉ bù trong vòng một tuần trước sau "
         "(nearby_holidays): hỏi dịp lễ nghỉ mấy ngày thì tính cả những ngày này. consecutive_periods là các đợt "
         "nghỉ liền nhau đã tính sẵn, gồm cả nghỉ bù và ngày nghỉ hằng tuần xen giữa: có thì dùng đúng ngày và số ngày "
-        "ở đó, không tự cộng. Người dùng chỉ nêu tên dịp lễ (Quốc khánh, Tết, Giỗ Tổ) thì tra cả năm đó, từ 01/01 "
-        "đến 31/12."
+        "ở đó, không tự cộng. year_totals là số ngày lễ và số ngày nghỉ bù của cả năm: hỏi một năm nghỉ lễ bao nhiêu "
+        "ngày thì trả lời hai con số này, không đếm số dòng; có note thì nói kèm ý đó. Người dùng nêu tên dịp lễ kèm "
+        "năm thì tra cả năm đó, từ 01/01 đến 31/12; nêu tên dịp lễ mà không nêu năm thì tra 12 tháng tới tính từ hôm "
+        "nay."
     ),
     schema={
         "type": "object",
@@ -51,11 +50,7 @@ def get_public_holidays(ctx, date_from, date_to):
         missing = ctx.leave.missing_holidays(request.date_from, request.date_to)
         if missing:
             return {"error": "HOLIDAYS_NOT_LOADED", "message": not_loaded_message(missing)}
-        holidays = ctx.leave.public_holidays(request.date_from, request.date_to)
-        # "Lễ 30/4 nghỉ mấy ngày": mô hình chỉ tra đúng 30/04 nên bỏ sót 01/05 và ngày nghỉ bù (HTA-65).
-        nearby = [h for h in ctx.leave.public_holidays(request.date_from - NEARBY, request.date_to + NEARBY)
-                  if h not in holidays]
-        periods = consecutive_periods([*holidays, *nearby], lambda first, last: not ctx.leave.working_days(first, last))
+        holidays, nearby, periods = holidays_around(ctx.leave, request.date_from, request.date_to)
     except LeaveCalculatorError as exc:
         message = RANGE_TOO_LONG_MESSAGE if exc.code == "RANGE_TOO_LONG" else ERROR_MESSAGES.get(exc.code, "")
         return {"error": exc.code, "message": message}
@@ -66,6 +61,9 @@ def get_public_holidays(ctx, date_from, date_to):
         found["consecutive_periods"] = [
             {**row, "days": (period.date_to - period.date_from).days + 1}
             for row, period in zip(_rows(periods), periods, strict=True)]
+    totals = year_totals(holidays, request.date_from, request.date_to, ctx.session.today)
+    if totals:
+        found["year_totals"] = totals
     return found
 
 

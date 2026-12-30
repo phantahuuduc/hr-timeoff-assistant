@@ -81,6 +81,9 @@ _RE_AMBIGUOUS = re.compile(
     rf"cuoi\s+thang(?:\s+nay|\s+sau|\s+toi)?|thang\s+sau|thang\s+toi|"
     rf"dip\s+tet|nghi\s+tet|tet){_R}"
 )
+# "Tết dương lịch" là đúng một ngày, 01/01. "Tết", "nghỉ Tết" thì vẫn mơ hồ.
+_RE_NEW_YEAR = re.compile(rf"{_L}(?:ngay\s+)?tet\s+(?:duong(?:\s+lich)?|tay)(?:\s+(?:nam\s+)?(\d{{4}}))?{_R}")
+_RE_NOT_ON_THE_DAY = re.compile(r"(?:truoc|sau|gan|quanh|tu|den|het)\s+(?:dip\s+|le\s+)*$")
 _RE_WEEK = re.compile(rf"{_L}(?:ca\s+)?tuan\s+(sau\s+nua|sau|toi|nay|truoc){_R}")
 _RE_DAY_ONLY = re.compile(rf"{_L}ngay\s+(\d{{1,2}}){_R}")
 _RE_DURATION = re.compile(
@@ -318,6 +321,16 @@ def normalize_dates(
         d = today + timedelta(days=offset)
         add(m, d, d, "relative", part)
 
+    # "sau Tết dương lịch", "nghỉ 3 ngày Tết dương lịch", "Tết dương lịch từ 31/12 đến 04/01": không phải đúng ngày đó.
+    for m in _RE_NEW_YEAR.finditer(folded):
+        if not free(m):
+            continue
+        if _RE_NOT_ON_THE_DAY.search(folded[:m.start()]) or _names_a_length(folded, m):
+            vague.append(m.span())
+        elif not mentions:
+            d = date(int(m.group(1)), 1, 1) if m.group(1) else _next_new_year(today)
+            add(m, d, d, "absolute")
+
     # 7. cụm mơ hồ: không đoán, ghi lại để hỏi lại
     for m in _RE_AMBIGUOUS.finditer(folded):
         if free(m):
@@ -454,6 +467,16 @@ def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, t
     if previous.mentions:
         return replace(previous, today=current.today, carried=True)
     return replace(current, ambiguous=previous.ambiguous)
+
+
+def _names_a_length(folded: str, new_year: re.Match) -> bool:
+    """Câu có nói nghỉ mấy ngày không. "phép năm ngày Tết dương lịch": "năm" là phép năm, không phải số 5."""
+    rest = f"{folded[:folded.index('tet', new_year.start())]}# {folded[new_year.end():]}"
+    return any(not rest[:m.start()].endswith("phep ") for m in _RE_DURATION.finditer(rest))
+
+
+def _next_new_year(today: date) -> date:
+    return today if (today.month, today.day) == (1, 1) else date(today.year + 1, 1, 1)
 
 
 def _before(text: str, mention: DateMention) -> str:

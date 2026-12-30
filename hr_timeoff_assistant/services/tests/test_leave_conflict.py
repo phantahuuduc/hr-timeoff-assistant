@@ -115,7 +115,8 @@ class TestCheckLeaveConflict(unittest.TestCase):
                                "Nghỉ từ 04/01/2027 đến 05/01/2027 có vướng gì không?")
         self.assertIn("04/01/2027", out["answer"])
         self.assertEqual(out["tool_calls"][0]["error_code"], "DATES_UNCLEAR")
-        self.assertFalse(hasattr(leave, "conflict_range"))
+        # Lịch được tra cho đúng ngày người dùng nêu (HTA-72), không phải ngày mô hình điền.
+        self.assertEqual(leave.conflict_range, (date(2027, 1, 4), date(2027, 1, 5)))
 
     def test_question_goes_through_the_tool_loop(self):
         out, _llm = self._loop(FakeLeave(days=2.0, colleagues=1), {"date_from": "2027-01-04", "date_to": "2027-01-05"},

@@ -154,12 +154,12 @@ class TestToolLoop(unittest.TestCase):
             self.ran.append("check")
             return {"conflicts": []}
 
-    def ask(self, text, *earlier, tool="prepare_leave_request"):
+    def ask(self, text, *earlier, tool="prepare_leave_request", port=None):
         llm = FakeLlmClient(replies=[{"tool_call": {"name": tool, "arguments": {
             "leave_type_name": "Phép năm", "date_from": "2027-01-22", "date_to": "2027-01-22"},
             "call_id": "c1"}}, "Không trùng."])
         env = FakeEnv()
-        port = FakeLeave(leave_types=[LeaveTypeInfo("Phép năm", "day", True, id=1)])
+        port = port or FakeLeave(leave_types=[LeaveTypeInfo("Phép năm", "day", True, id=1)])
         loop = ToolLoop(llm, self.registry, fake_context(env, TODAY, leave=port), OdooCallLog(env))
         return loop.run(text, ChatContext(messages=tuple({"role": "user", "content": said} for said in earlier)))
 
@@ -170,6 +170,11 @@ class TestToolLoop(unittest.TestCase):
         self.assertIsNone(result["pending_action"])
         self.assertEqual(self.ran, [])
         self.assertEqual(result["tool_calls"][0]["error_code"], "PARTIAL_DAY_NOT_SUPPORTED")
+
+    def test_half_of_a_holiday_is_not_a_partial_day(self):  # HTA-72
+        port = FakeLeave(leave_types=[LeaveTypeInfo("Phép năm", "day", True, id=1)], days=0.0)
+        self.ask("Sáng 22/01/2027 tôi xin nghỉ phép năm", port=port)
+        self.assertEqual(self.ran, ["card"])  # công cụ này báo được nghỉ sẵn
 
     def test_whole_day_still_makes_the_card(self):
         self.assertEqual(self.ask("Tôi xin nghỉ phép năm 22/01/2027")["pending_action"]["draft_id"], 1)

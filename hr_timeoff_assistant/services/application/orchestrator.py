@@ -39,7 +39,7 @@ from .intent_router import (
     IntentResult,
     IntentRouter,
 )
-from .rag_service import RagService
+from .rag_service import NO_GROUNDING_REPLY, RagService
 from .tool_loop import ToolLoop
 
 KNOWLEDGE_PENDING_REPLY = (
@@ -58,6 +58,8 @@ OTHER_IDENTITY_REPLY = (
     "phép, xem đơn và lập đơn cho đúng tài khoản đang đăng nhập.\n\n"
     "Nếu đây không phải tài khoản của anh/chị, anh/chị đăng xuất rồi đăng nhập lại. Nếu muốn hỏi cho tài khoản này, "
     "anh/chị nhắn lại câu hỏi, không kèm tên người khác.")
+# Chế độ hỗn hợp: phần tra cứu đã trả lời rồi, đừng nối thêm "không thể trả lời chính xác" ngay dưới (HTA-72).
+NO_RULE_NOTE = "Riêng trong quy chế, tôi chưa tìm thấy điều nào nói về việc này."
 ACCOUNT_NOTE = "Thông tin dưới đây là của tài khoản đang đăng nhập, không phải của người anh/chị vừa nêu tên."
 
 # Một nhánh nhận câu hỏi, kết quả phân loại và bối cảnh các lượt trước; trả dict có ít nhất khóa "answer".
@@ -111,6 +113,8 @@ class Orchestrator:
                 exc.branch = name  # để chọn câu dự phòng theo nhánh (HTA-13)
                 raise
         answers = [p["answer"] for p in parts if p.get("answer")]
+        if len(answers) > 1 and answers[-1] == NO_GROUNDING_REPLY:
+            answers[-1] = NO_RULE_NOTE
         if claimed_before and BRANCH_TOOLS in intent.branches:
             answers.insert(0, ACCOUNT_NOTE)
         return {

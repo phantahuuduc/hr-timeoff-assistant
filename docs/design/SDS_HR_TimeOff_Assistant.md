@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.38 |
+| Phiên bản hiện hành | 1.39 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -21,7 +21,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 29/12/2026 |
+| Ngày cập nhật cuối | 30/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -479,6 +479,7 @@ hr_timeoff_assistant/
 │   │   ├── prompt_builder.py       # dựng prompt, lọc trường nhạy cảm
 │   │   ├── tool_registry.py        # sổ đăng ký công cụ (HTA-18)
 │   │   ├── tool_loop.py            # vòng gọi công cụ, tối đa 3 lượt mô hình (HTA-18)
+│   │   ├── holiday_lookup.py       # ngày lễ và đợt nghỉ quanh một khoảng ngày (HTA-72)
 │   │   ├── leave_service.py        # gửi và rút đơn sau khi người dùng bấm (HTA-24, 25)
 │   │   ├── leave_card.py           # dựng thẻ tạo đơn (lúc lập và lúc tải lại trang, HTA-83) và thẻ rút đơn (HTA-25)
 │   │   ├── rate_limiter.py         # hạn mức tần suất theo người dùng
@@ -1107,11 +1108,13 @@ Ba nhãn hợp lệ:
                  số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
                  lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
                  nghỉ phép hiện có, ngày lễ trên lịch công ty, một khoảng
-                 ngày cụ thể thì mất mấy ngày phép.
+                 ngày cụ thể thì mất mấy ngày phép, một ngày, một dịp lễ,
+                 ngày nghỉ bù hay ngày cuối tuần có bị trừ phép không.
                  Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
                  "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
                  "sắp tới được nghỉ lễ ngày nào", "Tết 2027 nghỉ mấy ngày",
                  "nghỉ từ 31/12 đến 04/01 thì mất mấy ngày phép", "liệt kê các loại phép",
+                 "nghỉ ngày 01/01 có bị trừ phép năm không", "nghỉ Tết có mất phép không",
                  "có nên duyệt đơn của An không", "từ chối đơn của An giúp tôi".
 - out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
 
@@ -1120,8 +1123,8 @@ data_action và đặt confidence dưới 0.8 để hệ thống chạy thêm nh
 Có thể có phần "Hội thoại trước đó:". Chỉ dùng phần đó để hiểu câu nối tiếp, và chỉ phân loại câu nằm sau
 dòng "Câu cần phân loại:". Câu trả lời ngắn cho điều trợ lý vừa hỏi ("phép năm", "thứ hai", "đúng rồi")
 hoặc câu hỏi tiếp ("thế còn tháng sau?") nhận nhãn của việc đang nói tới. Câu chỉ xin nghỉ, chọn loại
-phép hay nêu ngày thì không có yếu tố quy định, confidence từ 0.8 trở lên. Câu mới chuyển sang chủ đề
-khác thì phân loại theo chủ đề mới.
+phép, nêu ngày hay hỏi ngày lễ có bị trừ phép không thì không có yếu tố quy định, confidence từ 0.8 trở
+lên. Câu mới chuyển sang chủ đề khác thì phân loại theo chủ đề mới.
 Không giải thích. Không thêm chữ nào ngoài JSON.
 ```
 
@@ -1129,7 +1132,7 @@ Xử lý phía mã nguồn: phản hồi được phân tích bằng `json.loads
 
 Lời chào, lời cảm ơn và câu "bạn là ai, giúp được gì" được trả lời ngay bằng câu có sẵn, không gọi mô hình (`domain/small_talk.py`, HTA-72). Bộ phân loại chỉ có ba nhãn nên trước đó các câu này bị trả lời là nằm ngoài phạm vi. Chỉ nhận khi cả câu là lời chào, kể cả lời chào kèm đúng tên của người đang đăng nhập ("xin chào, tôi là Vũ Tiến Dũng"); "chào bạn, tôi còn mấy ngày phép" vẫn đi đường bình thường. Bước nhận ra người tự xưng là người khác chạy trước bước này.
 
-Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ hỗn hợp: chạy nhánh công cụ trước, sau đó chạy nhánh tri thức, rồi ghép hai kết quả thành một câu trả lời có hai phần tách bạch (REQ-INT-02).
+Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ hỗn hợp: chạy nhánh công cụ trước, sau đó chạy nhánh tri thức, rồi ghép hai kết quả thành một câu trả lời có hai phần tách bạch (REQ-INT-02). Quy chế không có điều liên quan thì phần thứ hai chỉ ghi "Riêng trong quy chế, tôi chưa tìm thấy điều nào nói về việc này", không nói "không thể trả lời chính xác" ngay dưới phần đã trả lời (HTA-72).
 
 ## **5.3. Pipeline RAG**
 
@@ -1329,7 +1332,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 | `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Chỉ `chat/confirm` gọi sau khi người dùng bấm; **không khai báo cho mô hình** | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
 | `cancel_leave_request` | `leave_id?`, `date_from?`, `date_to?` | Kiểm tra đơn thuộc người gọi và đang `confirm`/`validate1`, trả thẻ xác nhận rút đơn (`pending_action.kind = withdraw_leave`). **Không xóa**; xóa (`unlink()`, POC-11b) chỉ xảy ra ở `chat/withdraw` khi người dùng bấm | Không (chỉ đọc) | Có | Nhân viên |
-| `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty; `nearby_holidays` là ngày lễ và nghỉ bù trong một tuần trước sau, để "lễ 30/4 nghỉ mấy ngày" không bỏ sót 01/5; `consecutive_periods` là các đợt nghỉ liền nhau Python đã cộng sẵn (Tết 2027: 04/02–10/02, 7 ngày) vì mô hình tự cộng có lúc sai (HTA-65) | Không | Không | Nhân viên |
+| `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty; `nearby_holidays` là ngày lễ và nghỉ bù trong một tuần trước sau, để "lễ 30/4 nghỉ mấy ngày" không bỏ sót 01/5; `consecutive_periods` là các đợt nghỉ liền nhau Python đã cộng sẵn (Tết 2027: 04/02–10/02, 7 ngày) vì mô hình tự cộng có lúc sai (HTA-65); `year_totals` là số ngày lễ và số ngày nghỉ bù của từng năm (2027: 13 ngày lễ, 3 ngày nghỉ bù). Khoảng hỏi đã có ngày lễ thì bỏ ngày lễ gần đó không cùng đợt, để hỏi năm 2027 không lẫn 01/01/2028 (HTA-72) | Không | Không | Nhân viên |
 | `get_team_absences` | `date_from?`, `date_to?` (mặc định 7 ngày từ hôm nay) | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt: họ tên, loại phép, khoảng ngày, số ngày, số ngày đã chờ, liên kết mở đơn | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
@@ -1444,7 +1447,8 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 
 | **Tình huống** | **Xử lý** |
 |---|---|
-| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Nhận cả tên viết thường, không dấu hoặc chỉ gọi tên, nhờ đối chiếu với danh bạ nhân viên |
+| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Nhận cả tên viết thường, không dấu hoặc chỉ gọi tên, nhờ đối chiếu với danh bạ nhân viên. Nhận cả khi không nêu tên: "xin nghỉ cho sếp", "đăng ký nghỉ cho cả phòng". "Gửi đơn cho sếp", "báo cho cả phòng" vẫn là đơn của người hỏi |
+| Ngày người dùng nêu không có ngày làm việc nào: "nghỉ 01/01/2027", "30/4 có mất phép không", "nghỉ nửa ngày 01/01" | Tra lịch trước lượt gọi đầu, đưa câu báo ngày lễ và cả đợt nghỉ (`application/holiday_lookup.py`) vào lời dặn, để mô hình báo ngay thay vì hỏi loại phép. Câu nhờ việc của người khác thì không đưa, để từ chối đúng lý do |
 | Hỏi số phép, đơn nghỉ của đồng nghiệp: "an còn mấy ngày phép?" (`domain/people_mention.py`) | Công cụ chỉ đọc dữ liệu của người hỏi thì không chạy, mã `NOT_FOR_SELF`. Chạy sẽ ra số của người đang đăng nhập nhưng câu trả lời đọc như số của người kia |
 | Nêu các ngày rời nhau: "18/01 và 22/01", hoặc hai loại phép: "phép năm 08/03 và nghỉ ốm 09/03" | Hỏi loại phép và ngày của đơn thứ nhất. Gộp thành một khoảng thì xin thừa ngày ở giữa. Chỉ cách nhau ngày nghỉ hằng tuần thì vẫn là một khoảng |
 | Ngày không có trong lịch: "29/02/2027", "31/4" (`NormalizedDates.invalid`) | Nói lịch không có ngày đó và hỏi lại. Trước đó mô hình tự lấy 28/02 rồi kiểm tra hay lập đơn cho ngày đó |
@@ -2311,3 +2315,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.36 | 29/12/2026 | Đô (vùng 03) | HTA-72: chặn việc tự xưng là người khác trước khi gọi mô hình; công cụ chỉ đọc dữ liệu của người hỏi không chạy khi câu hỏi nói về đồng nghiệp; cờ `about_others` (5.4.1, 5.4.3), `Session.people()` (2.1.2). |
 | 1.37 | 29/12/2026 | Đô (vùng 03) | HTA-65, DEC-20: tự nạp ngày lễ, chặn đơn chỉ gồm ngày lễ và đơn chạm ngày lễ chưa có trong lịch; `LeavePort.missing_holidays()` (2.1.2), mã `HOLIDAYS_NOT_LOADED` (5.4.2, phụ lục A); câu hỏi số ngày nghỉ Tết và số ngày phép của một khoảng vào nhánh dữ liệu (5.2). |
 | 1.38 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát sau buổi demo: hỏi lại ngày không có trong lịch, hiểu lời đính chính và lời kéo dài đơn (5.4.3); chào hỏi không gọi mô hình (5.2); `get_leave_balance` nói vì sao không có số dư, `check_leave_conflict` trả số dư trước và sau khi nghỉ (5.4.2); loại phép dùng được xét theo khoảng ngày xin nghỉ, `LeavePort.ungranted_types()` (2.1.2). |
+| 1.39 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát trước buổi demo lại: câu hỏi ngày lễ có bị trừ phép không thuộc `data_action` (5.2); tra lịch trước khi gọi mô hình, chặn xin nghỉ hộ không nêu tên (5.4.3); `year_totals` (5.4.2); "Tết dương lịch" hiểu là 01/01; chế độ hỗn hợp không nói ngược phần đã trả lời (5.2). |

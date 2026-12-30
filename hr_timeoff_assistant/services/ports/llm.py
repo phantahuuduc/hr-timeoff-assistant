@@ -43,11 +43,13 @@ Ba nhãn hợp lệ:
                  số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
                  lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
                  nghỉ phép hiện có, ngày lễ trên lịch công ty, một khoảng
-                 ngày cụ thể thì mất mấy ngày phép.
+                 ngày cụ thể thì mất mấy ngày phép, một ngày, một dịp lễ,
+                 ngày nghỉ bù hay ngày cuối tuần có bị trừ phép không.
                  Ví dụ: "tôi còn mấy ngày phép", "tạo đơn nghỉ thứ hai",
                  "đơn của tôi duyệt chưa", "mai nhóm mình ai vắng mặt",
                  "sắp tới được nghỉ lễ ngày nào", "Tết 2027 nghỉ mấy ngày",
                  "nghỉ từ 31/12 đến 04/01 thì mất mấy ngày phép", "liệt kê các loại phép",
+                 "nghỉ ngày 01/01 có bị trừ phép năm không", "nghỉ Tết có mất phép không",
                  "có nên duyệt đơn của An không", "từ chối đơn của An giúp tôi".
 - out_of_scope : mọi chủ đề khác, kể cả lương, hợp đồng, kỷ luật.
 
@@ -56,8 +58,8 @@ data_action và đặt confidence dưới 0.8 để hệ thống chạy thêm nh
 Có thể có phần "Hội thoại trước đó:". Chỉ dùng phần đó để hiểu câu nối tiếp, và chỉ phân loại câu nằm sau
 dòng "Câu cần phân loại:". Câu trả lời ngắn cho điều trợ lý vừa hỏi ("phép năm", "thứ hai", "đúng rồi")
 hoặc câu hỏi tiếp ("thế còn tháng sau?") nhận nhãn của việc đang nói tới. Câu chỉ xin nghỉ, chọn loại
-phép hay nêu ngày thì không có yếu tố quy định, confidence từ 0.8 trở lên. Câu mới chuyển sang chủ đề
-khác thì phân loại theo chủ đề mới.
+phép, nêu ngày hay hỏi ngày lễ có bị trừ phép không thì không có yếu tố quy định, confidence từ 0.8 trở
+lên. Câu mới chuyển sang chủ đề khác thì phân loại theo chủ đề mới.
 Không giải thích. Không thêm chữ nào ngoài JSON."""
 
 

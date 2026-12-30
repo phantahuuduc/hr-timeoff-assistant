@@ -18,6 +18,7 @@ from .leave_rules.vn_holidays import (
     statutory_holidays,
 )
 
+COMPENSATORY_PREFIX = "Nghỉ bù "
 YEARS_AHEAD = 2  # đơn xin nghỉ hiếm khi xa hơn; mỗi ngày hệ thống tự nạp thêm khi sang năm mới
 _LONGEST_WEEKLY_REST = 3  # xa hơn thì không thể là cùng một đợt nghỉ, khỏi hỏi lịch
 # Các phương án Nhà nước thường chọn. Ngày nào có trong mọi phương án thì chắc chắn được nghỉ dù chưa có thông báo.
@@ -98,9 +99,30 @@ def consecutive_periods(holidays: Iterable, is_free: Callable[[date, date], bool
         else:
             groups.append([holiday])
     return [HolidayPeriod(
-        ", ".join(dict.fromkeys(h.name.split(" (")[0].removeprefix("Nghỉ bù ") for h in group)),
+        ", ".join(dict.fromkeys(h.name.split(" (")[0].removeprefix(COMPENSATORY_PREFIX) for h in group)),
         group[0].date_from, max(h.date_to for h in group),
     ) for group in groups if len(group) > 1]
+
+
+def year_totals(holidays: Iterable, first: date, last: date, today: date) -> list[dict]:
+    """Số ngày lễ và số ngày nghỉ bù của từng năm nằm trọn trong khoảng tra. Đếm theo ngày, không theo dòng: Tết là một
+    dòng nhưng năm ngày, để mô hình tự đếm thì "năm 2027 nghỉ lễ mấy ngày" ra 11 thay vì 13."""
+    totals = []
+    for year in range(first.year, last.year + 1):
+        if first > date(year, 1, 1) or last < date(year, 12, 31):
+            continue
+        days: dict[bool, set[date]] = {True: set(), False: set()}
+        for holiday in holidays:
+            for n in range((holiday.date_to - holiday.date_from).days + 1):
+                day = holiday.date_from + timedelta(days=n)
+                if day.year == year:
+                    days[holiday.name.startswith(COMPENSATORY_PREFIX)].add(day)
+        total = {"year": year, "holiday_days": len(days[False]), "compensatory_days": len(days[True] - days[False])}
+        if year > today.year and not is_announced(year):
+            total["note"] = (f"Nhà nước chưa thông báo lịch nghỉ năm {year}. Lịch mới có những ngày chắc chắn được "
+                             "nghỉ, số ngày nghỉ Tết và Quốc khánh còn tăng.")
+        totals.append(total)
+    return totals
 
 
 def _touches(end: date, start: date, is_free: Callable[[date, date], bool]) -> bool:
