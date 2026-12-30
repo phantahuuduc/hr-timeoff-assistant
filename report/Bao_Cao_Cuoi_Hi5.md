@@ -159,7 +159,7 @@ Lời dẫn và câu hỏi cụ thể ở `report/Kich_Ban_Demo_Bao_Ve.md`.
 
 ## 8. Hạn chế đã biết
 
-- **Ngày lễ chỉ tự nạp khi công ty để quốc gia Việt Nam hoặc bỏ trống.** Dữ liệu mẫu của Odoo để United States, nên phải đổi quốc gia trước khi demo. Để quốc gia khác thì hệ thống không nạp, không chặn đơn vào ngày lễ chưa nạp và không cảnh báo.
+- **Ngày lễ chỉ tự nạp khi công ty để quốc gia Việt Nam hoặc bỏ trống.** Dữ liệu mẫu của Odoo để United States, nên phải đổi quốc gia trước khi demo. Để quốc gia khác thì hệ thống không nạp và không chặn đơn vào ngày lễ chưa nạp; trang cài đặt và log có cảnh báo (PR #93).
 - **Quy chế mẫu lệch với lịch hệ thống:** Điều 8.3 ghi Quốc khánh nghỉ 01/9 và 02/9, lịch 2027 trong hệ thống là 02/9 và 03/9.
 - **Chưa hỗ trợ** nghỉ nửa ngày, nghỉ theo giờ và tệp PDF.
 - **Phụ thuộc DeepSeek.** Khi dịch vụ lỗi, trợ lý thử lại trong 20 giây rồi trả câu dự phòng; nghiệp vụ nghỉ phép gốc vẫn chạy.
