@@ -15,7 +15,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
-from .name_context import RELATIVE, without_reason
+from .name_context import PERSON_BY_ROLE, RELATIVE, without_reason
 
 _WORD = r"[^\W\d_]+"
 _TITLE = r"(?:anh|chị|em|bạn|cô|chú|bác|ông|bà|sếp|nhân viên|đồng nghiệp)"
@@ -29,12 +29,20 @@ _WANTS = re.compile(
 # nghiệp biết", "cho cả phòng đi chơi" không bị nhận nhầm. Người thân thì không xét: hay là "nghỉ cho con đi khám".
 _FOR_OTHERS = re.compile(
     r"(?<!\w)(?:cho|giúp|hộ|giùm|dùm|thay|giup|ho)\s+(?:các\s+|một\s+|mấy\s+|cac\s+|mot\s+|may\s+)?"
-    r"(?:đồng nghiệp|dong nghiep|sếp|sep|nhân viên|nhan vien|cấp dưới|cap duoi|người khác|nguoi khac"
-    r"|mọi người|moi nguoi|bạn (?:tôi|mình|em)|ban (?:toi|minh)"
+    rf"(?:{PERSON_BY_ROLE}|đồng nghiệp|dong nghiep|nhân viên|nhan vien|cấp dưới|cap duoi|người khác|nguoi khac"
+    r"|mọi người|moi nguoi|bạn (?:tôi|mình|em|cùng phòng|cùng nhóm)|ban (?:toi|minh|cung phong|cung nhom)"
     r"|(?:cả|toàn|ca|toan) (?:phòng|nhóm|team|công ty|phong|nhom|cong ty))"
     r"(?:\s+(?:của\s+|cua\s+)?(?:tôi|mình|em|toi|minh))?"
     r"(?=\s*(?:$|[,.;!?\d]|(?:ngày|từ|hôm|vào|nghỉ|thứ|mai|tuần|nhé|nha|với|đi|giúp|ngay|tu|hom|vao|nghi|thu|tuan|nhe)(?!\w)))",
     re.IGNORECASE)
+# "Sếp muốn nghỉ 25/01, tạo đơn giúp", "tạo đơn nghỉ của trưởng phòng". Chỉ nhận ở đầu câu hay đầu vế: "tôi là quản lý
+# muốn nghỉ" là đơn của người hỏi.
+_OTHERS_WANT = re.compile(
+    rf"(?:^|[,.;!?\n])\s*(?:{PERSON_BY_ROLE}|(?:đồng nghiệp|nhân viên|cấp dưới)\s+(?:của\s+)?(?:tôi|mình|em))"
+    r"\s+(?:đang\s+)?(?:muốn|xin|cần|nhờ|muon|can|nho)\s+(?:[^\W\d_]+\s+){0,3}?(?:nghỉ|nghi)(?!\w)", re.IGNORECASE)
+_THEIR_REQUEST = re.compile(
+    rf"(?<!\w)(?:tạo|lập|làm|tao|lap|lam)\s+(?:[^\W\d_]+\s+){{0,2}}?(?:đơn|don)\s+(?:[^\W\d_]+\s+){{0,4}}?"
+    rf"(?:của|cua)\s+{PERSON_BY_ROLE}(?!\w)", re.IGNORECASE)
 # "gửi đơn 25/01 cho sếp", "báo cho đồng nghiệp": người kia nhận đơn, không phải người nghỉ.
 _HANDS_OVER = re.compile(
     r"(?<!\w)(?:gửi|báo|nhắn|giao|nói|chuyển|trình|nộp|gui|bao|nhan|chuyen|trinh|nop)(?!\w)", re.IGNORECASE)
@@ -70,6 +78,8 @@ def _names_someone(text: str) -> bool:
         return False
     asked = without_reason(text)  # "nghỉ 25/01 để lo đám cưới cho chị Hà" vẫn là đơn của người hỏi
     if any(not _HANDS_OVER.search(asked[:match.start()]) for match in _FOR_OTHERS.finditer(asked)):
+        return True
+    if _OTHERS_WANT.search(asked) or _THEIR_REQUEST.search(asked):
         return True
     if text.isupper():  # viết hoa cả câu thì chữ hoa không nói lên gì
         return False

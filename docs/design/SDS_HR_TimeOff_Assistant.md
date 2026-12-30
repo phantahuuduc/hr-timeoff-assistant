@@ -1440,7 +1440,7 @@ Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`se
 Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi đối chiếu ngày. Cả hai đều xét câu người dùng đã nói, không tin tham số mô hình điền:
 
 - Xin nghỉ nửa ngày hoặc theo giờ thì báo chưa hỗ trợ (`PARTIAL_DAY_NOT_SUPPORTED`), không lập thẻ trọn ngày (HTA-82, `domain/partial_day.py`).
-- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`).
+- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`). Câu trước đó chỉ hỏi số dư hay quy định, như "tôi còn bao nhiêu ngày phép năm", không tính là đã chọn phép năm (HTA-72).
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
@@ -1450,7 +1450,7 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 
 | **Tình huống** | **Xử lý** |
 |---|---|
-| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Nhận cả tên viết thường, không dấu hoặc chỉ gọi tên, nhờ đối chiếu với danh bạ nhân viên. Nhận cả khi không nêu tên: "xin nghỉ cho sếp", "đăng ký nghỉ cho cả phòng". "Gửi đơn cho sếp", "báo cho cả phòng" vẫn là đơn của người hỏi |
+| Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Nhận cả tên viết thường, không dấu hoặc chỉ gọi tên, nhờ đối chiếu với danh bạ nhân viên. Nhận cả khi không nêu tên: "xin nghỉ cho sếp", "đăng ký nghỉ cho cả phòng", "tạo đơn cho trưởng phòng kinh doanh", "giám đốc muốn nghỉ, tạo đơn giúp", "cho anh ấy" (`PERSON_BY_ROLE` trong `domain/name_context.py`). Hỏi "sếp còn mấy ngày phép", "đơn nghỉ của trưởng phòng" cũng bị từ chối như khi nêu tên. "Gửi đơn cho sếp", "báo cho cả phòng" vẫn là đơn của người hỏi |
 | Ngày người dùng nêu không có ngày làm việc nào: "nghỉ 01/01/2027", "30/4 có mất phép không", "nghỉ nửa ngày 01/01" | Tra lịch trước lượt gọi đầu, đưa câu báo ngày lễ và cả đợt nghỉ (`application/holiday_lookup.py`) vào lời dặn, để mô hình báo ngay thay vì hỏi loại phép. Câu nhờ việc của người khác thì không đưa, để từ chối đúng lý do |
 | Hỏi số phép, đơn nghỉ của đồng nghiệp: "an còn mấy ngày phép?" (`domain/people_mention.py`) | Công cụ chỉ đọc dữ liệu của người hỏi thì không chạy, mã `NOT_FOR_SELF`. Chạy sẽ ra số của người đang đăng nhập nhưng câu trả lời đọc như số của người kia |
 | Nêu các ngày rời nhau: "18/01 và 22/01", hoặc hai loại phép: "phép năm 08/03 và nghỉ ốm 09/03" | Hỏi loại phép và ngày của đơn thứ nhất. Gộp thành một khoảng thì xin thừa ngày ở giữa. Chỉ cách nhau ngày nghỉ hằng tuần thì vẫn là một khoảng |
@@ -2320,4 +2320,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.38 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát sau buổi demo: hỏi lại ngày không có trong lịch, hiểu lời đính chính và lời kéo dài đơn (5.4.3); chào hỏi không gọi mô hình (5.2); `get_leave_balance` nói vì sao không có số dư, `check_leave_conflict` trả số dư trước và sau khi nghỉ (5.4.2); loại phép dùng được xét theo khoảng ngày xin nghỉ, `LeavePort.ungranted_types()` (2.1.2). |
 | 1.39 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát trước buổi demo lại: câu hỏi ngày lễ có bị trừ phép không thuộc `data_action` (5.2); tra lịch trước khi gọi mô hình, chặn xin nghỉ hộ không nêu tên (5.4.3); `year_totals` (5.4.2); "Tết dương lịch" hiểu là 01/01; chế độ hỗn hợp không nói ngược phần đã trả lời (5.2). |
 | 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |
-| 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2). |
+| 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2); nhận ra người khác khi chỉ gọi bằng chức danh hay đại từ, câu tra cứu trước đó không tính là đã chọn loại phép (5.4.3). |

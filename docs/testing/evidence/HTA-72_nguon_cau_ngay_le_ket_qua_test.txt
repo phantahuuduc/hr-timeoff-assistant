@@ -6,7 +6,7 @@ Mã: nhánh fix/HTA-72-nguon-cau-ngay-le, tách từ main b93721e (đã có PR 9
 All checks passed!
 
 === 2/4  Test thuần Python ===
-leave_rules: 26 ca đạt. services/tests: 557 ca đạt (trước đó 553).
+leave_rules: 26 ca đạt. services/tests: 558 ca đạt (trước đó 553).
 
 === 3/4  Test trong Odoo 19 ===
 0 failed, 0 error(s) of 371 tests (hai nửa song song: 186 + 185)
@@ -30,3 +30,18 @@ Bộ 50 câu vàng, chấm nguồn theo số Điều: 48/50 đạt, câu chậm 
 Còn lại, không sửa ở đây:
 - Cách hỏi có chữ ngoài danh sách vẫn do mô hình phân loại, có thể trả lời đúng mà không có nguồn như trước.
 - Chưa có tài liệu quy chế trong hệ thống thì câu hỏi chung được báo là chưa có tài liệu (BR-04), không trả lời từ lời dặn.
+
+=== Bổ sung cùng ngày: hai lỗi Đức tìm thấy khi test trên main b93721e ===
+Mỗi câu hỏi trên hai bản chạy cạnh nhau, dữ liệu như nhau: mã main và mã nhánh này. DeepSeek thật.
+- "Tạo đơn nghỉ phép năm cho trưởng phòng ngày 25/01/2027": main ra thẻ đứng tên người hỏi; nhánh này từ chối. Hỏi tiếp
+  "phép năm ngày 25/01/2027" vẫn từ chối. "... cho giám đốc" cũng vậy.
+- "Đơn nghỉ của sếp duyệt chưa?": main trả đơn của chính người hỏi; nhánh này từ chối.
+- "Tôi còn bao nhiêu ngày phép năm?" rồi "Cho tôi xin nghỉ từ 11/01/2027 đến 12/01/2027 vì việc gia đình" trong cùng
+  phiên: main tự lấy Phép năm; nhánh này hỏi lại loại phép. Trả lời "phép năm" thì ra thẻ.
+- Vẫn ra thẻ như cũ: "Kính gửi trưởng phòng, em xin nghỉ...", "... gửi cho trưởng phòng duyệt", "Sếp đồng ý rồi, cho tôi
+  nghỉ...", "Tôi còn mấy ngày phép năm, đủ thì cho tôi nghỉ ngày 28/01/2027".
+- Trưởng phòng hỏi đơn chờ duyệt và ai trong phòng nghỉ: vẫn trả lời.
+Chạy lại sau khi sửa: ruff sạch; 558 và 26 ca Python; 371/371 ca Odoo; 50 câu vàng đạt 48, câu chậm nhất 5,5 giây.
+
+Còn lại: nhờ xin hộ người thân ("cho vợ tôi") không bị chặn, vì không phân biệt được với xin nghỉ để lo cho người thân.
+Thẻ vẫn ghi rõ là đơn của người hỏi và chỉ gửi khi người dùng bấm xác nhận.
