@@ -78,6 +78,10 @@ DAY_OFF_HINT = (
     "Hệ thống đã tra lịch cho khoảng ngày trên: \"{message}\"{whole} Người dùng xin nghỉ, xin nghỉ nửa ngày hay hỏi có "
     "bị trừ phép không thì trả lời ngay theo ý này; không hỏi loại phép, không lập đơn. Hỏi việc khác thì trả lời việc "
     "đó.")
+# Không cho biết thì lúc hỏi lại, mô hình lấy ví dụ một loại công ty không có, như "Nghỉ việc riêng" (HTA-72).
+LEAVE_TYPE_HINT = (
+    "Các loại phép người dùng đang dùng được: {names}. Họ xin nghỉ mà chưa nêu loại phép thì hỏi lại và liệt kê đúng "
+    "các loại này, không tự chọn, không nêu loại khác.")
 WHOLE_HOLIDAY = " Cả dịp này nghỉ {when}; hỏi nghỉ mấy ngày, từ ngày nào thì trả lời đúng như vậy."
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
@@ -127,7 +131,8 @@ class ToolLoop:
         dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
         declarations = self.registry.declarations(self.ctx)
         can_propose = self.registry.can_propose(self.ctx)
-        date_hint = "\n\n".join(filter(None, (dates.prompt_hint(), self._day_off_hint(dates, text))))
+        date_hint = "\n\n".join(filter(None, (
+            self._leave_type_hint() if can_propose else "", dates.prompt_hint(), self._day_off_hint(dates, text))))
         system = build_tools_prompt(self.today, date_hint, declarations=declarations,
                                     can_propose=can_propose, summary=context.summary,
                                     has_history=bool(context.messages))
@@ -290,6 +295,13 @@ class ToolLoop:
             return ""
         message = self._day_off(*span)
         return DAY_OFF_HINT.format(message=message, whole=self._whole_holiday(*span)) if message else ""
+
+    def _leave_type_hint(self) -> str:
+        try:
+            names = [leave_type.name for leave_type in self.ctx.leave.leave_types()]
+        except LeaveCalculatorError:
+            return ""
+        return LEAVE_TYPE_HINT.format(names=", ".join(names)) if names else ""
 
     def _whole_holiday(self, start, end) -> str:
         """Cả dịp nghỉ chứa ngày người dùng nêu. Chỉ biết 30/04 thì câu "30/4 nghỉ đến ngày nào" bị thiếu 03/05."""

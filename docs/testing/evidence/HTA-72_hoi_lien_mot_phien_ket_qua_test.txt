@@ -8,20 +8,22 @@ Lỗi tìm thấy khi chạy cả quy trình test, mỗi vai một phiên liền
    lời, và hiện trước cả câu từ chối, câu hỏi quy chế.
 3. Có lúc trợ lý viết "Anh/chị xem lại đơn nghỉ... rồi bấm xác nhận nếu đúng" mà không có thẻ nào.
 4. Xin nghỉ ngày đã qua: lúc lập thẻ kèm cảnh báo, lúc tự từ chối. Nay luôn lập thẻ, vì có đơn nghỉ ốm nộp sau.
+5. Khi hỏi lại loại phép, trợ lý có lúc lấy ví dụ "Nghỉ việc riêng", loại công ty chưa có. Nay lời dặn có danh sách loại phép thật.
+   Sửa sau cùng. Các kết quả dưới đây là của mã đã có cả năm chỗ sửa, trừ hai mục có ghi rõ.
 
 === 1/5  Kiểm tra mã (ruff) ===
 All checks passed!
 
 === 2/5  Test thuần Python ===
-Bộ leave_rules: 26 ca đạt. Bộ services/tests: 577 ca đạt (thêm 6 ca).
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 578 ca đạt (thêm 7 ca).
 
 === 3/5  Test trong Odoo 19 ===
 0 failed, 0 error(s) of 371 tests (chạy thành hai nửa song song: 186 + 185)
 
 === 4/5  Hỏi DeepSeek thật ===
 - Cả quy trình test nhóm qua Chrome, bấm nút thật, bốn tài khoản, mỗi tài khoản một phiên: 64/64 thao tác đúng.
-- Cả quy trình qua chat/send: 55/55 câu đúng.
-- 8 tình huống nối tiếp, chạy ở 3 tài khoản: gửi xong xin đơn mới, hủy xong xin đơn mới, đổi ngày rồi kéo dài thẻ, nói dần từng
+- Cả quy trình qua chat/send, chạy trước chỗ sửa thứ 5: 55/55 câu đúng.
+- 8 tình huống nối tiếp, chạy trước chỗ sửa thứ 5, ở 3 tài khoản: gửi xong xin đơn mới, hủy xong xin đơn mới, đổi ngày rồi kéo dài thẻ, nói dần từng
   ý, hỏi quy chế giữa chừng, tự xưng rồi hỏi tiếp, ngày đã qua, gửi xong hỏi số dư rồi rút. Luật chọn loại phép, dòng nhắc và thẻ
   đều đúng. Câu "Nghỉ cưới được mấy ngày?" không ra nguồn ở lượt này vì bản sao cơ sở dữ liệu chưa lập chỉ mục quy chế; ở
   bản có chỉ mục thì ra 3 ngày, Điều 5.

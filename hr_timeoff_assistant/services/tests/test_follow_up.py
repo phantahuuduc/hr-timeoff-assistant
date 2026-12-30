@@ -256,6 +256,14 @@ class TestConversation(unittest.TestCase):
                 self.assertIsNotNone(chat.send("phép năm", cid)["pending_action"])
                 self.assertEqual([a["date_from"] for a in self.ran], ["2026-12-28", "2026-12-30"])
 
+    def test_model_knows_the_real_leave_types(self):
+        # HTA-72: từng gợi ý "Nghỉ việc riêng", loại công ty không có.
+        self.leave = FakeLeave(leave_types=[
+            LeaveTypeInfo("Phép năm", "day", True), LeaveTypeInfo("Nghỉ ốm", "day", False)])
+        self.chat("Anh/chị dùng loại phép nào?").send("Cho tôi xin nghỉ ngày 28/12/2026")
+        sent = [kwargs for kind, kwargs in self.llm.calls if kind == "generate"][-1]
+        self.assertIn("đang dùng được: Phép năm, Nghỉ ốm.", sent["system"])
+
     def test_another_request_after_an_unsent_card(self):  # HTA-72
         def after_a_card(text, start, end):
             chat = self.chat(self.prepare(MON, MON), self.prepare(start, end))

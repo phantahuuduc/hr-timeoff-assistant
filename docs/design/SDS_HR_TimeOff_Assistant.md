@@ -1443,6 +1443,7 @@ Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi 
 - Xin nghỉ nửa ngày hoặc theo giờ thì báo chưa hỗ trợ (`PARTIAL_DAY_NOT_SUPPORTED`), không lập thẻ trọn ngày (HTA-82, `domain/partial_day.py`).
 - Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`). Câu trước đó chỉ hỏi số dư hay quy định, như "tôi còn bao nhiêu ngày phép năm", "nghỉ cưới được mấy ngày", "nghỉ cưới có hưởng lương không", không tính là đã chọn loại phép đó (HTA-72).
 - Loại phép của đơn trước không dùng lại cho đơn sau (HTA-72). Chỉ xét các câu từ sau thông báo gần nhất "Đã gửi đơn nghỉ", "Đã tạo đơn nghỉ" hoặc "Đã rút đơn nghỉ" (`REQUEST_DONE`). Thẻ trước chưa gửi hoặc đã hủy mà người dùng xin một đơn khác, có nêu ngày, thì chỉ xét từ sau thẻ đó. Lời sửa thẻ như "đổi sang 13/01", "kéo dài thêm 1 ngày" thì giữ loại phép đã chọn.
+- Lời dặn hệ thống có danh sách tên loại phép người dùng đang dùng được, để câu hỏi lại nêu đúng loại công ty có (HTA-72). Không đọc được danh sách thì bỏ dòng này.
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
@@ -2328,4 +2329,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |
 | 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2); nhận ra người khác khi chỉ gọi bằng chức danh hay đại từ, câu tra cứu trước đó không tính là đã chọn loại phép (5.4.3); câu hỏi chung về đơn chờ duyệt trả đúng đơn chờ người hỏi duyệt (5.4.2). |
 | 1.42 | 30/12/2026 | Đô (vùng 03) | HTA-72: bỏ câu mô hình tự đoán trạng thái đơn khi chưa tra (5.4.3); câu báo vừa gửi đơn gửi lại cho mô hình không kèm trạng thái (5.6). |
-| 1.43 | 30/12/2026 | Đô (vùng 03) | HTA-72, hỏi liền một phiên: loại phép của đơn đã xong không dùng lại cho đơn sau, chặn câu mời xác nhận khi không có thẻ, dòng nhắc sau khi tự xưng tên người khác chỉ hiện một lần và đúng chỗ, ngày đã qua vẫn lập thẻ (5.4.3). |
+| 1.43 | 30/12/2026 | Đô (vùng 03) | HTA-72, hỏi liền một phiên: loại phép của đơn đã xong không dùng lại cho đơn sau, chặn câu mời xác nhận khi không có thẻ, dòng nhắc sau khi tự xưng tên người khác chỉ hiện một lần và đúng chỗ, ngày đã qua vẫn lập thẻ, câu hỏi lại nêu đúng danh sách loại phép (5.4.3). |
