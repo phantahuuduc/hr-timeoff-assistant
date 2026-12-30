@@ -5,7 +5,7 @@ Truy vết: HTA-65 → REQ-LEAVE-03, BR-14, DEC-12 → SRS 1.2.1 (F-08), SDS 5.4
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -19,6 +19,7 @@ from .leave_rules.vn_holidays import (
 )
 
 YEARS_AHEAD = 2  # đơn xin nghỉ hiếm khi xa hơn; mỗi ngày hệ thống tự nạp thêm khi sang năm mới
+_LONGEST_WEEKLY_REST = 3  # xa hơn thì không thể là cùng một đợt nghỉ, khỏi hỏi lịch
 # Các phương án Nhà nước thường chọn. Ngày nào có trong mọi phương án thì chắc chắn được nghỉ dù chưa có thông báo.
 _PLANS = tuple(YearOverride(tet_days_before=before, national_day_extra=extra)
                for before in (1, 2) for extra in ("after", "before"))
@@ -83,6 +84,28 @@ def no_working_day_message(holidays: Iterable) -> str:
     if names:
         return f"Thời gian này anh/chị được nghỉ sẵn ({names}), không cần xin phép và không bị trừ phép."
     return "Khoảng ngày này chỉ có ngày nghỉ hằng tuần nên không cần xin phép. Anh/chị kiểm tra lại ngày giúp nhé."
+
+
+def consecutive_periods(holidays: Iterable, is_free: Callable[[date, date], bool]) -> list[HolidayPeriod]:
+    """Các đợt nghỉ liền nhau gồm nhiều dòng, như Tết và hai ngày nghỉ bù. Python gộp sẵn vì mô hình tự cộng có lúc sai.
+
+    ``holidays``: ngày lễ có ``name``, ``date_from``, ``date_to``. ``is_free``: khoảng xen giữa hai ngày lễ chỉ có ngày
+    nghỉ hằng tuần, như Chủ nhật 02/5 giữa lễ 01/5 và nghỉ bù 03/5. Đợt chỉ có một dòng thì bỏ, dòng đó đã đủ rõ."""
+    groups: list[list] = []
+    for holiday in sorted(holidays, key=lambda h: (h.date_from, h.date_to)):
+        if groups and _touches(max(h.date_to for h in groups[-1]), holiday.date_from, is_free):
+            groups[-1].append(holiday)
+        else:
+            groups.append([holiday])
+    return [HolidayPeriod(
+        ", ".join(dict.fromkeys(h.name.split(" (")[0].removeprefix("Nghỉ bù ") for h in group)),
+        group[0].date_from, max(h.date_to for h in group),
+    ) for group in groups if len(group) > 1]
+
+
+def _touches(end: date, start: date, is_free: Callable[[date, date], bool]) -> bool:
+    first, last = end + timedelta(days=1), start - timedelta(days=1)
+    return first > last or ((last - first).days < _LONGEST_WEEKLY_REST and is_free(first, last))
 
 
 def holiday_periods(year: int, weekly_rest_days: Collection[int], loaded: Collection[date] = ()) -> list[HolidayPeriod]:

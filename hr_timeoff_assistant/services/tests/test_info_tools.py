@@ -54,11 +54,16 @@ class TestGetPublicHolidays(unittest.TestCase):
         victory = PublicHoliday("Ngày Chiến thắng", date(2027, 4, 30), date(2027, 4, 30))
         labour = PublicHoliday("Quốc tế Lao động", date(2027, 5, 1), date(2027, 5, 1))
         instead = PublicHoliday("Nghỉ bù Quốc tế Lao động", date(2027, 5, 3), date(2027, 5, 3))
-        leave = FakeLeave(holidays=[TET, victory, labour, instead])
+        leave = FakeLeave(holidays=[TET, victory, labour, instead], days=0.0)  # Chủ nhật 02/05 không làm việc
         result = self.call(leave, date_from="2027-04-30", date_to="2027-04-30")
         self.assertEqual([h["name"] for h in result["holidays"]], [victory.name])
         self.assertEqual([h["date_from"] for h in result["nearby_holidays"]], ["2027-05-01", "2027-05-03"])
-        self.assertNotIn("nearby_holidays", self.call(leave, date_from="2027-01-01", date_to="2027-01-01"))
+        self.assertEqual(result["consecutive_periods"], [{
+            "name": "Ngày Chiến thắng, Quốc tế Lao động", "date_from": "2027-04-30", "date_to": "2027-05-03",
+            "days": 4}])
+        alone = self.call(leave, date_from="2027-01-01", date_to="2027-01-01")
+        self.assertNotIn("nearby_holidays", alone)
+        self.assertNotIn("consecutive_periods", alone)
 
     def test_range_is_checked_before_asking_odoo(self):
         leave = FakeLeave(holidays=[TET])

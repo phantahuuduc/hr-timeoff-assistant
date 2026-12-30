@@ -19,6 +19,8 @@ Hợp đồng của hàm công cụ:
   (``message`` bỏ trống được nếu mã đã có câu sẵn trong ``tool_loop.ERROR_REPLIES``);
 - công cụ ``requires_confirmation`` trả ``{"pending_action": {"kind": ..., ...}, "answer": "..."}``
   theo SDS 7.4. Không cần xác nhận nữa (ví dụ đơn đã duyệt) thì trả dict thường;
+- công cụ trả dữ liệu của đồng nghiệp hoặc của cả công ty phải khai ``about_others=True``. Không khai thì câu hỏi có
+  tên người khác bị từ chối, vì kết quả luôn là của người đang hỏi (HTA-72);
 - công cụ bắt buộc có ``date_from``, ``date_to`` chỉ chạy khi ngày khớp đúng câu hỏi. Công cụ chỉ
   tra cứu (ngày lễ, lịch nghỉ của nhóm) khai ``exact_dates=False`` để không bị hỏi lại.
 
@@ -87,6 +89,9 @@ class ToolSpec:
     live_data: bool = False
     # Ngày chỉ lấy từ câu đang hỏi. Vừa nói chuyện ngày 14/01 rồi hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn.
     fresh_dates: bool = False
+    # Mặc định công cụ chỉ trả dữ liệu của người đang hỏi, nên câu hỏi về người khác bị từ chối. Chỉ khai True cho công
+    # cụ mà việc của nó là nói về đồng nghiệp hoặc về cả công ty (HTA-72).
+    about_others: bool = False
 
     @property
     def properties(self) -> dict:
@@ -106,12 +111,12 @@ class ToolRegistry:
     def tool(self, name: str, description: str, schema: dict, *, requires_confirmation: bool = False,
              writes_data: bool = False, group: str | None = None, expose_to_model: bool = True,
              exact_dates: bool = True, direct_answer: bool = False, live_data: bool = False,
-             fresh_dates: bool = False):
+             fresh_dates: bool = False, about_others: bool = False):
         """Decorator đăng ký. Khai báo sai thì ném ``ValueError`` ngay khi nạp module."""
         def decorator(fn):
             spec = ToolSpec(name, (description or "").strip(), copy.deepcopy(schema), fn,
                             requires_confirmation, writes_data, group, expose_to_model, exact_dates,
-                            direct_answer, live_data, fresh_dates)
+                            direct_answer, live_data, fresh_dates, about_others)
             self._check_spec(spec)
             self._tools[name] = spec
             return fn

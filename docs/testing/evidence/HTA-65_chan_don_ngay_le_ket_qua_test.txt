@@ -32,3 +32,13 @@ Gộp thử với nhánh sửa HTA-72 cùng ngày: 358/358 ca Odoo đạt, 502 c
 
 Bổ sung 30/12/2026: "Lễ 30/4 năm 2027 nghỉ mấy ngày?" trước chỉ kể 30/04. Sau khi sửa, kể đủ 30/04, 01/05 và ngày nghỉ
 bù 03/05/2027. "Quốc khánh 2027 nghỉ mấy ngày?" trả đúng 02/09 và 03/09.
+
+Sau khi gộp main có #77, #88 và #89 (30/12/2026):
+- Hỏi lại DeepSeek thật thì "Tết 2027 nghỉ mấy ngày?" có 1 trong 22 lượt trả lời nghỉ đến 11/02, đúng ra là 10/02: công cụ
+  trả ba dòng rời (04–08/02, 09/02, 10/02) và mô hình tự cộng sai. Nay get_public_holidays trả thêm consecutive_periods,
+  Python cộng sẵn cả nghỉ bù và Chủ nhật xen giữa (30/04–03/05/2027 là 4 ngày).
+- Sau khi sửa: ba câu hỏi về Tết 2027, mỗi câu 20 lượt, 60/60 lượt đúng 04/02–10/02, 7 ngày. Năm câu về 30/4, Quốc khánh,
+  Giỗ Tổ, Tết Dương lịch 2028, mỗi câu 6 lượt, 30/30 lượt đúng.
+- 21 tình huống trộn ngày lễ, tên người khác và rút đơn, mỗi tình huống hai lượt: đơn ngày lễ, đơn cho người khác, câu tự
+  xưng và câu nhờ rút đơn đồng nghiệp đều bị từ chối.
+- 524 + 26 ca Python, 369/369 ca Odoo đạt.

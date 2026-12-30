@@ -1,4 +1,4 @@
-"""Cổng: ghi đơn nghỉ của chính người đang bấm nút (HTA-24, SDS 2.1.2, 2.4; BR-02).
+"""Cổng: ghi đơn nghỉ của chính người đang bấm nút (HTA-24, HTA-25, SDS 2.1.2, 2.4; BR-02).
 
 Tách khỏi ``LeavePort`` và không đưa vào ``ToolContext``: công cụ, tức là mô hình, không có đường nào chạm
 tới lệnh ghi. Chỉ ``LeaveRequestService`` dùng cổng này.
@@ -20,7 +20,7 @@ class CreatedLeave:
 
 
 class LeaveRefused(Exception):
-    """Hệ thống nghỉ phép không nhận đơn. Không mang câu báo lỗi gốc: câu đó có thể chứa họ tên và
+    """Hệ thống nghỉ phép không nhận đơn, hoặc không cho rút. Không mang câu báo lỗi gốc: câu đó có thể chứa họ tên và
     theo ngôn ngữ của người dùng, nên lõi tự xác định nguyên nhân."""
 
     def __init__(self, mandatory_day: bool = False):
@@ -35,6 +35,12 @@ class LeaveWriter(ABC):
 
         Hệ thống từ chối: ``LeaveRefused``. Loại phép không còn dùng được hoặc người hỏi chưa có hồ sơ
         nhân viên: ``LeaveCalculatorError``."""
+
+    @abstractmethod
+    def withdraw(self, leave_id: int) -> None:
+        """Xóa đơn bằng quyền người bấm nút. Nơi gọi đã kiểm tra đơn là của họ.
+
+        Hệ thống không cho xóa: ``LeaveRefused``, đơn còn nguyên."""
 
     @abstractmethod
     def url(self, leave_id: int) -> str:

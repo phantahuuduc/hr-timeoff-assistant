@@ -67,6 +67,11 @@ class TestVietnamHolidays(AssistantCase):
         self.assertEqual([(h.date_from, h.date_to) for h in found], [
             (date(2027, 2, 4), date(2027, 2, 8)), (date(2027, 2, 9), date(2027, 2, 9)),
             (date(2027, 2, 10), date(2027, 2, 10))])
+        for asked, start, end, days in (("2027-02-04", "2027-02-04", "2027-02-10", 7),
+                                        ("2027-04-30", "2027-04-30", "2027-05-03", 4)):
+            out = call_tool(self.env(user=self.user_a), "get_public_holidays", date_from=asked, date_to=asked)
+            [period] = out["consecutive_periods"]
+            self.assertEqual((period["date_from"], period["date_to"], period["days"]), (start, end, days))
 
     def test_running_again_adds_nothing(self):
         self._load()
