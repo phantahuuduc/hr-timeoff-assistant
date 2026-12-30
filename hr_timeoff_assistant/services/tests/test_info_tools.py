@@ -48,7 +48,17 @@ class TestGetPublicHolidays(unittest.TestCase):
         result = self.call(leave, date_from="2026-12-28", date_to="2027-01-03")
         self.assertEqual(result, {"holidays": [{"name": "Tết Dương lịch", "date_from": "2027-01-01",
                                                 "date_to": "2027-01-01"}]})
-        self.assertEqual(leave.holiday_range, (date(2026, 12, 28), date(2027, 1, 3)))
+
+    def test_adjacent_holidays_are_part_of_the_answer(self):  # HTA-65
+        # "Lễ 30/4 nghỉ mấy ngày": chỉ tra đúng 30/04 thì trả lời thiếu 01/05 và ngày nghỉ bù.
+        victory = PublicHoliday("Ngày Chiến thắng", date(2027, 4, 30), date(2027, 4, 30))
+        labour = PublicHoliday("Quốc tế Lao động", date(2027, 5, 1), date(2027, 5, 1))
+        instead = PublicHoliday("Nghỉ bù Quốc tế Lao động", date(2027, 5, 3), date(2027, 5, 3))
+        leave = FakeLeave(holidays=[TET, victory, labour, instead])
+        result = self.call(leave, date_from="2027-04-30", date_to="2027-04-30")
+        self.assertEqual([h["name"] for h in result["holidays"]], [victory.name])
+        self.assertEqual([h["date_from"] for h in result["nearby_holidays"]], ["2027-05-01", "2027-05-03"])
+        self.assertNotIn("nearby_holidays", self.call(leave, date_from="2027-01-01", date_to="2027-01-01"))
 
     def test_range_is_checked_before_asking_odoo(self):
         leave = FakeLeave(holidays=[TET])

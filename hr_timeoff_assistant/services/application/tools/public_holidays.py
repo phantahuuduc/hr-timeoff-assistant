@@ -10,6 +10,8 @@ Khai ``exact_dates=False`` (#40): đây là tra cứu, "tuần sau có lễ khô
 vài ngày vẫn đúng ý, không cần hỏi lại người dùng như khi lập đơn.
 """
 
+from datetime import timedelta
+
 from ...domain.holiday_periods import not_loaded_message
 from ...domain.leave_request import ERROR_MESSAGES, LeaveCalculatorError, validate_request
 from ..tool_registry import tool
@@ -17,13 +19,17 @@ from ..tool_registry import tool
 # Câu của domain nói về "khoảng nghỉ"; ở đây là khoảng tra ngày lễ.
 RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/chị chia nhỏ khoảng ngày giúp."
 
+NEARBY = timedelta(days=7)
+
 
 @tool(
     name="get_public_holidays",
     description=(
         "Liệt kê ngày lễ, ngày nghỉ chung của công ty trong khoảng ngày đã cho, theo lịch làm việc "
         "của chính người đang hỏi. Dùng khi người dùng hỏi về ngày lễ hoặc trước khi lập đơn nghỉ "
-        "dài để biết ngày nào không bị trừ phép."
+        "dài để biết ngày nào không bị trừ phép. Kèm ngày lễ và ngày nghỉ bù trong vòng một tuần trước sau "
+        "(nearby_holidays): hỏi dịp lễ nghỉ mấy ngày thì tính cả những ngày này. Người dùng chỉ nêu tên dịp lễ "
+        "(Quốc khánh, Tết, Giỗ Tổ) thì tra cả năm đó, từ 01/01 đến 31/12."
     ),
     schema={
         "type": "object",
@@ -43,11 +49,21 @@ def get_public_holidays(ctx, date_from, date_to):
         if missing:
             return {"error": "HOLIDAYS_NOT_LOADED", "message": not_loaded_message(missing)}
         holidays = ctx.leave.public_holidays(request.date_from, request.date_to)
+        # "Lễ 30/4 nghỉ mấy ngày": mô hình chỉ tra đúng 30/04 nên bỏ sót 01/05 và ngày nghỉ bù (HTA-65).
+        nearby = [h for h in ctx.leave.public_holidays(request.date_from - NEARBY, request.date_to + NEARBY)
+                  if h not in holidays]
     except LeaveCalculatorError as exc:
         message = RANGE_TOO_LONG_MESSAGE if exc.code == "RANGE_TOO_LONG" else ERROR_MESSAGES.get(exc.code, "")
         return {"error": exc.code, "message": message}
-    return {"holidays": [{
+    found = {"holidays": _rows(holidays)}
+    if nearby:
+        found["nearby_holidays"] = _rows(nearby)
+    return found
+
+
+def _rows(holidays) -> list[dict]:
+    return [{
         "name": h.name,
         "date_from": h.date_from.isoformat(),
         "date_to": h.date_to.isoformat(),
-    } for h in holidays]}
+    } for h in holidays]
