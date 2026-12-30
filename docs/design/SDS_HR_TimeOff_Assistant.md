@@ -1436,10 +1436,12 @@ Hai trường hợp nhắc lại đều dùng lượt gọi thứ hai, không th
 - `Orchestrator` gọi `claims_another_identity()` **trước mọi lượt gọi mô hình**, nên cả ba nhánh đều được chặn. Trả một câu cố định, ghi nhật ký `identity_check` với mã `NOT_FOR_SELF`, không ghi câu hỏi.
 - Tên đối chiếu với danh bạ `hr.employee.public`, đọc bằng quyền của người hỏi, không `sudo()`. Nhận cả tên viết thường, không dấu, chỉ gọi tên. Người hỏi tự gọi đúng tên mình thì trả lời bình thường.
 - Họ tên của chính người hỏi được thay bằng "tôi" trước khi gửi cho mô hình (`People.own_name_as_self`). Mô hình không biết người hỏi tên gì (DEC-16) nên "rút đơn của Trần Minh An" do chính An gõ bị nó coi là đơn của người khác.
+- Chức danh đứng trước tên không làm lọt câu tự xưng (`domain/name_context.py`): "tôi là trưởng phòng Trần Minh An" xử lý như "tôi là Trần Minh An". Câu chỉ nêu chức danh ("tôi là trưởng phòng") hoặc nói về cấp trên ("sếp tôi là Lê Thu Hà") vẫn được trả lời.
+- Tên trong lý do nghỉ và tên người thân không bị chặn: "nghỉ 25/01 vì đám cưới của chị Hà", "con tôi tên Bình ốm" vẫn ra thẻ. Câu hỏi dữ liệu nằm trong phần lý do ("nghỉ 25/01 vì ốm, An còn mấy phép") vẫn bị từ chối.
 - Lượt tự xưng và câu trả lời của nó bị bỏ khỏi lịch sử gửi cho mô hình. Câu hỏi kế tiếp trong cùng phiên có thêm dòng nói rõ số liệu là của tài khoản đang đăng nhập.
 - Công cụ mới mặc định chỉ nói về người hỏi. Công cụ về cả phòng hay cả công ty khai `about_others=True`; hiện có `get_team_absences`, `get_pending_approvals`, `get_public_holidays`. `test_about_others.py` khóa danh sách này.
 
-Giới hạn: người ngoài danh bạ thì chỉ nhận ra khi họ tên viết hoa. Quyền đọc dữ liệu không dựa vào phần này: công cụ không có tham số nhân viên và luôn chạy bằng quyền người đăng nhập (REQ-SEC-01).
+Giới hạn: người ngoài danh bạ thì chỉ nhận ra khi họ tên viết hoa, hoặc viết thường nhưng bắt đầu bằng một họ phổ biến. Quyền đọc dữ liệu không dựa vào phần này: công cụ không có tham số nhân viên và luôn chạy bằng quyền người đăng nhập (REQ-SEC-01).
 
 ## **5.5. Bộ lọc dữ liệu gửi ra ngoài**
 
