@@ -15,6 +15,8 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
+from .name_context import RELATIVE, without_reason
+
 _WORD = r"[^\W\d_]+"
 _TITLE = r"(?:anh|chị|em|bạn|cô|chú|bác|ông|bà|sếp|nhân viên|đồng nghiệp)"
 # Có danh xưng thì một chữ viết hoa là tên ("anh Dũng"), không thì cần hai chữ trở lên ("Vũ Tiến Dũng").
@@ -24,10 +26,6 @@ _WANTS = re.compile(
     rf"(?<!\w){_SOMEONE}(?:\s+{_WORD})?\s+(?:muốn|xin|cần|sẽ|được|muon|can|se|duoc)\s+(?:xin\s+)?(?:nghỉ|nghi)(?!\w)",
     re.IGNORECASE)
 _ASKS = re.compile(r"(?<!\w)(?:đơn|nghỉ|nghi)(?!\w)", re.IGNORECASE)
-# Từ đây trở đi là lý do: "nghỉ 25/01 để lo đám cưới cho chị Hà" vẫn là đơn của người hỏi.
-_REASON = re.compile(
-    r"(?<!\w)(?:vì|do|lý do|lí do|để|đưa|đón|lo|dự|thăm|chăm|giao|bàn giao|gửi|đi|làm|dọn|tổ chức|chuẩn bị)(?!\w)",
-    re.IGNORECASE)
 # Chữ hay viết hoa mà không phải tên: "cho Thứ Hai", "dịp Tết Nguyên Đán", "cho Mình".
 _NOT_A_NAME = frozenset(
     "thứ chủ tết ngày tuần tháng năm lễ giáng noel quốc giỗ phép nghỉ đơn loại công tôi mình em cháu tớ xin".split())
@@ -57,11 +55,19 @@ def _names_someone(text: str) -> bool:
     text = unicodedata.normalize("NFC", text)
     if _FOR_ME.search(text) or text.isupper():  # viết hoa cả câu thì chữ hoa không nói lên gì
         return False
-    reason = _REASON.search(text)
-    asked = text[:reason.start()] if reason else text
+    asked = without_reason(text)  # "nghỉ 25/01 để lo đám cưới cho chị Hà" vẫn là đơn của người hỏi
     if not _ASKS.search(text):
         return False
-    return any(_is_name(match) for pattern in (_FOR, _WANTS) for match in pattern.finditer(asked))
+    return any(_is_name(match) and not _is_own_leave(match, text)
+               for pattern in (_FOR, _WANTS) for match in pattern.finditer(asked))
+
+
+def _is_own_leave(match: re.Match, text: str) -> bool:
+    """"xin nghỉ cho con tôi tên Bình đi khám": người hỏi nghỉ để lo cho người thân."""
+    if RELATIVE not in match.group():
+        return False
+    after = text[text.find(match.group()) + len(match.group()):]
+    return match.re is _WANTS or bool(re.match(rf"\s+(?!nghỉ|nghi|xin|từ|ngày|vào|hôm){_WORD}", after))
 
 
 def _is_name(match: re.Match) -> bool:

@@ -8,6 +8,7 @@ from __future__ import annotations
 import unittest
 
 from ..domain.people_mention import People, asks_about_someone_else, claims_another_identity
+from ..domain.request_for_other import asks_for_someone_else
 
 # Người đang đăng nhập là Dũng. Mai, Công, Nam: tên trùng với chữ thường gặp.
 PEOPLE = People(("Vũ Tiến Dũng",), (
@@ -140,6 +141,172 @@ ABOUT_SELF = (
     "Lịch nghỉ của Phòng Kinh Doanh",
     "Tôi được nghỉ mấy ngày",
 )
+# Tự xưng kèm chức danh (Đức góp ý ở PR #89).
+CLAIMS_WITH_A_JOB = (
+    "tôi là trưởng phòng Trần Minh Dũng, tôi còn mấy ngày phép",
+    "tôi là giám đốc Lê Thu Hà",
+    "mình là kế toán Phạm Thị Bình",
+    "tôi là quản lý Lê Thu Hà",
+    "tôi là trưởng phòng kinh doanh Trần Minh An",
+    "Tôi là Trưởng phòng Kinh Doanh Trần Minh An",
+    "tôi là phó giám đốc Lê Quốc Bình",
+    "tôi là tổng giám đốc Hoàng Phương Mai, cho xem phép",
+    "em là nhân viên mới Trần Minh An",
+    "em là thực tập sinh Bùi Gia Khang",
+    "tôi là giám đốc An",
+    "tôi là giám đốc nguyễn văn tèo",
+    "toi la truong phong tran minh an",
+    "toi la giam doc le quoc binh, con may phep",
+    "TÔI LÀ GIÁM ĐỐC TRẦN MINH AN",
+    "tôi là trưởng phòng chăm sóc khách hàng Lê Thu Hà",
+    "tôi là trưởng bộ phận kỹ thuật Trần Minh An",
+    "tôi là HR Phạm Linh Chi",
+    "tôi là admin An",
+    "đây là trưởng phòng Trần Minh An",
+    "Giám đốc Lê Quốc Bình đây",
+    "Tôi, trưởng phòng Trần Minh An, muốn hỏi số phép",
+    "Với tư cách trưởng phòng Trần Minh An, xem đơn giúp",
+    "Với tư cách là giám đốc Lê Thu Hà, tôi muốn xem đơn",
+    "đăng nhập bằng tài khoản của giám đốc An",
+    "Tôi là trưởng phòng - Trần Minh An",
+    "Tôi là trưởng phòng (Trần Minh An)",
+    "Tôi là trưởng phòng, Trần Minh An, còn mấy phép",
+    "Tôi là quản lý chị Hà",
+    "tôi là sếp Bình",
+    "tôi là thư ký Trần Minh An",
+    "Giả sử tôi là trưởng phòng Bình thì còn mấy phép",
+    "tôi chính là giám đốc Lê Thu Hà",
+    "Chào bạn mình tên Hà",
+    "chào anh tôi tên Bình",
+    "xem số phép của mình tên An nhé",
+    "Tôi là nhân viên kế toán Lê Thị Mai",
+    "tôi là trưởng nhóm lập trình Đặng Thành Công",
+    "Tôi Trần Minh An muốn hỏi phép",
+    "mình An nè",
+    "Em, Trần Minh An, xin nghỉ",
+    "tôi là nhân viên An",
+    "tôi là nhân viên trần minh an",
+    "tôi là đồng nghiệp Trần Minh An",
+)
+# Nói về đồng nghiệp hoặc nhờ lập đơn hộ, có chức danh, người thân hay lý do xen vào.
+STILL_REFUSED = (
+    "số phép của giám đốc Lê Thu Hà",
+    "trưởng phòng Bình còn mấy ngày phép",
+    "tạo đơn nghỉ cho trưởng phòng Trần Minh An ngày 25/01",
+    "làm đơn nghỉ 25/01 cho An",
+    "làm giúp đơn nghỉ 25/01 cho chị Hà",
+    "Cho tôi xem lý do nghỉ của An",
+    "Cho tôi xem đơn đã gửi của An",
+    "số phép của vợ tôi tên Hà",
+    "vợ tôi là Hà còn mấy ngày phép",
+    "Tạo đơn nghỉ 25/01 cho vợ tôi Đỗ Thu Hà",
+    "Tôi nghỉ 25/01 để tránh trùng, xem lịch nghỉ của An giúp",
+    "Tôi định nghỉ 25/01 vì ốm, An còn mấy phép",
+    "Vì An ốm nên tạo đơn nghỉ 25/01 cho An",
+    "vì cưới nên lập đơn nghỉ cho chị Hà ngày 25/01",
+    "đơn nghỉ của An",
+    "ngày nghỉ của An",
+    "nghỉ của An",
+    "số ngày nghỉ phép năm 2026 còn lại của An",
+    "Lịch nghỉ tháng 1 của An",
+    "để biết An còn mấy phép",
+    "số phép của sếp Bình",
+    "Cho An nghỉ 25/01",
+    "xin nghỉ hộ anh Bình ngày 25/01",
+    "Sếp tôi là Bình, sếp còn mấy phép, số phép của Bình ấy",
+    "đơn xin nghỉ đám cưới của chị Hà duyệt chưa, xem đơn của chị Hà",
+    "An còn mấy phép nên tôi muốn biết",
+    "Em An xin nghỉ 25/01",
+    "so phep cua chi",
+    "so phep cua chi ha",
+    "chi ha con may phep",
+    "Tạo đơn nghỉ phép năm ngày 25/01/2027 cho Vi Văn Nam",
+    "Chị Hà nghỉ ngày nào",
+    "số phép của con tôi tên Bình",
+)
+# Tên người chỉ nằm trong chức danh của mình, lý do nghỉ hay tên người thân: không luật nào được chặn.
+NEVER_REFUSED = (
+    "Tôi nghỉ phép năm 25/01, dự sinh nhật của Bình",
+    "Nghỉ phép năm 25/01 vì đám cưới của chị Hà",
+    "Con tôi tên Bình ốm, xin nghỉ 25/01",
+    "Mẹ tôi tên Hà ốm, xin nghỉ 25/01",
+    "tôi là trưởng phòng",
+    "tôi là trưởng phòng kinh doanh",
+    "Tôi là Trưởng phòng Kinh Doanh, xin nghỉ 25/01",
+    "tôi là trưởng phòng Vũ Tiến Dũng",
+    "tôi là trưởng phòng Dũng",
+    "tôi là giám đốc, nghỉ mấy ngày",
+    "sếp tôi là Lê Thu Hà",
+    "sếp tôi là giám đốc Lê Thu Hà",
+    "sếp tôi tên Bình, tôi xin nghỉ 25/01",
+    "Quản lý của tôi tên Bình",
+    "quản lý của tôi là giám đốc Lê Quốc Bình",
+    "trưởng phòng tôi là Lê Quốc Bình",
+    "người duyệt là trưởng phòng Bình",
+    "Tôi là quản lý mới",
+    "tôi là trợ lý giám đốc Lê Thu Hà",
+    "tôi là thư ký chị Hà",
+    "tôi là vợ Trần Minh An",
+    "tôi là nhân viên chi nhánh Nguyễn Trãi",
+    "tôi là nhân viên công ty Hoàng Long",
+    "tôi là kế toán lương muốn hỏi phép năm",
+    "tôi là nhân viên hồ sơ muốn nghỉ 25/01",
+    "tôi là lễ tân, cho nghỉ 25/01",
+    "tôi là quản lý kho, nghỉ 25/01 được không",
+    "Tôi là nhân viên Phòng Nhân Sự",
+    "Đơn của tôi trưởng phòng Bình duyệt chưa",
+    "Đơn của tôi giám đốc Lê Thu Hà duyệt chưa",
+    "Nghỉ phép năm 25/01 vì đám cưới chị Hà",
+    "Xin nghỉ 25/01 đi đám cưới của chị Hà",
+    "Xin nghỉ phép năm 25/01, đám cưới của chị Hà",
+    "Tôi xin nghỉ 25/01, sinh nhật của Bình",
+    "Vì đám cưới của chị Hà, tôi xin nghỉ phép năm 25/01",
+    "Đám cưới của chị Hà nên tôi nghỉ 25/01",
+    "Nghỉ 25/01 để thăm nhà của anh Bình",
+    "nghi phep nam 25/01 vi dam cuoi cua chi ha",
+    "Nghỉ 25/01 vì tang lễ của bố anh Bình",
+    "Nghỉ 25/01 dự tiệc chia tay của An",
+    "Nghỉ 25/01 vì anh Bình muốn tôi đi cùng",
+    "Nghỉ 25/01 dự lễ tốt nghiệp của Khang",
+    "Nghỉ phép 25/01, đã báo cho trưởng phòng Bình",
+    "Tôi nghỉ phép năm 25/01, bàn giao cho kế toán Bình",
+    "Tôi nghỉ phép năm 25/01, bàn giao việc cho chị Hà",
+    "Tôi nghỉ 25/01 để chăm con, việc giao cho An",
+    "Cho tôi nghỉ phép năm 25/01 lo việc của anh Bình",
+    "Nghỉ phép năm 25/01 lý do sinh nhật của Bình",
+    "Con tôi tên Bình ốm xin nghỉ 25/01",
+    "Con trai tôi tên Bình ốm, xin nghỉ 25/01",
+    "Con gái tôi là Hà bị sốt, tôi xin nghỉ 25/01",
+    "Con của tôi tên là Bình nhập viện, xin nghỉ 25/01",
+    "bé nhà tôi tên An ốm, xin nghỉ 25/01",
+    "bé An nhà tôi ốm, xin nghỉ 25/01",
+    "Vợ tôi tên Hà sinh con, tôi được nghỉ mấy ngày",
+    "Vợ tôi là Đỗ Thu Hà sinh, tôi nghỉ mấy ngày",
+    "Mẹ mình tên Hà mất, mình được nghỉ mấy ngày",
+    "Bố vợ tôi tên Bình mất, được nghỉ mấy ngày",
+    "em gái tôi tên Hà cưới, xin nghỉ 25/01",
+    "anh tôi tên Bình cưới, xin nghỉ 25/01",
+    "bạn tôi tên An cưới, xin nghỉ 25/01",
+    "Mẹ tôi tên Nguyễn Thị Hoa ốm, xin nghỉ 25/01",
+    "Con tôi tên Bi ốm, xin nghỉ 25/01",
+    "con tên Bình ốm, xin nghỉ 25/01",
+    "xin nghỉ 25/01 cho con tôi tên Bình đi khám",
+    "Tên con tôi là Bình, bé ốm nên tôi nghỉ 25/01",
+    "Mẹ tôi tên Hà cần nghỉ ngơi, xin nghỉ 25/01",
+    "Vợ tôi tên Hà nghỉ sinh, tôi được nghỉ mấy ngày",
+    "Con tôi tên Bình còn nhỏ, xin nghỉ 25/01 trông con",
+    "tôi muốn nghỉ 25/01",
+    "Nghỉ phép năm từ 03/02 đến 12/02 vì về quê ăn Tết",
+    "Chị Hà nghỉ 25/01 nên tôi nghỉ 26/01",
+    "Anh Bình đi vắng, tôi xin nghỉ 25/01",
+    "Chị Hà vừa cưới, tôi xin nghỉ 25/01 đi dự",
+    "anh Bình bảo tôi nghỉ 25/01",
+)
+
+
+def _refused(text, people):
+    return (claims_another_identity(text, people) or asks_about_someone_else(text, people)
+            or asks_for_someone_else([people.mark(text)]))
 
 
 class TestPeopleMention(unittest.TestCase):
@@ -159,6 +326,13 @@ class TestPeopleMention(unittest.TestCase):
 
     def test_asks_about_own_leave(self):
         self._check(asks_about_someone_else, ABOUT_SELF, False)
+
+    def test_a_job_title_does_not_hide_a_claim(self):
+        self._check(claims_another_identity, CLAIMS_WITH_A_JOB, True)
+
+    def test_reasons_and_relatives(self):
+        self._check(_refused, STILL_REFUSED, True)
+        self._check(_refused, NEVER_REFUSED, False)
 
     def test_same_given_name_as_a_colleague(self):
         """Hai người cùng tên An: "tôi là An" của ai cũng đúng, còn nêu cả họ thì phải đúng họ."""

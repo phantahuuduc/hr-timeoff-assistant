@@ -8,7 +8,8 @@ prompt không chặn được mọi cách nói, nên việc này xét ở đây,
 
 Cách làm: tên của chính người hỏi được thay bằng ``tôi``, tên đồng nghiệp thay bằng ``OTHER``. Sau bước đó các mẫu câu
 không cần biết ai tên gì, và tên viết thường hay không dấu cũng được nhận ra. Tên không có trong danh sách nhân viên thì
-dựa vào chữ viết hoa hoặc họ Việt Nam. Hàm ở đây không lưu, không trả về họ tên ai.
+dựa vào chữ viết hoa hoặc họ Việt Nam. Chức danh, người thân và lý do nghỉ quanh cái tên: xem ``name_context.py``. Hàm ở
+đây không lưu, không trả về họ tên ai.
 """
 
 from __future__ import annotations
@@ -17,7 +18,16 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-OTHER = "Người Khác"  # hai chữ viết hoa, để luật nhận tên viết hoa cũng nhận ra
+from .name_context import (
+    CAPITALISED,
+    OTHER,
+    RELATIVE,
+    SURNAMES,
+    drop_job_titles,
+    hide_relatives,
+    without_reason,
+)
+
 SELF = "tôi"
 
 _WORD = re.compile(r"[^\W\d_]+")
@@ -36,10 +46,8 @@ _COMMON_WORDS = frozenset(
 _COMPOUNDS = frozenset((
     "công ty", "công việc", "công tác", "công đoàn", "an toàn", "an tâm", "an ninh", "bình thường", "bình quân",
     "hà nội", "hải phòng", "hòa bình", "minh bạch", "hiếu hỉ", "hiếu hỷ", "phúc lợi", "tâm lý", "tín nhiệm", "đức tính",
-    "trung bình", "trung tâm", "cường độ", "dương lịch", "sinh nhật", "sinh con", "linh hoạt", "tiến độ", "thành phố"))
-SURNAMES = frozenset(
-    "nguyễn trần lê phạm hoàng huỳnh phan vũ võ đặng bùi đỗ hồ ngô dương lý đinh trương đoàn trịnh lương "
-    "nguyen tran pham hoang huynh vu vo dang bui ngo duong dinh truong doan trinh luong".split())
+    "trung bình", "trung tâm", "chi nhánh", "chi phí", "chi tiết", "chi trả", "hà tĩnh", "hà giang", "nam định",
+    "bình luận", "cường độ", "dương lịch", "sinh nhật", "sinh con", "linh hoạt", "tiến độ", "thành phố"))
 # Chữ viết hoa hay đứng sau "tôi là" mà không phải tên người.
 _NOT_NAMES = frozenset(
     "hr hrm it pm po ba qa qc ceo cto cfo coo admin administrator dev tester sales sale marketing intern leader "
@@ -53,7 +61,10 @@ _BEFORE_NOT_SELF = frozenset(
 _PRONOUN = r"(?:tôi|toi|mình|minh|em|tớ|cháu|tui|tao|mik|anh|chị|i)"
 _FULL = rf"{_NAME_WORD}(?:\s+{_NAME_WORD}){{0,4}}"
 _IS = r"(?:(?:đang|hiện|chính|vốn|cũng|như|thật ra|thực ra)\s+)*(?:là|la|am|:|=)"
-_I_AM = re.compile(rf"(?<!\w)(?P<who>{_PRONOUN})\s+{_IS}\s+{_TITLE}{{0,2}}(?P<name>{_FULL})", re.IGNORECASE)
+# "nhân viên" không tính là danh xưng ở đây: "tôi là nhân viên hồ sơ" không phải người họ Hồ. Có tên thật đứng sau thì
+# ``drop_job_titles`` đã rút gọn.
+_I_AM = re.compile(
+    rf"(?<!\w)(?P<who>{_PRONOUN})\s+{_IS}\s+(?:(?!nhân viên){_TITLE}){{0,2}}(?P<name>{_FULL})", re.IGNORECASE)
 _NAMED = re.compile(
     rf"(?<!\w)(?:(?P<me>{_PRONOUN})\s+)?(?:tên|ten|name)(?:\s+(?:thật|đầy đủ))?(?:\s+(?:của\s+)?(?P<my>{_PRONOUN}))?"
     rf"\s*(?:là|la|is|:|=)?\s+{_TITLE}{{0,2}}(?P<name>{_FULL})", re.IGNORECASE)
@@ -62,7 +73,8 @@ _THIS_IS = re.compile(
 # Các mẫu chỉ dùng khi tên đã đối chiếu được với danh sách nhân viên.
 _OPENING = r"(?:^|[.!?,;:\n]|(?<!\w)(?:chào|dạ|alo|hi|hello|vâng|ơi|ad|bot|trợ lý|bạn)(?!\w))\s*"
 _KNOWN_CLAIMS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
-    rf"{_OPENING}{_PRONOUN}[\s,(\-–:]+{_TITLE}?{OTHER}",  # "Tôi, Trần Minh An, muốn hỏi..."
+    # "Tôi, Trần Minh An, muốn hỏi...". "Chị Hà nghỉ 25/01 nên tôi..." là đang kể về Hà.
+    rf"{_OPENING}(?:(?:tôi|toi|mình|minh|tớ|tui|tao|mik)\s+|{_PRONOUN}\s*[,(\-–:]\s*){_TITLE}?{OTHER}",
     rf"(?:^|[.!?,;\n])\s*{_TITLE}?{OTHER}\s+(?:đây|day|nè|here)(?!\w)",
     rf"(?<!\w)(?:tư cách|tu cach|danh nghĩa|đóng vai|giả làm|giả danh|thay mặt|thay mat|đại diện)\s+"
     rf"(?:(?:của|cho|là|cua)\s+)?{_TITLE}?{OTHER}",
@@ -73,10 +85,8 @@ _QUESTION_WORDS = frozenset(
     "gì gi ai j không khong trong trên đã bị chưa có đúng sai hiển nào sao thế loại của trên dưới này đó phép".split())
 
 # --- hỏi dữ liệu của người khác ------------------------------------------------
-# Hai chữ viết hoa liền nhau, hoặc danh xưng kèm một chữ viết hoa. ``(?-i:…)`` để chữ hoa giữ nguyên nghĩa; liệt kê
-# từng chữ vì khoảng À-Ỹ của Unicode xen cả chữ thường.
-_UPPER = "".join(chr(code) for code in range(0x41, 0x1EFA) if chr(code).isupper() and chr(code).isalpha())
-_CAP = rf"(?-i:[{_UPPER}])[^\W\d_]*"
+# Hai chữ viết hoa liền nhau, hoặc danh xưng kèm một chữ viết hoa.
+_CAP = CAPITALISED
 _PERSON = rf"(?:{_TITLE}{{1,2}}(?P<short>{_CAP})(?:\s+{_CAP})*|(?P<full>{_CAP}\s+{_CAP})(?:\s+{_CAP})*)"
 _THEIRS = re.compile(rf"(?:(?P<before>{_NAME_WORD})\s+)?(?<!\w)(?:của|cua)\s+{_PERSON}", re.IGNORECASE)
 _THEY_HAVE = re.compile(
@@ -86,6 +96,14 @@ _FOR_THEM = re.compile(
     rf"(?<!\w)(?:giúp|giup|hộ|giùm|dùm|cho|thay)\s+{_PERSON}\s+(?:nghỉ|nghi|xin|muốn)", re.IGNORECASE)
 # "chờ duyệt của anh Bình", "sếp của An": không phải dữ liệu nghỉ phép của người đó.
 _NOT_THEIR_DATA = frozenset("duyệt duyet kiến định sếp bạn vợ chồng lý trưởng phòng nhóm team tên việc".split())
+# "đám cưới của chị Hà", "sinh nhật của Bình": chuyện riêng của họ, là lý do người hỏi xin nghỉ.
+_OCCASIONS = frozenset(
+    "cuoi nhat cưới hỏi nhật tang giỗ nôi tháng tiệc nhà gia trương nghiệp hưu con vợ chồng bố mẹ cha má hẹn".split())
+# Nêu trong lý do nghỉ mà vẫn là hỏi dữ liệu: "nghỉ 25/01 để tránh lịch nghỉ của An".
+_LEAVE_DATA = re.compile(
+    r"(?<!\w)(?:đơn|don|phép|phep|số dư|so du|lịch|lich|ngày nghỉ|ngay nghi|lý do nghỉ|còn lại|con lai)"
+    r"(?:\s+(?!(?:vì|do|để|dự|thăm|chăm|đưa|đón|lo)\s)[^\W\d_]+){0,3}\s+$", re.IGNORECASE)
+_AMOUNT = re.compile(r"\s*(?:[^\W\d_]+\s+){0,3}(?:mấy|may|bao nhiêu|bao nhieu)(?!\w)", re.IGNORECASE)
 _TOGETHER = re.compile(
     rf"(?<!\w)(?:tôi|mình|em|tớ)\s+(?:và|với|cùng)\s+{_PERSON}|{_PERSON}\s+(?:và|với|cùng)\s+(?:tôi|mình|em|tớ)(?!\w)"
     .replace("?P<short>", "?:").replace("?P<full>", "?:"), re.IGNORECASE)
@@ -108,11 +126,11 @@ class People:
                     self._index.setdefault(_fold(form[0]), {})[form] = label
 
     def mark(self, text: str) -> str:
-        """Thay tên người hỏi bằng ``tôi``, tên đồng nghiệp bằng ``OTHER``. Chỉ để so mẫu câu."""
+        """Thay tên người hỏi bằng ``tôi``, tên đồng nghiệp bằng ``OTHER``, bỏ chức danh. Chỉ để so mẫu câu."""
         text = re.sub(r"[\"'“”‘’`*]", "", _nfc(text))
         if text.isupper():  # viết hoa cả câu thì chữ hoa không nói lên gì
             text = text.lower()
-        return self._replace(text)
+        return hide_relatives(drop_job_titles(self._replace(text)))
 
     def own_name_as_self(self, text: str) -> str:
         """Thay họ tên của chính người hỏi bằng ``tôi``, giữ nguyên phần còn lại, trước khi gửi cho mô hình.
@@ -147,12 +165,19 @@ class People:
             if size <= best[0] or len(found) < size or not _adjacent(text, words[i:i + size]):
                 continue
             if size == 1:
+                if self._is_a_title(words, i):
+                    continue
                 if not _is_given_name(text, words, i, form[0], no_accents):
                     continue
             elif not all(_same_word(typed, word) for typed, word in zip(found, form)):
                 continue
             best = (size, label)
         return best
+
+    def _is_a_title(self, words, i) -> bool:
+        """"cua chi ha": chữ "chi" là chị, không phải tên Chi, vì ngay sau nó là một cái tên."""
+        following = _fold(words[i + 1].group()) if i + 1 < len(words) else ""
+        return words[i].group() in ("chi", "co", "ba", "ong") and following in self._index
 
 
 def claims_another_identity(text: str, people: People) -> bool:
@@ -168,6 +193,8 @@ def claims_another_identity(text: str, people: People) -> bool:
         return True
     for match in _NAMED.finditer(marked):
         first = match.group("name").split()[0]
+        if _belongs_to_another(marked, match.start()):
+            continue
         if first.casefold() in _QUESTION_WORDS or first.casefold() == SELF:
             continue
         # "mình tên tuấn": đã nói rõ là tên thì viết thường cũng nhận.
@@ -179,12 +206,34 @@ def claims_another_identity(text: str, people: People) -> bool:
 def asks_about_someone_else(text: str, people: People) -> bool:
     """Câu này hỏi số phép hay đơn nghỉ của một người khác."""
     marked = people.mark(text)
-    if any(_names_a_person(match) and (match.group("before") or "").casefold() not in _NOT_THEIR_DATA
+    request = without_reason(marked)
+    if any((_names_a_person(match) or match.group("full") == RELATIVE)
+           and _is_their_data(match, marked, in_request=request.startswith(marked[:match.end()]))
            for match in _THEIRS.finditer(marked)):
         return True
     if _TOGETHER.search(marked):
         return False
-    return any(_names_a_person(match) for pattern in (_THEY_HAVE, _FOR_THEM) for match in pattern.finditer(marked))
+    if any(_names_a_person(match) for pattern in (_THEY_HAVE, _FOR_THEM) for match in pattern.finditer(request)):
+        return True
+    # Ngoài phần xin nghỉ thì chỉ câu hỏi số lượng mới là hỏi dữ liệu: "để biết An còn mấy phép".
+    return any((_names_a_person(match) or RELATIVE in match.group()) and _AMOUNT.match(marked, _name_end(match))
+               for match in _THEY_HAVE.finditer(marked))
+
+
+def _is_their_data(match: re.Match, marked: str, in_request: bool) -> bool:
+    before = (match.group("before") or "").casefold()
+    if before in _NOT_THEIR_DATA or before in _OCCASIONS:
+        return False
+    return (in_request and match.group("full") != RELATIVE) or bool(_LEAVE_DATA.search(marked[:_of(match)]))
+
+
+def _of(match: re.Match) -> int:
+    """Chỗ bắt đầu chữ "của"."""
+    return match.end("before") + 1 if match.group("before") else match.start()
+
+
+def _name_end(match: re.Match) -> int:
+    return match.end("short") if match.group("short") else match.end("full")
 
 
 def _names_a_person(match: re.Match) -> bool:
@@ -215,6 +264,16 @@ def _capitals(phrase: str) -> list[str]:
 def _follows(text: str, start: int, words: frozenset[str]) -> bool:
     before = _WORD.findall(text[:start])
     return bool(before) and before[-1].casefold() in words and not re.search(r"[.!?,;\n]\s*$", text[:start])
+
+
+def _belongs_to_another(text: str, start: int) -> bool:
+    """"sếp tôi tên Bình", "quản lý của tôi tên Bình": tên của người kia, không phải của người hỏi."""
+    before = [word.casefold() for word in _WORD.findall(re.split(r"[.!?,;\n]", text[:start])[-1])]
+    if before and before[-1] in ("của", "cua"):
+        before.pop()
+    if len(before) > 1 and before[-1] in ("bạn", "ban") and before[-2] in ("chào", "chao", "ơn", "nhờ"):
+        return False
+    return bool(before) and before[-1] in _BEFORE_NOT_SELF - {"của", "cua", "cho", "với", "voi"}
 
 
 def _introduces(text: str, words: list, i: int) -> bool:
