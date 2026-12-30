@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.34 |
+| Phiên bản hiện hành | 1.38 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -131,7 +131,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch | `OdooSession` | Đã có |
-| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | Đã có tám phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
+| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | `leave_types()` và `ungranted_types()` xét phân bổ theo khoảng ngày xin nghỉ (HTA-72). Đã có tám phương thức đầu (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64). HTA-21 đến 25 thêm tiếp |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24), `waiting` (HTA-83) |
@@ -1115,6 +1115,8 @@ Không giải thích. Không thêm chữ nào ngoài JSON.
 
 Xử lý phía mã nguồn: phản hồi được phân tích bằng `json.loads` trong khối bảo vệ. Nếu phân tích thất bại hoặc nhãn không nằm trong ba giá trị hợp lệ, hệ thống coi như `out_of_scope` — chọn phương án an toàn thay vì đoán (REQ-INT-01).
 
+Lời chào, lời cảm ơn và câu "bạn là ai, giúp được gì" được trả lời ngay bằng câu có sẵn, không gọi mô hình (`domain/small_talk.py`, HTA-72). Bộ phân loại chỉ có ba nhãn nên trước đó các câu này bị trả lời là nằm ngoài phạm vi. Chỉ nhận khi cả câu là lời chào; "chào bạn, tôi còn mấy ngày phép" vẫn đi đường bình thường.
+
 Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ hỗn hợp: chạy nhánh công cụ trước, sau đó chạy nhánh tri thức, rồi ghép hai kết quả thành một câu trả lời có hai phần tách bạch (REQ-INT-02).
 
 ## **5.3. Pipeline RAG**
@@ -1307,9 +1309,9 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 
 | **Tên** | **Tham số** | **Kết quả** | **Ghi** | **Xác nhận** | **Nhóm quyền** |
 |---|---|---|---|---|---|
-| `get_leave_balance` | `leave_type_name?` | Danh sách loại phép kèm số cấp, đã dùng, chờ duyệt, còn lại | Không | Không | Nhân viên |
+| `get_leave_balance` | `leave_type_name?` | Danh sách loại phép kèm số cấp, đã dùng, chờ duyệt, còn lại. Danh sách rỗng thì có `explanations` nói vì sao: loại không quản lý bằng số dư, chưa được cấp, hay sang năm mới có hiệu lực (HTA-72) | Không | Không | Nhân viên |
 | `get_leave_types` | — | Danh sách loại phép nhân viên được hưởng kèm đơn vị tính | Không | Không | Nhân viên |
-| `check_leave_conflict` | `date_from`, `date_to` | `working_days`, `conflicts` (mỗi mục có `type`: `own_leave`, `public_holiday`, `colleague`), `warnings` (khoảng đã qua, không có ngày làm việc nào). Đồng nghiệp chỉ có `count` | Không | Không | Nhân viên |
+| `check_leave_conflict` | `date_from`, `date_to` | `working_days`, `conflicts` (mỗi mục có `type`: `own_leave`, `public_holiday`, `colleague`), `warnings` (khoảng đã qua, không có ngày làm việc nào), `balances` (số dư tại ngày bắt đầu, trước và sau khi nghỉ, có đủ hay không; HTA-72). Đồng nghiệp chỉ có `count` | Không | Không | Nhân viên |
 | `prepare_leave_request` | `leave_type_name`, `date_from`, `date_to`, `reason?` | `draft_id`, tóm tắt, danh sách cảnh báo | Chỉ bản nháp | Có | Nhân viên |
 | `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Chỉ `chat/confirm` gọi sau khi người dùng bấm; **không khai báo cho mô hình** | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
@@ -1422,7 +1424,11 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 | **Tình huống** | **Xử lý** |
 |---|---|
 | Nhờ lập đơn cho người khác: "tạo đơn nghỉ cho Vũ Tiến Dũng" (`domain/request_for_other.py`) | Không lập thẻ, vì thẻ luôn đứng tên người hỏi. Chỉ nhận họ tên viết hoa; tên viết thường dựa vào lời dặn |
-| Nêu các ngày rời nhau: "18/01 và 22/01" | Hỏi ngày của đơn thứ nhất. Gộp thành một khoảng thì xin thừa ngày ở giữa. Chỉ cách nhau ngày nghỉ hằng tuần thì vẫn là một khoảng |
+| Nêu các ngày rời nhau: "18/01 và 22/01", hoặc hai loại phép: "phép năm 08/03 và nghỉ ốm 09/03" | Hỏi loại phép và ngày của đơn thứ nhất. Gộp thành một khoảng thì xin thừa ngày ở giữa. Chỉ cách nhau ngày nghỉ hằng tuần thì vẫn là một khoảng |
+| Ngày không có trong lịch: "29/02/2027", "31/4" (`NormalizedDates.invalid`) | Nói lịch không có ngày đó và hỏi lại. Trước đó mô hình tự lấy 28/02 rồi kiểm tra hay lập đơn cho ngày đó |
+| Đính chính trong cùng câu: "08/03, à không, 09/03", "đổi từ 08/03 sang 09/03" | Chỉ lấy ngày sau lời đính chính |
+| Kéo dài đơn đang nói: "thêm 1 ngày", "2 ngày nữa" | Cộng số ngày làm việc vào ngày cuối của khoảng đang nói |
+| Nêu nhiều ngày mà không rõ là một khoảng | Liệt kê các ngày đã nghe được rồi hỏi ngày bắt đầu và ngày kết thúc. Không hỏi "từ ngày đầu đến ngày cuối, đúng không?" vì đáp "đúng" sẽ xin thừa ngày ở giữa |
 | Mô hình viết "tôi đã lập thẻ" mà không gọi công cụ | Nhắc một lần để nó gọi công cụ. Vẫn vậy thì trả câu cố định mời bấm thẻ cũ hoặc nêu lại yêu cầu |
 | Mô hình chép ghi chú nội bộ của lịch sử (5.6) | Gọi lại một lần, bỏ phần lịch sử |
 | Công cụ khai `fresh_dates` (`get_my_leave_requests`) mà câu đang hỏi không nêu ngày | Bỏ ngày lấy từ câu trước: hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn |
@@ -2187,13 +2193,13 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NOT_FOUND` | Controller | Bản ghi không tồn tại | Trả thông điệp chung |
 | `NO_EMPLOYEE` | Công cụ | Tài khoản chưa gắn hồ sơ nhân sự | Hướng dẫn liên hệ HR |
 | `NO_DEPARTMENT` | `OdooLeave.team_absences` | Hồ sơ người hỏi chưa có phòng ban | Hướng dẫn liên hệ HR |
-| `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong kỳ | Hướng dẫn liên hệ HR |
+| `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong khoảng ngày xin nghỉ | Nói rõ loại phép chưa được cấp, kèm các loại đang dùng được, hướng dẫn liên hệ HR; không hỏi lại "loại phép nào" (HTA-72) |
 | `INVALID_LEAVE_TYPE` | `OdooLeave.duration` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
 | `NO_WORKING_DAY` | `prepare_leave_request` | Khoảng ngày chỉ có ngày nghỉ hoặc ngày lễ, Odoo tính ra 0 ngày | Không lập bản nháp, đề nghị kiểm tra lại ngày |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
-| `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ; không áp dụng cho công cụ `exact_dates = False` | Không chạy công cụ, hỏi lại ngày cụ thể |
+| `DATES_UNCLEAR` | `ToolLoop` | Ngày mô hình điền không khớp câu hỏi, hoặc cụm ngày mơ hồ; không áp dụng cho công cụ `exact_dates = False`. Ngày không có trong lịch (29/02/2027) thì áp dụng cho mọi công cụ nhận ngày | Không chạy công cụ, hỏi lại ngày cụ thể |
 | `LEAVE_TYPE_UNCLEAR` | `ToolLoop` | Người dùng chưa nói loại phép mà mô hình tự điền (HTA-81) | Không lập bản nháp, hỏi lại kèm danh sách loại phép đang dùng được |
 | `PARTIAL_DAY_NOT_SUPPORTED` | `ToolLoop` | Người dùng xin nghỉ nửa ngày hoặc theo giờ (HTA-82) | Không lập bản nháp, chỉ sang mục Time Off |
 | `DRAFT_EXPIRED` | `LeaveRequestService` | Quá 15 phút chưa xác nhận | Đề nghị lập lại đơn |
@@ -2262,3 +2268,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.32 | 29/12/2026 | Đức (vùng 01) | HTA-85: `prepare_leave_request` khớp thêm cách gọi khác của cùng loại phép, tên còn chữ riêng thì hỏi lại (5.4.2). |
 | 1.33 | 29/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời có số liệu hay lỗi thời và câu của công cụ `direct_answer` được kể lại thành một lần gọi công cụ có kết quả bị ẩn (5.6); 5.4.3 thêm các chốt chặn của `ToolLoop`: không lập thẻ cho người khác, ngày rời nhau, nói đã lập thẻ khi chưa có thẻ, chép ghi chú nội bộ; sau khi tra cứu chỉ còn đưa công cụ hiện thẻ. |
 | 1.34 | 29/12/2026 | Đô (vùng 03) | HTA-62: `DeepSeekClient` tự gọi lại khi DeepSeek trả lỗi 5xx và gửi thêm lượt song song khi chậm, mọi lượt nằm trong 20 giây (5.1, 7.4.2, 9.1, phụ lục mã lỗi). |
+| 1.38 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát sau buổi demo: hỏi lại ngày không có trong lịch, hiểu lời đính chính và lời kéo dài đơn (5.4.3); chào hỏi không gọi mô hình (5.2); `get_leave_balance` nói vì sao không có số dư, `check_leave_conflict` trả số dư trước và sau khi nghỉ (5.4.2); loại phép dùng được xét theo khoảng ngày xin nghỉ, `LeavePort.ungranted_types()` (2.1.2). |
