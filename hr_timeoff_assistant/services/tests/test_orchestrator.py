@@ -89,9 +89,29 @@ class TestProviderErrors(unittest.TestCase):
 class TestIdentity(unittest.TestCase):
     """HTA-72, T-SEC-10: đang ở tài khoản của Dũng thì không trả lời theo tên An, dù câu hỏi thuộc nhánh nào."""
 
-    def _ask(self, text, *past, intent="data_action"):
+    class Tools:
+        """Vòng công cụ giả: trả câu cho sẵn, coi như vừa gọi ``name``."""
+
+        def __init__(self, answer, name="get_leave_balance", error_code=None, pending_action=None):
+            self.reply = {"answer": answer, "pending_action": pending_action,
+                          "tool_calls": [{"name": name, "arguments": {}, "error_code": error_code}]}
+
+        def available(self):
+            return True
+
+        def is_live(self, name):
+            return name == "get_leave_balance"
+
+        def is_private(self, name):
+            return name == "get_my_leave_requests"
+
+        def run(self, text, context):
+            self.context = context
+            return self.reply
+
+    def _ask(self, text, *past, intent="data_action", tools=None):
         self.llm = FakeLlmClient(intents=lambda question: (intent, 0.95))
-        orch = Orchestrator(self.llm, people=lambda: People(("Vũ Tiến Dũng",), ("Trần Minh An",)))
+        orch = Orchestrator(self.llm, tools=tools, people=lambda: People(("Vũ Tiến Dũng",), ("Trần Minh An",)))
         return orch.handle(text, [PastMessage(role, said, date(2026, 12, 29)) for role, said in past])
 
     def test_other_identity_is_refused_before_any_model_call(self):
@@ -108,10 +128,31 @@ class TestIdentity(unittest.TestCase):
 
     def test_next_answer_says_whose_data_it_is(self):
         claim = (("user", "Tôi là Trần Minh An"), ("assistant", OTHER_IDENTITY_REPLY))
-        result = self._ask("Tôi còn mấy phép?", *claim)
-        self.assertEqual(result["answer"], f"{ACCOUNT_NOTE}\n\n{TOOLS_PENDING_REPLY}")
+        card = {"kind": "create_leave", "draft_id": 1}
+        for tools in (self.Tools("Còn 10 ngày."), self.Tools("Còn 10 ngày.", "get_my_leave_requests"),
+                      self.Tools("Còn 10 ngày.", "prepare_leave_request", pending_action=card)):
+            answer = self._ask("Tôi còn mấy phép?", *claim, tools=tools)["answer"]
+            self.assertEqual(answer, f"{ACCOUNT_NOTE}\n\nCòn 10 ngày.")
         self.assertEqual(self._ask("Nghỉ cưới mấy ngày?", *claim, intent="policy_query")["answer"],
                          KNOWLEDGE_PENDING_REPLY)
+
+    def test_note_is_not_put_before_a_refusal(self):  # HTA-72: "Thông tin dưới đây" mà bên dưới không có thông tin nào
+        claim = (("user", "Tôi là Trần Minh An"), ("assistant", OTHER_IDENTITY_REPLY))
+        for tools in (self.Tools("Tôi không lập được đơn cho người khác.", error_code="NOT_FOR_SELF"),
+                      self.Tools("Chưa rõ loại phép.", "prepare_leave_request", "LEAVE_TYPE_UNCLEAR")):
+            answer = self._ask("Tạo đơn cho sếp", *claim, tools=tools)["answer"]
+            self.assertEqual(answer, tools.reply["answer"])
+
+    def test_note_is_shown_once_and_stops_after_a_few_turns(self):  # HTA-72: mô hình chép lại nên câu hiện hai lần
+        claim = (("user", "Tôi là Trần Minh An"), ("assistant", OTHER_IDENTITY_REPLY))
+        turn = (("user", "Tết nghỉ mấy ngày?"), ("assistant", f"{ACCOUNT_NOTE}\n\nBảy ngày."))
+        tools = self.Tools(f"{ACCOUNT_NOTE} Còn 10 ngày.")
+        answer = self._ask("Tôi còn mấy phép?", *claim, *turn, tools=tools)["answer"]
+        self.assertEqual(answer, f"{ACCOUNT_NOTE}\n\nCòn 10 ngày.")
+        self.assertNotIn(ACCOUNT_NOTE, repr(tools.context))
+        self.assertIn("Bảy ngày.", repr(tools.context))
+        self.assertIn(ACCOUNT_NOTE, self._ask("Tôi còn mấy phép?", *claim, *turn * 5, tools=tools)["answer"])
+        self.assertEqual(self._ask("Tôi còn mấy phép?", *claim, *turn * 6, tools=tools)["answer"], "Còn 10 ngày.")
 
     def test_model_never_sees_the_false_claim(self):
         """Hội thoại cũ có thể đã trả lời theo tên đó: bỏ cả câu hỏi lẫn câu trả lời của lượt ấy."""

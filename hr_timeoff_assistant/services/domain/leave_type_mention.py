@@ -44,6 +44,17 @@ _REQUESTS = re.compile(
     # "Phép năm được không?", "Tôi nghỉ phép năm ngày 25/01 được không?" là xin nghỉ, dù có chữ "không" cuối câu.
     r"|^(?:\w+ ){1,3}duoc (?:khong|ko)$|\b(?:(?:toi|minh|em) nghi|ngay (?:\d|mai|kia))\b.*\bduoc (?:khong|ko)$")
 
+# "Đổi sang 13/01", "kéo dài thêm 1 ngày", "à không, cho tôi nghỉ 13/01": đang sửa thẻ vừa lập, không phải đơn mới.
+_CHANGES = re.compile(
+    r"\b(?:doi|sua|chuyen|thay|lai|keo dai|them|bot|rut ngan|lui|som hon|muon hon|nham|khong phai|a khong|thoi|van|cung"
+    r"|luon|nua|nhu cu|nhu tren)\b")
+
+
+def asks_for_a_request(text: str) -> bool:
+    """Câu xin nghỉ đứng riêng được, không phải lời sửa đơn đang nói (HTA-72)."""
+    text = _words(text)
+    return bool(_REQUESTS.search(text)) and not _CHANGES.search(text)
+
 
 def leave_type_was_said(name: str, messages: Iterable[str], known_names: Iterable[str] = ()) -> bool:
     """``messages``: các câu của người dùng, **mới trước cũ sau**. ``known_names``: loại phép đang dùng được.

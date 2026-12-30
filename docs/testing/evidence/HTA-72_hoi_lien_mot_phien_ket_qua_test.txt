@@ -1,0 +1,30 @@
+HTA-72 — Kết quả kiểm thử: hỏi liền nhiều câu trong một phiên (T-CHAT-04, T-SEC-10), 30/12/2026
+
+Mã: nhánh fix/HTA-72-phien-dai, tách từ main 69aa92f. Máy Windows, Python 3; Odoo 19 chạy trong Docker, DeepSeek thật, dữ liệu giả.
+
+Lỗi tìm thấy khi chạy cả quy trình test, mỗi vai một phiên liền:
+1. Đơn phép năm trước đã gửi hoặc đã rút. Xin nghỉ ngày khác mà không nêu loại phép thì trợ lý tự lấy "phép năm" của đơn cũ.
+2. Sau khi tự xưng tên người khác, câu "Thông tin dưới đây là của tài khoản đang đăng nhập..." hiện hai lần trong một câu trả
+   lời, và hiện trước cả câu từ chối, câu hỏi quy chế.
+3. Có lúc trợ lý viết "Anh/chị xem lại đơn nghỉ... rồi bấm xác nhận nếu đúng" mà không có thẻ nào.
+4. Xin nghỉ ngày đã qua: lúc lập thẻ kèm cảnh báo, lúc tự từ chối. Nay luôn lập thẻ, vì có đơn nghỉ ốm nộp sau.
+
+=== 1/5  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/5  Test thuần Python ===
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 577 ca đạt (thêm 6 ca).
+
+=== 3/5  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 371 tests (chạy thành hai nửa song song: 186 + 185)
+
+=== 4/5  Hỏi DeepSeek thật ===
+- Cả quy trình test nhóm qua Chrome, bấm nút thật, bốn tài khoản, mỗi tài khoản một phiên: 64/64 thao tác đúng.
+- Cả quy trình qua chat/send: 55/55 câu đúng.
+- 8 tình huống nối tiếp, chạy ở 3 tài khoản: gửi xong xin đơn mới, hủy xong xin đơn mới, đổi ngày rồi kéo dài thẻ, nói dần từng
+  ý, hỏi quy chế giữa chừng, tự xưng rồi hỏi tiếp, ngày đã qua, gửi xong hỏi số dư rồi rút. Luật chọn loại phép, dòng nhắc và thẻ
+  đều đúng. Câu "Nghỉ cưới được mấy ngày?" không ra nguồn ở lượt này vì bản sao cơ sở dữ liệu chưa lập chỉ mục quy chế; ở
+  bản có chỉ mục thì ra 3 ngày, Điều 5.
+
+=== 5/5  Bộ 50 câu quy chế (tools/eval/run_eval.py --suite golden) ===
+Chấm theo tệp câu hỏi: 48/50. Hai câu trượt giống trước khi sửa: G-02 (lương và thưởng) và G-44 (ngày nghỉ Quốc khánh).

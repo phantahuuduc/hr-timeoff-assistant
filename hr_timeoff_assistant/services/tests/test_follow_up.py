@@ -24,10 +24,11 @@ from ..application.prompt_builder import HISTORY_RULE
 from ..application.tool_loop import ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..domain.date_normalizer import continue_dates, normalize_dates
-from ..domain.leave_request import SUBMITTED
+from ..domain.leave_request import CARD_READY, CREATED, SUBMITTED, WITHDRAWN
 from ..ports.call_log import CallLog
 from ..ports.conversation import PastMessage
-from .fakes import MemoryConversations, fake_context
+from ..ports.leave import LeaveTypeInfo
+from .fakes import FakeLeave, MemoryConversations, fake_context
 
 TODAY = date(2026, 12, 22)  # thứ Ba, hôm nay của fake_context
 MON, TUE, WED = date(2026, 12, 28), date(2026, 12, 29), date(2026, 12, 30)
@@ -195,6 +196,8 @@ class TestConversation(unittest.TestCase):
 
     def setUp(self):
         self.ran = []
+        self.card_answer = "Tôi đã lập sẵn đơn."
+        self.leave = FakeLeave(leave_types=[LeaveTypeInfo("Phép năm", "day", True)])
         self.registry = ToolRegistry()
         schema = {"type": "object", "required": ["leave_type_name", "date_from", "date_to"], "properties": {
             "leave_type_name": {"type": "string"},
@@ -203,7 +206,7 @@ class TestConversation(unittest.TestCase):
         @self.registry.tool("prepare_leave_request", "Lập bản nháp.", schema, requires_confirmation=True)
         def prepare(ctx, **arguments):
             self.ran.append(arguments)
-            return {"answer": "Tôi đã lập sẵn đơn.", "pending_action": {"kind": "create_leave", "draft_id": 1}}
+            return {"answer": self.card_answer, "pending_action": {"kind": "create_leave", "draft_id": 1}}
 
         class NullLog(CallLog):
             def record(self, *args, **kwargs):
@@ -215,7 +218,7 @@ class TestConversation(unittest.TestCase):
     def chat(self, *replies):
         self.llm = FakeLlmClient(intents=lambda text: ("data_action", 0.95), replies=replies)
         return ChatService(self.store, lambda cid: Orchestrator(
-            self.llm, tools=ToolLoop(self.llm, self.registry, fake_context(), self.log)))
+            self.llm, tools=ToolLoop(self.llm, self.registry, fake_context(leave=self.leave), self.log)))
 
     @staticmethod
     def prepare(start, end):
@@ -239,6 +242,35 @@ class TestConversation(unittest.TestCase):
         self.assertEqual(classified[0], "Tôi muốn nghỉ thứ hai tuần sau")
         self.assertIn("Trợ lý: Anh/chị dùng loại phép nào?", classified[1])
         self.assertTrue(classified[1].endswith("Câu cần phân loại:\nPhép năm"))
+
+    def test_type_of_a_finished_request_is_not_reused(self):  # HTA-72: thấy khi test liền một phiên
+        for notice in (SUBMITTED, CREATED, WITHDRAWN):
+            with self.subTest(notice):
+                self.ran.clear()
+                chat = self.chat(self.prepare(MON, MON), self.prepare(WED, WED), self.prepare(WED, WED))
+                cid = chat.send("Cho tôi nghỉ phép năm ngày 28/12/2026")["conversation_id"]
+                self.store.add_notice(cid, f"{notice} [Mở đơn](/odoo/time-off/6)")
+                data = chat.send("Cho tôi xin nghỉ ngày 30/12/2026 vì việc gia đình", cid)
+                self.assertIsNone(data["pending_action"])
+                self.assertIn("chưa rõ anh/chị muốn dùng loại phép nào", data["answer"])
+                self.assertIsNotNone(chat.send("phép năm", cid)["pending_action"])
+                self.assertEqual([a["date_from"] for a in self.ran], ["2026-12-28", "2026-12-30"])
+
+    def test_another_request_after_an_unsent_card(self):  # HTA-72
+        def after_a_card(text, start, end):
+            chat = self.chat(self.prepare(MON, MON), self.prepare(start, end))
+            self.card_answer = CARD_READY
+            cid = chat.send("Cho tôi nghỉ phép năm ngày 28/12/2026")["conversation_id"]
+            return chat.send(text, cid)["pending_action"]
+
+        for text in ("Cho tôi xin nghỉ ngày 30/12/2026 vì việc gia đình", "Tạo đơn nghỉ ngày 30/12/2026"):
+            with self.subTest(text):
+                self.assertIsNone(after_a_card(text, WED, WED))
+        # Đang sửa chính thẻ đó thì giữ loại phép đã chọn.
+        for text, start in (("Đổi sang ngày 30/12/2026", WED), ("À không, cho tôi nghỉ ngày 30/12/2026", WED),
+                            ("Kéo dài đến ngày 30/12/2026", MON), ("ngày 30/12/2026 nhé", WED)):
+            with self.subTest(text):
+                self.assertIsNotNone(after_a_card(text, start, WED))
 
     def test_card_after_a_lookup_in_the_same_message(self):
         # Mô hình hay kiểm tra trùng lịch rồi mới lập thẻ. Chặn lời gọi thứ hai thì người dùng nhận dữ liệu thô.

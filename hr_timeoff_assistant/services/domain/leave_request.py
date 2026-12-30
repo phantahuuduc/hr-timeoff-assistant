@@ -40,6 +40,12 @@ ERROR_MESSAGES = {
 # không nói trạng thái: đơn có thể vừa được duyệt mà mô hình thì chép luôn "đang chờ duyệt" (HTA-72).
 SUBMITTED = "Đã gửi đơn nghỉ, đơn đang chờ duyệt."
 SUBMITTED_BEFORE = "Đã gửi đơn nghỉ."
+CREATED = "Đã tạo đơn nghỉ."  # loại phép không cần duyệt
+WITHDRAWN = "Đã rút đơn nghỉ."
+# Câu trả lời đi kèm thẻ xác nhận.
+CARD_READY = "Tôi đã lập sẵn đơn nghỉ, anh/chị xem lại giúp rồi bấm xác nhận nếu đúng."
+# Sau các câu này thì việc cũ đã xong: đơn kế tiếp là đơn mới, không lấy lại loại phép của đơn trước (HTA-72).
+REQUEST_DONE = (SUBMITTED_BEFORE, SUBMITTED, CREATED, WITHDRAWN)
 
 # Đơn còn hiệu lực: chờ duyệt hoặc đã duyệt. Đơn bị từ chối hay đã hủy không chiếm ngày nào.
 ACTIVE_LEAVE_STATES = ("confirm", "validate1", "validate")

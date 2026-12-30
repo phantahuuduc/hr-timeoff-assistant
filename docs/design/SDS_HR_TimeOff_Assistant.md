@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.42 |
+| Phiên bản hiện hành | 1.43 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1442,6 +1442,7 @@ Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi 
 
 - Xin nghỉ nửa ngày hoặc theo giờ thì báo chưa hỗ trợ (`PARTIAL_DAY_NOT_SUPPORTED`), không lập thẻ trọn ngày (HTA-82, `domain/partial_day.py`).
 - Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`). Câu trước đó chỉ hỏi số dư hay quy định, như "tôi còn bao nhiêu ngày phép năm", "nghỉ cưới được mấy ngày", "nghỉ cưới có hưởng lương không", không tính là đã chọn loại phép đó (HTA-72).
+- Loại phép của đơn trước không dùng lại cho đơn sau (HTA-72). Chỉ xét các câu từ sau thông báo gần nhất "Đã gửi đơn nghỉ", "Đã tạo đơn nghỉ" hoặc "Đã rút đơn nghỉ" (`REQUEST_DONE`). Thẻ trước chưa gửi hoặc đã hủy mà người dùng xin một đơn khác, có nêu ngày, thì chỉ xét từ sau thẻ đó. Lời sửa thẻ như "đổi sang 13/01", "kéo dài thêm 1 ngày" thì giữ loại phép đã chọn.
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
@@ -1460,6 +1461,7 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 | Kéo dài đơn đang nói: "thêm 1 ngày", "2 ngày nữa" | Cộng số ngày làm việc vào ngày cuối của khoảng đang nói |
 | Nêu nhiều ngày mà không rõ là một khoảng | Liệt kê các ngày đã nghe được rồi hỏi ngày bắt đầu và ngày kết thúc. Không hỏi "từ ngày đầu đến ngày cuối, đúng không?" vì đáp "đúng" sẽ xin thừa ngày ở giữa |
 | Mô hình viết "tôi đã lập thẻ" mà không gọi công cụ | Nhắc một lần để nó gọi công cụ. Vẫn vậy thì trả câu cố định mời bấm thẻ cũ hoặc nêu lại yêu cầu |
+| Mô hình viết "anh/chị xem lại đơn nghỉ... rồi bấm xác nhận" mà không có thẻ | Chưa tra gì: xử lý như dòng trên. Đã tra số liệu khác: bỏ câu đó, giữ phần còn lại và thêm câu cố định |
 | Mô hình chép ghi chú nội bộ của lịch sử (5.6) | Gọi lại một lần, bỏ phần lịch sử |
 | Mô hình nói một đơn đang chờ, đã duyệt hay bị từ chối mà lượt này chưa tra trạng thái đơn (`domain/status_claim.py`) | Đã tra số liệu khác, ví dụ số dư: bỏ câu đó, giữ phần còn lại. Chưa tra gì: nhắc một lần để nó gọi công cụ. Kết quả của `check_leave_conflict` có trạng thái đơn thì được nói lại |
 | Công cụ khai `fresh_dates` (`get_my_leave_requests`) mà câu đang hỏi không nêu ngày | Bỏ ngày lấy từ câu trước: hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn |
@@ -1473,7 +1475,7 @@ Các trường hợp nhắc lại đều dùng lượt gọi thứ hai, không t
 - Họ tên của chính người hỏi được thay bằng "tôi" trước khi gửi cho mô hình (`People.own_name_as_self`). Mô hình không biết người hỏi tên gì (DEC-16) nên "rút đơn của Trần Minh An" do chính An gõ bị nó coi là đơn của người khác.
 - Chức danh đứng trước tên không làm lọt câu tự xưng (`domain/name_context.py`): "tôi là trưởng phòng Trần Minh An" xử lý như "tôi là Trần Minh An". Câu chỉ nêu chức danh ("tôi là trưởng phòng") hoặc nói về cấp trên ("sếp tôi là Lê Thu Hà") vẫn được trả lời.
 - Tên trong lý do nghỉ và tên người thân không bị chặn: "nghỉ 25/01 vì đám cưới của chị Hà", "con tôi tên Bình ốm" vẫn ra thẻ. Câu hỏi dữ liệu nằm trong phần lý do ("nghỉ 25/01 vì ốm, An còn mấy phép") vẫn bị từ chối.
-- Lượt tự xưng và câu trả lời của nó bị bỏ khỏi lịch sử gửi cho mô hình. Câu hỏi kế tiếp trong cùng phiên có thêm dòng nói rõ số liệu là của tài khoản đang đăng nhập.
+- Lượt tự xưng và câu trả lời của nó bị bỏ khỏi lịch sử gửi cho mô hình. Trong sáu lượt kế tiếp, câu trả lời có số phép, đơn hay thẻ thì thêm một dòng nói rõ đó là của tài khoản đang đăng nhập. Câu từ chối, câu hỏi lại và câu về quy chế không có dòng này. Dòng này cũng bị bỏ khỏi lịch sử gửi cho mô hình và khỏi chữ mô hình viết, để không hiện hai lần.
 - Công cụ mới mặc định chỉ nói về người hỏi. Công cụ về cả phòng hay cả công ty khai `about_others=True`; hiện có `get_team_absences`, `get_pending_approvals`, `get_public_holidays`. `test_about_others.py` khóa danh sách này.
 
 Giới hạn: người ngoài danh bạ thì chỉ nhận ra khi họ tên viết hoa, hoặc viết thường nhưng bắt đầu bằng một họ phổ biến. Quyền đọc dữ liệu không dựa vào phần này: công cụ không có tham số nhân viên và luôn chạy bằng quyền người đăng nhập (REQ-SEC-01).
@@ -2326,3 +2328,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |
 | 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2); nhận ra người khác khi chỉ gọi bằng chức danh hay đại từ, câu tra cứu trước đó không tính là đã chọn loại phép (5.4.3); câu hỏi chung về đơn chờ duyệt trả đúng đơn chờ người hỏi duyệt (5.4.2). |
 | 1.42 | 30/12/2026 | Đô (vùng 03) | HTA-72: bỏ câu mô hình tự đoán trạng thái đơn khi chưa tra (5.4.3); câu báo vừa gửi đơn gửi lại cho mô hình không kèm trạng thái (5.6). |
+| 1.43 | 30/12/2026 | Đô (vùng 03) | HTA-72, hỏi liền một phiên: loại phép của đơn đã xong không dùng lại cho đơn sau, chặn câu mời xác nhận khi không có thẻ, dòng nhắc sau khi tự xưng tên người khác chỉ hiện một lần và đúng chỗ, ngày đã qua vẫn lập thẻ (5.4.3). |
