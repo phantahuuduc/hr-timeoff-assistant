@@ -12,8 +12,8 @@ trả traceback, tên model hay khóa API (NFR-14, REQ-SEC-05). HTA-13: câu bá
 ``services/application/fallback.py`` chọn theo nhánh; lỗi bất ngờ ở mọi đoạn của endpoint được
 ``_run`` bắt, hoàn tác và trả ``INTERNAL_ERROR``.
 
-HTA-24: ``chat/confirm`` và ``chat/cancel`` gọi ``LeaveRequestService``, chỉ nhận ``draft_id``. ``chat/withdraw``
-thêm vào lớp này ở HTA-25.
+HTA-24: ``chat/confirm`` và ``chat/cancel`` gọi ``LeaveRequestService``, chỉ nhận ``draft_id``. HTA-25:
+``chat/withdraw`` cũng gọi lớp này, chỉ nhận ``leave_id``.
 
 HTA-07: ``config/public`` và việc đọc công tắc, hạn mức lượt hỏi từ Settings (REQ-CORE-02, REQ-CORE-05).
 """
@@ -102,6 +102,11 @@ class ChatController(http.Controller):
     @http.route("/hr_timeoff_assistant/chat/cancel", type="jsonrpc", auth="user", methods=["POST"])
     def cancel(self, draft_id=None, **kwargs):
         return self._run(lambda leaves: leaves.cancel(_as_id(draft_id) or 0), bootstrap.leave_request_service)
+
+    @http.route("/hr_timeoff_assistant/chat/withdraw", type="jsonrpc", auth="user", methods=["POST"])
+    def withdraw(self, leave_id=None, **kwargs):
+        """Nơi duy nhất xóa ``hr.leave``, và chỉ khi người dùng đã bấm **Xác nhận rút** (BR-02)."""
+        return self._run(lambda leaves: leaves.withdraw(_as_id(leave_id) or 0), bootstrap.leave_request_service)
 
     @http.route("/hr_timeoff_assistant/config/public", type="jsonrpc", auth="user", methods=["POST"])
     def public_config(self, **kwargs):

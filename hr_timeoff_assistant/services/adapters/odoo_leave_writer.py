@@ -1,6 +1,7 @@
-"""Cài đặt cổng ``LeaveWriter`` bằng ``hr.leave`` (HTA-24, SDS 2.4, 3.3.7).
+"""Cài đặt cổng ``LeaveWriter`` bằng ``hr.leave`` (HTA-24, HTA-25, SDS 2.4, 3.3.7).
 
 Truy vết: HTA-24 → REQ-FUNC-05, REQ-LEAVE-01, BR-02, BR-09 → SDS 2.4, 3.3.7, 7.4 → T-FUNC-04, T-FUNC-06.
+HTA-25 → REQ-FUNC-07, DEC-09 → SDS 7.3 → T-FUNC-10, T-FUNC-11.
 
 Tạo đơn bằng chính quyền người bấm nút, không ``sudo()``, không ghi đè ``create`` của ``hr.leave``: mọi kiểm
 tra số dư, trùng lịch và quyền vẫn do Odoo làm như đơn nhập tay.
@@ -45,6 +46,17 @@ class OdooLeaveWriter(LeaveWriter):
             mandatory = bool(self.env["hr.leave"].new(values).has_mandatory_day)
             raise LeaveRefused(mandatory_day=mandatory) from exc
         return CreatedLeave(id=leave.id, state=leave.state, url=self.url(leave.id))
+
+    def withdraw(self, leave_id):
+        """Odoo 19 không "hủy" được đơn chờ duyệt mà phải xóa (POC-11b). ``unlink`` của hr_holidays tự kiểm tra
+        trạng thái, ngày nghỉ đã qua và quyền, nên ở đây không nới gì thêm."""
+        from odoo.exceptions import UserError
+
+        try:
+            with self.env.cr.savepoint():
+                self.env["hr.leave"].browse(leave_id).unlink()
+        except UserError as exc:
+            raise LeaveRefused from exc
 
     def url(self, leave_id):
         return f"{MY_LEAVES_URL}/{leave_id}"
