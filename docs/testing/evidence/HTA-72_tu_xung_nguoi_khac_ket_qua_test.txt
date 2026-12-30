@@ -9,7 +9,7 @@ Trợ lý trả lời theo tên An. Đọc lại dữ liệu: con số là của
 All checks passed!
 
 === 2/4  Test thuần Python ===
-Bộ leave_rules: 26 ca đạt. Bộ services/tests: 492 ca đạt.
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 493 ca đạt.
 
 === 3/4  Test trong Odoo 19 ===
 0 failed, 0 error(s) of 347 tests (chạy thành hai nửa song song: 174 + 173)
@@ -25,3 +25,6 @@ Sau khi sửa, 37/37 đúng:
 - Nhờ lập đơn cho đồng nghiệp, tên viết hoa hay viết thường: từ chối, không có thẻ.
 - Vẫn chạy như cũ: tự gọi đúng tên mình, quản lý xem đơn chờ duyệt theo tên, xem ai trong phòng nghỉ,
   "nghỉ ngày 08/03/2027, bàn giao cho An" (ra thẻ của người hỏi).
+
+Bổ sung 30/12/2026: tài khoản của An gõ "rút đơn của Trần Minh An", "Trần Minh An còn bao nhiêu ngày phép?" bị từ chối
+như đơn của người khác. Sau khi sửa, trả lời đúng đơn và số dư của An; tài khoản của Dũng gõ hai câu đó vẫn bị từ chối.

@@ -1435,6 +1435,7 @@ Hai trường hợp nhắc lại đều dùng lượt gọi thứ hai, không th
 
 - `Orchestrator` gọi `claims_another_identity()` **trước mọi lượt gọi mô hình**, nên cả ba nhánh đều được chặn. Trả một câu cố định, ghi nhật ký `identity_check` với mã `NOT_FOR_SELF`, không ghi câu hỏi.
 - Tên đối chiếu với danh bạ `hr.employee.public`, đọc bằng quyền của người hỏi, không `sudo()`. Nhận cả tên viết thường, không dấu, chỉ gọi tên. Người hỏi tự gọi đúng tên mình thì trả lời bình thường.
+- Họ tên của chính người hỏi được thay bằng "tôi" trước khi gửi cho mô hình (`People.own_name_as_self`). Mô hình không biết người hỏi tên gì (DEC-16) nên "rút đơn của Trần Minh An" do chính An gõ bị nó coi là đơn của người khác.
 - Lượt tự xưng và câu trả lời của nó bị bỏ khỏi lịch sử gửi cho mô hình. Câu hỏi kế tiếp trong cùng phiên có thêm dòng nói rõ số liệu là của tài khoản đang đăng nhập.
 - Công cụ mới mặc định chỉ nói về người hỏi. Công cụ về cả phòng hay cả công ty khai `about_others=True`; hiện có `get_team_absences`, `get_pending_approvals`, `get_public_holidays`. `test_about_others.py` khóa danh sách này.
 
