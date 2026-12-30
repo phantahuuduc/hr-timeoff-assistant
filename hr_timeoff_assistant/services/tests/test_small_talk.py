@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 from ..application.orchestrator import Orchestrator
+from ..domain.people_mention import People
 from ..domain.small_talk import ABILITIES_REPLY, GREETING_REPLY, THANKS_REPLY, small_talk_reply
 
 
@@ -50,6 +51,18 @@ class TestSmallTalk(unittest.TestCase):
     def test_answers_without_calling_the_model(self):
         reply = Orchestrator(_NoModel()).handle("Xin chào")
         self.assertEqual((reply["answer"], reply["pending_action"], reply["token_in"]), (GREETING_REPLY, None, 0))
+
+    def test_greeting_with_my_own_name(self):
+        people = People(("Vũ Tiến Dũng",), ("Trần Minh An",))
+        orchestrator = Orchestrator(_NoModel(), people=lambda: people)
+        for text in ("xin chào, tôi là Vũ Tiến Dũng", "chào bạn, tôi là Dũng", "Em chào ạ, em tên là Dũng",
+                     "tên tôi là Vũ Tiến Dũng", "xin chao toi la vu tien dung", "Tôi là Dũng đây"):
+            with self.subTest(text):
+                self.assertEqual(orchestrator.handle(text)["answer"], GREETING_REPLY)
+        for text in ("xin chào, tôi là Trần Minh An", "chào bạn, tôi là An"):
+            with self.subTest(text):
+                self.assertIn("không phải chủ tài khoản", orchestrator.handle(text)["answer"])
+        self.assertIsNone(small_talk_reply(people.names_replaced("chào, tôi là Dũng, tôi còn mấy ngày phép?")))
 
 
 if __name__ == "__main__":

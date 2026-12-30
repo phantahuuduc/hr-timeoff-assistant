@@ -1127,7 +1127,7 @@ Không giải thích. Không thêm chữ nào ngoài JSON.
 
 Xử lý phía mã nguồn: phản hồi được phân tích bằng `json.loads` trong khối bảo vệ. Nếu phân tích thất bại hoặc nhãn không nằm trong ba giá trị hợp lệ, hệ thống coi như `out_of_scope` — chọn phương án an toàn thay vì đoán (REQ-INT-01).
 
-Lời chào, lời cảm ơn và câu "bạn là ai, giúp được gì" được trả lời ngay bằng câu có sẵn, không gọi mô hình (`domain/small_talk.py`, HTA-72). Bộ phân loại chỉ có ba nhãn nên trước đó các câu này bị trả lời là nằm ngoài phạm vi. Chỉ nhận khi cả câu là lời chào; "chào bạn, tôi còn mấy ngày phép" vẫn đi đường bình thường.
+Lời chào, lời cảm ơn và câu "bạn là ai, giúp được gì" được trả lời ngay bằng câu có sẵn, không gọi mô hình (`domain/small_talk.py`, HTA-72). Bộ phân loại chỉ có ba nhãn nên trước đó các câu này bị trả lời là nằm ngoài phạm vi. Chỉ nhận khi cả câu là lời chào, kể cả lời chào kèm đúng tên của người đang đăng nhập ("xin chào, tôi là Vũ Tiến Dũng"); "chào bạn, tôi còn mấy ngày phép" vẫn đi đường bình thường. Bước nhận ra người tự xưng là người khác chạy trước bước này.
 
 Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ hỗn hợp: chạy nhánh công cụ trước, sau đó chạy nhánh tri thức, rồi ghép hai kết quả thành một câu trả lời có hai phần tách bạch (REQ-INT-02).
 
@@ -1371,7 +1371,7 @@ Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull 
 **`prepare_leave_request` (HTA-23)** làm lần lượt:
 
 1. Kiểm tra khoảng ngày, rồi khớp `leave_type_name` với danh sách loại phép người hỏi được dùng, không phân biệt dấu và hoa thường. Khớp cả tên trước, rồi một phần tên, cuối cùng là cách gọi khác của cùng một loại (`same_kind`): phép năm và Paid Time Off. Tên còn chữ riêng, như nghỉ chăm con ốm, thì không coi là cùng loại. Không khớp hoặc khớp nhiều loại thì trả `INVALID_LEAVE_TYPE` kèm danh sách để người dùng chọn, không tự đoán.
-2. Hỏi Odoo số ngày, giờ bắt đầu và giờ kết thúc (`LeavePort.duration()`). Ra 0 ngày thì trả `NO_WORKING_DAY` kèm tên ngày lễ, không lập bản nháp. Trước đó hỏi `LeavePort.missing_holidays()`: lịch công ty còn thiếu ngày lễ trong khoảng thì trả `HOLIDAYS_NOT_LOADED`, vì con số Odoo tính ra lúc đó bị thừa (DEC-20).
+2. Hỏi Odoo số ngày, giờ bắt đầu và giờ kết thúc (`LeavePort.duration()`). Ra 0 ngày thì trả `NO_WORKING_DAY` kèm tên ngày lễ, không lập bản nháp, kể cả khi loại phép chưa được cấp. Trước đó hỏi `LeavePort.missing_holidays()`: lịch công ty còn thiếu ngày lễ trong khoảng thì trả `HOLIDAYS_NOT_LOADED`, vì con số Odoo tính ra lúc đó bị thừa (DEC-20).
 3. Lấy số dư tại **ngày bắt đầu nghỉ**, không phải hôm nay, vì phép năm nay có thể hết hạn trước ngày đó.
 4. Lưu bản nháp qua `DraftStore.create()`, trả `draft_id` và `pending_action` theo mục 7.4. Danh sách `warnings` để rỗng cho tới HTA-73.
 
@@ -2229,7 +2229,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `NO_DEPARTMENT` | `OdooLeave.team_absences` | Hồ sơ người hỏi chưa có phòng ban | Hướng dẫn liên hệ HR |
 | `NO_ALLOCATION` | Công cụ | Chưa có phân bổ phép trong khoảng ngày xin nghỉ | Nói rõ loại phép chưa được cấp, kèm các loại đang dùng được, hướng dẫn liên hệ HR; không hỏi lại "loại phép nào" (HTA-72) |
 | `INVALID_LEAVE_TYPE` | `OdooLeave.duration` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
-| `NO_WORKING_DAY` | `prepare_leave_request` | Khoảng ngày chỉ có ngày nghỉ hoặc ngày lễ, Odoo tính ra 0 ngày | Không lập bản nháp, nêu tên ngày lễ và nói rõ không cần xin phép |
+| `NO_WORKING_DAY` | `prepare_leave_request` | Khoảng ngày chỉ có ngày nghỉ hoặc ngày lễ, Odoo tính ra 0 ngày | Không lập bản nháp, nêu tên ngày lễ và nói rõ không cần xin phép. Báo trước cả `NO_ALLOCATION`: ngày lễ thì không cần được cấp phép |
 | `HOLIDAYS_NOT_LOADED` | `prepare_leave_request`, `check_leave_conflict`, `get_public_holidays` | Lịch công ty chưa có ngày lễ nằm trong khoảng được hỏi (HTA-65) | Không trả con số, chỉ cách để phòng Nhân sự nạp ngày lễ |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |

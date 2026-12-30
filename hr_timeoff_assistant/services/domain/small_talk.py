@@ -21,9 +21,11 @@ THANKS_REPLY = "Không có gì. Anh/chị cần thêm việc gì về nghỉ ph�
 
 _CALL = r"(?:ban|em|bot|chatbot|ad|admin|shop|anh|chi|anh chi|moi nguoi|tro ly|tro ly ao|tro ly nghi phep|ai)"
 _TAIL = r"(?: (?:nhe|nha|a|ah|oi|nhieu|lam|rat nhieu|voi|the|vay|day|do|co the))*"
+# Nơi gọi đã thay tên của chính người hỏi thành "tôi" (``People.names_replaced``); tên người khác thì không khớp.
+_OWN_NAME = r"(?:(?:toi|minh|em) (?:la|ten la|ten)|ten (?:toi|minh|em) la) toi(?: (?:day|a|nhe|ne))?"
 _GREETING = re.compile(
-    rf"(?:(?:xin |da |em |toi )?(?:chao|hello|hi|hey|alo|helo)(?: (?:buoi )?(?:sang|trua|chieu|toi))?"
-    rf"(?: {_CALL})?{_TAIL}(?: |$))+")
+    rf"{_OWN_NAME}|(?:(?:xin |da |em |toi )?(?:chao|hello|hi|hey|alo|helo)(?: (?:buoi )?(?:sang|trua|chieu|toi))?"
+    rf"(?: {_CALL})?{_TAIL}(?: |$))+(?:{_OWN_NAME})?")
 _THANKS = re.compile(
     rf"(?:(?:ok|oke|vang|da|duoc roi|tot qua|hay qua) )?(?:toi |em |minh )?(?:xin )?"
     rf"(?:cam on|cam on ban|thanks|thank you|thank|tks|cam on nhe)(?: {_CALL})?{_TAIL}")

@@ -102,6 +102,11 @@ class TestPrepareLeaveRequest(unittest.TestCase):
         self.assertIsNone(summary["balance_before"])
         self.assertIsNone(summary["balance_after"])
 
+    def test_holiday_comes_before_a_missing_allocation(self):  # HTA-72: đừng bảo đi xin cấp phép cho ngày lễ
+        holiday = PublicHoliday("Quốc khánh", date(2026, 12, 1), date(2027, 12, 31))
+        self.assertRefused("NO_WORKING_DAY", "Quốc khánh",
+                           leave=FakeLeave(days=0.0, holidays=[holiday], leave_types=[UNPAID], ungranted=[ANNUAL]))
+
     def test_type_that_was_never_granted(self):  # HTA-72
         # Người dùng đã nói rõ "phép năm": hỏi lại "loại nào" là sai, cái thiếu là phép chưa được cấp.
         leave = FakeLeave(days=2.0, leave_types=[UNPAID], ungranted=[ANNUAL])

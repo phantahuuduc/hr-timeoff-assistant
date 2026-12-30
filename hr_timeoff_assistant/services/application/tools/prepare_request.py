@@ -45,6 +45,10 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
         ungranted = match_leave_type(
             leave_type_name, ctx.leave.ungranted_types(request.date_from, request.date_to))
         if ungranted:
+            # Ngày lễ, ngày nghỉ hằng tuần thì không cần phép: đừng bảo họ đi xin cấp phép cho ngày đó.
+            if not ctx.leave.working_days(request.date_from, request.date_to):
+                holidays = ctx.leave.public_holidays(request.date_from, request.date_to)
+                return {"error": "NO_WORKING_DAY", "message": no_working_day_message(holidays)}
             return {"error": "NO_ALLOCATION", "message": _no_allocation(ungranted.name, request, leave_types)}
         return {"error": "INVALID_LEAVE_TYPE", "message": _choose_type(leave_types)}
 

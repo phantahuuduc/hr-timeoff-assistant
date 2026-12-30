@@ -25,6 +25,16 @@ Hỏi khoảng 200 câu bằng bốn vai (nhân viên, quản lý, nhân sự, q
 - "kéo dài thêm 1 ngày" khi đang có thẻ 08/03: trước hỏi lại khó hiểu; sau ra thẻ 08/03 đến 09/03.
 - "xin chào", "cảm ơn", "bạn là ai?": trước bị trả lời ngoài phạm vi; sau chào và nêu việc làm được.
 
+=== Chạy lại sau khi gộp main (có PR 77, 88, 89) và nhánh của PR 90, 30/12/2026 ===
+ruff: All checks passed!
+Test thuần Python: leave_rules 26 ca đạt, services/tests 542 ca đạt.
+Odoo 19: 0 failed, 0 error(s) of 370 tests (hai nửa song song: 185 + 185).
+DeepSeek thật: 81 tình huống, mỗi tình huống 2 lượt (ngày lễ, đơn của người khác, rút đơn, các câu ở mục 4/4).
+Hai câu sai tìm thấy khi các phần chạy chung, đã sửa và hỏi lại 18 tình huống x 2 lượt đều đúng:
+- Dũng gõ "xin chào, tôi là Vũ Tiến Dũng": trước bị trả lời ngoài phạm vi; sau chào lại. An gõ câu này vẫn bị chặn.
+- Người chưa được cấp phép năm xin nghỉ 01/01/2027: trước bị bảo liên hệ phòng Nhân sự; sau báo ngày lễ được nghỉ
+  sẵn, không cần xin phép.
+
 Còn lại, không sửa ở đây:
 - Nghỉ kết hôn trong dữ liệu mẫu không đặt giới hạn số ngày nên xin 18 ngày vẫn ra thẻ; quy chế mẫu ghi 3 ngày.
   Muốn chặn thì phòng Nhân sự đặt loại phép này cần cấp phép trước.

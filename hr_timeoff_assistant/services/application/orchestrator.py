@@ -95,7 +95,7 @@ class Orchestrator:
             return self._other_identity()
         past, claimed_before = _without_false_claims(past, people)
         text = people.own_name_as_self(text)
-        greeting = small_talk_reply(text)
+        greeting = small_talk_reply(people.names_replaced(text))
         if greeting:
             return {"answer": greeting, "citations": [], "pending_action": None, "intent": "out_of_scope",
                     "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
