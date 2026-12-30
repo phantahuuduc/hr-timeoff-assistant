@@ -20,7 +20,7 @@ from ..application.tool_registry import ToolError
 from ..application.tools import registry
 from ..application.tools.leave_conflict import NO_WORKING_DAY_WARNING, PAST_WARNING
 from ..domain.leave_request import LeaveCalculatorError
-from ..ports.leave import OwnLeave, PublicHoliday
+from ..ports.leave import LeaveBalance, OwnLeave, PublicHoliday
 from .fakes import FakeLeave, fake_context
 
 NAME = "check_leave_conflict"
@@ -44,9 +44,21 @@ class TestCheckLeaveConflict(unittest.TestCase):
                  "date_to": "2027-01-01"},
                 {"type": "colleague", "count": 3},
             ],
+            "balances": [],
             "warnings": [],
         })
         self.assertEqual(leave.conflict_range, (date(2027, 1, 1), date(2027, 1, 5)))
+
+    def test_tells_whether_the_balance_is_enough(self):  # HTA-72
+        # "Tôi còn đủ phép để nghỉ từ 08/03 đến 26/03 không?" chỉ gọi công cụ này, nên số dư phải có ở đây.
+        rows = [LeaveBalance("Phép năm", 12, 2, 0, 10), LeaveBalance("Bù giờ", 16, 0, 0, 16, request_unit="hour")]
+        for days, after, enough in ((5.0, 5.0, True), (10.0, 0.0, True), (15.0, -5.0, False)):
+            with self.subTest(days=days):
+                self.assertEqual(call(FakeLeave(balances=rows, days=days))["balances"], [
+                    {"name": "Phép năm", "remaining_before": 10, "unit": "ngày", "remaining_after": after,
+                     "enough": enough},
+                    {"name": "Bù giờ", "remaining_before": 16, "unit": "giờ"},
+                ])
 
     def test_nothing_in_the_way(self):
         result = call(FakeLeave(days=1.0), "2027-01-06", "2027-01-06")

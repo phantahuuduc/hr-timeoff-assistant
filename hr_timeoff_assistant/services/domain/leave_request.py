@@ -112,6 +112,10 @@ def validate_leave_type_id(leave_type_id) -> int:
     return leave_type_id
 
 
+def describe_range(start: date, end: date) -> str:
+    return f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
+
+
 class _Named(Protocol):
     name: str
 

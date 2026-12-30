@@ -14,7 +14,7 @@ from datetime import date
 from ..application.tool_registry import ToolError
 from ..application.tools import registry
 from ..domain.leave_request import LeaveCalculatorError
-from ..ports.leave import LeaveBalance
+from ..ports.leave import LeaveBalance, LeaveTypeInfo
 from .fakes import FakeLeave, fake_context
 
 
@@ -87,6 +87,36 @@ class TestGetLeaveBalanceUnit(unittest.TestCase):
 
         empty = registry.dispatch(self._ctx(leave), "get_leave_balance", {"leave_type_name": "không tồn tại"})
         self.assertEqual(empty["balances"], [])
+
+    def test_explains_an_empty_answer(self):  # HTA-72
+        sick = LeaveTypeInfo("Nghỉ ốm", "day", False)
+        annual = LeaveTypeInfo("Phép năm", "day", True)
+        next_year = LeaveBalance("Phép năm", 12.0, 0.0, 0.0, 12.0)
+
+        class NextYearOnly(FakeLeave):
+            def balances(self, on):
+                return [next_year] if on.year == 2027 else []
+
+        def explain(leave, **arguments):
+            out = registry.dispatch(self._ctx(leave), "get_leave_balance", arguments)
+            self.assertEqual(out["balances"], [])
+            return " ".join(out["explanations"])
+
+        nothing = FakeLeave(leave_types=[sick], ungranted=[annual])
+        self.assertIn("Nghỉ ốm không quản lý bằng số dư", explain(nothing, leave_type_name="nghỉ ốm"))
+        self.assertIn("chưa có số ngày Phép năm", explain(nothing, leave_type_name="phép năm"))
+        self.assertIn("phòng Nhân sự", explain(nothing, leave_type_name="phép năm"))
+        self.assertIn("Nghỉ ốm", explain(nothing))
+        self.assertNotIn("Phép năm", explain(nothing))  # không kể tên loại phép người hỏi không được cấp
+        self.assertIn("Không có loại phép nào tên như vậy", explain(nothing, leave_type_name="phép du lịch"))
+        granted_later = explain(NextYearOnly(leave_types=[sick], ungranted=[annual]), leave_type_name="phép năm")
+        self.assertIn("Từ 01/01/2027 anh/chị có 12 ngày Phép năm", granted_later)
+        self.assertNotIn("phòng Nhân sự", granted_later)
+
+    def test_other_names_of_a_leave_type(self):  # HTA-72, HTA-85
+        leave = FakeLeave([LeaveBalance("Paid Time Off", 12.0, 2.0, 0.0, 10.0), self.rows[1]])
+        out = registry.dispatch(self._ctx(leave), "get_leave_balance", {"leave_type_name": "phép năm"})
+        self.assertEqual([b["name"] for b in out["balances"]], ["Paid Time Off"])
 
     def test_no_employee_error_is_propagated(self):
         leave = _RecordingLeave(error=LeaveCalculatorError("NO_EMPLOYEE"))

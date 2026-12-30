@@ -23,7 +23,9 @@ Ghi chú Odoo 19 (đã đọc mã nguồn nhánh 19.0, ``addons/hr_holidays/mode
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import date, datetime, time
+
+from odoo import fields
 
 from ..domain.leave_request import (
     ACTIVE_LEAVE_STATES,
@@ -119,22 +121,37 @@ class OdooLeave(LeavePort):
             ends_at=leave.date_to or None,
         )
 
-    def leave_types(self):
-        """HTA-63. Lọc đúng như ô chọn loại phép trên form đơn nghỉ của Odoo 19 (``hr_leave.py``,
-        domain của ``holiday_status_id``): loại không cần cấp phép, hoặc loại đang có phân bổ còn
-        hiệu lực cho chính nhân viên này (``has_valid_allocation`` đọc ``employee_id`` trong
-        context, tính trong năm hiện tại)."""
+    def leave_types(self, date_from=None, date_to=None):
+        """HTA-63. Lọc đúng như ô chọn loại phép trên form đơn nghỉ của Odoo 19 (``hr_leave.py``, domain của
+        ``holiday_status_id``): loại không cần cấp phép, hoặc loại đang có phân bổ còn hiệu lực."""
+        return self._own_types(date_from, date_to)[0]
+
+    def ungranted_types(self, date_from=None, date_to=None):
+        return self._own_types(date_from, date_to)[1]
+
+    def _own_types(self, date_from, date_to):
+        """Loại phép dùng được và loại chưa được cấp.
+
+        Không nêu ngày thì ``has_valid_allocation`` của Odoo chỉ xét năm hiện tại (``_search_valid``): cuối tháng 12
+        xin nghỉ cho năm sau, phép năm sau đã cấp mà vẫn bị coi là chưa có. Vì vậy phải truyền khoảng ngày vào
+        context như form của Odoo. Lấy giờ giữa ngày để đổi múi giờ không nhảy sang ngày khác."""
         employee = self._employee()
-        leave_types = self.env["hr.leave.type"].with_context(employee_id=employee.id).search([
-            "|", ("requires_allocation", "=", False), ("has_valid_allocation", "=", True),
-        ])
+        year = fields.Date.context_today(self.env.user).year
+        first, last = date_from or date(year, 1, 1), date_to or date_from or date(year + 1, 12, 31)
         # Record rule lọc theo các công ty đang chọn, không theo công ty của nhân viên (như duration).
-        return [
+        every = self.env["hr.leave.type"].search([]).filtered(
+            lambda lt: not lt.company_id or lt.company_id == employee.company_id)
+        granted = self.env["hr.leave.type"].with_context(
+            employee_id=employee.id, tz=employee._get_tz() or "UTC",
+            default_date_from=f"{first} 05:00:00", default_date_to=f"{last} 05:00:00",
+        ).search([("requires_allocation", "=", True), ("has_valid_allocation", "=", True)])
+        usable = every.filtered(lambda lt: not lt.requires_allocation or lt.id in granted.ids)
+        return tuple([
             LeaveTypeInfo(name=lt.name, request_unit=lt.request_unit or "day",
                           requires_allocation=bool(lt.requires_allocation), id=lt.id,
                           min_notice_days=int(lt.min_notice_days or 0))
-            for lt in leave_types if not lt.company_id or lt.company_id == employee.company_id
-        ]
+            for lt in types
+        ] for types in (usable, every - usable))
 
     def public_holidays(self, date_from, date_to):
         """HTA-63. Dùng chính hàm của Odoo 19, ``hr.employee._get_public_holidays`` (``hr_holidays``):

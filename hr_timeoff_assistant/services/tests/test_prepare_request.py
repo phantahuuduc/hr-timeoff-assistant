@@ -102,6 +102,17 @@ class TestPrepareLeaveRequest(unittest.TestCase):
         self.assertIsNone(summary["balance_before"])
         self.assertIsNone(summary["balance_after"])
 
+    def test_type_that_was_never_granted(self):  # HTA-72
+        # Người dùng đã nói rõ "phép năm": hỏi lại "loại nào" là sai, cái thiếu là phép chưa được cấp.
+        leave = FakeLeave(days=2.0, leave_types=[UNPAID], ungranted=[ANNUAL])
+        with self.assertRaises(ToolError) as caught:
+            self.prepare(leave)
+        self.assertEqual(caught.exception.code, "NO_ALLOCATION")
+        self.assertIn("chưa được cấp số ngày Phép năm", caught.exception.message)
+        self.assertIn("Nghỉ không lương", caught.exception.message)
+        self.assertEqual(self.drafts.rows, [])
+        self.assertEqual(leave.type_range, (date(2026, 12, 28), date(2026, 12, 29)))  # xét theo ngày xin nghỉ
+
     def test_expired_allocation_counts_as_zero(self):
         leave = FakeLeave([], days=2.0, leave_types=TYPES)
         summary = self.prepare(leave)["pending_action"]["summary"]

@@ -94,8 +94,15 @@ class LeavePort(ABC):
         Khoảng chỉ có ngày nghỉ hoặc ngày lễ: 0 ngày, không phải lỗi."""
 
     @abstractmethod
-    def leave_types(self) -> list[LeaveTypeInfo]:
-        """Loại phép dùng được để lập đơn, lọc như ô chọn loại phép trên form đơn nghỉ của Odoo."""
+    def leave_types(self, date_from: date | None = None, date_to: date | None = None) -> list[LeaveTypeInfo]:
+        """Loại phép dùng được để lập đơn, lọc như ô chọn loại phép trên form đơn nghỉ của Odoo.
+
+        Loại cần cấp phép thì phải có phân bổ chạm vào khoảng ngày xin nghỉ. Không nêu ngày: xét từ đầu năm nay tới
+        hết năm sau, để cuối tháng 12 vẫn thấy phép của năm sau."""
+
+    @abstractmethod
+    def ungranted_types(self, date_from: date | None = None, date_to: date | None = None) -> list[LeaveTypeInfo]:
+        """Các loại cần cấp phép mà người hỏi không có phân bổ nào trong khoảng đó."""
 
     @abstractmethod
     def public_holidays(self, date_from: date, date_to: date) -> list[PublicHoliday]:

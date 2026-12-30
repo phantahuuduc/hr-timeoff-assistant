@@ -6,7 +6,7 @@ Không tạo ``hr.leave``. Số ngày và số dư đều hỏi Odoo qua ``ctx.l
 "còn lại sau đơn". Luật cảnh báo (vượt số dư, nộp muộn, trùng lịch) thuộc HTA-73.
 """
 
-from ...domain.leave_request import LeaveCalculatorError, match_leave_type, validate_request
+from ...domain.leave_request import LeaveCalculatorError, describe_range, match_leave_type, validate_request
 from ...domain.leave_warnings import build_draft_warnings, own_overlap_message
 from ...ports.drafts import NewDraft
 from ..leave_card import create_leave_action, leave_summary
@@ -40,9 +40,13 @@ NO_WORKING_DAY = (
 )
 def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None):
     request = validate_request(date_from, date_to)
-    leave_types = ctx.leave.leave_types()
+    leave_types = ctx.leave.leave_types(request.date_from, request.date_to)
     leave_type = match_leave_type(leave_type_name, leave_types)
     if leave_type is None:
+        ungranted = match_leave_type(
+            leave_type_name, ctx.leave.ungranted_types(request.date_from, request.date_to))
+        if ungranted:
+            return {"error": "NO_ALLOCATION", "message": _no_allocation(ungranted.name, request, leave_types)}
         return {"error": "INVALID_LEAVE_TYPE", "message": _choose_type(leave_types)}
 
     duration = ctx.leave.duration(leave_type.id, request)
@@ -78,6 +82,15 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
         "answer": DRAFT_REPLY,
         "pending_action": create_leave_action(draft_id, summary, warnings),
     }
+
+
+def _no_allocation(name, request, leave_types) -> str:
+    """Người dùng nói rõ loại phép rồi, hỏi lại "loại nào" là sai: cái thiếu là phép chưa được cấp."""
+    others = ", ".join(t.name for t in leave_types)
+    when = describe_range(request.date_from, request.date_to)
+    return (f"Anh/chị chưa được cấp số ngày {name} nào dùng được cho {when} "
+            "nên tôi chưa lập đơn được. Anh/chị liên hệ phòng Nhân sự giúp nhé."
+            + (f" Loại phép đang dùng được cho thời gian này: {others}." if others else ""))
 
 
 def _choose_type(leave_types) -> str:
