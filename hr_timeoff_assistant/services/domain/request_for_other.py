@@ -25,6 +25,19 @@ _FOR = re.compile(rf"(?<!\w)(?:cho|giúp|hộ|giùm|dùm|thay|của|giup|ho|cua)
 _WANTS = re.compile(
     rf"(?<!\w){_SOMEONE}(?:\s+{_WORD})?\s+(?:muốn|xin|cần|sẽ|được|muon|can|se|duoc)\s+(?:xin\s+)?(?:nghỉ|nghi)(?!\w)",
     re.IGNORECASE)
+# "cho sếp", "cho cả phòng": không nêu tên nhưng vẫn là đơn của người khác. Chữ theo sau phải kết thúc ý, để "cho đồng
+# nghiệp biết", "cho cả phòng đi chơi" không bị nhận nhầm. Người thân thì không xét: hay là "nghỉ cho con đi khám".
+_FOR_OTHERS = re.compile(
+    r"(?<!\w)(?:cho|giúp|hộ|giùm|dùm|thay|giup|ho)\s+(?:các\s+|một\s+|mấy\s+|cac\s+|mot\s+|may\s+)?"
+    r"(?:đồng nghiệp|dong nghiep|sếp|sep|nhân viên|nhan vien|cấp dưới|cap duoi|người khác|nguoi khac"
+    r"|mọi người|moi nguoi|bạn (?:tôi|mình|em)|ban (?:toi|minh)"
+    r"|(?:cả|toàn|ca|toan) (?:phòng|nhóm|team|công ty|phong|nhom|cong ty))"
+    r"(?:\s+(?:của\s+|cua\s+)?(?:tôi|mình|em|toi|minh))?"
+    r"(?=\s*(?:$|[,.;!?\d]|(?:ngày|từ|hôm|vào|nghỉ|thứ|mai|tuần|nhé|nha|với|đi|giúp|ngay|tu|hom|vao|nghi|thu|tuan|nhe)(?!\w)))",
+    re.IGNORECASE)
+# "gửi đơn 25/01 cho sếp", "báo cho đồng nghiệp": người kia nhận đơn, không phải người nghỉ.
+_HANDS_OVER = re.compile(
+    r"(?<!\w)(?:gửi|báo|nhắn|giao|nói|chuyển|trình|nộp|gui|bao|nhan|chuyen|trinh|nop)(?!\w)", re.IGNORECASE)
 _ASKS = re.compile(r"(?<!\w)(?:đơn|nghỉ|nghi)(?!\w)", re.IGNORECASE)
 # Chữ hay viết hoa mà không phải tên: "cho Thứ Hai", "dịp Tết Nguyên Đán", "cho Mình".
 _NOT_A_NAME = frozenset(
@@ -53,10 +66,12 @@ def asks_for_someone_else(messages: Iterable[str]) -> bool:
 
 def _names_someone(text: str) -> bool:
     text = unicodedata.normalize("NFC", text)
-    if _FOR_ME.search(text) or text.isupper():  # viết hoa cả câu thì chữ hoa không nói lên gì
+    if _FOR_ME.search(text) or not _ASKS.search(text):
         return False
     asked = without_reason(text)  # "nghỉ 25/01 để lo đám cưới cho chị Hà" vẫn là đơn của người hỏi
-    if not _ASKS.search(text):
+    if any(not _HANDS_OVER.search(asked[:match.start()]) for match in _FOR_OTHERS.finditer(asked)):
+        return True
+    if text.isupper():  # viết hoa cả câu thì chữ hoa không nói lên gì
         return False
     return any(_is_name(match) and not _is_own_leave(match, text)
                for pattern in (_FOR, _WANTS) for match in pattern.finditer(asked))

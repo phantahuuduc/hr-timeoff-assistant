@@ -65,6 +65,18 @@ class TestGetPublicHolidays(unittest.TestCase):
         self.assertNotIn("nearby_holidays", alone)
         self.assertNotIn("consecutive_periods", alone)
 
+    def test_whole_year_leaves_out_the_next_one(self):  # HTA-72
+        # Tra cả năm 2027 mà kèm 01/01/2028 thì mô hình trả lời Tết Dương lịch 2027 nghỉ tới 03/01/2028.
+        tet_2028 = PublicHoliday("Tết Dương lịch", date(2028, 1, 1), date(2028, 1, 1))
+        instead = PublicHoliday("Nghỉ bù Tết Dương lịch", date(2028, 1, 3), date(2028, 1, 3))
+        leave = FakeLeave(holidays=[TET, tet_2028, instead], days=0.0)
+        result = self.call(leave, date_from="2027-01-01", date_to="2027-12-31")
+        self.assertEqual(result, {
+            "holidays": [{"name": "Tết Dương lịch", "date_from": "2027-01-01", "date_to": "2027-01-01"}],
+            "year_totals": [{"year": 2027, "holiday_days": 1, "compensatory_days": 0}]})
+        near = self.call(leave, date_from="2027-12-31", date_to="2027-12-31")
+        self.assertEqual([h["date_from"] for h in near["nearby_holidays"]], ["2028-01-01", "2028-01-03"])
+
     def test_range_is_checked_before_asking_odoo(self):
         leave = FakeLeave(holidays=[TET])
         with self.assertRaises(ToolError) as caught:

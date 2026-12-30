@@ -17,7 +17,8 @@ import time
 from typing import Any
 
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
-from ..domain.leave_request import LeaveCalculatorError
+from ..domain.holiday_periods import COMPENSATORY_PREFIX, no_working_day_message
+from ..domain.leave_request import LeaveCalculatorError, validate_request
 from ..domain.leave_type_mention import leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
@@ -27,6 +28,7 @@ from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
 from .context_builder import EMPTY_CONTEXT, HISTORY_NOTE, ChatContext
+from .holiday_lookup import holidays_around
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
@@ -57,6 +59,12 @@ WITHDRAW_SOMEONE_ELSE_REPLY = (
 OTHERS_DATA_REPLY = (
     "Tôi chỉ tra được số phép và đơn nghỉ của chính tài khoản đang đăng nhập, không tra được của người khác. Người đó "
     "tự đăng nhập rồi hỏi giúp nhé. Nếu anh/chị là người duyệt, anh/chị hỏi tôi \"có đơn nào chờ tôi duyệt không\".")
+# Người dùng hỏi hay xin nghỉ đúng ngày lễ: Python tra lịch trước, để mô hình khỏi hỏi loại phép rồi mới báo (HTA-72).
+DAY_OFF_HINT = (
+    "Hệ thống đã tra lịch cho khoảng ngày trên: \"{message}\"{whole} Người dùng xin nghỉ, xin nghỉ nửa ngày hay hỏi có "
+    "bị trừ phép không thì trả lời ngay theo ý này; không hỏi loại phép, không lập đơn. Hỏi việc khác thì trả lời việc "
+    "đó.")
+WHOLE_HOLIDAY = " Cả dịp này nghỉ {when}; hỏi nghỉ mấy ngày, từ ngày nào thì trả lời đúng như vậy."
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
     "TOOL_NOT_ALLOWED": (
@@ -105,7 +113,8 @@ class ToolLoop:
         dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
         declarations = self.registry.declarations(self.ctx)
         can_propose = self.registry.can_propose(self.ctx)
-        system = build_tools_prompt(self.today, dates.prompt_hint(), declarations=declarations,
+        date_hint = "\n\n".join(filter(None, (dates.prompt_hint(), self._day_off_hint(dates, text))))
+        system = build_tools_prompt(self.today, date_hint, declarations=declarations,
                                     can_propose=can_propose, summary=context.summary,
                                     has_history=bool(context.messages))
         messages: list[dict] = [*context.messages, {"role": "user", "content": text}]
@@ -224,8 +233,45 @@ class ToolLoop:
             return
         if asks_for_someone_else(map(people.mark, said)):
             raise ToolError("NOT_FOR_SELF", SOMEONE_ELSE_REPLY)
-        if asks_for_partial_day(said, self.today):
+        # Nửa ngày của một ngày lễ thì vẫn là được nghỉ sẵn: để công cụ lập đơn báo đúng lý do (HTA-72).
+        day_off = self._day_off(arguments["date_from"], arguments["date_to"])
+        if day_off is None and asks_for_partial_day(said, self.today):
             raise ToolError("PARTIAL_DAY_NOT_SUPPORTED", PARTIAL_DAY_REPLY)
+
+    def _day_off(self, start, end) -> str | None:
+        """Câu báo được nghỉ sẵn khi khoảng này không có ngày làm việc nào; None khi có, hoặc khi chưa tính được."""
+        try:
+            request = validate_request(start, end)
+            if self.ctx.leave.working_days(request.date_from, request.date_to):
+                return None
+            return no_working_day_message(self.ctx.leave.public_holidays(request.date_from, request.date_to))
+        except LeaveCalculatorError:
+            return None
+
+    def _day_off_hint(self, dates: NormalizedDates, text: str) -> str:
+        people = self.ctx.session.people()
+        if asks_about_someone_else(text, people) or asks_for_someone_else([people.mark(text)]):
+            return ""  # việc của người khác thì phải từ chối đúng lý do, không nói sang chuyện ngày lễ
+        span = dates.span()
+        if span is None or dates.ambiguous or dates.invalid or dates.separate:
+            return ""
+        message = self._day_off(*span)
+        return DAY_OFF_HINT.format(message=message, whole=self._whole_holiday(*span)) if message else ""
+
+    def _whole_holiday(self, start, end) -> str:
+        """Cả dịp nghỉ chứa ngày người dùng nêu. Chỉ biết 30/04 thì câu "30/4 nghỉ đến ngày nào" bị thiếu 03/05."""
+        holidays, nearby, periods = holidays_around(self.ctx.leave, start, end)
+        found = periods or holidays
+        if not found:
+            return ""
+        first, last = min(p.date_from for p in found), max(p.date_to for p in found)
+        days = (last - first).days + 1
+        when = f"1 ngày, {first:%d/%m/%Y}"
+        if days > 1:
+            when = f"liền {days} ngày, từ {first:%d/%m/%Y} đến {last:%d/%m/%Y}"
+        if any(h.name.startswith(COMPENSATORY_PREFIX) for h in [*holidays, *nearby]):
+            when += ", đã tính nghỉ bù"
+        return WHOLE_HOLIDAY.format(when=when)
 
     def _check_leave_type(self, spec: ToolSpec, arguments: dict, said: list[str]) -> None:
         """Không để mô hình tự chọn loại phép thay người dùng (HTA-81). Chỉ xét công cụ lập đơn."""
@@ -297,6 +343,8 @@ _FIELD_LABELS = {
     "date_from": "từ ngày", "date_to": "đến ngày", "working_days": "số ngày làm việc", "state": "trạng thái",
     "count": "số người", "requires_allocation": "cần được cấp phép trước",
     "remaining_before": "còn lại trước khi nghỉ", "remaining_after": "còn lại sau khi nghỉ", "enough": "đủ phép",
+    "year": "năm", "days": "số ngày liền nhau", "holiday_days": "số ngày lễ", "compensatory_days": "số ngày nghỉ bù",
+    "note": "ghi chú",
 }
 _VALUE_LABELS = {"own_leave": "đơn của anh/chị", "public_holiday": "ngày lễ", "colleague": "đồng nghiệp cùng nghỉ"}
 

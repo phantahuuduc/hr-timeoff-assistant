@@ -14,10 +14,12 @@ from ..application.intent_router import OUT_OF_SCOPE_REPLY
 from ..application.orchestrator import (
     ACCOUNT_NOTE,
     KNOWLEDGE_PENDING_REPLY,
+    NO_RULE_NOTE,
     OTHER_IDENTITY_REPLY,
     TOOLS_PENDING_REPLY,
     Orchestrator,
 )
+from ..application.rag_service import NO_GROUNDING_REPLY
 from ..domain.people_mention import People
 from ..ports.conversation import PastMessage
 from ..ports.llm import LlmNotConfigured, LlmTimeout
@@ -47,6 +49,17 @@ class TestBranches(unittest.TestCase):
     def test_mixed_mode_answers_tools_then_knowledge(self):
         result = orchestrator("data_action", 0.6).handle("Tôi còn mấy ngày phép, nghỉ 5 ngày có cần báo trước?")
         self.assertEqual(result["answer"], TOOLS_PENDING_REPLY + "\n\n" + KNOWLEDGE_PENDING_REPLY)
+
+    def test_mixed_mode_does_not_contradict_the_first_part(self):  # HTA-72
+        class Rag:
+            def answer(self, question):
+                return {"answer": NO_GROUNDING_REPLY, "citations": []}
+
+        llm = FakeLlmClient(intents=lambda text: ("data_action", 0.6))
+        answer = Orchestrator(llm, rag=Rag()).handle("Nghỉ Tết có bị trừ phép không?")["answer"]
+        self.assertEqual(answer, f"{TOOLS_PENDING_REPLY}\n\n{NO_RULE_NOTE}")
+        alone = Orchestrator(FakeLlmClient(intents=lambda text: ("policy_query", 0.9)), rag=Rag())
+        self.assertEqual(alone.handle("Nghỉ sinh nhật mấy ngày?")["answer"], NO_GROUNDING_REPLY)
 
     def test_result_follows_send_contract(self):
         result = orchestrator("policy_query").handle("Nghỉ cưới mấy ngày?")

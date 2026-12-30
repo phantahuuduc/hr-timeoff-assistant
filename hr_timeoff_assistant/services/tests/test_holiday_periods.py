@@ -16,6 +16,7 @@ from ..domain.holiday_periods import (
     known_holidays,
     missing_holidays,
     no_working_day_message,
+    year_totals,
     years_to_load,
 )
 
@@ -114,6 +115,26 @@ class TestConsecutivePeriods(unittest.TestCase):
         later = type(labour)("Nghỉ bù", labour.date_from + timedelta(days=3), labour.date_from + timedelta(days=3))
         [period] = consecutive_periods([later, labour, victory], lambda first, last: False)
         self.assertEqual((period.date_from, period.date_to), (victory.date_from, labour.date_to))
+
+
+class TestYearTotals(unittest.TestCase):
+    """"Năm 2027 nghỉ lễ mấy ngày": lịch có 11 dòng nhưng là 13 ngày lễ và 3 ngày nghỉ bù."""
+
+    TODAY = date(2026, 12, 30)
+
+    def _totals(self, first, last, year):
+        return year_totals(holiday_periods(year, SAT_SUN), first, last, self.TODAY)
+
+    def test_days_are_counted_not_rows(self):
+        self.assertEqual(self._totals(date(2027, 1, 1), date(2027, 12, 31), 2027),
+                         [{"year": 2027, "holiday_days": 13, "compensatory_days": 3}])
+
+    def test_year_without_an_announcement_says_so(self):
+        [total] = self._totals(date(2028, 1, 1), date(2028, 12, 31), 2028)
+        self.assertIn("chưa thông báo lịch nghỉ năm 2028", total["note"])
+
+    def test_part_of_a_year_has_no_total(self):
+        self.assertEqual(self._totals(date(2027, 1, 2), date(2027, 12, 31), 2027), [])
 
 
 if __name__ == "__main__":

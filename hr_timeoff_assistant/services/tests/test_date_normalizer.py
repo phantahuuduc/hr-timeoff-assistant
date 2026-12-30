@@ -81,6 +81,22 @@ class TestRelativeWords(unittest.TestCase):
     def test_name_mai_is_not_tomorrow(self):
         self.assertEqual(span("chị Mai nghỉ thứ sáu"), ("2026-12-18", "2026-12-18"))
 
+    def test_new_year_is_one_exact_day(self):  # HTA-72
+        for text in ("Cho tôi nghỉ Tết dương lịch", "xin nghỉ phép năm ngày Tết Dương lịch 2027",
+                     "tet duong lich toi co duoc nghi khong", "Tết tây nghỉ mấy ngày?"):
+            with self.subTest(text):
+                self.assertEqual(span(text), ("2027-01-01", "2027-01-01"))
+                self.assertEqual(normalize_dates(text, TODAY).ambiguous, [])
+        self.assertEqual(span("Tết dương lịch 2028"), ("2028-01-01", "2028-01-01"))
+
+    def test_around_new_year_is_not_that_day(self):
+        for text in ("nghỉ sau Tết dương lịch", "nghỉ 3 ngày Tết dương lịch", "xin nghỉ trước Tết dương lịch"):
+            with self.subTest(text):
+                self.assertIsNone(span(text))
+                self.assertTrue(normalize_dates(text, TODAY).ambiguous)
+        self.assertEqual(span("nghỉ Tết dương lịch từ 31/12/2026 đến 04/01/2027"), ("2026-12-31", "2027-01-04"))
+        self.assertIsNone(span("Tết âm lịch nghỉ mấy ngày"))
+
 
 class TestWeekdays(unittest.TestCase):
     def test_bare_weekday_is_next_occurrence_after_today(self):
