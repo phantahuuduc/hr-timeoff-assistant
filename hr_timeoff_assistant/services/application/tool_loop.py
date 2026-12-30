@@ -16,6 +16,7 @@ import re
 import time
 from typing import Any
 
+from ..domain.approval_question import asks_waiting_requests
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
 from ..domain.holiday_periods import COMPENSATORY_PREFIX, no_working_day_message
 from ..domain.leave_request import LeaveCalculatorError, validate_request
@@ -33,6 +34,7 @@ from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
+MY_REQUESTS, PENDING_APPROVALS = "get_my_leave_requests", "get_pending_approvals"
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
 # Mô hình nói đã lập thẻ mà không gọi công cụ nào: người dùng sẽ ngồi tìm một thẻ không có (HTA-72).
@@ -144,7 +146,7 @@ class ToolLoop:
                 return out
             try:
                 data = self._call_tool(call, dates, said, out)
-                if self.registry.get(call["name"]).direct_answer:
+                if self.registry.get(out["tool_calls"][-1]["name"]).direct_answer:
                     out["answer"] = data["answer"]  # có thể có họ tên: không đưa vào messages (DEC-16)
                     return out
                 content = json.dumps(sanitize(data, self.forbidden_keys), ensure_ascii=False, default=str)
@@ -192,6 +194,9 @@ class ToolLoop:
 
     def _call_tool(self, call: dict, dates: NormalizedDates, said: list[str], out: dict) -> dict:
         name, arguments = call["name"], call["arguments"]
+        if (name == MY_REQUESTS and asks_waiting_requests(said[0])
+                and self.registry.can_use(self.ctx, PENDING_APPROVALS)):
+            name, arguments = PENDING_APPROVALS, {}  # hỏi chung "có đơn nào chờ duyệt không" (HTA-72)
         started = time.monotonic()
         error_code = None
         try:

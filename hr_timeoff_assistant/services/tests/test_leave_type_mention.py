@@ -66,7 +66,12 @@ class TestLeaveTypeWasSaid(unittest.TestCase):
             with self.subTest(asked):
                 self.assertFalse(leave_type_was_said("Phép năm", [request, asked]))
                 self.assertTrue(leave_type_was_said("Phép năm", ["phép năm", request, asked]))
-        for asked in ("Tôi còn mấy ngày phép năm, cho tôi nghỉ tuần sau", "Dùng phép năm được không?", "phép năm"):
+        for asked in ("Nghỉ cưới được mấy ngày?", "Nghỉ cưới có hưởng lương không?", "Nghỉ kết hôn thì sao?",
+                      "Con kết hôn được nghỉ không", "Nghỉ kết hôn phải báo trước bao lâu?"):
+            with self.subTest(asked):
+                self.assertFalse(leave_type_was_said("Nghỉ kết hôn", [request, asked]))
+        for asked in ("Tôi còn mấy ngày phép năm, cho tôi nghỉ tuần sau", "Dùng phép năm được không?", "phép năm",
+                      "Phép năm được không?", "Tôi nghỉ phép năm ngày 25/01 được không?", "Nghỉ phép năm ngày mai nhé"):
             with self.subTest(asked):
                 self.assertTrue(leave_type_was_said("Phép năm", [request, asked]))
         self.assertTrue(leave_type_was_said("Phép năm", ["Tôi còn mấy ngày phép năm, đủ thì xin nghỉ 11/01"]))

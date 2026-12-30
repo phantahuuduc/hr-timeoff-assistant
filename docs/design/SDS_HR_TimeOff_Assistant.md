@@ -1347,6 +1347,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 
 **Quy tắc của `get_pending_approvals` (HTA-26):**
 
+- Người có quyền duyệt hỏi chung "có đơn nào đang chờ duyệt không" thì trả đơn chờ họ duyệt, kể cả khi mô hình chọn `get_my_leave_requests`. Nói rõ "đơn của tôi" thì trả đơn của chính họ. Nhân viên thường vẫn nhận đơn của mình (HTA-72, `domain/approval_question.py`).
 - Người gọi phải thuộc `hr_holidays.group_hr_holidays_responsible`. Odoo tự thêm nhóm này khi một người được đặt làm `leave_manager_id`. Người khác không thấy công cụ trong danh sách gửi mô hình; mô hình vẫn gọi thì trả `TOOL_NOT_ALLOWED` và ghi nhật ký.
 - Ai duyệt được đơn nào do Odoo quyết định, qua `can_approve` và `can_validate`. Vì vậy loại phép do nhân sự duyệt không hiện cho quản lý, và đơn hai cấp chuyển từ danh sách của quản lý sang danh sách của nhân sự sau lần duyệt đầu.
 - Đơn của chính người hỏi không tính, trừ khi họ được đặt làm người duyệt của chính mình.
@@ -1440,7 +1441,7 @@ Trước bước [2], `ToolLoop` gọi `normalize_dates(câu hỏi, today)` (`se
 Riêng công cụ hiện thẻ, `ToolLoop` còn kiểm hai điều trước khi đối chiếu ngày. Cả hai đều xét câu người dùng đã nói, không tin tham số mô hình điền:
 
 - Xin nghỉ nửa ngày hoặc theo giờ thì báo chưa hỗ trợ (`PARTIAL_DAY_NOT_SUPPORTED`), không lập thẻ trọn ngày (HTA-82, `domain/partial_day.py`).
-- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`). Câu trước đó chỉ hỏi số dư hay quy định, như "tôi còn bao nhiêu ngày phép năm", không tính là đã chọn phép năm (HTA-72).
+- Người dùng chưa nói loại phép thì hỏi lại kèm danh sách loại đang dùng được (`LEAVE_TYPE_UNCLEAR`), không để mô hình tự chọn (HTA-81, `domain/leave_type_mention.py`). Câu trước đó chỉ hỏi số dư hay quy định, như "tôi còn bao nhiêu ngày phép năm", "nghỉ cưới được mấy ngày", "nghỉ cưới có hưởng lương không", không tính là đã chọn loại phép đó (HTA-72).
 
 Giới hạn cứng: tối đa **ba** lượt gọi mô hình cho một tin nhắn của người dùng (phân loại, chọn công cụ, diễn đạt kết quả). Vượt quá thì dừng và trả kết quả thô đã có. Giới hạn này chặn vòng lặp vô hạn khi mô hình liên tục gọi công cụ mà không chịu kết luận — một lỗi thực tế hay gặp và tốn chi phí.
 
@@ -2320,4 +2321,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.38 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát sau buổi demo: hỏi lại ngày không có trong lịch, hiểu lời đính chính và lời kéo dài đơn (5.4.3); chào hỏi không gọi mô hình (5.2); `get_leave_balance` nói vì sao không có số dư, `check_leave_conflict` trả số dư trước và sau khi nghỉ (5.4.2); loại phép dùng được xét theo khoảng ngày xin nghỉ, `LeavePort.ungranted_types()` (2.1.2). |
 | 1.39 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát trước buổi demo lại: câu hỏi ngày lễ có bị trừ phép không thuộc `data_action` (5.2); tra lịch trước khi gọi mô hình, chặn xin nghỉ hộ không nêu tên (5.4.3); `year_totals` (5.4.2); "Tết dương lịch" hiểu là 01/01; chế độ hỗn hợp không nói ngược phần đã trả lời (5.2). |
 | 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |
-| 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2); nhận ra người khác khi chỉ gọi bằng chức danh hay đại từ, câu tra cứu trước đó không tính là đã chọn loại phép (5.4.3). |
+| 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2); nhận ra người khác khi chỉ gọi bằng chức danh hay đại từ, câu tra cứu trước đó không tính là đã chọn loại phép (5.4.3); câu hỏi chung về đơn chờ duyệt trả đúng đơn chờ người hỏi duyệt (5.4.2). |

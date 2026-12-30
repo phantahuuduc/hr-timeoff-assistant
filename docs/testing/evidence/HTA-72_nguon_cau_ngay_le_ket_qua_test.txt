@@ -43,5 +43,15 @@ Mỗi câu hỏi trên hai bản chạy cạnh nhau, dữ liệu như nhau: mã 
 - Trưởng phòng hỏi đơn chờ duyệt và ai trong phòng nghỉ: vẫn trả lời.
 Chạy lại sau khi sửa: ruff sạch; 558 và 26 ca Python; 371/371 ca Odoo; 50 câu vàng đạt 48, câu chậm nhất 5,5 giây.
 
+=== Bổ sung lần hai: hai ảnh Đức gửi thêm (A6 ra thẻ Nghỉ kết hôn, C3 báo không có đơn) ===
+Cũng so mã main với mã nhánh này, DeepSeek thật.
+- "Nghỉ kết hôn có hưởng lương không?" rồi "Cho tôi xin nghỉ từ 11/01/2027 đến 12/01/2027 vì việc gia đình": main ra thẻ
+  Nghỉ kết hôn; nhánh này hỏi lại loại phép. Thêm "Nghỉ cưới được mấy ngày?", "Nghỉ ốm có cần giấy không?": đều hỏi lại.
+- "Có đơn nào đang chờ duyệt không?" bằng tài khoản nhân sự và quản lý, đang có một đơn chờ: main lúc báo có một đơn, lúc
+  báo không có đơn nào (3 trong 6 lần, tính cả câu "Còn đơn nào chưa duyệt không?"), vì mô hình tra đơn của chính người
+  hỏi. Nhánh này 6 trong 6 lần báo đúng đơn đang chờ.
+- "Đơn của tôi còn chờ duyệt không?" và nhân viên thường hỏi "Có đơn nào đang chờ duyệt không?": vẫn là đơn của mình.
+Chạy lại sau khi sửa: ruff sạch; 563 và 26 ca Python; 371/371 ca Odoo; 50 câu vàng đạt 48, câu chậm nhất 2,3 giây.
+
 Còn lại: nhờ xin hộ người thân ("cho vợ tôi") không bị chặn, vì không phân biệt được với xin nghỉ để lo cho người thân.
 Thẻ vẫn ghi rõ là đơn của người hỏi và chỉ gửi khi người dùng bấm xác nhận.
