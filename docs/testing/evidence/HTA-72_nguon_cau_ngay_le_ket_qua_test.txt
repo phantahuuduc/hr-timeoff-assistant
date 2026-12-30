@@ -1,0 +1,32 @@
+HTA-72 — Kết quả kiểm thử: câu hỏi chung về ngày lễ phải có nguồn quy chế (câu vàng G-42), 30/12/2026
+
+Mã: nhánh fix/HTA-72-nguon-cau-ngay-le, tách từ main b93721e (đã có PR 94). Máy Windows; Odoo 19 trong Docker.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+leave_rules: 26 ca đạt. services/tests: 557 ca đạt (trước đó 553).
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 371 tests (hai nửa song song: 186 + 185)
+
+=== 4/4  DeepSeek thật (deepseek-flash), dữ liệu giả, qua chat/send ===
+Bộ 50 câu vàng, chấm nguồn theo số Điều: 48/50 đạt, câu chậm nhất 2,4 giây. Trên main trước khi sửa: 47/50.
+- G-42 "Ngày lễ có bị trừ vào phép năm không?": trước trả lời đúng nhưng không có nguồn; sau dẫn "Điều 8. Ngày lễ".
+- Còn trượt: G-02 (hỏi về lương, thưởng, trợ lý từ chối vì ngoài phạm vi) và G-44 (ngày nghỉ Quốc khánh, trợ lý tra
+  lịch 02-03/09/2027 còn quy chế mẫu Điều 8.3 ghi 1/9 và 2/9). Hai câu này đã trượt từ trước.
+- run_eval.py trên main in 0/50 vì so "Điều 8.1" với nguồn "Điều 8. Ngày lễ". Con số 48/50 chấm lại từ tệp kết quả, so
+  tới số Điều. Phần sửa cách chấm thuộc HTA-70 (PR 95).
+
+20 câu hỏi rời và 2 đoạn hội thoại nối tiếp, bốn tài khoản:
+- 6 cách hỏi chung, 2 câu gõ không dấu: đều dẫn Điều 8. Bản thử đầu của nhánh này trả lời "chưa tìm thấy quy định" cho
+  câu gõ không dấu, nên quy chế được hỏi bằng một câu chuẩn có dấu.
+- Nêu ngày hay dịp lễ (01/01/2027, Tết, 30/4, Quốc khánh), tổng số ngày lễ năm 2027: vẫn tra lịch, kết quả như cũ.
+- "Cho tôi nghỉ phép năm ngày 01/01/2027": không ra thẻ, báo được nghỉ sẵn.
+- "Quốc khánh 2027 nghỉ ngày nào?" rồi "Ngày lễ đó có bị trừ phép không?": hiểu đúng dịp đang nói.
+- Đang lập đơn thì hỏi chen câu chung, rồi hỏi số dư: ba câu đều đúng.
+
+Còn lại, không sửa ở đây:
+- Cách hỏi có chữ ngoài danh sách vẫn do mô hình phân loại, có thể trả lời đúng mà không có nguồn như trước.
+- Chưa có tài liệu quy chế trong hệ thống thì câu hỏi chung được báo là chưa có tài liệu (BR-04), không trả lời từ lời dặn.

@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.40 |
+| Phiên bản hiện hành | 1.41 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -1131,6 +1131,8 @@ Không giải thích. Không thêm chữ nào ngoài JSON.
 Xử lý phía mã nguồn: phản hồi được phân tích bằng `json.loads` trong khối bảo vệ. Nếu phân tích thất bại hoặc nhãn không nằm trong ba giá trị hợp lệ, hệ thống coi như `out_of_scope` — chọn phương án an toàn thay vì đoán (REQ-INT-01).
 
 Lời chào, lời cảm ơn và câu "bạn là ai, giúp được gì" được trả lời ngay bằng câu có sẵn, không gọi mô hình (`domain/small_talk.py`, HTA-72). Bộ phân loại chỉ có ba nhãn nên trước đó các câu này bị trả lời là nằm ngoài phạm vi. Chỉ nhận khi cả câu là lời chào, kể cả lời chào kèm đúng tên của người đang đăng nhập ("xin chào, tôi là Vũ Tiến Dũng"); "chào bạn, tôi còn mấy ngày phép" vẫn đi đường bình thường. Bước nhận ra người tự xưng là người khác chạy trước bước này.
+
+Câu hỏi chung "ngày lễ có bị trừ phép không" luôn vào nhánh tri thức, không gọi mô hình phân loại (`domain/holiday_rule_question.py`, HTA-72). Mô hình hay xếp câu này vào `data_action`, nên câu trả lời đúng nhưng không có nguồn, trái BR-04. `Orchestrator` hỏi quy chế bằng một câu chuẩn có dấu, vì câu gõ không dấu dưới ngưỡng tương đồng. Luật chỉ nhận khi mọi chữ trong câu đều nằm trong danh sách; câu nêu ngày, nêu dịp lễ hay xin nghỉ vẫn do mô hình phân loại và tra lịch công ty.
 
 Ngưỡng `confidence < 0,8` với nhãn `data_action` kích hoạt chế độ hỗn hợp: chạy nhánh công cụ trước, sau đó chạy nhánh tri thức, rồi ghép hai kết quả thành một câu trả lời có hai phần tách bạch (REQ-INT-02). Quy chế không có điều liên quan thì phần thứ hai chỉ ghi "Riêng trong quy chế, tôi chưa tìm thấy điều nào nói về việc này", không nói "không thể trả lời chính xác" ngay dưới phần đã trả lời (HTA-72).
 
@@ -2318,3 +2320,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.38 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát sau buổi demo: hỏi lại ngày không có trong lịch, hiểu lời đính chính và lời kéo dài đơn (5.4.3); chào hỏi không gọi mô hình (5.2); `get_leave_balance` nói vì sao không có số dư, `check_leave_conflict` trả số dư trước và sau khi nghỉ (5.4.2); loại phép dùng được xét theo khoảng ngày xin nghỉ, `LeavePort.ungranted_types()` (2.1.2). |
 | 1.39 | 30/12/2026 | Đô (vùng 03) | HTA-72, rà soát trước buổi demo lại: câu hỏi ngày lễ có bị trừ phép không thuộc `data_action` (5.2); tra lịch trước khi gọi mô hình, chặn xin nghỉ hộ không nêu tên (5.4.3); `year_totals` (5.4.2); "Tết dương lịch" hiểu là 01/01; chế độ hỗn hợp không nói ngược phần đã trả lời (5.2). |
 | 1.40 | 30/12/2026 | Đô (vùng 03) | HTA-65: công ty khai quốc gia khác hoặc lịch làm việc sai múi giờ thì trang cài đặt và log máy chủ báo lý do ngày lễ chưa tự nạp (5.4.2). |
+| 1.41 | 30/12/2026 | Đô (vùng 03) | HTA-72: câu hỏi chung về ngày lễ và phép năm trả lời từ quy chế, có trích dẫn (5.2). |
