@@ -38,3 +38,11 @@ Bổ sung 30/12/2026, theo góp ý của Đức ở PR #89:
   "Anh Bình đi vắng, tôi xin nghỉ 25/01" bị coi là tự xưng. Đã sửa cả ba.
 - test_people_mention.py thêm khoảng 145 câu: tự xưng kèm chức danh, câu phải từ chối, câu không được từ chối.
 - DeepSeek thật: 28 tình huống, mỗi tình huống hai lần, 56/56 lượt đúng. Odoo: 347 ca, 0 lỗi.
+
+Sau khi gộp main có #77 và #88 (30/12/2026):
+- tool_loop.py giữ cả hai luật: rút đơn của HTA-25 và chặn câu nói về người khác của HTA-72. Câu nhờ rút đơn đồng nghiệp
+  viết thường hoặc chỉ gọi tên cũng bị từ chối.
+- test_cancel_request.py thêm 2 ca cho chỗ hai luật gặp nhau: "rút đơn của vũ tiến dũng" bị từ chối, "rút đơn số 7 vì đám
+  cưới của chị Hà dời ngày" vẫn ra thẻ.
+- 511 + 26 ca Python, 358/358 ca Odoo đạt. Hỏi lại DeepSeek thật 28 tình huống cũ và 11 tình huống rút đơn, mỗi tình huống
+  hai lần: đúng hết.

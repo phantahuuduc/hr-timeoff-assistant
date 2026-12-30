@@ -4,7 +4,7 @@
 |---|---|
 | Nhóm | Hi5 |
 | Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.12 — 29/12/2026 (thêm T-SEC-10, HTA-72; bản 1.10 thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Phiên bản | 1.12 — 29/12/2026 (thêm T-SEC-10, HTA-72; bản 1.11 T-FUNC-10, 11, 12 đã có test, HTA-25; bản 1.10 thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -115,6 +115,7 @@ Trạng thái:
 | T-FUNC-13 | Mô hình không tự gửi được đơn | `services/tests/test_tool_loop.py`, `tests/test_tool_dispatch.py` | `hta_tools` | HTA-18, Đô |
 | T-FUNC-14 | Tra loại phép và ngày lễ | `services/tests/test_info_tools.py`, `tests/test_info_tools.py` | `hta_info_tools` | HTA-63, Đức |
 | T-FUNC-04, 05, 06; T-SEC-07 | Xác nhận tạo đơn, bản nháp hết hạn, Odoo từ chối, chống tạo đơn trùng | `services/tests/test_leave_service.py`, `tests/test_leave_confirm.py` | `hta_confirm` | HTA-24, Tín |
+| T-FUNC-10, 11, 12 | Rút đơn chờ duyệt, không rút đơn đã duyệt, không rút đơn người khác | `services/tests/test_cancel_request.py`, `services/tests/test_leave_service.py`, `tests/test_leave_withdraw.py` | `hta_withdraw` | HTA-25, Tín |
 | T-FUNC-15 | Đồng nghiệp đang nghỉ | `services/tests/test_team_absences.py`, `tests/test_team_absences.py` | `hta_team_absences` | HTA-64, Đô |
 | T-APPR-01 | Đơn chờ duyệt | `services/tests/test_approvals.py`, `tests/test_approvals.py` | `hta_approvals` | HTA-26, Đô |
 | T-OBS-01 | Nhật ký gọi công cụ và màn hình xem | `tests/test_tool_dispatch.py`, `tests/test_log_views.py` | `hta_tools`, `hta_log_views` | HTA-18, HTA-53, Đô |
@@ -147,7 +148,6 @@ Trạng thái:
 | T-RAG-03, 04 | Tách đoạn, embedding và kho vector | HTA-15 | Đô | |
 | T-FUNC-03 | Lập bản nháp không tạo đơn | HTA-23 | Đức | |
 | T-FUNC-07 | Xem đơn của mình | HTA-21 | Tín | |
-| T-FUNC-10, 11, 12 | Rút đơn chờ duyệt, không rút đơn đã duyệt, không rút đơn người khác | HTA-25 | Tín | |
 | T-APPR-02 | Tóm tắt ngữ cảnh trên chatter | HTA-27 | Khiêm | |
 | T-OPS-01 | Cài trên máy sạch | HTA-34 | Tín | Làm tay theo README |
 

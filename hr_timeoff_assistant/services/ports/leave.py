@@ -119,6 +119,11 @@ class LeavePort(ABC):
         chặn đầu đó; có ngày thì lấy mọi đơn chạm vào khoảng."""
 
     @abstractmethod
+    def my_request(self, leave_id: int) -> LeaveRecord | None:
+        """Một đơn của người hỏi. None khi không có đơn đó hoặc đơn của người khác, kể cả khi người hỏi là quản lý
+        hay nhân sự đọc được đơn ấy (HTA-25)."""
+
+    @abstractmethod
     def colleagues_off(self, date_from: date, date_to: date) -> int:
         """Số đồng nghiệp cùng phòng có đơn chờ duyệt hoặc đã duyệt chạm vào khoảng. Mỗi người tính một
         lần. Người hỏi chưa thuộc phòng ban nào: 0. Chỉ trả con số để không lộ ai nghỉ (BR-08)."""
