@@ -253,8 +253,8 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
         phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)
         return f"Tôi chưa rõ {phrases} là ngày nào. Anh/chị cho tôi ngày cụ thể, ví dụ 28/12/2026, giúp nhé."
     if dates.separate:
-        return ("Mỗi đơn chỉ gồm một loại phép và một khoảng ngày liền nhau, còn anh/chị đang nêu nhiều lần nghỉ rời nhau. "
-                "Anh/chị cho tôi loại phép và ngày của đơn thứ nhất trước, xong tôi lập đơn tiếp theo nhé.")
+        return ("Mỗi đơn chỉ gồm một loại phép và một khoảng ngày liền nhau, còn anh/chị đang nêu nhiều lần nghỉ "
+                "rời nhau. Anh/chị cho tôi loại phép và ngày của đơn thứ nhất trước, xong tôi lập đơn tiếp theo nhé.")
     if not dates.matches(arguments["date_from"], arguments["date_to"]):
         if len(dates.mentions) > 1:
             listed = ", ".join(mention.text for mention in dates.mentions)
