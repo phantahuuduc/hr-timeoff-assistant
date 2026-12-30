@@ -38,6 +38,7 @@ ERROR_MESSAGES = {
 
 # Câu báo lưu vào hội thoại khi người dùng bấm gửi đơn (HTA-24), và bản gửi lại cho mô hình ở các câu sau. Bản sau
 # không nói trạng thái: đơn có thể vừa được duyệt mà mô hình thì chép luôn "đang chờ duyệt" (HTA-72).
+# ``SUBMITTED`` trùng chữ với thông báo mà khung chat hiện ngay lúc bấm (chat_panel.js, successMessage).
 SUBMITTED = "Đã gửi đơn nghỉ, đơn đang chờ duyệt."
 SUBMITTED_BEFORE = "Đã gửi đơn nghỉ."
 CREATED = "Đã tạo đơn nghỉ."  # loại phép không cần duyệt

@@ -37,7 +37,6 @@ from .leave_card import create_leave_action, leave_summary, withdraw_refusal
 
 _logger = logging.getLogger(__name__)
 
-# ``SUBMITTED`` trùng chữ với thông báo mà khung chat hiện ngay lúc bấm (chat_panel.js, successMessage).
 # Không phân biệt "không tồn tại" với "không phải của bạn" (SDS 7.4.2).
 FORBIDDEN = "Không mở được bản nháp này."
 LEAVE_FORBIDDEN = "Tôi không tìm thấy đơn này trong các đơn của anh/chị. Có thể đơn đã được rút trước đó."
