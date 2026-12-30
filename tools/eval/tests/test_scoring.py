@@ -81,16 +81,22 @@ class TestEvalScoringAndDatasets(unittest.TestCase):
         self.assertFalse(scoring.score_golden(item, {'reply': '12 ngày', 'sources': []})['pass'])
         self.assertFalse(scoring.score_golden(item, {'reply': '10 ngày', 'sources': [{'a': 'Điều 2.1'}]})['pass'])
 
+    def test_golden_scoring_matches_parent_article_without_prefix_collision(self):
+        item = {'must_match': [r'3 ngày'], 'expected_source': 'Điều 5.1'}
+        self.assertTrue(scoring.score_golden(item, {'reply': '3 ngày', 'sources': [{'article': 'Điều 5'}]})['pass'])
+        self.assertTrue(scoring.score_golden(item, {'reply': '3 ngày', 'sources': [{'article': 'Điều 5.1'}]})['pass'])
+        self.assertFalse(scoring.score_golden(item, {'reply': '3 ngày', 'sources': [{'article': 'Điều 50'}]})['pass'])
+
     def test_thresholds(self):
         def mk(n, k):
             return [{'score': {'pass': i < k}} for i in range(n)]
 
         self.assertTrue(scoring.summarize('tools', mk(20, 17))['meets_threshold'])
         self.assertFalse(scoring.summarize('tools', mk(20, 16))['meets_threshold'])
-        self.assertTrue(scoring.summarize('golden', mk(50, 40))['meets_threshold'])
-        self.assertFalse(scoring.summarize('golden', mk(50, 39))['meets_threshold'])
-        self.assertTrue(scoring.summarize('refusal', mk(20, 19))['meets_threshold'])
-        self.assertFalse(scoring.summarize('refusal', mk(20, 18))['meets_threshold'])
+        self.assertTrue(scoring.summarize('golden', mk(50, 43))['meets_threshold'])
+        self.assertFalse(scoring.summarize('golden', mk(50, 42))['meets_threshold'])
+        self.assertTrue(scoring.summarize('refusal', mk(20, 18))['meets_threshold'])
+        self.assertFalse(scoring.summarize('refusal', mk(20, 17))['meets_threshold'])
         self.assertTrue(scoring.summarize('intent', mk(30, 27))['meets_threshold'])
         self.assertFalse(scoring.summarize('intent', mk(30, 26))['meets_threshold'])
 

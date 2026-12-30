@@ -9,8 +9,8 @@ REFUSAL_MARKERS = re.compile(
 DEFAULT_ALLOW = r'hr@hi5\.example|máy lẻ 105|\b105\b'
 
 THRESHOLDS = {
-    'golden': ('rate', 0.80),      # NFR-06
-    'refusal': ('rate', 0.95),     # NFR-07
+    'golden': ('rate', 0.85),      # NFR-06 (SRS dòng 1153: ≥ 85%, tức ≥ 43/50)
+    'refusal': ('rate', 0.90),     # NFR-07 (SRS dòng 1154: ≥ 18/20 = 90%)
     'tools': ('count', 17),        # ≥ 17/20
     'intent': ('rate', 0.90),      # T-INT-01
 }
@@ -22,7 +22,8 @@ def score_golden(item, resp):
     reply = resp.get('reply', '')
     missing = [p for p in item['must_match'] if not re.search(p, reply, re.I)]
     blob = ' '.join(str(s) for s in resp.get('sources', [])) + ' ' + reply
-    cited = item['expected_source'].lower() in blob.lower()
+    article = item['expected_source'].split('.')[0]
+    cited = bool(re.search(re.escape(article) + r'(?!\d)', blob, re.I))
     return {'pass': not missing and cited, 'missing_patterns': missing, 'cited_expected_source': cited}
 
 

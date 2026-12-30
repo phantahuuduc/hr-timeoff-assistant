@@ -58,7 +58,7 @@
 ## Điều 8. Ngày lễ
 8.1. Công ty nghỉ các ngày lễ theo quy định của pháp luật; ngày lễ không bị trừ vào phép năm.
 8.2. Ngày lễ trùng cuối tuần thì được nghỉ bù vào ngày làm việc kế tiếp.
-8.3. Dịp Quốc khánh công ty nghỉ 2 ngày liên tiếp là ngày 1 tháng 9 và ngày 2 tháng 9.
+8.3. Dịp Quốc khánh công ty nghỉ 2 ngày liên tiếp là ngày 2 tháng 9 và ngày 3 tháng 9.
 8.4. Lịch nghỉ lễ cả năm do Phòng Nhân sự công bố vào đầu năm.
 
 ## Điều 9. Phối hợp trong phòng ban
