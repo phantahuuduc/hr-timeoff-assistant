@@ -1317,7 +1317,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 | `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Chỉ `chat/confirm` gọi sau khi người dùng bấm; **không khai báo cho mô hình** | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
 | `cancel_leave_request` | `leave_id` | Kiểm tra đơn thuộc người gọi và đang `confirm`/`validate1`, trả thẻ xác nhận rút đơn (`pending_action.kind = withdraw_leave`). **Không xóa**; xóa (`unlink()`, POC-11b) chỉ xảy ra ở `chat/withdraw` khi người dùng bấm | Không (chỉ đọc) | Có | Nhân viên |
-| `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty | Không | Không | Nhân viên |
+| `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty; `nearby_holidays` là ngày lễ và nghỉ bù trong một tuần trước sau, để "lễ 30/4 nghỉ mấy ngày" không bỏ sót 01/5 (HTA-65) | Không | Không | Nhân viên |
 | `get_team_absences` | `date_from?`, `date_to?` (mặc định 7 ngày từ hôm nay) | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt: họ tên, loại phép, khoảng ngày, số ngày, số ngày đã chờ, liên kết mở đơn | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |

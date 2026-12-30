@@ -9,7 +9,7 @@ Nguyên nhân: lịch công ty của bản demo có 0 dòng ngày lễ, vì chư
 All checks passed!
 
 === 2/4  Test thuần Python ===
-Bộ leave_rules: 26 ca đạt. Bộ services/tests: 489 ca đạt.
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 490 ca đạt.
 
 === 3/4  Test trong Odoo 19 ===
 0 failed, 0 error(s) of 355 tests (chạy thành hai nửa song song: 178 + 177)
@@ -29,3 +29,6 @@ Bỏ qua 6 ca: 5 ca thẻ xác nhận cần websocket-client, 1 ca cần README.
   Đơn ngày thường tạo được; sửa đơn đó sang 01/01/2027 bị từ chối.
 
 Gộp thử với nhánh sửa HTA-72 cùng ngày: 358/358 ca Odoo đạt, 502 ca Python đạt.
+
+Bổ sung 30/12/2026: "Lễ 30/4 năm 2027 nghỉ mấy ngày?" trước chỉ kể 30/04. Sau khi sửa, kể đủ 30/04, 01/05 và ngày nghỉ
+bù 03/05/2027. "Quốc khánh 2027 nghỉ mấy ngày?" trả đúng 02/09 và 03/09.
