@@ -156,6 +156,7 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
 - Chỉ `git add` đúng các tệp mình sửa. **Không dùng `git add .`** hay `git add -A`.
 - Không dùng `sudo()` để đọc dữ liệu cá nhân. Không dùng `sudo()` để lách record rule.
 - Mọi kết quả công cụ đi qua `sanitize()` trước khi vào prompt. Danh sách khóa cấm dùng đúng tên trường Odoo 19: `identification_id`, `ssnid`, `passport_id`, `bank_account_ids`, `primary_bank_account_id`, `wage`, `private_name`… Công cụ trả tên người thì đặt dưới khóa `employee_name`: bộ lọc không nhận ra tên người nằm dưới một khóa lạ (SDS 5.5). Cần hiện tên cho người hỏi thì khai `direct_answer=True` và tự soạn `answer`, để kết quả không tới mô hình (DEC-16).
+- Danh tính lấy từ tài khoản đang đăng nhập, không lấy từ lời người dùng. Công cụ mới mặc định không chạy khi câu hỏi nói về đồng nghiệp. Công cụ về cả phòng hay cả công ty mới khai `about_others=True`, và phải thêm vào danh sách ở `test_about_others.py` (SDS 5.4.3).
 - Nhật ký không lưu nguyên văn câu hỏi của người dùng (BR-11). Gọi `CallLog.record` thì chỉ truyền mã bản ghi, ngày và lựa chọn có sẵn, không truyền lý do nghỉ hay họ tên. Trong lúc xử lý câu hỏi, ghi lỗi bằng `describe_error(exc)`, không dùng `_logger.exception` (SDS 8.2.2).
 - Quyền của 4 model trợ lý theo đúng SDS 8.1 và `security/ir.model.access.csv`. Không nhóm nào có quyền xóa nhật ký.
 
@@ -263,11 +264,13 @@ docker compose run --rm odoo odoo -d hta_test -i hr_timeoff_assistant --test-ena
 
 Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu "test sẽ chạy sau".
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 345 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests/common.py`. Hàm này bỏ qua tuần có ngày lễ, vì đơn vào ngày lễ bị từ chối (DEC-20).
+
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 370 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 345 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 370 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -277,11 +280,12 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ thẻ xác nhận (cần Chrome, CI tự bỏ qua) | `hta_card` | 5 |
 | Chỉ quy đổi số ngày nghỉ (`OdooLeave.duration`) | `hta_leave_calc` | 20 |
 | Chỉ nhật ký quản trị đọc hội thoại | `hta_audit` | 22 |
+| Chỉ chặn tự xưng là người khác | `hta_identity` | 3 |
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
 | Chỉ công cụ tra số dư phép | `hta_leave_balance` | 4 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 10 |
-| Chỉ nút nạp ngày lễ Việt Nam | `hta_vn_holidays` | 8 |
+| Chỉ nạp ngày lễ Việt Nam và chặn đơn vào ngày lễ | `hta_vn_holidays` | 19 |
 | Chỉ kiểm tra trùng lịch | `hta_leave_conflict` | 11 |
 | Chỉ lịch nghỉ của đồng nghiệp | `hta_team_absences` | 6 |
 | Chỉ công cụ xem đơn của tôi | `hta_my_requests` | 4 |
@@ -299,6 +303,7 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 | Chỉ kiểm thử đường lỗi (khóa sai, timeout, tắt Chroma) | `hta_error_paths` | 5 |
 | Chỉ bản nháp đơn nghỉ | `hta_draft` | 7 |
 | Chỉ xác nhận và hủy bản nháp | `hta_confirm` | 22 |
+| Chỉ rút đơn đang chờ duyệt | `hta_withdraw` | 7 |
 | Chỉ kiểm thử chéo tài khoản (3 người dùng) | `hta_cross_account` | 7 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
@@ -403,4 +408,7 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.21 | 29/12/2026 | Tín (vùng 05) | HTA-24: nhãn `hta_confirm` (18 ca). Bổ sung nhãn `hta_my_requests` (4 ca, HTA-21) và `hta_vn_holidays` (8 ca, HTA-65) đã có trên main; tổng 327 ca (9.4) |
 | 2.22 | 29/12/2026 | Đô (vùng 03) | HTA-78: `hta_settings` thành 29 ca, tổng 339 ca (9.4). |
 | 2.23 | 29/12/2026 | Đô (vùng 03) | HTA-83: `hta_confirm` thành 22 ca, `hta_card` thành 5 ca, tổng 344 ca (9.4). |
-| 2.27 | 30/12/2026 | Đô (vùng 03) | HTA-72: `hta_info_tools` thành 10 ca, tổng 345 ca (9.4). |
+| 2.24 | 29/12/2026 | Tín (vùng 05) | HTA-25: nhãn `hta_withdraw` (7 ca), tổng 351 ca (9.4). |
+| 2.25 | 29/12/2026 | Đô (vùng 03) | HTA-72: công cụ trả lời về người khác phải khai `about_others=True` (7); nhãn `hta_identity` (3 ca), tổng 358 ca, gồm 4 ca giao diện của HTA-69 (9.4). |
+| 2.26 | 29/12/2026 | Đô (vùng 03) | HTA-65, DEC-20: test tạo đơn trong tương lai dùng `future_monday()` vì đơn vào ngày lễ bị từ chối (9.4); `hta_vn_holidays` thành 19 ca, tổng 369 ca. |
+| 2.27 | 30/12/2026 | Đô (vùng 03) | HTA-72: `hta_info_tools` thành 10 ca, tổng 370 ca (9.4). |

@@ -75,14 +75,16 @@ Kết quả: nghỉ 8 ngày, **trừ 4 ngày phép**, còn lại 5 − 4 = **1 n
 - Odoo tính số ngày nghỉ dựa trên lịch làm việc và "ngày nghỉ chung" (public holidays) của công ty. Để số liệu của chatbot **khớp 100% với màn hình Time Off** (NFR-05), cần đồng bộ `holiday_calendar(year)` vào ngày nghỉ chung của Odoo. Ngoài ra cần cấu hình accrual plan 1 ngày/tháng. Tên model và field phải **đối chiếu với source Odoo 19** trước khi code.
 - `EmployeeLeaveContext` (ngày vào làm, phép đã dùng, phép chờ duyệt) phải do server lấy theo `env.user`. Không nhận từ tham số mà LLM sinh ra.
 
-**Đã làm (HTA-65, 29/12/2026): nạp ngày lễ vào Odoo.** Cán bộ phụ trách nghỉ phép mở **Time Off → Configuration → Public Holidays**, bấm **Nạp ngày lễ Việt Nam**.
+**Đã làm (HTA-65, DEC-20, 29/12/2026): ngày lễ tự có trong lịch công ty.** Hệ thống nạp ngày lễ khi cài, khi nâng cấp module và mỗi ngày một lần. Không ai phải nhớ bấm nút.
 
-- Nạp ngày lễ và ngày nghỉ bù của các năm đã có thông báo, hiện là năm 2027 (11 dòng). Năm chưa có thông báo thì không nạp, vì ngày Tết khi đó mới là dự đoán. Có thông báo mới thì thêm năm vào `PUBLIC_SECTOR_OVERRIDES`.
-- Ngày đã có trong lịch, kể cả nhập tay, được giữ nguyên. Bấm lại không tạo trùng.
-- Lịch làm việc của công ty phải đặt múi giờ Việt Nam. Sai múi giờ thì hệ thống dừng và nói cần sửa gì.
+- Nạp ngày lễ và ngày nghỉ bù của **năm nay và hai năm tới**. Năm đã có thông báo của Nhà nước (hiện là 2027) thì nạp đủ. Năm chưa có thì chỉ nạp ngày chắc chắn được nghỉ: ngày lễ cố định, Giỗ Tổ và những ngày Tết mà phương án nào cũng nghỉ. Khi có thông báo, thêm năm vào `PUBLIC_SECTOR_OVERRIDES`; lần chạy kế tiếp nạp thêm cho đủ.
+- **Đơn chỉ gồm ngày lễ hoặc ngày nghỉ hằng tuần bị từ chối**, ở trợ lý, trên form của Odoo và khi nhân sự tạo hộ. Khoảng nghỉ dài có ngày lễ ở giữa vẫn tạo được và chỉ trừ ngày làm việc: 31/12/2026–04/01/2027 trừ 2 ngày.
+- Lịch còn thiếu ngày lễ thì đơn chạm ngày đó cũng bị từ chối, kèm cách sửa. Loại phép tính cả ngày lễ, như nghỉ thai sản, không bị chặn.
+- Ngày đã có trong lịch, kể cả nhập tay, được giữ nguyên. Công ty chọn phương án Tết khác khu vực nhà nước thì sửa trực tiếp các dòng; ngày nghỉ bù đã xóa không bị tự thêm lại. Ngày lễ theo luật thì không bỏ được.
+- Muốn nạp lại ngày đã xóa: **Time Off → Configuration → Public Holidays**, bấm **Nạp ngày lễ Việt Nam**.
+- Lịch làm việc của công ty phải đặt múi giờ Việt Nam. Sai múi giờ thì hệ thống không nạp, nút bấm nói cần sửa gì.
 - Ngày nghỉ bù tính theo các ngày không có ca trong lịch làm việc của công ty.
-- Đơn đã có mà trùng ngày lễ thì Odoo tự tính lại số ngày.
-- Công ty chọn phương án Tết khác khu vực nhà nước thì sửa trực tiếp các dòng sau khi nạp.
+- Đơn đã có mà trùng ngày lễ thì Odoo tự tính lại và trả ngày phép.
 
 ## 6. Nguồn tra cứu (ngày 10/12/2026)
 

@@ -29,6 +29,7 @@ class FakeCursor:
 
 class FakeUser:
     id = 7
+    name = "Nguyễn Thị Lan"
 
     def __init__(self, groups=()):
         self.groups = set(groups)
@@ -51,29 +52,40 @@ class FakeLogModel:
         self.rows.append(values)
 
 
+class FakeDirectory:
+    """``hr.employee.public``: người đang hỏi (mã 7) và đồng nghiệp."""
+
+    def __init__(self, colleagues):
+        self.rows = [{"name": FakeUser.name, "user_id": (FakeUser.id, FakeUser.name)},
+                     *({"name": name, "user_id": False} for name in colleagues)]
+
+    def search_read(self, domain, fields):
+        return self.rows
+
+
 class FakeEnv:
-    def __init__(self, groups=(), log_error=None):
+    def __init__(self, groups=(), log_error=None, colleagues=("Trần Minh An", "Vũ Tiến Dũng", "Đỗ Thu Hà")):
         self.user = FakeUser(groups)
         self.uid = self.user.id
         self.cr = FakeCursor()
         self.log = FakeLogModel(log_error)
+        self.directory = FakeDirectory(colleagues)
 
     def __getitem__(self, model):
-        if model != "hr.timeoff.assistant.log":
-            raise KeyError(model)
-        return self.log
+        return {"hr.timeoff.assistant.log": self.log, "hr.employee.public": self.directory}[model]
 
 
 class FakeLeave(LeavePort):
     """Cổng nghỉ phép giả: công cụ test được không cần Odoo."""
 
     def __init__(self, balances=(), days=1.0, error=None, leave_types=(), holidays=(),
-                 own_leaves=(), colleagues=0, absences=(), requests=(), ungranted=()):
+                 own_leaves=(), colleagues=0, absences=(), requests=(), missing=(), ungranted=()):
         self._balances, self._days, self._error = list(balances), days, error
         self._leave_types, self._holidays = list(leave_types), list(holidays)
         self._own_leaves, self._colleagues = list(own_leaves), colleagues
         self._absences = list(absences)
         self._requests = list(requests)
+        self._missing = list(missing)
         self._ungranted = list(ungranted)
 
     def _fail(self):
@@ -104,6 +116,10 @@ class FakeLeave(LeavePort):
         self.holiday_range = (date_from, date_to)
         return [h for h in self._holidays if h.date_to >= date_from and h.date_from <= date_to]
 
+    def missing_holidays(self, date_from, date_to):
+        self._fail()
+        return [h for h in self._missing if date_from <= h.date_from <= date_to]
+
     def working_days(self, date_from, date_to):
         self._fail()
         self.conflict_range = (date_from, date_to)
@@ -117,6 +133,10 @@ class FakeLeave(LeavePort):
         self._fail()
         self.requested = (tuple(states), date_from, date_to, limit)
         return self._requests[:limit]
+
+    def my_request(self, leave_id):
+        self._fail()
+        return next((r for r in self._requests if r.id == leave_id), None)
 
     def colleagues_off(self, date_from, date_to):
         self._fail()
@@ -188,7 +208,12 @@ class MemoryDrafts(DraftStore):
 class FakeLeaveWriter(LeaveWriter):
     def __init__(self, error=None, state="confirm"):
         self.error, self.state = error, state
-        self.created = []
+        self.created, self.withdrawn = [], []
+
+    def withdraw(self, leave_id):
+        if self.error:
+            raise self.error
+        self.withdrawn.append(leave_id)
 
     def create(self, draft):
         if self.error:

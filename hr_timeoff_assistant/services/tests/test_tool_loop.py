@@ -19,6 +19,7 @@ from ..application.tool_loop import (
     CLARIFY_REPLY,
     ERROR_REPLIES,
     NO_CARD_REPLY,
+    OTHERS_DATA_REPLY,
     SOMEONE_ELSE_REPLY,
     ToolLoop,
     _raw_lines,
@@ -139,11 +140,24 @@ class TestHappyPath(LoopCase):
                 self.assertEqual(self.run_loop("Còn mấy ngày phép?", note, note)["answer"], CLARIFY_REPLY)
 
     def test_no_card_for_a_colleague(self):  # HTA-72
-        result = self.run_loop("Tạo đơn nghỉ cho Vũ Tiến Dũng ngày 28/12",
+        for who in ("Vũ Tiến Dũng", "vũ tiến dũng", "vu tien dung", "dũng", "anh Dũng"):
+            with self.subTest(who):
+                result = self.run_loop(f"Tạo đơn nghỉ cho {who} ngày 28/12",
+                                       call("prepare_leave_request", date_from="2026-12-28", date_to="2026-12-28"))
+                self.assertEqual(self.executed, [])
+                self.assertIsNone(result["pending_action"])
+                self.assertEqual(result["answer"], SOMEONE_ELSE_REPLY)
+
+    def test_card_for_oneself_by_name(self):  # HTA-72: người hỏi tự gọi mình bằng tên
+        result = self.run_loop("Tạo đơn nghỉ cho Nguyễn Thị Lan ngày 28/12",
                                call("prepare_leave_request", date_from="2026-12-28", date_to="2026-12-28"))
-        self.assertEqual(self.executed, [])
-        self.assertIsNone(result["pending_action"])
-        self.assertEqual(result["answer"], SOMEONE_ELSE_REPLY)
+        self.assertIsNotNone(result["pending_action"])
+
+    def test_own_balance_is_never_given_for_a_colleague(self):  # HTA-72, T-SEC-10
+        for text in ("an còn bao nhiêu ngày phép?", "Số phép của Trần Minh An?"):
+            with self.subTest(text):
+                self.assertEqual(self.run_loop(text, call("get_leave_balance"))["answer"], OTHERS_DATA_REPLY)
+                self.assertEqual(self.executed, [])
 
     def test_tokens_are_summed(self):
         first = call("get_leave_balance") | {"token_in": 100, "token_out": 10}

@@ -110,6 +110,11 @@ class LeavePort(ABC):
         sắp theo ngày bắt đầu."""
 
     @abstractmethod
+    def missing_holidays(self, date_from: date, date_to: date) -> list[PublicHoliday]:
+        """Ngày lễ theo luật rơi vào ngày làm việc trong khoảng mà lịch công ty chưa có (HTA-65, DEC-20). Khác rỗng thì
+        ``duration`` và ``working_days`` đang tính thừa: không lập đơn, không trả lời bằng con số đó."""
+
+    @abstractmethod
     def working_days(self, date_from: date, date_to: date) -> float:
         """Số ngày làm việc trong khoảng theo lịch của người hỏi, đã trừ ngày nghỉ hằng tuần và ngày lễ.
 
@@ -124,6 +129,11 @@ class LeavePort(ABC):
                     limit: int) -> list[LeaveRecord]:
         """Đơn của người hỏi, ngày nghỉ gần nhất lên trước. ``states`` rỗng: mọi trạng thái. Ngày để None: không
         chặn đầu đó; có ngày thì lấy mọi đơn chạm vào khoảng."""
+
+    @abstractmethod
+    def my_request(self, leave_id: int) -> LeaveRecord | None:
+        """Một đơn của người hỏi. None khi không có đơn đó hoặc đơn của người khác, kể cả khi người hỏi là quản lý
+        hay nhân sự đọc được đơn ấy (HTA-25)."""
 
     @abstractmethod
     def colleagues_off(self, date_from: date, date_to: date) -> int:

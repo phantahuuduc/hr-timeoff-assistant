@@ -8,14 +8,14 @@ Danh sách có họ tên người đang chờ duyệt, mà họ tên không đư
 
 from datetime import date
 
-from ...domain.leave_request import LEAVE_STATE_LABELS, LeaveCalculatorError
+from ...domain.leave_request import LEAVE_STATE_LABELS, WAITING_LEAVE_STATES, LeaveCalculatorError
 from ..tool_registry import tool
 
 MAX_REQUESTS = 10  # REQ-FUNC-06
 LIST_LINK = "[Mở danh sách đơn của tôi](/odoo/time-off)"
 # "waiting" gộp hai trạng thái: người dùng hỏi "đơn nào còn chờ" thì không phân biệt lần duyệt nào.
 STATE_FILTERS = {
-    "waiting": ("confirm", "validate1"),
+    "waiting": WAITING_LEAVE_STATES,
     "approved": ("validate",),
     "refused": ("refuse",),
     "cancelled": ("cancel",),

@@ -5,8 +5,9 @@ T-FUNC-05, T-FUNC-06, T-SEC-07.
 
 HTA-83: ``waiting_card`` dựng lại thẻ của bản nháp còn hạn khi người dùng tải lại trang (REQ-CHAT-03).
 
-Không gọi mô hình và không nhận gì từ mô hình: đầu vào duy nhất là mã bản nháp do giao diện gửi lại. HTA-25
-thêm rút đơn vào lớp này.
+HTA-25: ``withdraw`` rút đơn đang chờ duyệt (REQ-FUNC-07, BR-01, DEC-09 → SDS 7.3 → T-FUNC-10, T-FUNC-11, T-FUNC-12).
+
+Không gọi mô hình và không nhận gì từ mô hình: đầu vào duy nhất là mã bản nháp hoặc mã đơn do giao diện gửi lại.
 """
 
 from __future__ import annotations
@@ -15,24 +16,28 @@ import logging
 from datetime import date
 from typing import Callable
 
+from ..domain.holiday_periods import no_working_day_message, not_loaded_message
 from ..domain.leave_request import LEAVE_STATE_LABELS, LeaveCalculatorError, validate_request
 from ..ports.call_log import CallLog
 from ..ports.conversation import ConversationStore
 from ..ports.drafts import DraftStore, StoredDraft
-from ..ports.leave import LeavePort
+from ..ports.leave import LeavePort, LeaveRecord
 from ..ports.leave_writer import LeaveRefused, LeaveWriter
 from ..ports.session import Session
 from .chat_service import ChatError
 from .error_log import describe_error
-from .leave_card import create_leave_action, leave_summary
+from .leave_card import create_leave_action, leave_summary, withdraw_refusal
 
 _logger = logging.getLogger(__name__)
 
 # Trùng chữ với thông báo mà khung chat hiện ngay lúc bấm (chat_panel.js, successMessage).
 SUBMITTED = "Đã gửi đơn nghỉ, đơn đang chờ duyệt."
 CREATED = "Đã tạo đơn nghỉ."  # loại phép không cần duyệt
+WITHDRAWN = "Đã rút đơn nghỉ."
 # Không phân biệt "không tồn tại" với "không phải của bạn" (SDS 7.4.2).
 FORBIDDEN = "Không mở được bản nháp này."
+LEAVE_FORBIDDEN = "Tôi không tìm thấy đơn này trong các đơn của anh/chị. Có thể đơn đã được rút trước đó."
+WITHDRAW_REFUSED = "Odoo không cho rút đơn này. Anh/chị mở đơn trên Odoo để xem chi tiết giúp nhé."
 EXPIRED = "Thông tin đơn đã quá hạn xác nhận. Anh/chị cho tôi lập lại nhé."
 ALREADY_SUBMITTED = (
     "Đơn này đã được gửi trước đó nên tôi không tạo thêm đơn mới.")
@@ -92,6 +97,28 @@ class LeaveRequestService:
         self._record(operation, draft)
         return {"draft_id": draft.id, "state": "cancelled"}
 
+    def withdraw(self, leave_id: int) -> dict:
+        """Rút, tức là xóa, một đơn đang chờ duyệt của người bấm nút. Kiểm lại từ đầu, không dựa vào thẻ: đơn có thể
+        vừa được duyệt trong lúc thẻ còn mở."""
+        conversation_id = self.conversations.latest_open_today()  # thẻ chỉ có mã đơn, không có mã phiên
+        request = self._own_request(leave_id)
+        if request is None:
+            raise self._withdraw_error(conversation_id, {"leave_id": leave_id}, "FORBIDDEN", LEAVE_FORBIDDEN)
+        arguments = {"leave_id": request.id, "date_from": request.date_from.isoformat(),
+                     "date_to": request.date_to.isoformat()}
+        refusal = withdraw_refusal(request, self.session.today)
+        if refusal:
+            raise self._withdraw_error(conversation_id, arguments, "LEAVE_NOT_WITHDRAWABLE", refusal)
+        try:
+            self.writer.withdraw(request.id)
+        except LeaveRefused as exc:
+            raise self._withdraw_error(conversation_id, arguments, "LEAVE_NOT_WITHDRAWABLE",
+                                       f"{WITHDRAW_REFUSED} {_open_link(request.url)}") from exc
+        if conversation_id:
+            self.conversations.add_notice(conversation_id, WITHDRAWN)
+        self.log_for(conversation_id).record("tool", "withdraw_leave_request", arguments=arguments)
+        return {"leave_id": request.id, "withdrawn": True}
+
     def waiting_card(self, conversation_id: int) -> dict | None:
         """Thẻ của bản nháp còn bấm được trong phiên, None nếu không có. Số ngày và số dư hỏi lại Odoo.
 
@@ -126,6 +153,16 @@ class LeaveRequestService:
             raise self._error(operation, draft, "DRAFT_ALREADY_PROCESSED", message)
         return draft
 
+    def _own_request(self, leave_id: int) -> LeaveRecord | None:
+        try:
+            return self.leave.my_request(leave_id)
+        except LeaveCalculatorError:  # chưa có hồ sơ nhân viên thì cũng không có đơn nào
+            return None
+
+    def _withdraw_error(self, conversation_id: int | None, arguments: dict, code: str, message: str) -> ChatError:
+        self.log_for(conversation_id).record("tool", "withdraw_leave_request", arguments=arguments, error_code=code)
+        return ChatError(code, message=message)
+
     def _already_submitted(self, draft: StoredDraft) -> str:
         # Đơn đã bị xóa hoặc rút thì không còn gì để mở.
         where = _open_link(self.writer.url(draft.leave_id)) if draft.leave_id else SEE_TIME_OFF
@@ -148,6 +185,13 @@ class LeaveRequestService:
             leaves = "; ".join(f"{o.leave_type} {_full_range(o.date_from, o.date_to)} "
                                f"({LEAVE_STATE_LABELS.get(o.state, o.state)})" for o in overlaps)
             return f"Khoảng nghỉ này trùng với đơn anh/chị đã có: {leaves}. Odoo không nhận hai đơn trùng ngày."
+        # Lịch ngày lễ đổi sau khi thẻ hiện ra.
+        missing = self.leave.missing_holidays(draft.date_from, draft.date_to)
+        if missing:
+            return not_loaded_message(missing)
+        request = validate_request(draft.date_from, draft.date_to)
+        if not self.leave.duration(draft.leave_type_id, request).number_of_days:
+            return no_working_day_message(self.leave.public_holidays(draft.date_from, draft.date_to))
         if refused.mandatory_day:
             return MANDATORY_DAY
         return self._short_balance(draft) or REFUSED

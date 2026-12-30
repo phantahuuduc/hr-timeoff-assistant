@@ -6,6 +6,7 @@ Không tạo ``hr.leave``. Số ngày và số dư đều hỏi Odoo qua ``ctx.l
 "còn lại sau đơn". Luật cảnh báo (vượt số dư, nộp muộn, trùng lịch) thuộc HTA-73.
 """
 
+from ...domain.holiday_periods import no_working_day_message, not_loaded_message
 from ...domain.leave_request import LeaveCalculatorError, describe_range, match_leave_type, validate_request
 from ...domain.leave_warnings import build_draft_warnings, own_overlap_message
 from ...ports.drafts import NewDraft
@@ -13,8 +14,6 @@ from ..leave_card import create_leave_action, leave_summary
 from ..tool_registry import tool
 
 DRAFT_REPLY = "Tôi đã lập sẵn đơn nghỉ, anh/chị xem lại giúp rồi bấm xác nhận nếu đúng."
-NO_WORKING_DAY = (
-    "Khoảng ngày này chỉ có ngày nghỉ hoặc ngày lễ nên không cần xin phép. Anh/chị kiểm tra lại ngày giúp nhé.")
 
 
 @tool(
@@ -49,9 +48,13 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
             return {"error": "NO_ALLOCATION", "message": _no_allocation(ungranted.name, request, leave_types)}
         return {"error": "INVALID_LEAVE_TYPE", "message": _choose_type(leave_types)}
 
+    missing = ctx.leave.missing_holidays(request.date_from, request.date_to)
+    if missing:
+        return {"error": "HOLIDAYS_NOT_LOADED", "message": not_loaded_message(missing)}
+    holidays = ctx.leave.public_holidays(request.date_from, request.date_to)
     duration = ctx.leave.duration(leave_type.id, request)
     if not duration.number_of_days:
-        return {"error": "NO_WORKING_DAY", "message": NO_WORKING_DAY}
+        return {"error": "NO_WORKING_DAY", "message": no_working_day_message(holidays)}
 
     # Đơn trùng ngày của chính mình là lỗi chặn ("không gửi được"), không phải cảnh báo (HTA-73).
     own_overlaps = ctx.leave.own_leaves(request.date_from, request.date_to)
@@ -71,7 +74,7 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
         balance_unit=summary.get("balance_unit", "day"),
         requested_amount=duration.number_of_hours if by_hour else duration.number_of_days,
         min_notice_days=leave_type.min_notice_days,
-        holidays=ctx.leave.public_holidays(request.date_from, request.date_to),
+        holidays=holidays,
         colleagues_off=ctx.leave.colleagues_off(request.date_from, request.date_to),
     )
     draft_id = ctx.drafts.create(NewDraft(

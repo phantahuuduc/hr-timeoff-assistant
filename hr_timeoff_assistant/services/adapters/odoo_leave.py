@@ -29,6 +29,7 @@ from odoo import fields
 
 from ..domain.leave_request import (
     ACTIVE_LEAVE_STATES,
+    WAITING_LEAVE_STATES,
     LeaveCalculatorError,
     LeaveDuration,
     validate_leave_type_id,
@@ -170,6 +171,12 @@ class OdooLeave(LeavePort):
         return [PublicHoliday(name=h.name, date_from=local_date(h.date_from), date_to=local_date(h.date_to))
                 for h in holidays]
 
+    def missing_holidays(self, date_from, date_to):
+        employee = self._employee()
+        missing = self.env["resource.calendar.leaves"]._missing_vietnam_holidays(
+            employee.company_id or self.env.company, employee.resource_calendar_id, date_from, date_to)
+        return [PublicHoliday(name=h.name, date_from=h.day, date_to=h.day) for h in missing]
+
     @staticmethod
     def _utc_bounds(employee, date_from, date_to):
         """Đầu và cuối khoảng theo UTC. Odoo lưu giờ UTC, nên phải quy ranh giới ngày theo múi giờ của
@@ -245,20 +252,27 @@ class OdooLeave(LeavePort):
         if date_to:
             domain.append(("request_date_from", "<=", date_to))
         leaves = self.env["hr.leave"].search(domain, order="request_date_from desc, id desc", limit=limit)
-        return [
-            LeaveRecord(
-                id=leave.id,
-                leave_type=leave.holiday_status_id.name,
-                date_from=leave.request_date_from,
-                date_to=leave.request_date_to,
-                number_of_days=leave.number_of_days,
-                state=leave.state,
-                url=f"{MY_LEAVES_URL}/{leave.id}",
-                waiting_for=tuple(leave._get_responsible_for_approval().mapped("name"))
-                if leave.state in ("confirm", "validate1") else (),
-            )
-            for leave in leaves
-        ]
+        return [self._record(leave) for leave in leaves]
+
+    def my_request(self, leave_id):
+        """HTA-25. ``search`` theo nhân viên thay vì ``browse``: đơn của người khác coi như không có."""
+        leave = self.env["hr.leave"].search(
+            [("id", "=", leave_id), ("employee_id", "=", self._employee().id)], limit=1)
+        return self._record(leave) if leave else None
+
+    @staticmethod
+    def _record(leave):
+        return LeaveRecord(
+            id=leave.id,
+            leave_type=leave.holiday_status_id.name,
+            date_from=leave.request_date_from,
+            date_to=leave.request_date_to,
+            number_of_days=leave.number_of_days,
+            state=leave.state,
+            url=f"{MY_LEAVES_URL}/{leave.id}",
+            waiting_for=tuple(leave._get_responsible_for_approval().mapped("name"))
+            if leave.state in WAITING_LEAVE_STATES else (),
+        )
 
     def colleagues_off(self, date_from, date_to):
         """HTA-20. Để cơ sở dữ liệu đếm, không kéo tên ai lên bộ nhớ."""

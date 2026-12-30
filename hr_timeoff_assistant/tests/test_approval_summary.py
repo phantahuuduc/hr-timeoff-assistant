@@ -9,7 +9,7 @@ from odoo.tests import new_test_user, tagged
 
 from ..services.application.approval_summary import SUMMARY_MARKER
 from ..services.bootstrap import compute_approval_summary, post_approval_summary
-from .common import AssistantCase
+from .common import AssistantCase, future_monday
 
 
 @tagged("post_install", "-at_install", "hta_approval_summary")
@@ -47,15 +47,11 @@ class TestApprovalSummary(AssistantCase):
             "date_from": date(date.today().year - 1, 1, 1),
         })
 
-    def _next_monday(self, weeks_ahead=1):
-        today = date.today()
-        return today + timedelta(days=(7 - today.weekday()) + 7 * (weeks_ahead - 1))
-
     def test_chatter_posts_four_metrics_without_leaking_colleague_reason(self):
         """T-APPR-02: đăng đủ 4 chỉ số, khớp ORM, không lộ lý do nghỉ đồng nghiệp, không trùng."""
         Leave = self.env["hr.leave"]
         # 1 đơn đã duyệt trong quá khứ gần (trong vòng 90 ngày).
-        past_mon = self._next_monday(1) - timedelta(days=28)
+        past_mon = future_monday(1) - timedelta(days=28)
         past_leave = Leave.create({
             "name": "Nghỉ cũ đã duyệt",
             "employee_id": self.employee_a.id,
@@ -67,7 +63,7 @@ class TestApprovalSummary(AssistantCase):
             past_leave.action_approve()
 
         # Đồng nghiệp cùng phòng nghỉ trùng ngày với lý do riêng tư.
-        target_mon = self._next_monday(2)
+        target_mon = future_monday(2)
         secret_reason = "Lý do riêng tư không được lộ"
         Leave.create({
             "name": secret_reason,
@@ -118,7 +114,7 @@ class TestApprovalSummary(AssistantCase):
 
     def test_employee_and_manager_can_compute_and_post_without_access_error(self):
         """Nhân viên thường (HTA-24) và quản lý trực tiếp gọi đều không gặp AccessError."""
-        target_mon = self._next_monday(3)
+        target_mon = future_monday(3)
         Leave = self.env["hr.leave"]
         Leave.create({
             "name": "Đồng nghiệp nghỉ cùng ngày",
@@ -163,7 +159,7 @@ class TestApprovalSummary(AssistantCase):
             "number_of_days": 2,
             "date_from": date(date.today().year - 1, 1, 1),
         })
-        target_mon = self._next_monday(4)
+        target_mon = future_monday(4)
         leave = self.env["hr.leave"].create({
             "name": "Nghỉ 2 giờ",
             "employee_id": self.employee_a.id,
@@ -191,7 +187,7 @@ class TestApprovalSummary(AssistantCase):
             "min_notice_days": 3,
         })
         self.user_hr.tz = "Asia/Ho_Chi_Minh"
-        target_mon = self._next_monday(5)
+        target_mon = future_monday(5)
         leave = self.env["hr.leave"].create({
             "name": "Đơn kiểm tra múi giờ",
             "employee_id": self.employee_a.id,
@@ -216,7 +212,7 @@ class TestApprovalSummary(AssistantCase):
             "name": "Nhân viên đã nghỉ việc HTA-27",
             "department_id": self.dept.id,
         })
-        target_mon = self._next_monday(6)
+        target_mon = future_monday(6)
         self.env["hr.leave"].create({
             "name": "Đơn của người sắp nghỉ việc",
             "employee_id": archived_emp.id,
@@ -239,7 +235,7 @@ class TestApprovalSummary(AssistantCase):
 
     def test_skips_non_confirm_leave(self):
         """Không đăng ghi chú tóm tắt lên đơn đã duyệt."""
-        mon = self._next_monday(7)
+        mon = future_monday(7)
         approved = self.env["hr.leave"].create({
             "name": "Đơn đã duyệt sẵn",
             "employee_id": self.employee_a.id,

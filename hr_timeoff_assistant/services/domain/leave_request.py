@@ -38,6 +38,8 @@ ERROR_MESSAGES = {
 
 # Đơn còn hiệu lực: chờ duyệt hoặc đã duyệt. Đơn bị từ chối hay đã hủy không chiếm ngày nào.
 ACTIVE_LEAVE_STATES = ("confirm", "validate1", "validate")
+# Chưa duyệt xong nên còn rút được (DEC-09).
+WAITING_LEAVE_STATES = ("confirm", "validate1")
 # Trạng thái ``hr.leave`` của Odoo 19 theo cách nói với người dùng.
 LEAVE_STATE_LABELS = {
     "confirm": "chờ duyệt",

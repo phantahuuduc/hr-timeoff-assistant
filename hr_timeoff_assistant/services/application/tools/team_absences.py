@@ -36,6 +36,7 @@ RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/ch�
     },
     exact_dates=False,
     direct_answer=True,
+    about_others=True,
 )
 def get_team_absences(ctx, date_from=None, date_to=None):
     today = ctx.session.today

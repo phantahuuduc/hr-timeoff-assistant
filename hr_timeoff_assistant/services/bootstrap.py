@@ -100,11 +100,12 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
             lambda: env["hr.timeoff.assistant.document"].get_retrievable_documents().ids,
             min_score=similarity_threshold(env),
         )
+        context = tool_context(env, conversation_id)
         return Orchestrator(
             llm,
-            tools=ToolLoop(llm, registry, tool_context(env, conversation_id),
-                           OdooCallLog(env, conversation_id), forbidden),
+            tools=ToolLoop(llm, registry, context, OdooCallLog(env, conversation_id), forbidden),
             rag=rag,
+            people=context.session.people,
         )
 
     def call_log_for(conversation_id: int | None) -> OdooCallLog:
@@ -115,7 +116,7 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
 
 
 def leave_request_service(env) -> LeaveRequestService:
-    """Gửi hoặc hủy bản nháp khi người dùng bấm nút trên thẻ (HTA-24). Không cần cấu hình AI."""
+    """Gửi, hủy bản nháp hoặc rút đơn khi người dùng bấm nút trên thẻ (HTA-24, HTA-25). Không cần cấu hình AI."""
     return LeaveRequestService(
         OdooSession(env), OdooDraftStore(env), OdooLeave(env), OdooLeaveWriter(env),
         OdooConversationStore(env),
