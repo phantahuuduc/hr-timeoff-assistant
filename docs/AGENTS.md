@@ -68,5 +68,5 @@ Quy tắc dùng mã:
   |---|---|
   | SRS, Project_Brief, Business | Khiêm (vùng 02) |
   | SDS, Decision_Log, Huong_Dan_Hexagonal | Đô (vùng 03) |
-  | Testing_Strategy | Hiếu (vùng 04) |
+  | Testing_Strategy | Đức (vùng 01, kiêm 04) |
   | Backlog_Plan | Đức (vùng 01) |
