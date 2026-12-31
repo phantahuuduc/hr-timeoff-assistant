@@ -11,19 +11,19 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SRS-HI5-TIMEOFF-2026-V1.2 |
-| Phiên bản hiện hành | 1.5 |
+| Phiên bản hiện hành | 1.6 |
 | Ngày ban hành | 10/12/2026 |
 | Quy chuẩn áp dụng | IEEE Std 830-1998; ISO/IEC/IEEE 29148:2018; Scrum Guide |
 | Tên module Odoo | `hr_timeoff_assistant` |
 | Nền tảng | Odoo Community 19.0 |
 | Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
-| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Hiếu (04) · Tín (05) |
+| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Tín (05). Hiếu (04) tham gia tới 12/2026, Đức kiêm vùng 04 |
 | Đối tượng sử dụng | Thành viên nhóm phát triển, Tester, Mentor hướng dẫn, Hội đồng nghiệm thu |
 | Tác giả | Khiêm (vùng 02), Đô (vùng 03) |
 | Người đóng góp | Đức (vùng 01), Hiếu (vùng 04), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
-| Ngày cập nhật cuối | 27/12/2026 |
+| Ngày cập nhật cuối | 31/12/2026 |
 | Trạng thái | **Ready for mentor review** |
 
 ### Đánh giá chất lượng tài liệu
@@ -47,6 +47,7 @@ title: "ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS)"
 | 1.3 | 20/12/2026 | Theo góp ý mentor: làm rõ chatbot chỉ đề xuất, không tự gửi hay xóa đơn. `submit_leave_request` không khai báo cho mô hình; `cancel_leave_request` chỉ trả thẻ xác nhận; thêm endpoint `chat/withdraw` cho bước rút đơn (UC-04 bước 6–7, Phụ lục A, bảng endpoint, RTM REQ-FUNC-07). | Đô (vùng 03) |
 | 1.4 | 23/12/2026 | Đồng bộ 13 điểm lệch giữa SRS với SDS, `Testing_Strategy`, `AGENTS.md` và mã nguồn: sửa cột Mã Test Case sang mã `T-` thật; bỏ `write` kế thừa trên `hr.leave` (`REQ-APPR-04`); cập nhật hợp đồng 5 endpoint (`/chat/send`, `/chat/cancel`, `/chat/withdraw`, `/chat/feedback`, `/config/public`); sửa tên tệp (`prompt_builder.py`, `assistant_document.py`, `tools/approvals.py`), ghi chú `REQ-LEAVE-05` chờ SDS chốt, sửa `draft.compute_warnings()` thành trường `warnings`, và bổ sung model `hr.timeoff.assistant.admin.read.audit` (HTA-52). | Khiêm (vùng 02) |
 | 1.5 | 27/12/2026 | Cập nhật mô tả ngưỡng tương đồng (F-06, REQ-RAG-04, UC-01 bước 6a) theo mô hình embedding trong SDS 5.3.3 thay vì ghi cứng 0,62 (HTA-16, DEC-18). | Khiêm (vùng 02) |
+| 1.6 | 31/12/2026 | Đồng bộ ngưỡng NFR-06 (43/50) và NFR-07 (18/20) ở mọi chương (HTA-70, PR #95 của Khiêm). Nhóm còn bốn thành viên, Đức kiêm vùng 04. | Khiêm (vùng 02), Đức (vùng 01) |
 
 ## **Mục lục**
 
@@ -1297,7 +1298,7 @@ Ma trận bảo đảm mỗi yêu cầu đều có use case, thành phần hiệ
 
 ## **11.1. Ma trận giao việc theo module**
 
-Nhóm Hi5 gồm năm thành viên, mỗi người phụ trách một vùng trách nhiệm (`docs/planning/PhanCong_VaiTro_Hi5.md`): vùng 01 Đức, vùng 02 Khiêm, vùng 03 Đô, vùng 04 Hiếu, vùng 05 Tín. Cột "Phụ trách" ghi vùng chịu trách nhiệm chính; viết mã là việc chung, mọi Pull Request cần một người review.
+Nhóm Hi5 có năm vùng trách nhiệm (`docs/planning/PhanCong_VaiTro_Hi5.md`): vùng 01 Đức, vùng 02 Khiêm, vùng 03 Đô, vùng 04 Đức kiêm nhiệm (Hiếu phụ trách tới 12/2026), vùng 05 Tín. Cột "Phụ trách" ghi vùng chịu trách nhiệm chính; viết mã là việc chung, mọi Pull Request cần một người review.
 
 | **Module** | **Nhiệm vụ phát triển** | **Nhiệm vụ kiểm thử** | **Phụ trách** | **Sprint** |
 |---|---|---|---|---|

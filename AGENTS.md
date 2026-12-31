@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.28 — 30/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.29 — 31/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -186,7 +186,7 @@ Lệnh chạy test (toàn bộ hoặc theo từng phần) ở mục 9.4.
   |---|---|
   | `models/`, `services/`, `controllers/`, SDS, `AGENTS.md` | Đô (vùng 03) |
   | SRS, luật nghiệp vụ, câu chữ cho người dùng | Khiêm (vùng 02) |
-  | Thêm hoặc sửa test, Testing_Strategy | Hiếu (vùng 04) |
+  | Thêm hoặc sửa test, Testing_Strategy | Đức (vùng 01, kiêm 04). PR của Đức thì gắn Đô |
   | `Dockerfile`, `docker-compose.yml`, `.github/workflows/` | Tín (vùng 05) |
 
   PR chạm nhiều vùng thì gắn đủ các chủ vùng. PR của chính chủ vùng thì gắn Đức hoặc một thành viên khác.
@@ -266,11 +266,11 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 
 Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests/common.py`. Hàm này bỏ qua tuần có ngày lễ, vì đơn vào ngày lễ bị từ chối (DEC-20).
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 371 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 372 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 371 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 372 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -283,7 +283,7 @@ Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests
 | Chỉ chặn tự xưng là người khác | `hta_identity` | 3 |
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
-| Chỉ công cụ tra số dư phép | `hta_leave_balance` | 4 |
+| Chỉ công cụ tra số dư phép | `hta_leave_balance` | 5 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 10 |
 | Chỉ nạp ngày lễ Việt Nam và chặn đơn vào ngày lễ | `hta_vn_holidays` | 20 |
 | Chỉ kiểm tra trùng lịch | `hta_leave_conflict` | 11 |
@@ -361,7 +361,7 @@ Xem bảng ở mục 4.
 | 01 | Đức (trưởng nhóm) | Jira, kế hoạch, review và merge PR | Phạm vi ticket, ưu tiên, xung đột giữa các PR |
 | 02 | Khiêm | Nghiệp vụ, SRS, tài liệu quy chế, bộ câu hỏi vàng | Luật nghiệp vụ, câu chữ yêu cầu |
 | 03 | Đô | Kiến trúc, SDS, `AGENTS.md`, lõi `services/` | Ranh giới tầng, model, quy ước mã |
-| 04 | Hiếu | Kiểm thử, Testing_Strategy, đánh giá chất lượng AI | Ca kiểm thử, cách đo, bằng chứng |
+| 04 | Đức (kiêm) | Kiểm thử, Testing_Strategy, đánh giá chất lượng AI | Ca kiểm thử, cách đo, bằng chứng |
 | 05 | Tín | Module Odoo, Docker, CI (HTA-51), triển khai | Dockerfile, cài đặt, CI, dữ liệu demo |
 
 Việc cụ thể của từng người xem trên Jira, dự án HTA.
@@ -413,3 +413,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.26 | 29/12/2026 | Đô (vùng 03) | HTA-65, DEC-20: test tạo đơn trong tương lai dùng `future_monday()` vì đơn vào ngày lễ bị từ chối (9.4); `hta_vn_holidays` thành 19 ca, tổng 369 ca. |
 | 2.27 | 30/12/2026 | Đô (vùng 03) | HTA-72: `hta_info_tools` thành 10 ca, tổng 370 ca (9.4). |
 | 2.28 | 30/12/2026 | Đô (vùng 03) | HTA-65: `hta_vn_holidays` thành 20 ca, tổng 371 ca (9.4). |
+| 2.29 | 31/12/2026 | Đức (vùng 01) | Hiếu nghỉ, Đức kiêm vùng 04 (8, 10). HTA-72: `hta_leave_balance` thành 5 ca, tổng 372 ca (9.4). |

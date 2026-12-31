@@ -2,11 +2,11 @@
 
 | | |
 |----------------------|--------------------------------------------------------------------|
-| Nhóm | Hi5: Đức (trưởng nhóm), Khiêm, Đô, Hiếu, Tín |
+| Nhóm | Hi5: Đức (trưởng nhóm), Khiêm, Đô, Tín. Hiếu tham gia tới 12/2026 |
 | Môn học | Chuyên đề Python — Kiến Vua × ITC |
 | Chủ sở hữu | Đức — vùng 01 |
-| Phiên bản | 0.9 — bản nháp, số liệu chốt 30/12/2026 |
-| Ngày cập nhật | 30/12/2026 |
+| Phiên bản | 0.91 — bản nháp, số liệu chốt 30/12/2026 |
+| Ngày cập nhật | 31/12/2026 |
 | Mã nguồn được đo | `main`, commit `1e7d121` |
 | Truy vết | HTA-35 → REQ-OPS-01, REQ-OPS-02 → SDS chương 2, 5, 8, 10 → T-OPS-01, T-OPS-02 |
 
@@ -163,7 +163,6 @@ Lời dẫn và câu hỏi cụ thể ở `report/Kich_Ban_Demo_Bao_Ve.md`.
 - **Quy chế mẫu lệch với lịch hệ thống:** Điều 8.3 ghi Quốc khánh nghỉ 01/9 và 02/9, lịch 2027 trong hệ thống là 02/9 và 03/9.
 - **Chưa hỗ trợ** nghỉ nửa ngày, nghỉ theo giờ và tệp PDF.
 - **Phụ thuộc DeepSeek.** Khi dịch vụ lỗi, trợ lý thử lại trong 20 giây rồi trả câu dự phòng; nghiệp vụ nghỉ phép gốc vẫn chạy.
-- **Tài liệu chưa thống nhất ngưỡng:** SRS ghi NFR-06 là 85%, NFR-07 là 18/20; Testing_Strategy ghi 80% và 95%. Báo cáo này dùng số của SRS.
 
 ## 9. Phân công
 
@@ -172,7 +171,7 @@ Lời dẫn và câu hỏi cụ thể ở `report/Kich_Ban_Demo_Bao_Ve.md`.
 | Đức | 01, trưởng nhóm | Khung chat, thẻ xác nhận, câu dự phòng, bản nháp đơn, xem đơn của tôi, nhật ký quản trị |
 | Khiêm | 02, nghiệp vụ | Nạp tài liệu quy chế, hỏi đáp có trích dẫn, bộ câu hỏi vàng, số dư phép, tóm tắt cho người duyệt, cảnh báo trên thẻ |
 | Đô | 03, kiến trúc | Kiến trúc, model và phân quyền, phân loại câu hỏi, sổ công cụ, tách đoạn và embedding, lọc dữ liệu |
-| Hiếu | 04, kiểm thử | Bộ test nền, kiểm thử chéo tài khoản, đường lỗi, bộ đánh giá AI, nút kiểm tra kết nối |
+| Hiếu (tới 12/2026) | 04, kiểm thử | Đức trình bày thay: bộ test nền, kiểm thử chéo tài khoản, đường lỗi, bộ đánh giá AI, nút kiểm tra kết nối |
 | Tín | 05, triển khai | Docker, CI, khung module, trang cài đặt, xác nhận và rút đơn |
 
 Tiến độ Jira ngày 30/12/2026, không tính Epic: 67/77 ticket, 163/193 điểm.
@@ -181,10 +180,9 @@ Tiến độ Jira ngày 30/12/2026, không tính Epic: 67/77 ticket, 163/193 đi
 
 | Việc | Ticket | Người làm |
 |--------------------------------------------------|--------------------|--------------------|
-| Đối chiếu số dư 30 trường hợp | HTA-84 | Hiếu |
-| Chấm 50 câu hỏi vàng, hai người độc lập | HTA-70 | Khiêm |
+| Đối chiếu số dư 30 trường hợp | HTA-84 | Đức |
+| Chấm 50 câu hỏi vàng, hai người độc lập | HTA-70 | Khiêm, Tín |
 | Dữ liệu demo và cài trên máy sạch | HTA-33, HTA-34 | Tín |
-| Chốt ngưỡng NFR-06, NFR-07 giữa SRS và Testing_Strategy | — | Khiêm, Hiếu |
 | Cập nhật chương 5, quay lại video trên bản cuối | HTA-35 | Đức |
 
 ## 11. Lịch sử phiên bản
@@ -192,3 +190,4 @@ Tiến độ Jira ngày 30/12/2026, không tính Epic: 67/77 ticket, 163/193 đi
 | Phiên bản | Ngày | Người sửa | Nội dung |
 |------------|--------------|--------------------|--------------------------------------------|
 | 0.9 | 30/12/2026 | Đức (vùng 01) | Bản nháp đầu, số liệu đo trên `main` `1e7d121` |
+| 0.91 | 31/12/2026 | Đức (vùng 01) | Phân lại việc của vùng 04, bỏ hạn chế về ngưỡng đã xử lý ở PR #95 |

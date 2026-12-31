@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Nhóm | Hi5 |
-| Chủ sở hữu | Hiếu — vùng 04. Khi Hiếu vắng: Đức (vùng 01) |
-| Phiên bản | 1.13 — 29/12/2026 (T-FUNC-08 thêm phần nạp và chặn đơn ngày lễ, HTA-65; bản 1.12 thêm T-SEC-10, HTA-72; bản 1.11 T-FUNC-10, 11, 12 đã có test, HTA-25; bản 1.10 thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
+| Chủ sở hữu | Đức — vùng 01, kiêm 04. Khi Đức vắng: Đô (vùng 03) |
+| Phiên bản | 1.14 — 31/12/2026 (Đức kiêm vùng 04 thay Hiếu; bản 1.13 T-FUNC-08 thêm phần nạp và chặn đơn ngày lễ, HTA-65; bản 1.12 thêm T-SEC-10, HTA-72; bản 1.11 T-FUNC-10, 11, 12 đã có test, HTA-25; bản 1.10 thêm T-CHAT-07, HTA-83; bản 1.9 T-FUNC-04, 05, 06 và T-SEC-07 đã có test, HTA-24; bản 1.8 thêm T-LEAVE-03, HTA-74; bản 1.7 T-OBS-01 đã có đủ test, HTA-53; bản 1.6 T-SEC-04, T-SEC-05 đã có test, HTA-28, HTA-29; bản 1.5 thêm mục 3.1 thử tra quy chế trên máy mình, HTA-15; bản 1.4 thêm T-CHAT-04, T-CHAT-05, HTA-72; bản 1.3 T-APPR-01 đã có test, HTA-26; bản 1.2 thêm T-FUNC-15, HTA-64; bản 1.1 T-FUNC-02 đã có test, HTA-20) |
 | Căn cứ | `docs/testing/Testing_Strategy.md` 1.9 (danh sách ca `T-…`), `AGENTS.md` mục 9.2 và 9.4, Jira dự án HTA ngày 24/12/2026 |
 | Mục đích | Khi người kiểm thử vắng mặt, ai trong nhóm cũng biết: ca kiểm thử nằm ở đâu, ca nào đã có test tự động, ca nào mình phải viết, chạy bằng lệnh gì |
 
@@ -161,18 +161,18 @@ PR #16 của Hiếu đã viết sẵn khung cho nhiều ca ở bảng này, gắ
 | E2E-01 hỏi quy chế | Mốc buổi 10, 13, 15 | Khiêm | Đức | Ảnh chụp |
 | E2E-02 xin nghỉ | Mốc buổi 13, 15 | Tín | Đức | Ảnh chụp, id đơn |
 | E2E-03 quản lý duyệt | Mốc buổi 15 | Đô | Đức | Ảnh chụp |
-| E2E-04 sự cố, tắt Chroma | Mốc buổi 10, 15 | Hiếu (HTA-32) | Tín | Ảnh chụp |
-| Đánh giá AI: 50 câu vàng, 20 câu từ chối, 20 câu gọi công cụ, 30 câu ý định | Buổi 10, 13, 16 | Khiêm (HTA-70), dùng script của Hiếu (HTA-31) | Đô | JSON trong `docs/testing/evidence/`, hai người chấm |
+| E2E-04 sự cố, tắt Chroma | Mốc buổi 10, 15 | Tín | Đức | Ảnh chụp |
+| Đánh giá AI: 50 câu vàng, 20 câu từ chối, 20 câu gọi công cụ, 30 câu ý định | Buổi 10, 13, 16 | Khiêm (HTA-70), dùng script của Hiếu (HTA-31) | Đô | JSON trong `docs/testing/evidence/`, hai người chấm: Khiêm và Tín |
 
 Kịch bản tay dùng Odoo của dự án ở `http://localhost:8070`, cơ sở dữ liệu `hta` (hoặc `hta_demo`). Không dùng cơ sở dữ liệu khác.
 
 ## 6. Viết test mới: năm bước
 
-1. Tìm mã `T-…` của tính năng trong Testing_Strategy mục 4. Không có mã thì hỏi Hiếu (vắng thì hỏi Đức) trước khi tự đặt.
+1. Tìm mã `T-…` của tính năng trong Testing_Strategy mục 4. Không có mã thì hỏi Đức (vắng thì hỏi Đô) trước khi tự đặt.
 2. Logic không cần Odoo thì viết ở `services/tests/`, dùng cổng giả trong `services/tests/fakes.py`. Phần cần ORM, quyền hay HTTP thì viết ở `hr_timeoff_assistant/tests/`, dùng dữ liệu `nv_a`, `nv_b`, `ql`, `hr`.
 3. Gắn `@tagged("post_install", "-at_install", "hta_<nhóm>")`. Nhãn mới thì thêm vào `tests/__init__.py`, bảng ở `AGENTS.md` 9.4 và Testing_Strategy 2.1.
 4. Ghi mã `T-…` trong docstring lớp test, để `grep T-FUNC-04` ra được tệp.
-5. Chạy `tools/run_tests.py`, chép kết quả vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`, gắn Hiếu review (vắng thì Đức).
+5. Chạy `tools/run_tests.py`, chép kết quả vào `docs/testing/evidence/HTA-xx_ket_qua_test.txt`, gắn Đức review (PR của Đức thì gắn Đô).
 
 Không gọi API AI thật trong test tự động. Không gọi `patch.stopall()` trong `HttpCase`. Test cho tính năng chưa có thì dùng `unittest.skipUnless`.
 

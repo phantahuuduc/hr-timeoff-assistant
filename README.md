@@ -237,7 +237,7 @@ Kiểm thử tự động dùng `FakeLlmClient`, không gọi API thật, không
 | MVP & Scope | `docs/planning/MVP_Scope.md` | 02 — Business & Product | Khiêm |
 | Backlog & Project Plan | `docs/planning/Backlog_Plan.md` | 01 — Team Leader & Delivery | Đức |
 | Quy trình Development (nhận task → Done) | `docs/planning/Quy_Trinh_Development.md` | 01 — Team Leader & Delivery | Đức (Đô soạn) |
-| Testing Strategy | `docs/testing/Testing_Strategy.md` | 04 — Quality & Verification | Hiếu |
+| Testing Strategy | `docs/testing/Testing_Strategy.md` | 04 — Quality & Verification | Đức |
 | Hướng dẫn cho AI | `AGENTS.md`, `docs/AGENTS.md`, `CLAUDE.md` | 03 — Architecture | Đô |
 | README, môi trường | `README.md`, `Dockerfile`, `docker-compose.yml` | 05 — Odoo Module & Release | Tín |
 
@@ -266,7 +266,7 @@ Mỗi tài liệu có bản `.docx` cùng tên trong cùng thư mục để in v
 | 01 — Team Leader & Delivery | Đức (trưởng nhóm) |
 | 02 — Business & Product | Khiêm |
 | 03 — Architecture | Đô |
-| 04 — Quality & Verification | Hiếu |
+| 04 — Quality & Verification | Đức (kiêm). Hiếu phụ trách tới 12/2026 |
 | 05 — Odoo Module, Deployment & Release | Tín |
 
 ## Phạm vi loại trừ
