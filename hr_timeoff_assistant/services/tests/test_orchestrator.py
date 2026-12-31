@@ -92,6 +92,8 @@ class TestIdentity(unittest.TestCase):
     class Tools:
         """Vòng công cụ giả: trả câu cho sẵn, coi như vừa gọi ``name``."""
 
+        today = date(2026, 12, 29)
+
         def __init__(self, answer, name="get_leave_balance", error_code=None, pending_action=None):
             self.reply = {"answer": answer, "pending_action": pending_action,
                           "tool_calls": [{"name": name, "arguments": {}, "error_code": error_code}]}

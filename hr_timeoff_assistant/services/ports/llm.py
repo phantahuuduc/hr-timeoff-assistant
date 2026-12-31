@@ -34,11 +34,13 @@ CURRENT_QUESTION = "Câu cần phân loại:"
 CLASSIFY_PROMPT = """\
 Bạn là bộ phân loại ý định cho trợ lý nghỉ phép của một doanh nghiệp Việt Nam.
 Đọc câu hỏi của nhân viên và trả về DUY NHẤT một đối tượng JSON:
-{"intent": "<nhãn>", "confidence": <số thực 0-1>}
+{"intent": "<nhãn>", "confidence": <số thực 0-1>, "question": "<câu viết lại, hoặc chuỗi rỗng>"}
 
 Ba nhãn hợp lệ:
 - policy_query : hỏi về quy định, chế độ, điều kiện, thủ tục nghỉ phép.
-                 Ví dụ: "nghỉ cưới mấy ngày", "nghỉ ốm cần giấy gì".
+                 Ví dụ: "nghỉ cưới mấy ngày", "nghỉ ốm cần giấy gì",
+                 "nghỉ việc thì phép còn lại có được trả tiền không",
+                 "liên hệ phòng nhân sự thế nào", "quy chế có nói về thưởng không".
 - data_action  : tra cứu hoặc thao tác trên dữ liệu nghỉ phép trong hệ thống:
                  số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
                  lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
@@ -60,6 +62,13 @@ dòng "Câu cần phân loại:". Câu trả lời ngắn cho điều trợ lý 
 hoặc câu hỏi tiếp ("thế còn tháng sau?") nhận nhãn của việc đang nói tới. Câu chỉ xin nghỉ, chọn loại
 phép, nêu ngày hay hỏi ngày lễ có bị trừ phép không thì không có yếu tố quy định, confidence từ 0.8 trở
 lên. Câu mới chuyển sang chủ đề khác thì phân loại theo chủ đề mới.
+"question" dùng để tìm trong quy chế: viết lại câu cần phân loại thành một câu tiếng Việt có dấu, đủ ý khi đọc
+một mình. Câu gõ không dấu thì luôn phải viết lại, kể cả khi nhãn là out_of_scope: chỉ thêm dấu, giữ nguyên
+từng chữ. Có "Hội thoại trước đó:" mà câu hỏi không nhắc lại
+loại nghỉ hay việc đang nói tới thì phải viết thêm vào: trước đó hỏi nghỉ thai sản, nay hỏi "sinh đôi thì sao?" thì
+viết "Sinh đôi thì nghỉ thai sản được bao lâu?"; trước đó hỏi nghỉ cưới, nay hỏi "cần giấy gì không?" thì viết "Nghỉ
+cưới cần nộp giấy tờ gì?". Không thêm ý người dùng không hỏi, không trả lời câu hỏi. Câu đã có dấu và đủ ý thì để
+chuỗi rỗng "".
 Không giải thích. Không thêm chữ nào ngoài JSON."""
 
 
@@ -197,7 +206,11 @@ def coerce_intent(raw: str | dict | None, labels: Iterable[str] = INTENT_LABELS)
         conf = 0.0
     if math.isnan(conf):
         conf = 0.0
-    return {"intent": data["intent"], "confidence": min(max(conf, 0.0), 1.0)}
+    result = {"intent": data["intent"], "confidence": min(max(conf, 0.0), 1.0)}
+    question = data.get("question")
+    if isinstance(question, str) and question.strip():
+        result["question"] = question.strip()  # chỉ là gợi ý: domain/question_text.py quyết định có dùng không
+    return result
 
 
 def parse_tool_arguments(raw: str | dict | None) -> dict:

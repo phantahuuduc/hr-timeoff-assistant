@@ -98,6 +98,12 @@ class OdooLeave(LeavePort):
             for name, info, *_ in data if info["max_leaves"]
         ]
 
+    def granted_types(self, date_from, date_to):
+        allocations = self.env["hr.leave.allocation"].search([
+            ("employee_id", "=", self._employee().id), ("state", "=", "validate"),
+            ("date_from", ">=", date_from), ("date_from", "<=", date_to)])
+        return allocations.holiday_status_id.mapped("name")
+
     def duration(self, leave_type_id, request):
         validate_leave_type_id(leave_type_id)
         employee = self._employee()

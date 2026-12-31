@@ -170,6 +170,24 @@ class TestGetLeaveBalanceTool(AssistantCase):
             (7.0, 0.0, 0.0, 7.0, "ngày"),
         )
 
+    def test_next_year_follows_the_allocations(self):  # HTA-72
+        """Chưa cấp phép năm sau thì nói rõ là phần mang sang; cấp rồi thì có số mới và hết câu đó."""
+        next_year = date.today().year + 1
+        ask = {"on_date": f"{next_year}-01-01", "leave_type_name": "HTA Phép năm chuẩn"}
+        before = self._call(self.user_a, **ask)
+        self.assertIn(f"của năm {next_year}", before["explanations"][0])
+        # Cấp cho B thì câu trả lời cho A không đổi.
+        for employee, days in ((self.employee_b, 7), (self.employee_a, 12)):
+            self.assertIn("explanations", self._call(self.user_a, **ask))
+            self.env["hr.leave.allocation"].create({
+                "name": "Cấp phép năm mới", "employee_id": employee.id, "holiday_status_id": self.type_annual.id,
+                "number_of_days": days, "date_from": date(next_year, 1, 1)})
+        after = self._call(self.user_a, **ask)
+        self.assertNotIn("explanations", after)
+        self.assertEqual(after["balances"][0]["allocated"], before["balances"][0]["allocated"] + 12)
+        self.assertEqual(after["balances"][0]["allocated"],
+                         self._odoo_expected(self.employee_a, date(next_year, 1, 1))["HTA Phép năm chuẩn"][0])
+
     def test_hourly_leave_type_returns_hour_unit(self):
         """REQ-FUNC-02: loại phép tính theo giờ phải trả đơn vị 'giờ' thay vì 'ngày'."""
         type_hour = self.env["hr.leave.type"].create({

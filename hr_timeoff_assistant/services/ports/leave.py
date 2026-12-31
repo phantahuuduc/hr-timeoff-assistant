@@ -87,6 +87,10 @@ class LeavePort(ABC):
         """Số dư từng loại phép tại một ngày."""
 
     @abstractmethod
+    def granted_types(self, date_from: date, date_to: date) -> list[str]:
+        """Tên loại phép có phân bổ đã duyệt bắt đầu trong khoảng này, để biết phép năm mới đã được cấp chưa."""
+
+    @abstractmethod
     def duration(self, leave_type_id: int, request: LeaveRequest) -> LeaveDuration:
         """Số ngày hệ thống nghỉ phép sẽ ghi vào đơn. Không tạo đơn.
 

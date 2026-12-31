@@ -1,0 +1,35 @@
+HTA-72 — Kết quả kiểm thử: hỏi tự do, câu gõ không dấu, số phép năm sau (T-RAG-01, T-FUNC-01), 31/12/2026
+
+Mã: nhánh fix/HTA-72-mentor-hoi-tu-do, nối tiếp a7cb820 (PR 100). Máy Windows, Python 3; Odoo 19 chạy trong Docker,
+DeepSeek thật, dữ liệu giả.
+
+Lỗi tìm thấy khi hỏi thử theo cách người lạ hay gõ:
+1. Câu quy chế gõ không dấu: khoảng 12 trên 26 câu trả lời "chưa tìm thấy quy định".
+2. "Năm sau tôi có mấy ngày phép?": không trả lời được.
+3. Câu hỏi tiếp về quy chế ("Sinh đôi thì sao?", "Ai duyệt?"): trả lời "chưa tìm thấy quy định".
+4. "Nghỉ việc thì phép còn lại...", "Liên hệ phòng nhân sự thế nào", "bà ngoại tôi mất": bị từ chối là ngoài phạm vi.
+5. "Lễ trùng cuối tuần thì sao?" bị hiểu là cuối tuần này; "Thử việc thì sao?" hỏi sau nghỉ tang thì trả lời thiếu.
+6. "Thôi không nghỉ nữa" ngay sau khi hiện thẻ: câu trả lời không nói rõ đơn trên thẻ chưa được gửi.
+
+=== 1/5  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/5  Test thuần Python ===
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 600 ca đạt.
+
+=== 3/5  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 372 tests (chạy thành hai nửa song song, 186 + 186)
+
+=== 4/5  Hỏi DeepSeek thật, sau khi sửa ===
+Câu gõ không dấu, câu hỏi tiếp, số phép năm sau của An, Bình, Chi, bỏ thẻ chưa bấm, tự xưng tên người khác, nhờ duyệt đơn:
+mỗi câu hỏi hai lần, đều trả lời đúng ở lượt cuối của câu đó.
+
+=== 5/5  Bộ đánh giá (tools/eval/run_eval.py) ===
+                                        trước khi phân loại lại     bản nộp
+50 câu quy chế, gõ có dấu               49/50                       49/50
+50 câu quy chế, bỏ hết dấu              42/50                       49/50
+20 câu ngoài quy chế, ba lượt           20/20 mỗi lượt              20/20 mỗi lượt
+PR 100 đạt 48/50 ở bộ có dấu. Câu còn trượt là G-44 (ngày nghỉ Quốc khánh): trả lời đúng ngày theo lịch công ty nhưng
+không kèm nguồn quy chế.
+
+Giới hạn còn lại: chưa lập được đơn nửa ngày hay theo giờ; câu gõ không dấu tốn thêm một lượt gọi phân loại.
