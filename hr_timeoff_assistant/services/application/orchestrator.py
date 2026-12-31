@@ -30,6 +30,7 @@ from ..domain.holiday_rule_question import HOLIDAY_RULE_QUESTION, asks_holiday_r
 from ..domain.leave_request import CARD_READY
 from ..domain.leave_type_mention import asks_for_a_request
 from ..domain.people_mention import People, claims_another_identity
+from ..domain.policy_versions import asks_which_policy
 from ..domain.question_text import (
     asks_what_the_rules_say,
     full_question,
@@ -184,6 +185,8 @@ class Orchestrator:
         if asks_about_probation(text):
             question = PROBATION_RULE_QUESTION if asked == text else f"{PROBATION_RULE_QUESTION} {asked}"
             return text, replace(intent, intent="policy_query", mixed=False, question=question)
+        if asks_which_policy(text):  # "Có quy chế mới chưa?": trả lời theo danh sách tài liệu, không theo câu viết lại
+            return text, replace(intent, intent="policy_query", mixed=False, question=text)
         if asks_what_the_rules_say(asked) or asks_compensatory_rule(asked) or asks_half_day_rule(asked):
             return text, replace(intent, intent="policy_query", mixed=False)
         if self.tools is None:

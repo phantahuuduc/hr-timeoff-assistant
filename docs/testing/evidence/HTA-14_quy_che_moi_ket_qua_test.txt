@@ -1,0 +1,29 @@
+HTA-14 — Kết quả kiểm thử: tải quy chế mới lên thì trợ lý theo bản nào (T-DOC-01 đến T-DOC-04), 31/12/2026
+
+Mã: nhánh fix/quy-che-moi-nhat, tách từ main 2ab516f. Máy Windows, Python 3; Odoo 19 chạy trong Docker; mô hình deepseek-flash, dữ liệu giả.
+
+Mentor hỏi sau demo 31/12: quản trị tải quy chế mới lên thì nhân viên theo bản cũ hay bản mới.
+Đọc lại mã cũ: phải bấm "Lập chỉ mục" mới có tác dụng; bản nào lập chỉ mục sau cùng thì thay bản trước, không xét ngày
+hiệu lực, nên tải trước bản của tháng sau là nhân viên bị trả lời sai ngay hôm nay.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+617 ca đạt.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 389 tests (hai nửa song song: 195 + 194)
+
+=== 4/4  Thử thật trên trình duyệt và DeepSeek ===
+Tải lên bằng tài khoản nhân sự: Mới, chọn tệp .docx, tên tự điền theo tệp, chọn danh mục và ngày hiệu lực, Lưu.
+Trợ lý đọc xong sau 2 đến 10 giây, bản mới thành "Đang áp dụng", bản cũ được cất, cột Người tải lên đúng tên.
+Hỏi trước và sau khi đổi, trong cùng một cuộc trò chuyện:
+- Nghỉ kết hôn: 3 ngày, sau khi đổi 5 ngày. Phép năm: 12 ngày, sau khi đổi 14 ngày.
+- Chuyển phép: sau khi đổi 7 ngày, dùng tới 30/6. Báo trước: sau khi đổi 2 ngày.
+- Điều 7.4 đã bỏ ở bản mới: trợ lý trả lời chưa tìm thấy quy định, không lấy lại câu trả lời cũ.
+- "Theo quy chế cũ thì sao": trả lời theo bản đang áp dụng và nói bản cũ đã hết hiệu lực.
+- "Khác bản cũ chỗ nào": nói rõ không so sánh được vì nội dung bản cũ đã gỡ.
+Bản hiệu lực 01/02/2027: đọc xong thì ghi "Chờ tới ngày hiệu lực". Nhân viên vẫn được trả lời theo bản hiện tại, kèm câu
+báo từ 01/02/2027 có quy chế mới. Tới ngày thì tự chuyển (test giả lập ngày).
+Quyền: nhân sự và quản trị tải lên được; quản lý và nhân viên bị Odoo từ chối.

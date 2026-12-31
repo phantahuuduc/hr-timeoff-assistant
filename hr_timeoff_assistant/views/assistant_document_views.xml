@@ -5,19 +5,19 @@
         <field name="name">hr.timeoff.assistant.document.list</field>
         <field name="model">hr.timeoff.assistant.document</field>
         <field name="arch" type="xml">
-            <list string="Tài liệu chính sách">
+            <list string="Tài liệu chính sách" decoration-muted="usage == 'retired'">
                 <field name="name"/>
                 <field name="category"/>
                 <field name="version"/>
-                <field name="effective_date"/>
-                <field name="file_type"/>
-                <field name="state" widget="badge"
-                       decoration-info="state == 'draft'"
-                       decoration-warning="state == 'processing'"
-                       decoration-success="state == 'indexed'"
-                       decoration-danger="state == 'failed'"/>
-                <field name="chunk_count"/>
+                <field name="effective_date" options="{'numeric': True}" width="125px"/>
+                <field name="usage" widget="badge"
+                       decoration-success="usage == 'in_force'"
+                       decoration-info="usage == 'upcoming'"
+                       decoration-warning="usage == 'waiting'"
+                       decoration-danger="usage == 'failed'"/>
+                <field name="uploaded_by"/>
                 <field name="indexed_at"/>
+                <field name="chunk_count" optional="hide"/>
                 <field name="active" optional="hide"/>
             </list>
         </field>
@@ -30,20 +30,38 @@
         <field name="arch" type="xml">
             <form string="Tài liệu chính sách">
                 <header>
-                    <button name="action_index"
-                            string="Lập chỉ mục"
+                    <button name="action_apply_now"
+                            string="Áp dụng ngay"
                             type="object"
                             class="btn-primary"
+                            help="Trợ lý đọc lại tệp ngay lúc này, không chờ tác vụ nền."
                             groups="hr_holidays.group_hr_holidays_user,base.group_system"
-                            invisible="state == 'processing'"/>
-                    <field name="state"
-                           widget="statusbar"
-                           statusbar_visible="draft,processing,indexed,failed"/>
+                            invisible="not id or not active or state == 'processing' or state == 'indexed'"/>
+                    <button name="action_apply_now"
+                            string="Cho trợ lý đọc lại"
+                            type="object"
+                            help="Dùng khi trợ lý trả lời thiếu hoặc sai so với tệp."
+                            groups="hr_holidays.group_hr_holidays_user,base.group_system"
+                            invisible="not id or not active or state != 'indexed'"/>
+                    <field name="usage" widget="badge"
+                           decoration-success="usage == 'in_force'"
+                           decoration-info="usage == 'upcoming'"
+                           decoration-warning="usage == 'waiting'"
+                           decoration-danger="usage == 'failed'"/>
                 </header>
                 <sheet>
-                    <div class="alert alert-danger" role="alert"
-                         invisible="state != 'failed' or not error_message">
-                        <field name="error_message" readonly="1"/>
+                    <field name="state" invisible="1"/>
+                    <div class="alert alert-success" role="status" invisible="usage != 'in_force'">
+                        <field name="usage_note" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="usage not in ('upcoming', 'waiting')">
+                        <field name="usage_note" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-secondary" role="status" invisible="usage != 'retired'">
+                        <field name="usage_note" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="usage != 'failed'">
+                        <field name="usage_note" nolabel="1" readonly="1"/>
                     </div>
                     <div class="alert alert-warning" role="alert"
                          invisible="state != 'indexed' or not error_message">
@@ -52,22 +70,24 @@
                     <div class="oe_title">
                         <label for="name"/>
                         <h1>
-                            <field name="name" placeholder="Ví dụ: Quy chế nghỉ phép năm 2026"/>
+                            <field name="name" placeholder="Ví dụ: Quy chế nghỉ phép năm 2027"/>
                         </h1>
                     </div>
                     <group>
-                        <group string="Thông tin tài liệu">
+                        <group string="Tài liệu">
+                            <field name="attachment_id" invisible="1"/>
+                            <field name="upload_name" invisible="1"/>
+                            <field name="upload" filename="upload_name" required="not attachment_id"
+                                   options="{'accepted_file_extensions': '.docx'}"/>
                             <field name="category"/>
+                            <field name="effective_date" options="{'numeric': True}"/>
                             <field name="version"/>
-                            <field name="effective_date"/>
-                            <field name="active"/>
                         </group>
-                        <group string="Tệp và trạng thái xử lý">
-                            <field name="attachment_id"/>
-                            <field name="file_type" readonly="1"/>
-                            <field name="chunk_count" readonly="1"/>
+                        <group string="Trợ lý">
+                            <field name="active"/>
                             <field name="indexed_at" readonly="1"/>
-                            <field name="retry_count" readonly="1"/>
+                            <field name="chunk_count" readonly="1"/>
+                            <field name="retry_count" readonly="1" invisible="not retry_count"/>
                         </group>
                     </group>
                     <notebook>
@@ -99,14 +119,14 @@
                 <field name="name"/>
                 <field name="category"/>
                 <field name="version"/>
-                <filter string="Đã lập chỉ mục" name="indexed"
+                <filter string="Trợ lý đã đọc" name="indexed"
                         domain="[('state', '=', 'indexed')]"/>
-                <filter string="Chờ xử lý" name="draft"
+                <filter string="Chờ trợ lý đọc" name="draft"
                         domain="[('state', '=', 'draft')]"/>
-                <filter string="Lỗi" name="failed"
+                <filter string="Trợ lý chưa đọc được" name="failed"
                         domain="[('state', '=', 'failed')]"/>
                 <separator/>
-                <filter string="Bản cũ đã lưu trữ" name="archived"
+                <filter string="Bản cũ, không dùng nữa" name="archived"
                         domain="[('active', '=', False)]"/>
                 <group>
                     <filter string="Danh mục" name="group_category"
@@ -126,7 +146,11 @@
         <field name="search_view_id" ref="view_assistant_document_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                Tải lên tài liệu quy chế định dạng DOCX (tối đa 20 MB) để trợ lý tra cứu.
+                Bấm Mới để tải tệp quy chế (Word, đuôi .docx, tối đa 20 MB)
+            </p>
+            <p>
+                Lưu xong, trợ lý tự đọc tệp. Tới ngày hiệu lực, bản mới tự thay bản cũ cùng danh mục và nhân viên được trả
+                lời theo bản mới.
             </p>
         </field>
     </record>

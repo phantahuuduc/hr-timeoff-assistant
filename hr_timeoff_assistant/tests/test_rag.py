@@ -27,7 +27,7 @@ class TestRagIntegration(AssistantCase):
         self.doc = self.env["hr.timeoff.assistant.document"].create({
             "name": "Quy chế nghỉ phép 2027",
             "category": "leave",
-            "effective_date": "2027-01-01",
+            "effective_date": "2026-01-01",
             "attachment_id": attachment.id,
             "state": "indexed",
             "chunk_count": 1,
@@ -161,9 +161,10 @@ class TestRagIntegration(AssistantCase):
         doc_as_emp = self.doc.with_user(self.user_a)
         view = doc_as_emp.get_view(view_type="form")
         self.assertNotIn('name="chunk_ids"', view["arch"])
-        self.assertNotIn('name="action_index"', view["arch"])
+        self.assertNotIn('name="action_apply_now"', view["arch"])
 
-        data = doc_as_emp.read(["name", "category", "version", "effective_date", "attachment_id", "file_type"])
+        data = doc_as_emp.read(["name", "category", "version", "effective_date", "attachment_id", "file_type",
+                                "usage", "usage_note", "upload_name"])
         self.assertEqual(data[0]["name"], "Quy chế nghỉ phép 2027")
         self.assertTrue(doc_as_emp.attachment_id.datas)
         self.assertEqual(doc_as_emp.attachment_id.res_model, "hr.timeoff.assistant.document")

@@ -11,4 +11,9 @@ import { Component } from "@odoo/owl";
 export class CitationBlock extends Component {
     static template = "hr_timeoff_assistant.CitationBlock";
     static props = { citations: Array };
+
+    /** "2027-01-01" thành "01/01/2027". Câu trả lời lưu trước DEC-21 không có ngày hiệu lực. */
+    formatDay(iso) {
+        return iso.split("-").reverse().join("/");
+    }
 }

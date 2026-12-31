@@ -64,11 +64,18 @@ class OdooConversationStore(ConversationStore):
         import pytz  # có sẵn trong Odoo
 
         tz = pytz.timezone(self.env.user.tz or "UTC")
+        read_at = {d.id: d.indexed_at for d in self.env["hr.timeoff.assistant.document"].get_retrievable_documents()}
+
+        def old_policy(message):
+            cited = [citation.get("document_id") for citation in message.citations or []]
+            return any(doc not in read_at or (read_at[doc] and read_at[doc] > message.create_date) for doc in cited)
+
         return [PastMessage(
             role=m.role,
             text=m.content,
             on=pytz.utc.localize(m.create_date).astimezone(tz).date(),
             tool_names=tuple(call["name"] for call in m.tool_calls or []),
+            old_policy=old_policy(m),
         ) for m in self._latest(conversation_id, limit)]
 
     def messages(self, conversation_id, limit):

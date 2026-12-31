@@ -45,8 +45,9 @@ from .application.tool_loop import ToolLoop
 from .application.tool_registry import ToolContext, ToolRegistry
 from .application.tools import registry as default_registry
 from .domain import model_settings
+from .domain.policy_versions import PolicyVersion, in_force, superseded, upcoming
 from .domain.team_absence_warning import DEFAULT_PERCENT, warning_html, warning_text
-from .ports.knowledge import KnowledgeError, KnowledgeIndex, PolicySource
+from .ports.knowledge import KnowledgeError, KnowledgeIndex, PolicyShelf, PolicySource
 from .ports.llm import LlmClient, LlmNotConfigured
 
 __all__ = [
@@ -56,13 +57,16 @@ __all__ = [
     "DocumentValidationError",
     "IndexingError",
     "KnowledgeError",
+    "PolicyShelf",
     "PolicySource",
+    "PolicyVersion",
     "approval_summary_dict",
     "chat_service",
     "compute_approval_summary",
     "embedding_service",
     "extract_docx_blocks",
     "extract_docx_text",
+    "in_force",
     "indexing_service",
     "knowledge_index",
     "llm_options",
@@ -72,9 +76,11 @@ __all__ = [
     "recommended_similarity_threshold",
     "similarity_threshold",
     "similarity_threshold_param",
+    "superseded",
     "team_absence_warning",
     "test_connection",
     "tool_context",
+    "upcoming",
     "validate_policy_file",
 ]
 
@@ -99,6 +105,7 @@ def chat_service(env, llm_factory: Callable[[], LlmClient], registry: ToolRegist
             knowledge_index(env),
             lambda: env["hr.timeoff.assistant.document"].get_retrievable_documents().ids,
             min_score=similarity_threshold(env),
+            shelf=env["hr.timeoff.assistant.document"].policy_shelf,
         )
         context = tool_context(env, conversation_id)
         return Orchestrator(

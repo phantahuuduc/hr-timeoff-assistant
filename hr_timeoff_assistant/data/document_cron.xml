@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- REQ-DOC-06, DEC-21: trợ lý tự đọc quy chế vừa tải lên. Tải tệp là gọi tác vụ này chạy ngay; 30 phút một lần để thử
+     lại tệp bị lỗi và cất bản cũ khi bản mới tới ngày hiệu lực. -->
+<odoo>
+    <data noupdate="1">
+        <record id="cron_read_documents" model="ir.cron">
+            <field name="name">Trợ lý nghỉ phép: đọc quy chế mới tải lên</field>
+            <field name="model_id" ref="model_hr_timeoff_assistant_document"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_read_documents()</field>
+            <field name="interval_number">30</field>
+            <field name="interval_type">minutes</field>
+        </record>
+    </data>
+</odoo>

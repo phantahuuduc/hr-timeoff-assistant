@@ -15,6 +15,7 @@ class PastMessage:
     text: str
     on: date  # ngày gửi theo múi giờ người dùng: "mai" nói hôm qua là hôm nay
     tool_names: tuple[str, ...] = ()  # công cụ đã chạy để ra câu trả lời
+    old_policy: bool = False  # trả lời theo một bản quy chế nay đã bị thay hoặc đã đổi tệp (DEC-21)
 
 
 class ConversationStore(ABC):

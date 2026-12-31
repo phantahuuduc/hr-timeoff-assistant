@@ -40,6 +40,9 @@ WITHHELD_REPLY = (
 OUTDATED_REPLY = (
     f"{HISTORY_NOTE} trợ lý đã tra và báo số liệu tại lúc đó. Số liệu có thể đã đổi nên không ghi lại ở đây; người "
     "dùng hỏi lại thì gọi lại công cụ.)")
+OLD_POLICY_REPLY = (
+    f"{HISTORY_NOTE} trợ lý đã trả lời câu này theo bản quy chế cũ, nay đã có bản khác thay. Không dùng lại con số cũ; "
+    "cần tới thì phải tra lại quy chế.)")
 ROLE_NAMES = {"user": "Người dùng", "assistant": "Trợ lý", "tool": "Trợ lý"}
 
 
@@ -88,6 +91,8 @@ def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]
                 {"role": "assistant", "content": "", "tool_call": {"name": name, "arguments": {}, "call_id": call_id}},
                 {"role": "tool", "content": note, "name": name, "call_id": call_id},
             ]
+        elif message.old_policy:
+            messages.append({"role": message.role, "content": OLD_POLICY_REPLY})
         else:
             text = message.text.replace(SUBMITTED, SUBMITTED_BEFORE) if message.role == "assistant" else message.text
             messages.append({"role": message.role, "content": _shorten(sanitize(text), MAX_MESSAGE_CHARS)})
