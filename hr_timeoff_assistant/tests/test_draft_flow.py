@@ -79,6 +79,9 @@ class TestPrepareDraft(AssistantCase):
                 last = tool_context(self.env(user=self.user_a), conversation_id).drafts.last()
                 self.assertEqual((last.id, last.leave_type, last.reason, last.date_from, last.date_to),
                                  (first.id, self.annual.name, "Về quê", MONDAY, MONDAY + timedelta(days=1)))
+        new_chat = self.Conversation.create({"user_id": self.user_a.id})
+        elsewhere = tool_context(self.env(user=self.user_a), new_chat.id).drafts
+        self.assertIsNone(elsewhere.last(here_only=True))
         self.assertIsNone(tool_context(self.env(user=self.user_b)).drafts.last())  # không lấy của người khác
         self.env.cr.execute("UPDATE hr_timeoff_assistant_draft SET create_date = create_date - interval '2 days'")
         self.env.invalidate_all()

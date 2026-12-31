@@ -227,6 +227,17 @@ class TestDemoConversation(ConversationCase):
                 self.assertIsNotNone(self.say(yes)["pending_action"])
                 self.assertEqual(self.last_range(), ("04", "08"))
 
+    def test_the_card_is_remembered_after_a_long_talk(self):
+        """Câu nêu ngày đã trôi khỏi sáu lượt gần nhất."""
+        self.first_card()
+        for number in range(8):
+            self.say(f"câu hỏi khác số {number}", "Vâng.", intent="out_of_scope")
+        ran = len(self.ran)
+        self.assertIsNone(self.say("tôi còn bao nhiêu ngày phép", "Còn 9 ngày.")["pending_action"])
+        self.assertEqual(len(self.ran), ran)
+        self.assertIsNotNone(self.say("lùi 1 tuần")["pending_action"])
+        self.assertEqual(self.last_range(), ("11", "15"))
+
     def test_yes_to_an_offer_about_other_days(self):
         self.first_card()
         ran = len(self.ran)

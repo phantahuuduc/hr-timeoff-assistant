@@ -56,12 +56,12 @@ class OdooDraftStore(DraftStore):
         ], limit=1)
         return self._stored(draft) if draft else None
 
-    def last(self):
+    def last(self, here_only=False):
         Draft = self.env[DRAFT_MODEL]
         mine = [("user_id", "=", self.env.uid)]
         draft = self.conversation_id and Draft.search(
             [*mine, ("conversation_id", "=", self.conversation_id)], order="id desc", limit=1)
-        draft = draft or Draft.search(
+        draft = draft or not here_only and Draft.search(
             [*mine, ("create_date", ">=", _utc_now() - timedelta(days=1))], order="id desc", limit=1)
         return self._stored(draft) if draft else None
 

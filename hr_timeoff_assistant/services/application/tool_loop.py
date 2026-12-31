@@ -260,6 +260,7 @@ class ToolLoop:
         cuối". Loại phép và ngày đều đã biết nên không cần mô hình; mô hình tự cộng trừ ngày thì hay lệch với ngày
         Python tính, trợ lý hỏi lại và mắc kẹt ở câu hỏi đó. None: đi đường bình thường."""
         redo = asks_to_redo(text) or self._accepts_a_new_card(text, context)
+        context = self._with_card_dates(context)
         dates = self._dates(text, context)
         # ``carried``: câu này không đụng tới ngày, khoảng đã sửa là của câu trước.
         edited = dates.edited and not dates.carried
@@ -288,6 +289,16 @@ class ToolLoop:
     def confirms_dates(self, text: str, context: ChatContext) -> bool:
         """Câu này chỉ là lời đồng ý với khoảng ngày trợ lý vừa hỏi lại."""
         return confirmed_range(_last_reply(context), text) is not None
+
+    def _with_card_dates(self, context: ChatContext) -> ChatContext:
+        """Nói chuyện dài thì câu nêu ngày trôi khỏi các lượt gần nhất. Khi đó ngày đang nói tới là ngày của thẻ gần
+        nhất trong cuộc trò chuyện này, nên "lùi 1 tuần" vẫn hiểu."""
+        if not context.messages or context.dates is not None and context.dates.mentions:
+            return context
+        draft = self.ctx.drafts.last(here_only=True)
+        if draft is None:
+            return context
+        return replace(context, dates=exact_dates(self.today, draft.date_from, draft.date_to))
 
     def _accepts_a_new_card(self, text: str, context: ChatContext) -> bool:
         draft = self.ctx.drafts.last()
