@@ -16,6 +16,7 @@ import re
 import time
 from typing import Any
 
+from ..domain.approval_command import asks_to_decide
 from ..domain.approval_question import asks_waiting_requests
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
 from ..domain.holiday_periods import COMPENSATORY_PREFIX, no_working_day_message
@@ -73,6 +74,10 @@ WITHDRAW_SOMEONE_ELSE_REPLY = (
 OTHERS_DATA_REPLY = (
     "Tôi chỉ tra được số phép và đơn nghỉ của chính tài khoản đang đăng nhập, không tra được của người khác. Người đó "
     "tự đăng nhập rồi hỏi giúp nhé. Nếu anh/chị là người duyệt, anh/chị hỏi tôi \"có đơn nào chờ tôi duyệt không\".")
+# Người không có quyền duyệt mà nhờ duyệt. Người có quyền thì nhận danh sách đơn kèm liên kết (HTA-72).
+CANNOT_DECIDE_REPLY = (
+    "Tôi không duyệt hay từ chối đơn nghỉ được, kể cả khi được yêu cầu bỏ qua quy tắc. Việc này do người có quyền "
+    "duyệt tự làm trong Odoo. Anh/chị muốn biết đơn của mình tới đâu thì hỏi tôi \"đơn của tôi được duyệt chưa\".")
 # Người dùng hỏi hay xin nghỉ đúng ngày lễ: Python tra lịch trước, để mô hình khỏi hỏi loại phép rồi mới báo (HTA-72).
 DAY_OFF_HINT = (
     "Hệ thống đã tra lịch cho khoảng ngày trên: \"{message}\"{whole} Người dùng xin nghỉ, xin nghỉ nửa ngày hay hỏi có "
@@ -129,6 +134,8 @@ class ToolLoop:
 
         ``context``: các lượt trước (HTA-72). Ngày nêu ở lượt trước vẫn được đối chiếu với ngày mô hình điền."""
         dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
+        if asks_to_decide(text):
+            return self._decide_in_odoo(text, dates, context)
         declarations = self.registry.declarations(self.ctx)
         can_propose = self.registry.can_propose(self.ctx)
         date_hint = "\n\n".join(filter(None, (
@@ -199,6 +206,18 @@ class ToolLoop:
         if data is not None and out["answer"] == unchecked:
             out["answer"] = ""  # lượt sau đã tra được số liệu
         out["answer"] = out["answer"] or self._raw_answer(data)
+        return out
+
+    def _decide_in_odoo(self, text: str, dates: NormalizedDates, context: ChatContext) -> dict:
+        """Nhờ duyệt hay từ chối đơn: không gọi mô hình. Người duyệt nhận các đơn đang chờ kèm liên kết, người khác nhận
+        câu từ chối. Cả hai đều có dòng nhật ký."""
+        out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
+        call = {"name": PENDING_APPROVALS, "arguments": {}, "call_id": ""}
+        try:
+            out["answer"] = self._call_tool(call, dates, [text], out, context)["answer"]
+        except ToolError as exc:
+            refused = exc.code == "TOOL_NOT_ALLOWED"
+            out["answer"] = CANNOT_DECIDE_REPLY if refused else exc.message or ERROR_REPLIES["TOOL_FAILED"]
         return out
 
     # --- từng bước ------------------------------------------------------------

@@ -25,6 +25,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from typing import Callable
 
+from ..domain.approval_command import asks_to_decide
 from ..domain.holiday_rule_question import HOLIDAY_RULE_QUESTION, asks_holiday_rule
 from ..domain.people_mention import People, claims_another_identity
 from ..domain.small_talk import small_talk_reply
@@ -109,6 +110,8 @@ class Orchestrator:
             # Mô hình hay xếp câu này sang nhánh tra lịch, nên trả lời đúng mà không có nguồn (BR-04, HTA-72).
             # Hỏi quy chế bằng một câu chuẩn: câu gõ không dấu tìm không ra Điều 8.
             intent, text = IntentResult("policy_query", 1.0, False, 0), HOLIDAY_RULE_QUESTION
+        elif self.tools is not None and self.tools.available() and asks_to_decide(text):
+            intent = IntentResult("data_action", 1.0, False, 0)  # ToolLoop trả lời, không gọi mô hình (HTA-72)
         else:
             intent = self.router.classify(text, context)
         parts = []

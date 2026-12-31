@@ -136,6 +136,24 @@ class TestRagService(unittest.TestCase):
             self.assertEqual(result["answer"], NO_GROUNDING_REPLY)
             self.assertEqual(result["citations"], [])
 
+    def test_prompt_label_never_reaches_the_user(self):
+        """HTA-72: DeepSeek chép nhãn "NGỮ CẢNH" của lời dặn vào câu trả lời, 12/12 lần với câu dưới."""
+        for reply, expected in (
+            ("- Được nghỉ 3 ngày [2].\n- NGỮ CẢNH không nêu có lương hay không.",
+             "- Được nghỉ 3 ngày [2].\n- Quy chế không nêu có lương hay không."),
+            ("Không có quy định riêng trong NGỮ CẢNH; phải báo trước 5 ngày [1].",
+             "Không có quy định riêng trong quy chế; phải báo trước 5 ngày [1]."),
+            ("Nghỉ 3 ngày [1]. Phần ngữ cảnh được cung cấp không nói về thưởng.",
+             "Nghỉ 3 ngày [1]. Quy chế không nói về thưởng."),
+            ("Quy chế trong NGỮ CẢNH không nêu.", "Quy chế không nêu."),
+        ):
+            with self.subTest(reply):
+                llm = FakeLlmClient(replies=[reply])
+                index = _RecordingIndex(hits=[KnowledgeHit(_item(), score=0.9)])
+                result = self._service(llm, index).answer("Bố tôi mất thì được nghỉ mấy ngày, có lương không?")
+                self.assertEqual(result["answer"], expected)
+                self.assertEqual(len(result["citations"]), 1)
+
 
 class TestOrchestratorRagIntegration(unittest.TestCase):
     def test_policy_query_delegates_to_rag(self):
