@@ -7,11 +7,11 @@
         <field name="arch" type="xml">
             <list string="Nhật ký trợ lý" create="false" edit="false" delete="false" duplicate="false"
                   decoration-danger="outcome == 'trouble'">
-                <field name="create_date" string="Thời điểm"/>
-                <field name="user_id"/>
+                <field name="create_date" string="Thời điểm" width="125px"/>
+                <field name="user_id" width="140px"/>
                 <field name="activity"/>
                 <field name="details"/>
-                <field name="outcome" widget="badge" decoration-success="outcome == 'done'"
+                <field name="outcome" widget="badge" width="125px" decoration-success="outcome == 'done'"
                        decoration-info="outcome == 'asked'" decoration-warning="outcome in ('not_done', 'refused')"
                        decoration-danger="outcome == 'trouble'"/>
                 <field name="reason"/>
@@ -51,7 +51,8 @@
                             <field name="details" invisible="not details"/>
                         </group>
                     </group>
-                    <notebook>
+                    <!-- Người làm nhân sự không cần phần này để hiểu chuyện gì đã xảy ra. -->
+                    <notebook groups="base.group_system">
                         <page string="Thông tin kỹ thuật" name="technical">
                             <p class="text-muted">Dành cho người quản trị hệ thống khi cần tìm nguyên nhân sự cố.</p>
                             <group>

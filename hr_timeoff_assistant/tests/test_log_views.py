@@ -82,6 +82,13 @@ class TestLogScreen(AssistantCase):
                    safe_eval(self.env.ref("hr_timeoff_assistant.action_assistant_log").context)}
         self.assertLessEqual(default, set(self.filters()))
 
+    def test_technical_details_are_for_the_administrator(self):
+        for user, shown in ((self.user_hr, False), (self.admin, True)):
+            with self.subTest(user.login):
+                form = {node.get("name") for node in self.views(user)["form"].iter("field")}
+                self.assertEqual({"operation", "arguments", "token_in"} <= form, shown)
+                self.assertLessEqual({"activity", "outcome", "reason", "details"}, form)
+
     def test_menu_is_only_for_hr_and_admin(self):
         menu = self.env.ref(MENU)
         for user, visible in ((self.user_hr, True), (self.admin, True), (self.user_a, False), (self.manager, False)):
