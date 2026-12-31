@@ -26,7 +26,9 @@ SECRETS = ("BIMAT", "912345678", "0912-34567", "1099012345", "Lê Lợi", "ung t
 
 # Cột của bảng nhật ký. Cột chữ mới có thể chứa câu hỏi: xem lại BR-11 rồi mới thêm vào đây.
 LOG_FIELDS = {"user_id", "conversation_id", "kind", "operation", "arguments", "success", "error_code",
-              "duration_ms", "token_in", "token_out"}
+              "duration_ms", "token_in", "token_out",
+              # Tính từ operation, success, error_code; chỉ nhận giá trị trong danh sách cố định.
+              "activity", "outcome"}
 
 
 def call(name, **arguments):

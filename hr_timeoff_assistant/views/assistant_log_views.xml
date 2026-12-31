@@ -6,15 +6,21 @@
         <field name="model">hr.timeoff.assistant.log</field>
         <field name="arch" type="xml">
             <list string="Nhật ký trợ lý" create="false" edit="false" delete="false" duplicate="false"
-                  decoration-danger="not success">
-                <field name="create_date" string="Thời điểm"/>
-                <field name="user_id"/>
-                <field name="kind" optional="show"/>
-                <field name="operation"/>
-                <field name="success"/>
-                <field name="error_code"/>
-                <field name="duration_ms" width="130px"/>
-                <field name="conversation_label" string="Phiên hội thoại"/>
+                  decoration-danger="outcome == 'trouble'">
+                <field name="create_date" string="Thời điểm" width="125px"/>
+                <field name="user_id" width="140px"/>
+                <field name="activity"/>
+                <field name="details"/>
+                <field name="outcome" widget="badge" width="125px" decoration-success="outcome == 'done'"
+                       decoration-info="outcome == 'asked'" decoration-warning="outcome in ('not_done', 'refused')"
+                       decoration-danger="outcome == 'trouble'"/>
+                <field name="reason"/>
+                <field name="conversation_label" string="Phiên trò chuyện" optional="hide"/>
+                <!-- Dành cho người quản trị hệ thống, bật bằng nút ở góc phải tiêu đề bảng. -->
+                <field name="kind" optional="hide"/>
+                <field name="operation" optional="hide"/>
+                <field name="error_code" optional="hide"/>
+                <field name="duration_ms" optional="hide" width="130px"/>
                 <field name="token_in" optional="hide" sum="Tổng token đầu vào"/>
                 <field name="token_out" optional="hide" sum="Tổng token đầu ra"/>
             </list>
@@ -28,26 +34,45 @@
             <form string="Nhật ký trợ lý" create="false" edit="false" delete="false" duplicate="false">
                 <sheet>
                     <div class="oe_title">
-                        <h1><field name="operation"/></h1>
+                        <h1><field name="activity"/></h1>
                     </div>
                     <group>
                         <group string="Ai, lúc nào">
                             <field name="create_date" string="Thời điểm"/>
                             <field name="user_id" options="{'no_open': True}"/>
-                            <field name="conversation_label" string="Phiên hội thoại"/>
+                            <field name="conversation_label" string="Phiên trò chuyện"/>
                         </group>
                         <group string="Kết quả">
-                            <field name="kind"/>
-                            <field name="success"/>
-                            <field name="error_code" invisible="not error_code"/>
-                            <field name="duration_ms"/>
-                            <field name="token_in"/>
-                            <field name="token_out"/>
+                            <field name="outcome" widget="badge" decoration-success="outcome == 'done'"
+                                   decoration-info="outcome == 'asked'"
+                                   decoration-warning="outcome in ('not_done', 'refused')"
+                                   decoration-danger="outcome == 'trouble'"/>
+                            <field name="reason" invisible="not reason"/>
+                            <field name="details" invisible="not details"/>
                         </group>
                     </group>
-                    <group string="Tham số đã lọc" invisible="not arguments">
-                        <field name="arguments" nolabel="1" colspan="2"/>
-                    </group>
+                    <!-- Người làm nhân sự không cần phần này để hiểu chuyện gì đã xảy ra. -->
+                    <notebook groups="base.group_system">
+                        <page string="Thông tin kỹ thuật" name="technical">
+                            <p class="text-muted">Dành cho người quản trị hệ thống khi cần tìm nguyên nhân sự cố.</p>
+                            <group>
+                                <group>
+                                    <field name="kind"/>
+                                    <field name="operation"/>
+                                    <field name="success"/>
+                                    <field name="error_code" invisible="not error_code"/>
+                                </group>
+                                <group>
+                                    <field name="duration_ms"/>
+                                    <field name="token_in"/>
+                                    <field name="token_out"/>
+                                </group>
+                            </group>
+                            <group string="Tham số đã lọc" invisible="not arguments">
+                                <field name="arguments" nolabel="1" colspan="2"/>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
@@ -58,23 +83,28 @@
         <field name="model">hr.timeoff.assistant.log</field>
         <field name="arch" type="xml">
             <search string="Tìm trong nhật ký">
-                <field name="operation" string="Công cụ, thao tác"/>
                 <field name="user_id"/>
+                <field name="activity"/>
+                <field name="outcome"/>
                 <field name="error_code"/>
-                <filter string="Gọi công cụ" name="tool" domain="[('kind', '=', 'tool')]"/>
-                <filter string="Quản trị đọc hội thoại" name="admin_read" domain="[('kind', '=', 'admin_read')]"/>
+                <!-- Tên bộ lọc không được trùng tên trường ở trên: trùng thì trình duyệt báo lỗi khi mở màn hình. -->
+                <filter string="Việc trợ lý làm cho nhân viên" name="for_employees"
+                        domain="[('kind', 'not in', ('llm', 'embed', 'admin_read'))]"/>
+                <filter string="Quản trị xem hội thoại" name="admin_read" domain="[('kind', '=', 'admin_read')]"/>
                 <separator/>
-                <filter string="Thành công" name="succeeded" domain="[('success', '=', True)]"/>
-                <filter string="Thất bại" name="failed" domain="[('success', '=', False)]"/>
+                <filter string="Đã xong" name="done" domain="[('outcome', '=', 'done')]"/>
+                <filter string="Chưa làm được hoặc không được phép" name="not_done"
+                        domain="[('outcome', 'in', ('not_done', 'refused'))]"/>
+                <filter string="Sự cố hệ thống" name="trouble" domain="[('outcome', '=', 'trouble')]"/>
                 <separator/>
                 <filter string="Hôm nay" name="today" domain="[('create_date', '&gt;=', 'today')]"/>
                 <filter string="7 ngày qua" name="last_7_days" domain="[('create_date', '&gt;=', 'today -7d')]"/>
                 <filter string="Thời điểm" name="period" date="create_date"/>
                 <group>
-                    <filter string="Công cụ, thao tác" name="group_operation" context="{'group_by': 'operation'}"/>
-                    <filter string="Trạng thái" name="group_success" context="{'group_by': 'success'}"/>
+                    <filter string="Việc" name="group_activity" context="{'group_by': 'activity'}"/>
+                    <filter string="Kết quả" name="group_outcome" context="{'group_by': 'outcome'}"/>
                     <filter string="Người dùng" name="group_user" context="{'group_by': 'user_id'}"/>
-                    <filter string="Loại" name="group_kind" context="{'group_by': 'kind'}"/>
+                    <filter string="Nhóm việc" name="group_kind" context="{'group_by': 'kind'}"/>
                     <filter string="Ngày" name="group_day" context="{'group_by': 'create_date:day'}"/>
                 </group>
             </search>
@@ -86,10 +116,10 @@
         <field name="res_model">hr.timeoff.assistant.log</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_assistant_log_search"/>
-        <field name="context">{'search_default_tool': 1}</field>
+        <field name="context">{'search_default_for_employees': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Chưa có dòng nhật ký nào khớp bộ lọc.</p>
-            <p>Mỗi lần trợ lý gọi công cụ hoặc gọi mô hình AI đều để lại một dòng ở đây.</p>
+            <p>Mỗi lần trợ lý xem số phép, soạn đơn, gửi đơn hay rút đơn giúp nhân viên thì có một dòng ở đây.</p>
         </field>
     </record>
 

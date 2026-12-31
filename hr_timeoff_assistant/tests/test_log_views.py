@@ -59,14 +59,35 @@ class TestLogScreen(AssistantCase):
                 views = self.views(user)
                 self.assertEqual(views["list"].tag, "list")  # Odoo 19 không còn <tree>
                 columns = {node.get("name") for node in views["list"].iter("field")}
-                self.assertLessEqual({"create_date", "user_id", "operation", "success", "error_code", "duration_ms",
-                                      "conversation_label"}, columns)
+                self.assertLessEqual({"create_date", "user_id", "activity", "details", "outcome", "reason", "operation",
+                                      "error_code", "duration_ms", "conversation_label"}, columns)
                 for kind in ("list", "form"):
                     for right in ("create", "edit", "delete", "duplicate"):
                         self.assertEqual(views[kind].get(right), "false", f"{kind} {right}")
                 shown = self.as_user(user).web_search_read(
                     [("id", "in", self.rows.ids)], {name: {} for name in columns})
                 self.assertEqual(shown["length"], 4)
+
+    def test_default_filters_are_not_mistaken_for_fields(self):
+        """``search_default_x`` mà ``x`` vừa là trường vừa là bộ lọc thì trình duyệt điền 1 vào ô tìm theo trường;
+        trường chọn sẵn giá trị thì màn hình báo lỗi. Máy chủ không thấy lỗi này nên quét mọi màn hình của module."""
+        views = self.env["ir.ui.view"].search([("type", "=", "search"), ("model", "=like", "hr.timeoff.assistant.%")])
+        self.assertTrue(views)
+        for view in views:
+            with self.subTest(view.name):
+                arch = etree.fromstring(view.arch_db)
+                names = {kind: {node.get("name") for node in arch.iter(kind)} for kind in ("field", "filter")}
+                self.assertFalse(names["field"] & names["filter"])
+        default = {name.removeprefix("search_default_") for name in
+                   safe_eval(self.env.ref("hr_timeoff_assistant.action_assistant_log").context)}
+        self.assertLessEqual(default, set(self.filters()))
+
+    def test_technical_details_are_for_the_administrator(self):
+        for user, shown in ((self.user_hr, False), (self.admin, True)):
+            with self.subTest(user.login):
+                form = {node.get("name") for node in self.views(user)["form"].iter("field")}
+                self.assertEqual({"operation", "arguments", "token_in"} <= form, shown)
+                self.assertLessEqual({"activity", "outcome", "reason", "details"}, form)
 
     def test_menu_is_only_for_hr_and_admin(self):
         menu = self.env.ref(MENU)
@@ -76,10 +97,11 @@ class TestLogScreen(AssistantCase):
 
     def test_filters_return_the_right_rows(self):
         expected = {
-            "tool": self.balance | self.failed,
+            "for_employees": self.balance | self.failed,
             "admin_read": self.admin_read,
-            "succeeded": self.balance | self.model_call | self.admin_read,
-            "failed": self.failed,
+            "done": self.balance | self.model_call | self.admin_read,
+            "not_done": self.Log,
+            "trouble": self.failed,
             "today": self.balance,
             "last_7_days": self.balance | self.failed,
         }
@@ -93,11 +115,29 @@ class TestLogScreen(AssistantCase):
 
     def test_search_by_user_and_by_tool(self):
         fields_searched = {node.get("name") for node in self.views(self.user_hr)["search"].iter("field")}
-        self.assertLessEqual({"user_id", "operation"}, fields_searched)
+        self.assertLessEqual({"user_id", "activity", "outcome"}, fields_searched)
         mine = [("id", "in", self.rows.ids)]
         log = self.as_user(self.user_hr)
         self.assertEqual(log.search(mine + [("user_id", "ilike", "hta_user_b")]), self.failed)
-        self.assertEqual(log.search(mine + [("operation", "ilike", "balance")]), self.balance)
+        self.assertEqual(log.search(mine + [("activity", "=", "get_leave_balance")]), self.balance)
+
+    def test_hr_reads_plain_words(self):
+        """Cột nhân sự nhìn thấy khi mở màn hình không có tên hàm hay mã lỗi; hai thứ đó nằm ở cột ẩn."""
+        asked = self._log(self.user_a, "tool", "prepare_leave_request", success=False, error_code="DATES_UNCLEAR")
+        sent = self._log(self.user_a, "tool", "submit_leave_request", arguments={
+            "draft_id": 3, "date_from": "2027-01-04", "date_to": "2027-01-07", "leave_id": 12})
+        shown = [node.get("name") for node in self.views(self.user_hr)["list"].iter("field")
+                 if node.get("optional") != "hide"]
+        self.assertEqual(shown, ["create_date", "user_id", "activity", "details", "outcome", "reason"])
+        self.assertEqual(
+            [(row.display_name, row.outcome, row.reason, row.details)
+             for row in (asked | sent).with_user(self.user_hr)],
+            [("Soạn đơn nghỉ để nhân viên xem lại", "asked", "Người dùng chưa nói rõ nghỉ ngày nào.", ""),
+             ("Gửi đơn nghỉ", "done", "", "Từ 04/01/2027 đến 07/01/2027, đơn số 12")])
+        read = self._log(self.admin, "admin_read", "hr.timeoff.assistant.message",
+                         arguments={"owner_id": self.user_a.id, "record_ids": [1, 2]}).with_user(self.user_hr)
+        self.assertEqual((read.display_name, read.details),
+                         ("Quản trị đọc tin nhắn của người khác", f"Của {self.user_a.name}, 2 mục"))
 
     def test_every_group_by_runs(self):
         for name, node in self.filters().items():
