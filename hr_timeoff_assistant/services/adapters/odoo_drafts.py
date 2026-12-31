@@ -6,7 +6,7 @@ nên lõi không thể lập bản nháp cho người khác hay kéo dài hạn 
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from ..domain.leave_request import LeaveCalculatorError
 from ..ports.drafts import DraftStore, StoredDraft
@@ -54,6 +54,15 @@ class OdooDraftStore(DraftStore):
             ("state", "=", "pending"),
             ("expires_at", ">=", _utc_now()),
         ], limit=1)
+        return self._stored(draft) if draft else None
+
+    def last(self):
+        Draft = self.env[DRAFT_MODEL]
+        mine = [("user_id", "=", self.env.uid)]
+        draft = self.conversation_id and Draft.search(
+            [*mine, ("conversation_id", "=", self.conversation_id)], order="id desc", limit=1)
+        draft = draft or Draft.search(
+            [*mine, ("create_date", ">=", _utc_now() - timedelta(days=1))], order="id desc", limit=1)
         return self._stored(draft) if draft else None
 
     def lock(self, draft_id):

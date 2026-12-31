@@ -70,6 +70,21 @@ class TestPrepareDraft(AssistantCase):
         summary = self.prepare()["pending_action"]["summary"]
         self.assertEqual((summary["balance_before"], summary["balance_after"]), (5.0, 3.0))
 
+    def test_last_draft_is_kept_for_redoing_the_request(self):  # HTA-72: "tạo lại đơn vừa hủy"
+        self.assertIsNone(tool_context(self.env(user=self.user_a), self.conversation.id).drafts.last())
+        first = self.Draft.browse(self.prepare(reason="Về quê")["draft_id"])
+        self.Draft.browse(first.id).write({"state": "cancelled"})
+        for conversation_id in (self.conversation.id, None, self.Conversation.create({"user_id": self.user_a.id}).id):
+            with self.subTest(conversation_id):  # mở phiên mới vẫn nhớ
+                last = tool_context(self.env(user=self.user_a), conversation_id).drafts.last()
+                self.assertEqual((last.id, last.leave_type, last.reason, last.date_from, last.date_to),
+                                 (first.id, self.annual.name, "Về quê", MONDAY, MONDAY + timedelta(days=1)))
+        self.assertIsNone(tool_context(self.env(user=self.user_b)).drafts.last())  # không lấy của người khác
+        self.env.cr.execute("UPDATE hr_timeoff_assistant_draft SET create_date = create_date - interval '2 days'")
+        self.env.invalidate_all()
+        self.assertIsNone(tool_context(self.env(user=self.user_a)).drafts.last())
+        self.assertIsNotNone(tool_context(self.env(user=self.user_a), self.conversation.id).drafts.last())
+
     def test_weekend_only_makes_no_draft(self):
         before = self.Draft.search_count([])
         with self.assertRaises(ToolError) as caught:
