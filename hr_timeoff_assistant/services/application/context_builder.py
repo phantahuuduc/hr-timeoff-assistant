@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
 from ..domain.leave_request import SUBMITTED, SUBMITTED_BEFORE
+from ..domain.request_edit import is_a_range_question
 from ..ports.conversation import PastMessage
 from ..ports.llm import CURRENT_QUESTION, PREVIOUS_TURNS
 from .prompt_builder import sanitize
@@ -97,6 +98,8 @@ def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]
 def _hidden(message: PastMessage, is_private: Callable[[str], bool], is_live: Callable[[str], bool]) -> str:
     """Ghi chú thay cho câu trả lời không được gửi lại; rỗng nếu gửi lại được."""
     tools = message.tool_names if message.role == "assistant" else ()
+    if is_a_range_question(message.text):
+        return ""  # chỉ có ngày do người dùng nêu; giấu đi thì câu đáp "đúng" không còn biết đáp cho câu nào
     if any(is_private(name) for name in tools):
         return WITHHELD_REPLY
     # Chỉ xét công cụ chạy sau cùng: tra số dư rồi mới lập đơn thì câu trả lời là của bước lập đơn, có thể đang

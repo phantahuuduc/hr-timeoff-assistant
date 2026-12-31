@@ -129,6 +129,12 @@ class _Tools:
     def asks_about_team(self, text):
         return False
 
+    def confirms_dates(self, text, context):
+        return False
+
+    def resumed_request(self, text, context):
+        return None
+
     def is_live(self, name):
         return True
 

@@ -140,6 +140,9 @@ class Orchestrator:
         elif self.tools is not None and self.tools.available() and (
                 asks_to_decide(text) or self.tools.asks_about_team(text)):
             intent = IntentResult("data_action", 1.0, False, 0)  # ToolLoop trả lời, không gọi mô hình (HTA-72)
+        elif self.tools is not None and self.tools.available() and (
+                self.tools.confirms_dates(text, context) or self.tools.resumed_request(text, context)):
+            intent = IntentResult("data_action", 1.0, False, 0)  # "tạo lại đơn vừa hủy, bớt 1 ngày", "đúng" (HTA-72)
         else:
             intent = self.router.classify(text, context)
             accented = full_question(text, intent.question, has_history=bool(context.messages))

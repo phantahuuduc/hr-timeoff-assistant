@@ -18,6 +18,7 @@ from typing import Callable
 
 from ..domain.holiday_periods import no_working_day_message, not_loaded_message
 from ..domain.leave_request import (
+    CANCELLED,
     CREATED,
     LEAVE_STATE_LABELS,
     SUBMITTED,
@@ -97,6 +98,9 @@ class LeaveRequestService:
         operation = "cancel_leave_draft"
         draft = self._pending(draft_id, operation)
         self.drafts.close(draft.id, "cancelled")
+        # Câu sau của người dùng thường nói tiếp chuyện này: "tạo lại đơn vừa hủy, giảm bớt 1 ngày" (HTA-72).
+        if draft.conversation_id and self.conversations.owns(draft.conversation_id):
+            self.conversations.add_notice(draft.conversation_id, CANCELLED)
         self._record(operation, draft)
         return {"draft_id": draft.id, "state": "cancelled"}
 

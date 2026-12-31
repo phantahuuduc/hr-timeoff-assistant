@@ -55,6 +55,12 @@ class _FailingTools:
     def asks_about_team(self, text):
         return False
 
+    def confirms_dates(self, text, context):
+        return False
+
+    def resumed_request(self, text, context):
+        return None
+
     def run(self, text, context):
         raise self.exc
 
