@@ -202,6 +202,9 @@ class MemoryDrafts(DraftStore):
         return next((d for d in self.stored.values() if d.conversation_id == conversation_id
                      and d.state == "pending" and not d.is_overdue), None)
 
+    def last(self, here_only=False):
+        return list(self.stored.values())[-1] if self.stored else None
+
     def lock(self, draft_id):
         return self.stored.get(draft_id)
 

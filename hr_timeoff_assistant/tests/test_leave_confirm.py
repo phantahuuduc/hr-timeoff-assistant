@@ -12,6 +12,7 @@ from odoo.tests import HttpCase, tagged
 from ..services.application.chat_service import ChatError
 from ..services.application.tools import registry
 from ..services.bootstrap import leave_request_service, tool_context
+from ..services.domain.leave_request import CANCELLED
 from ..services.ports.approvals import SUMMARY_MARKER
 from .common import HtaCommon, future_monday
 
@@ -260,6 +261,10 @@ class TestLeaveConfirmHttp(ConfirmCase, HttpCase):
         self.assertEqual(result, {"status": "ok", "data": {"draft_id": draft.id, "state": "cancelled"}})
         self.assertEqual(self.call(CONFIRM, draft_id=draft.id)["error"]["code"], "DRAFT_ALREADY_PROCESSED")
         self.assertFalse(self.leaves_of_a())
+        # Ghi vào hội thoại để câu sau hiểu "đơn vừa hủy" (HTA-72); bấm hai lần chỉ ghi một câu.
+        self.call(CANCEL, draft_id=draft.id)
+        notices = draft.conversation_id.message_ids.filtered(lambda m: m.content == CANCELLED)
+        self.assertEqual(len(notices), 1)
 
     def test_bad_or_foreign_id_is_forbidden(self):
         draft = self.prepare()

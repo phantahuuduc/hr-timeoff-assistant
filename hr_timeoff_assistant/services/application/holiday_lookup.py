@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from ..domain.holiday_periods import consecutive_periods
+from ..domain.leave_request import LeaveCalculatorError
 
 NEARBY = timedelta(days=7)
 
@@ -24,6 +25,22 @@ def holidays_around(leave, first: date, last: date) -> tuple[list, list, list]:
         periods = [p for p in periods if any(_inside(h, p) for h in holidays)]
         nearby = [h for h in nearby if any(_inside(h, p) for p in periods)]
     return holidays, nearby, periods
+
+
+def holiday_check(leave):
+    """Hàm cho biết một ngày có phải ngày lễ trong lịch công ty không, để cộng trừ ngày của đơn. Chỉ tra khi được hỏi,
+    mỗi năm một lần. Chưa có hồ sơ nhân viên thì coi như không có ngày lễ: bước lập đơn sẽ báo."""
+    years: dict[int, list] = {}
+
+    def is_holiday(day: date) -> bool:
+        if day.year not in years:
+            try:
+                years[day.year] = leave.public_holidays(date(day.year, 1, 1), date(day.year, 12, 31))
+            except LeaveCalculatorError:
+                years[day.year] = []
+        return any(h.date_from <= day <= h.date_to for h in years[day.year])
+
+    return is_holiday
 
 
 def _inside(holiday, period) -> bool:
