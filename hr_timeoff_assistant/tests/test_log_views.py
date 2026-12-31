@@ -68,6 +68,20 @@ class TestLogScreen(AssistantCase):
                     [("id", "in", self.rows.ids)], {name: {} for name in columns})
                 self.assertEqual(shown["length"], 4)
 
+    def test_default_filters_are_not_mistaken_for_fields(self):
+        """``search_default_x`` mà ``x`` vừa là trường vừa là bộ lọc thì trình duyệt điền 1 vào ô tìm theo trường;
+        trường chọn sẵn giá trị thì màn hình báo lỗi. Máy chủ không thấy lỗi này nên quét mọi màn hình của module."""
+        views = self.env["ir.ui.view"].search([("type", "=", "search"), ("model", "=like", "hr.timeoff.assistant.%")])
+        self.assertTrue(views)
+        for view in views:
+            with self.subTest(view.name):
+                arch = etree.fromstring(view.arch_db)
+                names = {kind: {node.get("name") for node in arch.iter(kind)} for kind in ("field", "filter")}
+                self.assertFalse(names["field"] & names["filter"])
+        default = {name.removeprefix("search_default_") for name in
+                   safe_eval(self.env.ref("hr_timeoff_assistant.action_assistant_log").context)}
+        self.assertLessEqual(default, set(self.filters()))
+
     def test_menu_is_only_for_hr_and_admin(self):
         menu = self.env.ref(MENU)
         for user, visible in ((self.user_hr, True), (self.admin, True), (self.user_a, False), (self.manager, False)):
@@ -76,7 +90,7 @@ class TestLogScreen(AssistantCase):
 
     def test_filters_return_the_right_rows(self):
         expected = {
-            "activity": self.balance | self.failed,
+            "for_employees": self.balance | self.failed,
             "admin_read": self.admin_read,
             "done": self.balance | self.model_call | self.admin_read,
             "not_done": self.Log,

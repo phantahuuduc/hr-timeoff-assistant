@@ -86,7 +86,8 @@
                 <field name="activity"/>
                 <field name="outcome"/>
                 <field name="error_code"/>
-                <filter string="Việc trợ lý làm cho nhân viên" name="activity"
+                <!-- Tên bộ lọc không được trùng tên trường ở trên: trùng thì trình duyệt báo lỗi khi mở màn hình. -->
+                <filter string="Việc trợ lý làm cho nhân viên" name="for_employees"
                         domain="[('kind', 'not in', ('llm', 'embed', 'admin_read'))]"/>
                 <filter string="Quản trị xem hội thoại" name="admin_read" domain="[('kind', '=', 'admin_read')]"/>
                 <separator/>
@@ -114,7 +115,7 @@
         <field name="res_model">hr.timeoff.assistant.log</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_assistant_log_search"/>
-        <field name="context">{'search_default_activity': 1}</field>
+        <field name="context">{'search_default_for_employees': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Chưa có dòng nhật ký nào khớp bộ lọc.</p>
             <p>Mỗi lần trợ lý xem số phép, soạn đơn, gửi đơn hay rút đơn giúp nhân viên thì có một dòng ở đây.</p>
