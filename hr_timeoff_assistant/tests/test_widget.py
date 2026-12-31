@@ -39,6 +39,7 @@ class TestWidget(HttpCase):
         self.assertEqual(len(llm.calls), 2, "tải lại trang không được gọi lại mô hình")
         messages = self.env["hr.timeoff.assistant.message"].search([("conversation_id.user_id", "=", self.user.id)])
         self.assertEqual(sorted(messages.mapped("role")), ["assistant", "user"])
+        self.run_tour("hta_widget_paste_enter")
 
     def test_disabled_assistant_locks_the_input(self):
         self.fake_llm()

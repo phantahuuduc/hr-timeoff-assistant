@@ -52,6 +52,24 @@ tour("hta_widget_reload", [
     { content: "Tải lại trang vẫn thấy hội thoại, lấy từ máy chủ", trigger: HISTORY },
 ]);
 
+const PASTED = "Đơn của tôi được duyệt chưa?";
+
+tour("hta_widget_paste_enter", [
+    open,
+    {
+        content: "Dán câu rồi Enter ngay, trang chưa kịp vẽ lại",
+        trigger: `${INPUT}:enabled`,
+        run() {
+            const input = document.querySelector(INPUT);
+            input.value = PASTED;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+        },
+    },
+    { trigger: `${PANEL}:has(.o_hta_bubble_user:contains(${PASTED})) .o_hta_textarea:enabled` },
+    { trigger: INPUT, run: () => check(!document.querySelector(INPUT).value, "Gửi xong ô nhập còn chữ cũ") },
+]);
+
 const locked = (text) => [
     open,
     { trigger: `${PANEL} .o_hta_banner:contains(${text})` },
