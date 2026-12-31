@@ -119,6 +119,16 @@ class LeavePort(ABC):
         ``duration`` và ``working_days`` đang tính thừa: không lập đơn, không trả lời bằng con số đó."""
 
     @abstractmethod
+    def uses_builtin_holidays(self) -> bool:
+        """Công ty còn dùng bảng ngày lễ Việt Nam có sẵn trong module không. Tắt thì chỉ theo lịch nhân sự nhập, để luật
+        đổi mà module chưa cập nhật thì trợ lý vẫn theo đúng lịch mới (DEC-22)."""
+
+    @abstractmethod
+    def mandatory_days(self, date_from: date, date_to: date) -> list[PublicHoliday]:
+        """Ngày công ty bắt buộc đi làm (Ngày nghỉ → Cấu hình → Ngày bắt buộc) áp dụng cho người hỏi và chạm vào khoảng,
+        sắp theo ngày bắt đầu. Odoo không nhận đơn nghỉ rơi vào các ngày này, trừ đơn do nhân sự tự gửi."""
+
+    @abstractmethod
     def working_days(self, date_from: date, date_to: date) -> float:
         """Số ngày làm việc trong khoảng theo lịch của người hỏi, đã trừ ngày nghỉ hằng tuần và ngày lễ.
 

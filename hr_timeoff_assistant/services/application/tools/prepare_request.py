@@ -14,10 +14,12 @@ from ...domain.leave_request import (
     match_leave_type,
     validate_request,
 )
-from ...domain.leave_warnings import build_draft_warnings, own_overlap_message
+from ...domain.leave_warnings import build_draft_warnings, mandatory_day_message, own_overlap_message
 from ...ports.drafts import NewDraft
 from ..leave_card import create_leave_action, leave_summary
 from ..tool_registry import tool
+
+HR_GROUP = "hr_holidays.group_hr_holidays_user"
 
 
 @tool(
@@ -68,6 +70,12 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
     own_overlaps = ctx.leave.own_leaves(request.date_from, request.date_to)
     if own_overlaps:
         return {"error": "LEAVE_OVERLAP", "message": own_overlap_message(own_overlaps)}
+
+    # Nhân sự thì Odoo vẫn nhận đơn rơi vào ngày bắt buộc đi làm.
+    if not ctx.session.has_group(HR_GROUP):
+        mandatory = ctx.leave.mandatory_days(request.date_from, request.date_to)
+        if mandatory:
+            return {"error": "MANDATORY_DAY", "message": mandatory_day_message(mandatory)}
 
     reason = (reason or "").strip()
     summary = leave_summary(ctx.leave, leave_type.name, leave_type.requires_allocation, leave_type.request_unit,

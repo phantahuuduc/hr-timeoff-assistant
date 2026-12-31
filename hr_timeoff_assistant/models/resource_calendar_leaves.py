@@ -19,6 +19,7 @@ from odoo.exceptions import UserError
 from ..services.domain.holiday_periods import holiday_periods, is_announced, missing_holidays, years_to_load
 
 VN_TZ = "Asia/Ho_Chi_Minh"
+PARAM_BUILTIN = "hr_timeoff_assistant.vn_holiday_table"  # tắt khi luật đổi mà module chưa cập nhật (DEC-22)
 PARAM_LOADED = "hr_timeoff_assistant.vn_holidays_loaded_%s"  # theo mã công ty, ví dụ "2027:day_du,2028:chac_chan"
 
 _logger = logging.getLogger(__name__)
@@ -41,6 +42,10 @@ class ResourceCalendarLeaves(models.Model):
 
         Không gắn ``@api.model``: nút trên danh sách luôn gửi kèm mã các dòng đang chọn, kể cả khi không chọn gì."""
         company = self.env.company
+        if not self._vietnam_table_enabled():
+            raise UserError(
+                "Bảng ngày lễ Việt Nam có sẵn đang tắt, nên trợ lý chỉ theo lịch anh/chị tự nhập. Anh/chị bấm Mới để "
+                "thêm ngày lễ. Muốn nạp theo bảng có sẵn, quản trị viên bật lại trong Settings → Trợ lý nghỉ phép.")
         if not self._on_vietnam_time(company):
             calendar = company.resource_calendar_id
             raise UserError(
@@ -72,6 +77,8 @@ class ResourceCalendarLeaves(models.Model):
     def _auto_load_vietnam_holidays(self):
         """Chạy khi cài, khi nâng cấp module và mỗi ngày một lần. Mỗi năm chỉ tự nạp một lần: nhân sự xóa ngày nghỉ bù
         theo phương án riêng của công ty thì hôm sau không tự thêm lại."""
+        if not self._vietnam_table_enabled():
+            return
         for company in self.env["res.company"].search([]):
             problem = self._vietnam_holiday_problem(company)
             if problem:
@@ -85,7 +92,7 @@ class ResourceCalendarLeaves(models.Model):
     @api.model
     def _missing_vietnam_holidays(self, company, calendar, date_from, date_to):
         """Ngày lễ trong khoảng mà lịch công ty chưa có (``HolidayDay``). Còn thiếu thì không được nhận đơn."""
-        if not self._follows_vietnam_law(company):
+        if not self._uses_vietnam_table(company):
             return []
         return missing_holidays(
             date_from, date_to, today=fields.Date.context_today(self),
@@ -101,6 +108,8 @@ class ResourceCalendarLeaves(models.Model):
 
         Dữ liệu mẫu của Odoo khai công ty ở United States: bỏ qua trong im lặng thì đơn nghỉ 01/01 vẫn trừ phép
         mà không ai biết vì sao. Câu này hiện ở trang cài đặt và ghi vào log máy chủ."""
+        if not self._vietnam_table_enabled():
+            return ""
         problems = []
         if not self._follows_vietnam_law(company):
             problems.append(
@@ -115,6 +124,14 @@ class ResourceCalendarLeaves(models.Model):
             problems.append(
                 "Đổi xong, vào Time Off → Configuration → Public Holidays, bấm \"Nạp ngày lễ Việt Nam\".")
         return " ".join(problems)
+
+    @api.model
+    def _vietnam_table_enabled(self):
+        return self.env["ir.config_parameter"].sudo().get_param(PARAM_BUILTIN) != "False"
+
+    @api.model
+    def _uses_vietnam_table(self, company):
+        return self._vietnam_table_enabled() and self._follows_vietnam_law(company)
 
     @api.model
     def _follows_vietnam_law(self, company):

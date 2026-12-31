@@ -18,7 +18,7 @@ from ..application.prompt_builder import sanitize
 from ..application.tool_loop import ToolLoop
 from ..application.tool_registry import ToolError
 from ..application.tools import registry
-from ..application.tools.leave_conflict import NO_WORKING_DAY_WARNING, PAST_WARNING
+from ..application.tools.leave_conflict import MANDATORY_WARNING, NO_WORKING_DAY_WARNING, PAST_WARNING
 from ..domain.leave_request import LeaveCalculatorError
 from ..ports.leave import LeaveBalance, OwnLeave, PublicHoliday
 from .fakes import FakeLeave, fake_context
@@ -59,6 +59,12 @@ class TestCheckLeaveConflict(unittest.TestCase):
                      "enough": enough},
                     {"name": "Bù giờ", "remaining_before": 16, "unit": "giờ"},
                 ])
+
+    def test_mandatory_day(self):  # DEC-22
+        result = call(FakeLeave(days=1.0, mandatory=[PublicHoliday("Kiểm kê", date(2027, 1, 4), date(2027, 1, 4))]))
+        self.assertEqual(result["conflicts"], [
+            {"type": "mandatory_day", "name": "Kiểm kê", "date_from": "2027-01-04", "date_to": "2027-01-04"}])
+        self.assertEqual(result["warnings"], [MANDATORY_WARNING])
 
     def test_nothing_in_the_way(self):
         result = call(FakeLeave(days=1.0), "2027-01-06", "2027-01-06")

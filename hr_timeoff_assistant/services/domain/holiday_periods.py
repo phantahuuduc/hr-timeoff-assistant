@@ -76,7 +76,9 @@ def not_loaded_message(missing: Iterable) -> str:
     more = f" và {len(days) - 3} ngày khác" if len(days) > 3 else ""
     return (f"Lịch công ty chưa có ngày lễ {', '.join(days[:3])}{more}, nên tính lúc này sẽ trừ nhầm vào phép. Hệ "
             "thống nạp ngày lễ cho năm nay và hai năm tới. Anh/chị nhờ phòng Nhân sự mở Time Off → Configuration → "
-            "Public Holidays, bấm \"Nạp ngày lễ Việt Nam\", rồi thử lại giúp nhé.")
+            "Public Holidays, bấm \"Nạp ngày lễ Việt Nam\", rồi thử lại giúp nhé. Nếu luật đã "
+            "đổi và ngày này không còn là ngày lễ, quản trị viên tắt \"Dùng bảng ngày lễ Việt Nam có sẵn\" trong "
+            "Settings.")
 
 
 def no_working_day_message(holidays: Iterable) -> str:
@@ -104,9 +106,11 @@ def consecutive_periods(holidays: Iterable, is_free: Callable[[date, date], bool
     ) for group in groups if len(group) > 1]
 
 
-def year_totals(holidays: Iterable, first: date, last: date, today: date) -> list[dict]:
+def year_totals(holidays: Iterable, first: date, last: date, today: date, *, builtin: bool = True) -> list[dict]:
     """Số ngày lễ và số ngày nghỉ bù của từng năm nằm trọn trong khoảng tra. Đếm theo ngày, không theo dòng: Tết là một
-    dòng nhưng năm ngày, để mô hình tự đếm thì "năm 2027 nghỉ lễ mấy ngày" ra 11 thay vì 13."""
+    dòng nhưng năm ngày, để mô hình tự đếm thì "năm 2027 nghỉ lễ mấy ngày" ra 11 thay vì 13.
+
+    ``builtin``: lịch lấy từ bảng có sẵn. Nhân sự tự nhập lịch thì số ngày đã là số cuối cùng, không ghi chú gì."""
     totals = []
     for year in range(first.year, last.year + 1):
         if first > date(year, 1, 1) or last < date(year, 12, 31):
@@ -118,7 +122,7 @@ def year_totals(holidays: Iterable, first: date, last: date, today: date) -> lis
                 if day.year == year:
                     days[holiday.name.startswith(COMPENSATORY_PREFIX)].add(day)
         total = {"year": year, "holiday_days": len(days[False]), "compensatory_days": len(days[True] - days[False])}
-        if year > today.year and not is_announced(year):
+        if builtin and year > today.year and not is_announced(year):
             total["note"] = (f"Nhà nước chưa thông báo lịch nghỉ năm {year}. Lịch mới có những ngày chắc chắn được "
                              "nghỉ, số ngày nghỉ Tết và Quốc khánh còn tăng.")
         totals.append(total)

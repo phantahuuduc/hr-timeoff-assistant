@@ -133,6 +133,11 @@ class TestYearTotals(unittest.TestCase):
         [total] = self._totals(date(2028, 1, 1), date(2028, 12, 31), 2028)
         self.assertIn("chưa thông báo lịch nghỉ năm 2028", total["note"])
 
+    def test_calendar_kept_by_hr_is_final(self):  # DEC-22: tắt bảng có sẵn thì số ngày nhân sự nhập là số cuối
+        [total] = year_totals(holiday_periods(2028, SAT_SUN), date(2028, 1, 1), date(2028, 12, 31), self.TODAY,
+                              builtin=False)
+        self.assertNotIn("note", total)
+
     def test_part_of_a_year_has_no_total(self):
         self.assertEqual(self._totals(date(2027, 1, 2), date(2027, 12, 31), 2027), [])
 

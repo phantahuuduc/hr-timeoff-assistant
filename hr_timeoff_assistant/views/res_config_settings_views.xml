@@ -14,6 +14,10 @@
                             <field name="hta_holiday_problem" readonly="1" class="w-100"/>
                         </div>
                     </setting>
+                    <setting id="hta_builtin_holidays_setting"
+                             help="Bật: hệ thống tự nạp ngày lễ theo luật hiện hành và chưa nhận đơn khi lịch thiếu ngày lễ. Luật đổi mà bảng này chưa cập nhật thì tắt: trợ lý chỉ theo đúng lịch nhân sự nhập ở Time Off → Configuration → Public Holidays.">
+                        <field name="hta_builtin_holidays"/>
+                    </setting>
                     <setting id="hta_enabled_setting"
                              help="Tắt thì trợ lý ngừng nhận câu hỏi của mọi người dùng và không gọi mô hình AI.">
                         <field name="hta_assistant_enabled"/>

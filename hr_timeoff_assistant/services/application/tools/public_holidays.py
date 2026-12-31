@@ -22,15 +22,16 @@ RANGE_TOO_LONG_MESSAGE = "Khoảng ngày cần tra dài hơn một năm. Anh/ch�
 @tool(
     name="get_public_holidays",
     description=(
-        "Liệt kê ngày lễ, ngày nghỉ chung của công ty trong khoảng ngày đã cho, theo lịch làm việc "
-        "của chính người đang hỏi. Dùng khi người dùng hỏi về ngày lễ hoặc trước khi lập đơn nghỉ "
+        "Liệt kê ngày lễ, ngày nghỉ chung và ngày bắt buộc đi làm của công ty trong khoảng ngày đã cho, theo lịch "
+        "làm việc của chính người đang hỏi. Dùng khi người dùng hỏi về ngày lễ hoặc trước khi lập đơn nghỉ "
         "dài để biết ngày nào không bị trừ phép. Kèm ngày lễ và ngày nghỉ bù trong vòng một tuần trước sau "
         "(nearby_holidays): hỏi dịp lễ nghỉ mấy ngày thì tính cả những ngày này. consecutive_periods là các đợt "
         "nghỉ liền nhau đã tính sẵn, gồm cả nghỉ bù và ngày nghỉ hằng tuần xen giữa: có thì dùng đúng ngày và số ngày "
         "ở đó, không tự cộng. year_totals là số ngày lễ và số ngày nghỉ bù của cả năm: hỏi một năm nghỉ lễ bao nhiêu "
         "ngày thì trả lời hai con số này, không đếm số dòng; có note thì nói kèm ý đó. Người dùng nêu tên dịp lễ kèm "
         "năm thì tra cả năm đó, từ 01/01 đến 31/12; nêu tên dịp lễ mà không nêu năm thì tra 12 tháng tới tính từ hôm "
-        "nay."
+        "nay. mandatory_days là ngày công ty bắt buộc đi làm, không phải ngày nghỉ: chỉ nói tới khi người dùng hỏi về "
+        "ngày bắt buộc đi làm."
     ),
     schema={
         "type": "object",
@@ -61,7 +62,11 @@ def get_public_holidays(ctx, date_from, date_to):
         found["consecutive_periods"] = [
             {**row, "days": (period.date_to - period.date_from).days + 1}
             for row, period in zip(_rows(periods), periods, strict=True)]
-    totals = year_totals(holidays, request.date_from, request.date_to, ctx.session.today)
+    mandatory = ctx.leave.mandatory_days(request.date_from, request.date_to)
+    if mandatory:
+        found["mandatory_days"] = _rows(mandatory)
+    totals = year_totals(holidays, request.date_from, request.date_to, ctx.session.today,
+                         builtin=ctx.leave.uses_builtin_holidays())
     if totals:
         found["year_totals"] = totals
     return found
