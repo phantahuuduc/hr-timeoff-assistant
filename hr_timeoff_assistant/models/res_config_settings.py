@@ -20,6 +20,7 @@ from ..services.bootstrap import (
 )
 from ..services.domain import model_settings
 from ..services.domain.team_absence_warning import DEFAULT_PERCENT
+from .resource_calendar_leaves import PARAM_BUILTIN
 
 PREFIX = "hr_timeoff_assistant."
 PARAM_ENABLED = PREFIX + "assistant_enabled"
@@ -99,6 +100,8 @@ class ResConfigSettings(models.TransientModel):
         default=DEFAULT_PERCENT,
     )
 
+    # Không dùng config_parameter, cùng lý do với hta_assistant_enabled.
+    hta_builtin_holidays = fields.Boolean(string="Dùng bảng ngày lễ Việt Nam có sẵn", default=True)
     hta_holiday_problem = fields.Char(string="Ngày lễ Việt Nam", compute="_compute_hta_holiday_problem")
 
     @api.depends("company_id")
@@ -148,6 +151,7 @@ class ResConfigSettings(models.TransientModel):
             provider = DEFAULT_PROVIDER
         res.update(
             hta_assistant_enabled=params.get_param(PARAM_ENABLED, "True") != "False",
+            hta_builtin_holidays=params.get_param(PARAM_BUILTIN) != "False",
             hta_api_key_input=False,
             hta_provider=provider,
             hta_model=valid_model(provider, params.get_param(PARAM_MODEL)),
@@ -162,6 +166,7 @@ class ResConfigSettings(models.TransientModel):
         super().set_values()
         params = self.env["ir.config_parameter"].sudo()
         params.set_param(PARAM_ENABLED, str(self.hta_assistant_enabled))
+        params.set_param(PARAM_BUILTIN, str(self.hta_builtin_holidays))
         # Để nguyên mức đề xuất thì không lưu gì: sau này đo lại ngưỡng trong mã là có tác dụng ngay.
         threshold = self.hta_similarity_threshold
         follows_model = float_compare(threshold, recommended_similarity_threshold(), precision_digits=3) == 0

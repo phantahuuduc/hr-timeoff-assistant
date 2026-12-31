@@ -47,6 +47,15 @@ def own_overlap_message(overlapping: Sequence) -> str:
     )
 
 
+def mandatory_day_message(days: Sequence) -> str:
+    """Odoo chắc chắn không nhận đơn này, nên nói ngay thay vì hiện thẻ rồi báo lỗi lúc bấm gửi."""
+    detail = "; ".join(f"{day.name} {_fmt_range(day.date_from, day.date_to)}" for day in days)
+    return (
+        f"Không lập được đơn: khoảng ngày này có ngày công ty yêu cầu đi làm ({detail}). "
+        "Anh/chị chọn ngày khác, hoặc trao đổi với quản lý hay phòng Nhân sự nếu thật sự cần nghỉ giúp nhé."
+    )
+
+
 def build_draft_warnings(
     *,
     date_from: date,

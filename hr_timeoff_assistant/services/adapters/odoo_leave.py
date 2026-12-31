@@ -183,6 +183,32 @@ class OdooLeave(LeavePort):
             employee.company_id or self.env.company, employee.resource_calendar_id, date_from, date_to)
         return [PublicHoliday(name=h.name, date_from=h.day, date_to=h.day) for h in missing]
 
+    def uses_builtin_holidays(self):
+        company = self._employee().company_id or self.env.company
+        return self.env["resource.calendar.leaves"]._uses_vietnam_table(company)
+
+    def mandatory_days(self, date_from, date_to):
+        """Có áp dụng cho người hỏi hay không là do Odoo trả lời, bằng đúng trường nó dùng để từ chối đơn
+        (``has_mandatory_day``). Không gọi ``_get_mandatory_days``: hàm đó đọc chức danh, nhân viên thường bị từ chối
+        quyền."""
+        employee = self._employee()
+        days = self.env["hr.leave.mandatory.day"].search([
+            ("start_date", "<=", date_to), ("end_date", ">=", date_from),
+            ("resource_calendar_id", "in", (False, employee.resource_calendar_id.id)),
+            "|", ("department_ids", "=", False), ("department_ids", "parent_of", employee.department_id.ids),
+        ], order="start_date, id")
+
+        def applies(day):
+            return self.env["hr.leave"].new({
+                "employee_id": employee.id,
+                "holiday_status_id": self.env["hr.leave.type"].new({"request_unit": "day"}),
+                "request_date_from": max(day.start_date, date_from),
+                "request_date_to": min(day.end_date, date_to),
+            }).has_mandatory_day
+
+        return [PublicHoliday(name=day.name, date_from=day.start_date, date_to=day.end_date)
+                for day in days if applies(day)]
+
     @staticmethod
     def _utc_bounds(employee, date_from, date_to):
         """Đầu và cuối khoảng theo UTC. Odoo lưu giờ UTC, nên phải quy ranh giới ngày theo múi giờ của

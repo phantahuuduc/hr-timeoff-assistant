@@ -18,17 +18,18 @@ from ..tool_registry import tool
 
 PAST_WARNING = "Khoảng ngày này bắt đầu trước hôm nay."
 NO_WORKING_DAY_WARNING = "Khoảng này chỉ có ngày nghỉ hằng tuần hoặc ngày lễ, không có ngày làm việc nào."
+MANDATORY_WARNING = "Khoảng này có ngày công ty yêu cầu đi làm, hệ thống không nhận đơn nghỉ của nhân viên ngày đó."
 
 
 @tool(
     name="check_leave_conflict",
     description=(
-        "Kiểm tra khoảng ngày người đang hỏi định nghỉ có vướng gì không: số ngày làm việc trong khoảng, "
-        "đơn nghỉ đã có của chính họ bị trùng, ngày lễ rơi vào khoảng, và số đồng nghiệp cùng phòng cũng "
+        "Kiểm tra khoảng ngày người đang hỏi định nghỉ có vướng gì không: số ngày làm việc trong khoảng, đơn nghỉ đã "
+        "có của chính họ bị trùng, ngày lễ và ngày bắt buộc đi làm rơi vào khoảng, và số đồng nghiệp cùng phòng cũng "
         "nghỉ (chỉ có con số, không có tên hay lý do); kèm số phép còn lại trước và sau khi nghỉ khoảng đó. Dùng khi "
-        "người dùng hỏi nghỉ những ngày đó có được không, có trùng gì không, mất mấy ngày, có đủ phép không, nghỉ xong "
-        "còn mấy ngày. Không tạo đơn. Họ đã nói muốn nghỉ và đủ loại phép, ngày nghỉ thì "
-        "gọi thẳng công cụ lập đơn, không kiểm tra trước: công cụ lập đơn tự kiểm tra."
+        "người dùng hỏi nghỉ những ngày đó có được không, có trùng gì không, mất mấy ngày, có đủ phép không, nghỉ "
+        "xong còn mấy ngày. Không tạo đơn. Họ đã nói muốn nghỉ và đủ loại phép, ngày nghỉ thì gọi thẳng công cụ lập "
+        "đơn, không kiểm tra trước: công cụ lập đơn tự kiểm tra."
     ),
     schema={
         "type": "object",
@@ -61,6 +62,13 @@ def check_leave_conflict(ctx, date_from, date_to):
         "date_from": holiday.date_from.isoformat(),
         "date_to": holiday.date_to.isoformat(),
     } for holiday in ctx.leave.public_holidays(start, end)]
+    mandatory = ctx.leave.mandatory_days(start, end)
+    conflicts += [{
+        "type": "mandatory_day",
+        "name": day.name,
+        "date_from": day.date_from.isoformat(),
+        "date_to": day.date_to.isoformat(),
+    } for day in mandatory]
     colleagues = ctx.leave.colleagues_off(start, end)
     if colleagues:
         conflicts.append({"type": "colleague", "count": colleagues})
@@ -70,6 +78,8 @@ def check_leave_conflict(ctx, date_from, date_to):
         warnings.append(PAST_WARNING)
     if not working_days:
         warnings.append(NO_WORKING_DAY_WARNING)
+    if mandatory:
+        warnings.append(MANDATORY_WARNING)
     return {
         "date_from": start.isoformat(),
         "date_to": end.isoformat(),
