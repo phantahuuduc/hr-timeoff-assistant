@@ -14,29 +14,45 @@ from __future__ import annotations
 import json
 import re
 import time
+from dataclasses import replace
+from datetime import date
+from functools import cached_property
 from typing import Any
 
 from ..domain.approval_command import asks_to_decide
 from ..domain.approval_question import asks_waiting_requests
-from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
+from ..domain.date_normalizer import NormalizedDates, continue_dates, exact_dates, normalize_dates
 from ..domain.holiday_periods import COMPENSATORY_PREFIX, no_working_day_message
 from ..domain.leave_request import CARD_READY, REQUEST_DONE, LeaveCalculatorError, validate_request
 from ..domain.leave_type_mention import asks_for_a_request, leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
 from ..domain.people_mention import People, asks_about_someone_else
+from ..domain.request_edit import (
+    accepts_a_new_card,
+    asks_to_redo,
+    confirmed_range,
+    disagrees,
+    is_a_question,
+    is_a_range_question,
+    range_question,
+    wants_a_change,
+)
 from ..domain.request_for_other import asks_for_someone_else
 from ..domain.status_claim import without_status_claims
+from ..domain.team_request_question import team_request_state
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
 from .context_builder import EMPTY_CONTEXT, HISTORY_NOTE, ChatContext
-from .holiday_lookup import holidays_around
+from .holiday_lookup import holiday_check, holidays_around
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 MY_REQUESTS, PENDING_APPROVALS = "get_my_leave_requests", "get_pending_approvals"
+TEAM_REQUESTS = "get_team_leave_requests"
+PREPARE_REQUEST = "prepare_leave_request"
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
 # Mô hình nói đã lập thẻ mà không gọi công cụ nào: người dùng sẽ ngồi tìm một thẻ không có (HTA-72).
@@ -105,6 +121,12 @@ ERROR_REPLIES = {
 }
 
 
+# Đã hỏi "đúng không?" một lần mà vẫn chưa ra: không hỏi lại y câu đó, chỉ luôn cách nhắn chắc chắn hiểu (HTA-72).
+ASK_BOTH_DAYS = (
+    "Tôi vẫn chưa rõ ngày nghỉ. Anh/chị nhắn giúp tôi đủ ngày bắt đầu và ngày kết thúc, ví dụ: "
+    "\"từ {start} đến {end}\".")
+
+
 class ToolLoop:
     def __init__(self, llm: LlmClient, registry: ToolRegistry, ctx: ToolContext, log: CallLog,
                  forbidden_keys: frozenset[str] = FORBIDDEN_KEYS):
@@ -118,6 +140,10 @@ class ToolLoop:
     def available(self) -> bool:
         """Có công cụ nào cho người này không. Không có thì đừng gọi mô hình: nó sẽ bịa số liệu."""
         return bool(self.registry.declarations(self.ctx))
+
+    @cached_property
+    def is_holiday(self):
+        return holiday_check(self.ctx.leave)
 
     def is_private(self, name: str) -> bool:
         """Câu trả lời dựng từ công cụ này có dữ liệu không được gửi ra ngoài, như họ tên đồng nghiệp
@@ -134,9 +160,14 @@ class ToolLoop:
         """Trả ``answer``, ``pending_action``, ``tool_calls`` (đã che) và số token.
 
         ``context``: các lượt trước (HTA-72). Ngày nêu ở lượt trước vẫn được đối chiếu với ngày mô hình điền."""
-        dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
+        dates = self._dates(text, context)
         if asks_to_decide(text):
             return self._decide_in_odoo(text, dates, context)
+        if self.asks_about_team(text):
+            return self._team_requests(text, dates, context)
+        again = self.resumed_request(text, context)
+        if again:
+            return self._show_again(again, text, context)
         declarations = self.registry.declarations(self.ctx)
         can_propose = self.registry.can_propose(self.ctx)
         date_hint = "\n\n".join(filter(None, (
@@ -209,6 +240,106 @@ class ToolLoop:
         out["answer"] = out["answer"] or self._raw_answer(data)
         return out
 
+    def asks_about_team(self, text: str) -> bool:
+        """Người duyệt hỏi đơn nào đã rút, đã duyệt, bị từ chối: biết chắc phải tra gì nên không hỏi mô hình."""
+        return (self.registry.get(TEAM_REQUESTS) is not None and self.registry.can_use(self.ctx, TEAM_REQUESTS)
+                and team_request_state(self.ctx.session.people().names_replaced(text)) is not None)
+
+    def _team_requests(self, text: str, dates: NormalizedDates, context: ChatContext) -> dict:
+        out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
+        arguments = {"state": team_request_state(self.ctx.session.people().names_replaced(text))}
+        span = dates.span()
+        if span and not dates.carried and not dates.ambiguous:
+            arguments |= {"date_from": span[0].isoformat(), "date_to": span[1].isoformat()}
+        try:
+            call = {"name": TEAM_REQUESTS, "arguments": arguments, "call_id": ""}
+            out["answer"] = self._call_tool(call, dates, [text], out, context)["answer"]
+        except ToolError as exc:
+            out["answer"] = exc.message or ERROR_REPLIES.get(exc.code, ERROR_REPLIES["TOOL_FAILED"])
+        return out
+
+    # --- nói tiếp về đơn vừa lập (HTA-72) ------------------------------------------
+
+    def resumed_request(self, text: str, context: ChatContext) -> dict | None:
+        """Tham số lập đơn khi câu chỉ sửa hoặc lập lại đơn gần nhất: "tạo lại đơn vừa hủy, giảm bớt 1 ngày", "bỏ ngày
+        cuối". Loại phép và ngày đều đã biết nên không cần mô hình; mô hình tự cộng trừ ngày thì hay lệch với ngày
+        Python tính, trợ lý hỏi lại và mắc kẹt ở câu hỏi đó. None: đi đường bình thường."""
+        redo = asks_to_redo(text) or self._accepts_a_new_card(text, context)
+        context = self._with_card_dates(context)
+        dates = self._dates(text, context)
+        # ``carried``: câu này không đụng tới ngày, khoảng đã sửa là của câu trước.
+        edited = dates.edited and not dates.carried
+        if not (redo or edited) or is_a_question(text) or self.confirms_dates(text, context):
+            return None
+        if self.registry.get(PREPARE_REQUEST) is None or not self.registry.can_use(self.ctx, PREPARE_REQUEST):
+            return None
+        draft = self.ctx.drafts.last()
+        if draft is None:
+            return None
+        if redo:
+            # Ngày của chính đơn đó, không phải ngày nêu ở một câu tra cứu xen giữa.
+            before = exact_dates(self.today, draft.date_from, draft.date_to)
+            dates = continue_dates(before, normalize_dates(text, self.today), text, self.is_holiday)
+        elif context.dates is None or context.dates.span() != (draft.date_from, draft.date_to):
+            return None  # đang nói về một khoảng khác với đơn gần nhất
+        if dates.ambiguous or dates.separate or dates.invalid or dates.span() is None:
+            return None
+        leave_type = self._leave_type_now(text, draft.leave_type)
+        if leave_type is None:
+            return None
+        start, end = dates.span()
+        found = {"leave_type_name": leave_type, "date_from": start.isoformat(), "date_to": end.isoformat()}
+        return {**found, "reason": draft.reason} if draft.reason and redo else found
+
+    def confirms_dates(self, text: str, context: ChatContext) -> bool:
+        """Câu này chỉ là lời đồng ý với khoảng ngày trợ lý vừa hỏi lại."""
+        return confirmed_range(_last_reply(context), text) is not None
+
+    def _with_card_dates(self, context: ChatContext) -> ChatContext:
+        """Nói chuyện dài thì câu nêu ngày trôi khỏi các lượt gần nhất. Khi đó ngày đang nói tới là ngày của thẻ gần
+        nhất trong cuộc trò chuyện này, nên "lùi 1 tuần" vẫn hiểu."""
+        if not context.messages or context.dates is not None and context.dates.mentions:
+            return context
+        draft = self.ctx.drafts.last(here_only=True)
+        if draft is None:
+            return context
+        return replace(context, dates=exact_dates(self.today, draft.date_from, draft.date_to))
+
+    def _accepts_a_new_card(self, text: str, context: ChatContext) -> bool:
+        draft = self.ctx.drafts.last()
+        return draft is not None and accepts_a_new_card(_last_reply(context), text, draft.date_from, draft.date_to)
+
+    def _leave_type_now(self, text: str, drafted: str) -> str | None:
+        """Loại phép của đơn trước, trừ khi câu này đổi sang loại khác."""
+        try:
+            usable = [leave_type.name for leave_type in self.ctx.leave.leave_types()]
+        except LeaveCalculatorError:
+            return None
+        named = [name for name in usable if leave_type_was_said(name, [text], usable)]
+        if not named:
+            return drafted
+        return named[0] if len(named) == 1 else None
+
+    def _show_again(self, arguments: dict, text: str, context: ChatContext) -> dict:
+        """Hiện thẻ mới, không gọi mô hình. Vẫn qua mọi bước kiểm tra của công cụ lập đơn."""
+        out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
+        dates = exact_dates(self.today, *(date.fromisoformat(arguments[key]) for key in ("date_from", "date_to")))
+        call = {"name": PREPARE_REQUEST, "arguments": arguments, "call_id": ""}
+        try:
+            data = self._call_tool(call, dates, [text], out, context, type_is_known=True)
+        except ToolError as exc:
+            out["answer"] = exc.message or ERROR_REPLIES.get(exc.code, ERROR_REPLIES["TOOL_FAILED"])
+            return out
+        out["answer"] = data.get("answer") or data.get("message") or CONFIRM_REPLY
+        out["pending_action"] = data.get("pending_action")
+        return out
+
+    def _dates(self, text: str, context: ChatContext) -> NormalizedDates:
+        confirmed = confirmed_range(_last_reply(context), text)
+        if confirmed:
+            return exact_dates(self.today, *confirmed)
+        return continue_dates(context.dates, normalize_dates(text, self.today), text, self.is_holiday)
+
     def _decide_in_odoo(self, text: str, dates: NormalizedDates, context: ChatContext) -> dict:
         """Nhờ duyệt hay từ chối đơn: không gọi mô hình. Người duyệt nhận các đơn đang chờ kèm liên kết, người khác nhận
         câu từ chối. Cả hai đều có dòng nhật ký."""
@@ -245,7 +376,7 @@ class ToolLoop:
         return reply
 
     def _call_tool(self, call: dict, dates: NormalizedDates, said: list[str], out: dict,
-                   context: ChatContext) -> dict:
+                   context: ChatContext, type_is_known: bool = False) -> dict:
         name, arguments = call["name"], call["arguments"]
         if (name == MY_REQUESTS and asks_waiting_requests(said[0])
                 and self.registry.can_use(self.ctx, PENDING_APPROVALS)):
@@ -261,11 +392,13 @@ class ToolLoop:
                 raise ToolError("NOT_FOR_SELF", OTHERS_DATA_REPLY)
             if spec.fresh_dates and dates.carried:
                 clean = {key: value for key, value in clean.items() if spec.properties[key].get("format") != "date"}
-            self._check_leave_type(spec, clean, _about_this_request(said[0], context, dates))
-            question = _date_question(spec, clean, dates)
+            if not type_is_known:
+                self._check_leave_type(spec, clean, _about_this_request(said[0], context, dates))
+            clean = _settled_dates(spec, clean, dates, said[0], _last_reply(context))
+            question = _date_question(spec, clean, dates, said[0], _last_reply(context))
             if question:
                 raise ToolError("DATES_UNCLEAR", question)
-            return self.registry.execute(self.ctx, spec, clean)
+            return self.registry.execute(replace(self.ctx, question=said[0]), spec, clean)
         except ToolError as exc:
             error_code = exc.code
             raise
@@ -379,7 +512,8 @@ def _about_this_request(text: str, context: ChatContext, dates: NormalizedDates)
     Đơn trước đã gửi hay đã rút thì các câu của nó không tính: "phép năm" lần trước không phải là lựa chọn cho đơn này.
     Thẻ trước chưa gửi mà người dùng xin một đơn khác, có nêu ngày, thì cũng vậy."""
     done = REQUEST_DONE
-    if dates.mentions and not dates.carried and asks_for_a_request(text):
+    # Đáp "đúng" là nói tiếp đơn đó, dù bỏ dấu thì trùng chữ "dùng" (``dates.edited``).
+    if dates.mentions and not dates.carried and not dates.edited and asks_for_a_request(text):
         done = (*done, CARD_READY)
     said = [text]
     for message in reversed(context.messages):
@@ -394,7 +528,31 @@ def _elapsed(started: float) -> int:
     return int((time.monotonic() - started) * 1000)
 
 
-def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> str | None:
+def _last_reply(context: ChatContext) -> str:
+    last = context.messages[-1] if context.messages else {}
+    return last["content"] if last.get("role") == "assistant" else ""
+
+
+def _needs_exact_dates(spec: ToolSpec) -> bool:
+    return spec.exact_dates and {"date_from", "date_to"} <= set(spec.required)
+
+
+def _settled_dates(spec: ToolSpec, arguments: dict, dates: NormalizedDates, text: str, last_reply: str) -> dict:
+    """Thay ngày mô hình điền bằng ngày Python đã biết chắc (HTA-72).
+
+    Chắc khi Python vừa áp lời sửa hay người dùng vừa đáp "đúng"; hoặc khi trợ lý đã hỏi lại một lần rồi và câu này tự
+    nêu ngày: hỏi thêm lần nữa thì người dùng chỉ còn cách mở phiên mới. Thẻ vẫn hiện ngày để họ kiểm tra."""
+    span = dates.span()
+    if not _needs_exact_dates(spec) or span is None or dates.ambiguous or dates.separate or dates.invalid:
+        return arguments
+    answered = is_a_range_question(last_reply) and dates.mentions and not dates.carried and len(dates.mentions) == 1
+    if not dates.edited and not answered:
+        return arguments
+    return {**arguments, "date_from": span[0].isoformat(), "date_to": span[1].isoformat()}
+
+
+def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates, text: str = "",
+                   last_reply: str = "") -> str | None:
     """Câu hỏi lại khi ngày chưa chắc đúng ý người dùng; None khi chạy được.
 
     Chỉ áp dụng cho công cụ bắt buộc có khoảng ngày. Công cụ dùng ngày làm bộ lọc tùy chọn
@@ -404,7 +562,7 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
     if dates.invalid and uses_dates and (spec.exact_dates or not dates.carried):
         names = ", ".join(dates.invalid)
         return f"Lịch không có ngày {names}. Anh/chị kiểm tra lại rồi nhắn ngày đúng giúp tôi nhé."
-    if not spec.exact_dates or not {"date_from", "date_to"} <= set(spec.required):
+    if not _needs_exact_dates(spec):
         return None
     if dates.ambiguous:
         phrases = ", ".join(f'"{p}"' for p in dates.ambiguous)
@@ -417,9 +575,15 @@ def _date_question(spec: ToolSpec, arguments: dict, dates: NormalizedDates) -> s
             listed = ", ".join(mention.text for mention in dates.mentions)
             return (f"Anh/chị đang nêu nhiều ngày ({listed}) nên tôi chưa chắc cần dùng khoảng nào. Anh/chị nhắn lại "
                     "ngày bắt đầu và ngày kết thúc giúp tôi nhé.")
-        start, end = dates.span()
-        when = f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
-        return f"Anh/chị muốn nói {when}, đúng không? Anh/chị nhắn lại ngày cụ thể giúp tôi nhé."
+        proposed = dates.span()
+        if dates.carried and wants_a_change(text):
+            # Câu có ý đổi mà Python chưa hiểu đổi thế nào: khoảng cũ chắc chắn sai, nên hỏi theo khoảng mô hình hiểu.
+            proposed = date.fromisoformat(arguments["date_from"]), date.fromisoformat(arguments["date_to"])
+        question = range_question(*proposed)
+        if is_a_range_question(last_reply) and (question in last_reply or disagrees(text)):
+            start, end = dates.span()
+            return ASK_BOTH_DAYS.format(start=f"{start:%d/%m/%Y}", end=f"{end:%d/%m/%Y}")
+        return question
     return None
 
 

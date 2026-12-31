@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTA-25, DEC-22: danh sách đơn đã rút. Chỉ xem, không ai sửa hay xóa. -->
+<odoo>
+    <record id="view_assistant_withdrawal_list" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.withdrawal.list</field>
+        <field name="model">hr.timeoff.assistant.withdrawal</field>
+        <field name="arch" type="xml">
+            <list string="Đơn đã rút" create="0" edit="0" delete="0">
+                <field name="create_date"/>
+                <field name="employee_id"/>
+                <field name="holiday_status_id"/>
+                <field name="request_date_from"/>
+                <field name="request_date_to"/>
+                <field name="number_of_days"/>
+                <field name="user_id"/>
+                <field name="was_approved" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_assistant_withdrawal_search" model="ir.ui.view">
+        <field name="name">hr.timeoff.assistant.withdrawal.search</field>
+        <field name="model">hr.timeoff.assistant.withdrawal</field>
+        <field name="arch" type="xml">
+            <search string="Đơn đã rút">
+                <field name="employee_id"/>
+                <field name="holiday_status_id"/>
+                <filter name="this_month" string="Rút trong tháng này" date="create_date"/>
+                <group>
+                    <filter name="group_employee" string="Nhân viên" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_type" string="Loại nghỉ phép" context="{'group_by': 'holiday_status_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_assistant_withdrawal" model="ir.actions.act_window">
+        <field name="name">Đơn đã rút</field>
+        <field name="res_model">hr.timeoff.assistant.withdrawal</field>
+        <field name="path">time-off-withdrawn</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có đơn nghỉ nào được rút</p>
+            <p>Nhân viên rút đơn trong khung chat hay trên Time Off thì đơn đó hiện ở đây.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_assistant_withdrawal"
+              name="Đơn đã rút"
+              parent="menu_assistant_root"
+              action="action_assistant_withdrawal"
+              groups="hr_holidays.group_hr_holidays_user"
+              sequence="15"/>
+</odoo>

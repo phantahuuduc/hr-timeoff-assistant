@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
 from ..domain.leave_request import SUBMITTED, SUBMITTED_BEFORE
+from ..domain.request_edit import IsHoliday, is_a_range_question, no_holidays
 from ..ports.conversation import PastMessage
 from ..ports.llm import CURRENT_QUESTION, PREVIOUS_TURNS
 from .prompt_builder import sanitize
@@ -66,9 +67,11 @@ EMPTY_CONTEXT = ChatContext()
 
 
 def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool],
-                  is_live: Callable[[str], bool] = lambda name: False) -> ChatContext:
+                  is_live: Callable[[str], bool] = lambda name: False,
+                  is_holiday: IsHoliday = no_holidays) -> ChatContext:
     """``past``: tin nhắn trước câu hiện tại, cũ trước mới sau. ``is_private``: công cụ mang tên này có
-    trả dữ liệu không được gửi ra ngoài không. ``is_live``: kết quả của nó có sớm lỗi thời không."""
+    trả dữ liệu không được gửi ra ngoài không. ``is_live``: kết quả của nó có sớm lỗi thời không.
+    ``is_holiday``: ngày lễ trong lịch công ty, để tính lại lời sửa ở các câu trước đúng như lúc hiện thẻ."""
     turns: list[list[PastMessage]] = []
     for message in past:
         if message.role == "user" or not turns:
@@ -80,7 +83,7 @@ def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]
     messages = []
     for message in (m for turn in recent for m in turn):
         if message.role == "user":
-            dates = continue_dates(dates, normalize_dates(message.text, message.on), message.text)
+            dates = continue_dates(dates, normalize_dates(message.text, message.on), message.text, is_holiday)
         note = _hidden(message, is_private, is_live)
         if note:
             name, call_id = message.tool_names[-1], f"past_{len(messages)}"
@@ -97,6 +100,8 @@ def build_context(past: Iterable[PastMessage], is_private: Callable[[str], bool]
 def _hidden(message: PastMessage, is_private: Callable[[str], bool], is_live: Callable[[str], bool]) -> str:
     """Ghi chú thay cho câu trả lời không được gửi lại; rỗng nếu gửi lại được."""
     tools = message.tool_names if message.role == "assistant" else ()
+    if is_a_range_question(message.text):
+        return ""  # chỉ có ngày do người dùng nêu; giấu đi thì câu đáp "đúng" không còn biết đáp cho câu nào
     if any(is_private(name) for name in tools):
         return WITHHELD_REPLY
     # Chỉ xét công cụ chạy sau cùng: tra số dư rồi mới lập đơn thì câu trả lời là của bước lập đơn, có thể đang

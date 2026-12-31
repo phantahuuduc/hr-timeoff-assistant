@@ -53,6 +53,11 @@ class HrLeave(models.Model):
                 raise ValidationError(no_working_day_message(leave.employee_id._get_public_holidays(
                     leave.date_from or leave.request_date_from, leave.date_to or leave.request_date_to)))
 
+    @api.ondelete(at_uninstall=False)
+    def _keep_withdrawal_trace(self):
+        """Rút đơn đang chờ là xóa đơn (POC-11b): giữ lại dấu vết để người duyệt hỏi được (DEC-22)."""
+        self.env["hr.timeoff.assistant.withdrawal"]._keep(self)
+
     def activity_update(self):
         """Odoo gọi hàm này ngay sau khi tạo đơn, để báo người duyệt. Đăng thêm cảnh báo ở đúng lúc đó, cho cả
         đơn tạo tay lẫn đơn do trợ lý tạo, mà không phải ghi đè ``create`` (DEC-19)."""

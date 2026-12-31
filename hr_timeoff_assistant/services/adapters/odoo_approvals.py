@@ -15,7 +15,8 @@ from datetime import date, datetime, time, timedelta
 from markupsafe import Markup
 
 from ..domain.team_absence_warning import WARNING_MARKER, TeamLoad
-from ..ports.approvals import SUMMARY_MARKER, ApprovalPort, ApprovalSummary, PendingApproval
+from ..domain.team_request_question import APPROVED, REFUSED, WITHDRAWN
+from ..ports.approvals import SUMMARY_MARKER, ApprovalPort, ApprovalSummary, PendingApproval, TeamRequest
 
 # Màn hình duyệt đơn của Odoo 19: action ``hr_leave_action_action_approve_department``.
 APPROVAL_URL = "/odoo/time-off-approval"
@@ -55,6 +56,36 @@ class OdooApprovals(ApprovalPort):
             if (leave.can_approve or leave.can_validate)
             and (leave.employee_id.user_id != user or leave.employee_id.leave_manager_id == user)
         ]
+
+    def team_requests(self, state, date_from, date_to, limit):
+        """Quyền xem do record rule của ``hr.leave`` và của đơn đã rút quyết định (DEC-22), ở đây không lọc thêm."""
+        import pytz  # có sẵn trong Odoo
+
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+
+        def local(moment):
+            return pytz.utc.localize(moment).astimezone(tz).date()
+
+        found = []
+        if state == WITHDRAWN:
+            for trace in self.env["hr.timeoff.assistant.withdrawal"].search([], order="id desc", limit=limit):
+                found.append((trace.create_date, trace, "đã rút", trace.user_id.name))
+        leave_state = {WITHDRAWN: "cancel", REFUSED: "refuse", APPROVED: "validate"}[state]
+        done = {WITHDRAWN: "đã hủy", REFUSED: "bị từ chối", APPROVED: "đã duyệt"}[state]
+        leaves = self.env["hr.leave"].search(
+            [("state", "=", leave_state)], order="write_date desc, id desc", limit=limit)
+        for leave in leaves:
+            approver = (leave.second_approver_id or leave.first_approver_id).name if state != WITHDRAWN else ""
+            found.append((leave.write_date, leave, done, approver or ""))
+        found.sort(key=lambda row: row[0], reverse=True)
+        rows = [TeamRequest(
+            employee_name=record.employee_id.name, leave_type=record.holiday_status_id.name,
+            date_from=record.request_date_from, date_to=record.request_date_to,
+            number_of_days=record.number_of_days, done=label, done_on=local(moment), done_by=by,
+        ) for moment, record, label, by in found]
+        first, last = date_from or date.min, date_to or date.max
+        return [row for row in rows
+                if first <= row.done_on <= last or (row.date_from <= last and row.date_to >= first)][:limit]
 
     def summary(self, leave_id: int, *, as_of: date | None = None) -> ApprovalSummary:
         """Tính 4 chỉ số ngữ cảnh của một bản ghi ``hr.leave`` (HTA-27, không ``sudo()``).

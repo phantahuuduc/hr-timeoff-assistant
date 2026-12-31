@@ -189,7 +189,7 @@ class TestLeaveRequestService(unittest.TestCase):
         self.assertEqual(self.log_conversations, [5])
 
     def test_tools_cannot_reach_the_writer(self):  # BR-02
-        self.assertEqual({f.name for f in fields(ToolContext)}, {"session", "leave", "approvals", "drafts"})
+        self.assertEqual({f.name for f in fields(ToolContext)}, {"session", "leave", "approvals", "drafts", "question"})
 
     # --- rút đơn đang chờ duyệt (HTA-25) --------------------------------------------
 

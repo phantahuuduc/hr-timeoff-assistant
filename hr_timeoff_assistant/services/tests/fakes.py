@@ -154,13 +154,18 @@ class FakeLeave(LeavePort):
 
 
 class FakeApprovals(ApprovalPort):
-    def __init__(self, approvals=(), summaries=None):
+    def __init__(self, approvals=(), summaries=None, team=()):
         self._approvals = list(approvals)
+        self._team = list(team)
         self._summaries = dict(summaries or {})
         self.posted = {}
 
     def pending(self):
         return self._approvals
+
+    def team_requests(self, state, date_from, date_to, limit):
+        self.asked = (state, date_from, date_to, limit)
+        return self._team[:limit]
 
     def summary(self, leave_id, *, as_of=None):
         if leave_id in self._summaries:
@@ -201,6 +206,9 @@ class MemoryDrafts(DraftStore):
     def waiting(self, conversation_id):
         return next((d for d in self.stored.values() if d.conversation_id == conversation_id
                      and d.state == "pending" and not d.is_overdue), None)
+
+    def last(self, here_only=False):
+        return list(self.stored.values())[-1] if self.stored else None
 
     def lock(self, draft_id):
         return self.stored.get(draft_id)

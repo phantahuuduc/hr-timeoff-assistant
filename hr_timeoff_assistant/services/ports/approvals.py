@@ -33,6 +33,22 @@ class PendingApproval:
 
 
 @dataclass(frozen=True)
+class TeamRequest:
+    """Một đơn đã xong việc của nhân viên: đã rút, đã hủy, đã duyệt hay bị từ chối. Không có lý do nghỉ (DEC-22).
+
+    Có họ tên nên chỉ hiện cho người hỏi, không gửi ra dịch vụ AI (DEC-16)."""
+
+    employee_name: str
+    leave_type: str
+    date_from: date
+    date_to: date
+    number_of_days: float
+    done: str  # "đã rút", "đã hủy", "đã duyệt" hoặc "bị từ chối"
+    done_on: date  # theo múi giờ người hỏi
+    done_by: str = ""  # người bấm rút hay duyệt; trống khi Odoo không lưu
+
+
+@dataclass(frozen=True)
 class ApprovalSummary:
     """Bốn chỉ số ngữ cảnh của một đơn nghỉ chờ duyệt (toàn bộ do ORM tính, HTA-27)."""
 
@@ -56,6 +72,14 @@ class ApprovalPort(ABC):
         """Đơn đang chờ và hệ thống cho phép người hỏi duyệt lúc này, sắp theo ngày bắt đầu nghỉ.
 
         Không gồm đơn của chính người hỏi, trừ khi họ được đặt làm người duyệt của chính mình."""
+
+    @abstractmethod
+    def team_requests(self, state: str, date_from: date | None, date_to: date | None,
+                      limit: int) -> list[TeamRequest]:
+        """Đơn người hỏi được đọc trong Odoo, việc mới nhất trước. ``state``: xem ``domain.team_request_question``.
+
+        Có ngày thì lấy đơn được rút (duyệt, từ chối) trong khoảng đó, hoặc xin nghỉ chạm khoảng đó: "hôm nay có ai rút
+        đơn không" và "đơn nghỉ tuần sau có ai rút không" đều hay gặp."""
 
     @abstractmethod
     def summary(self, leave_id: int, *, as_of: date | None = None) -> ApprovalSummary:

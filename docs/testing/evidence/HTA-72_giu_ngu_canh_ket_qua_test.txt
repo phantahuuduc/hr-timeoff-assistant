@@ -1,0 +1,27 @@
+HTA-72 — Kết quả kiểm thử: giữ ngữ cảnh khi sửa đơn, không hỏi đi hỏi lại (T-CHAT-04), 31/12/2026
+
+Mã: nhánh fix/giu-ngu-canh, tách từ main 2ab516f. Máy Windows, Python 3; Odoo 19 chạy trong Docker; mô hình deepseek-flash, dữ liệu giả.
+
+Lỗi gặp lúc demo: hủy thẻ rồi nhắn "tạo lại đơn vừa mới hủy, giảm bớt lại 1 ngày". Trợ lý hỏi "Anh/chị muốn nói từ 04/01
+đến 08/01, đúng không?" bốn lần, đáp "đúng" cũng không qua, phải mở cuộc trò chuyện mới.
+Nguyên nhân: mô hình trừ ngày một đằng, phần đối chiếu bằng Python giữ khoảng cũ, hai bên lệch nhau nên hỏi lại mãi.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+628 ca đạt. test_request_edit.py chạy lại đúng đoạn chat của buổi demo với mô hình giả luôn điền sai ngày.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 373 tests (hai nửa song song: 187 + 186)
+
+=== 4/4  DeepSeek thật ===
+Một cuộc trò chuyện 17 lượt, hỏi vòng lại từ đầu nhiều lần: xin nghỉ, hủy thẻ, "tạo lại đơn vừa mới hủy, giảm bớt 1 ngày",
+"đúng", hỏi số phép, hỏi quy chế nghỉ ốm, "tạo lại đơn đó", "đổi sang bắt đầu thứ ba", "thôi hủy đi", "ý tôi là thứ hai
+tuần sau", "phép năm, 3 ngày, từ thứ 2 tuần sau nữa", "bớt 1 ngày", "thêm 1 ngày nữa".
+17/17 lượt trả lời đúng, không lượt nào phải mở cuộc trò chuyện mới. Lượt sửa đơn không gọi mô hình, mất khoảng 0,1 giây.
+Tìm thêm trong lúc thử và đã sửa:
+- Câu không nhắc tới ngày ("để tôi nghĩ thêm") làm thẻ hiện lại.
+- Đáp "đúng" sau khi hủy thẻ thì trợ lý bảo bấm nút trên thẻ đã hủy.
+- Nói chuyện dài rồi mới nhắn "lùi 1 tuần" thì không còn nhớ ngày của thẻ.
+- Đơn 01/02 đến 05/02/2027 có hai ngày Tết: "bớt 1 ngày" chỉ bỏ 05/02 nên vẫn trừ ba ngày phép. Nay ra 01/02 đến 02/02.

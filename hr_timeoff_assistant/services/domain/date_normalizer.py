@@ -29,6 +29,8 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
+from .request_edit import IsHoliday, drops_a_day_inside, edited_by_a_day, edited_range, no_holidays
+
 WEEKDAY_NAMES = ("thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật")
 DEFAULT_REST_DAYS = frozenset({5, 6})  # thứ Bảy, Chủ nhật — như leave_rules.HolidayPolicy
 MAX_DURATION_DAYS = 90  # giống leave_rules.MAX_REQUEST_DAYS
@@ -132,6 +134,8 @@ class NormalizedDates:
     separate: bool = False
     # "29/02/2027", "31/4": chữ là ngày nhưng lịch không có. Không hỏi lại thì mô hình tự lấy ngày gần đó (HTA-72).
     invalid: tuple[str, ...] = ()
+    # Python đã tính lời sửa ("giảm bớt 1 ngày") vào khoảng đang nói: khoảng này đúng hơn ngày mô hình tự cộng trừ.
+    edited: bool = False
 
     def span(self) -> tuple[date, date] | None:
         """Khoảng ngày bao trùm mọi cụm đã quy đổi; None nếu không có cụm nào."""
@@ -423,7 +427,8 @@ def _only_a_reason(text: str) -> bool:
         _RE_REASON.search(lowered[:a]) and not _is_leave_time(original, a, b, [], after_date=True) for a, b in spans)
 
 
-def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, text: str) -> NormalizedDates:
+def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, text: str,
+                   is_holiday: IsHoliday = no_holidays) -> NormalizedDates:
     """Ngày đang nói tới sau câu ``text``, khi ở các lượt trước đã có ``previous``.
 
     Lập đơn qua nhiều câu thì mỗi câu thường chỉ nêu một phần: "nghỉ thứ hai tuần sau", rồi "phép năm",
@@ -431,7 +436,12 @@ def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, t
     khi chắc ý; còn lại lấy ngày của câu mới, mô hình điền khác thì trợ lý hỏi lại."""
     length = _requested_length(current, text)
     current = replace(current, duration_days=length)
-    if previous is None or current.invalid:
+    if current.invalid:
+        return current
+    edited = _apply_edit(previous, current, text, is_holiday)
+    if edited is not None:
+        return edited
+    if previous is None:
         return current
 
     if current.mentions:
@@ -467,6 +477,40 @@ def continue_dates(previous: NormalizedDates | None, current: NormalizedDates, t
     if previous.mentions:
         return replace(previous, today=current.today, carried=True)
     return replace(current, ambiguous=previous.ambiguous)
+
+
+def exact_dates(today: date, start: date, end: date) -> NormalizedDates:
+    """Một khoảng ngày Python đã biết chắc: đã áp lời sửa, người dùng vừa xác nhận, hoặc lấy từ thẻ trước."""
+    text = f"ngày {start:%d/%m/%Y}" if start == end else f"từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}"
+    mention = DateMention(text, start, end, "absolute" if start == end else "range")
+    return NormalizedDates(today, [mention], [], [], edited=True)
+
+
+def _apply_edit(previous: NormalizedDates | None, current: NormalizedDates, text: str,
+                is_holiday: IsHoliday) -> NormalizedDates | None:
+    """Khoảng sau lời sửa; None khi câu không sửa gì. Câu tự nêu cả khoảng ("đơn từ 04/01 đến 08/01, giảm còn 4 ngày")
+    thì sửa trên khoảng đó, không thì sửa trên khoảng của lượt trước."""
+    if current.ambiguous or current.separate or len(current.mentions) > 1:
+        return None
+    only = current.mentions[0] if current.mentions else None
+    week_only = only is not None and only.kind == "week"  # "dời sang tuần sau"
+    if only is not None and not week_only and only.start != only.end:
+        new = edited_range(text, only.start, only.end, current.today, is_holiday)
+    elif previous is None or not previous.mentions or previous.ambiguous or previous.separate:
+        return None
+    else:
+        start, end = previous.span()
+        if only is None or week_only:
+            new = edited_range(text, start, end, current.today, is_holiday)
+        else:
+            before, day = _before(text, only), only.start
+            if only.kind == "weekday" and only.weekday_mod is None:  # "bỏ thứ sáu" là thứ Sáu của đơn đang nói
+                ahead = start + timedelta(days=(day.weekday() - start.weekday()) % 7)
+                day = ahead if ahead <= end else day
+            if drops_a_day_inside(before, day, start, end):
+                return replace(current, separate=True)
+            new = edited_by_a_day(before, day, start, end, is_holiday)
+    return None if new is None else exact_dates(current.today, *new)
 
 
 def _names_a_length(folded: str, new_year: re.Match) -> bool:

@@ -35,3 +35,4 @@ from . import test_confirmation_card
 from . import test_leave_withdraw
 from . import test_identity
 from . import test_widget
+from . import test_withdrawal_trace

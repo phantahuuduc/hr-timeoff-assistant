@@ -43,6 +43,7 @@ SUBMITTED = "Đã gửi đơn nghỉ, đơn đang chờ duyệt."
 SUBMITTED_BEFORE = "Đã gửi đơn nghỉ."
 CREATED = "Đã tạo đơn nghỉ."  # loại phép không cần duyệt
 WITHDRAWN = "Đã rút đơn nghỉ."
+CANCELLED = "Đã hủy, chưa có đơn nào được gửi."  # bấm Hủy trên thẻ; trùng chữ với chat_panel.js
 # Câu trả lời đi kèm thẻ xác nhận.
 CARD_READY = "Tôi đã lập sẵn đơn nghỉ, anh/chị xem lại giúp rồi bấm xác nhận nếu đúng."
 # Sau các câu này thì việc cũ đã xong: đơn kế tiếp là đơn mới, không lấy lại loại phép của đơn trước (HTA-72).
@@ -59,6 +60,7 @@ LEAVE_STATE_LABELS = {
     "validate": "đã duyệt",
     "refuse": "bị từ chối",
     "cancel": "đã hủy",
+    "withdrawn": "đã rút",  # Odoo xóa đơn khi rút; dấu vết ở hr.timeoff.assistant.withdrawal (DEC-22)
 }
 
 

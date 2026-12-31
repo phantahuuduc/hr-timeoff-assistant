@@ -53,6 +53,12 @@ class DraftStore(ABC):
         khóa."""
 
     @abstractmethod
+    def last(self, here_only: bool = False) -> StoredDraft | None:
+        """Bản nháp gần nhất của người hỏi trong phiên này, dù đã gửi, đã hủy hay hết hạn. Phiên này chưa có thì lấy
+        bản nháp gần nhất trong 24 giờ, để "tạo lại đơn vừa hủy" dùng được cả sau khi mở phiên mới (HTA-72).
+        ``here_only``: chỉ lấy trong phiên này."""
+
+    @abstractmethod
     def lock(self, draft_id: int) -> StoredDraft | None:
         """Giữ bản nháp tới hết giao dịch rồi đọc. None khi không tồn tại hoặc không phải của người hỏi.
 

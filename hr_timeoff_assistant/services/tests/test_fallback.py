@@ -24,6 +24,7 @@ from ..application.fallback import (
 from ..application.intent_router import BRANCH_KNOWLEDGE, BRANCH_TOOLS
 from ..application.orchestrator import Orchestrator
 from ..application.tool_loop import CLARIFY_REPLY
+from ..domain.request_edit import no_holidays
 from ..ports.llm import (
     LlmAuthError,
     LlmBadResponse,
@@ -46,11 +47,22 @@ class _FailingTools:
 
     today = date(2026, 12, 31)
 
+    is_holiday = staticmethod(no_holidays)
+
     def __init__(self, exc):
         self.exc = exc
 
     def available(self):
         return True
+
+    def asks_about_team(self, text):
+        return False
+
+    def confirms_dates(self, text, context):
+        return False
+
+    def resumed_request(self, text, context):
+        return None
 
     def run(self, text, context):
         raise self.exc
