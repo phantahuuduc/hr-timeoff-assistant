@@ -21,6 +21,7 @@ from ..application.orchestrator import (
 )
 from ..application.rag_service import NO_GROUNDING_REPLY
 from ..domain.people_mention import People
+from ..domain.request_edit import no_holidays
 from ..ports.conversation import PastMessage
 from ..ports.llm import LlmNotConfigured, LlmTimeout
 
@@ -109,6 +110,8 @@ class TestIdentity(unittest.TestCase):
 
         def resumed_request(self, text, context):
             return None
+
+        is_holiday = staticmethod(no_holidays)
 
         def is_live(self, name):
             return name == "get_leave_balance"

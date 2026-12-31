@@ -16,6 +16,7 @@ import re
 import time
 from dataclasses import replace
 from datetime import date
+from functools import cached_property
 from typing import Any
 
 from ..domain.approval_command import asks_to_decide
@@ -44,7 +45,7 @@ from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
 from .context_builder import EMPTY_CONTEXT, HISTORY_NOTE, ChatContext
-from .holiday_lookup import holidays_around
+from .holiday_lookup import holiday_check, holidays_around
 from .prompt_builder import FORBIDDEN_KEYS, build_tools_prompt, sanitize
 from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
@@ -139,6 +140,10 @@ class ToolLoop:
     def available(self) -> bool:
         """Có công cụ nào cho người này không. Không có thì đừng gọi mô hình: nó sẽ bịa số liệu."""
         return bool(self.registry.declarations(self.ctx))
+
+    @cached_property
+    def is_holiday(self):
+        return holiday_check(self.ctx.leave)
 
     def is_private(self, name: str) -> bool:
         """Câu trả lời dựng từ công cụ này có dữ liệu không được gửi ra ngoài, như họ tên đồng nghiệp
@@ -274,7 +279,7 @@ class ToolLoop:
         if redo:
             # Ngày của chính đơn đó, không phải ngày nêu ở một câu tra cứu xen giữa.
             before = exact_dates(self.today, draft.date_from, draft.date_to)
-            dates = continue_dates(before, normalize_dates(text, self.today), text)
+            dates = continue_dates(before, normalize_dates(text, self.today), text, self.is_holiday)
         elif context.dates is None or context.dates.span() != (draft.date_from, draft.date_to):
             return None  # đang nói về một khoảng khác với đơn gần nhất
         if dates.ambiguous or dates.separate or dates.invalid or dates.span() is None:
@@ -333,7 +338,7 @@ class ToolLoop:
         confirmed = confirmed_range(_last_reply(context), text)
         if confirmed:
             return exact_dates(self.today, *confirmed)
-        return continue_dates(context.dates, normalize_dates(text, self.today), text)
+        return continue_dates(context.dates, normalize_dates(text, self.today), text, self.is_holiday)
 
     def _decide_in_odoo(self, text: str, dates: NormalizedDates, context: ChatContext) -> dict:
         """Nhờ duyệt hay từ chối đơn: không gọi mô hình. Người duyệt nhận các đơn đang chờ kèm liên kết, người khác nhận

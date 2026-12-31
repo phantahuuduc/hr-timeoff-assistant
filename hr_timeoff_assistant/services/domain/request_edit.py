@@ -6,17 +6,21 @@ Demo cho mentor ngày 31/12/2026: "tạo lại đơn vừa hủy, giảm bớt 1
 chuẩn hóa ngày vẫn giữ 04/01 đến 08/01 nên hỏi lại, "đúng" cũng hỏi lại, mãi không ra. Vì vậy phép cộng trừ ngày phải
 do Python làm, như mọi phép tính ngày khác.
 
-Số ngày ở đây là ngày làm việc, bỏ thứ Bảy và Chủ nhật. Số ngày trừ phép vẫn do Odoo tính và hiện trên thẻ.
+Số ngày ở đây là ngày làm việc, bỏ thứ Bảy, Chủ nhật và ngày lễ (``is_holiday``, lấy từ lịch công ty): đơn 01/02 đến
+05/02/2027 có hai ngày Tết, bớt một ngày mà chỉ bỏ 05/02 thì vẫn trừ đủ ba ngày phép. Số ngày trừ phép vẫn do Odoo tính
+và hiện trên thẻ.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import date, timedelta
 
 from .question_text import plain_text
 
 REST_DAYS = frozenset({5, 6})
+IsHoliday = Callable[[date], bool]
 _WORDS = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10}
 _N = rf"(?P<n>\d{{1,2}}|{'|'.join(_WORDS)})"
 _FEW = r"(?:\w+ ){0,3}?"
@@ -126,43 +130,52 @@ def new_length(text: str) -> int | None:
     return _number(_TO_LENGTH.search(plain_text(text)))
 
 
-def edited_range(text: str, start: date, end: date, today: date) -> tuple[date, date] | None:
+def no_holidays(day: date) -> bool:
+    return False
+
+
+def edited_range(text: str, start: date, end: date, today: date,
+                 is_holiday: IsHoliday = no_holidays) -> tuple[date, date] | None:
     """Khoảng nghỉ sau khi áp lời sửa không nêu ngày cụ thể vào khoảng đang nói. None: không thấy lời sửa nào."""
     plain = plain_text(text)
     length = new_length(text)
     if length:
-        return start, _last_day(start, length)
+        return start, _last_day(start, length, is_holiday)
     found = _SHORTER.search(plain)
     if found:
         days = _number(found)
-        if days >= working_days(start, end):
+        if days >= working_days(start, end, is_holiday):
             return None  # bớt hết sạch thì không còn đơn nào, để trợ lý hỏi lại
-        return (_step(start, days), end) if found.group("first") else (start, _step(end, -days))
+        # Đơn kết thúc vào Chủ nhật hay ngày lễ: bớt từ ngày làm việc cuối cùng, không thì số ngày trừ phép vẫn như cũ.
+        if found.group("first"):
+            return _step(_on_or_after(start, is_holiday), days, is_holiday), end
+        return start, _step(_on_or_before(end, is_holiday), -days, is_holiday)
     found = _LONGER.search(plain)
     if found:
-        return start, _step(end, _number(found))
+        return start, _step(end, _number(found), is_holiday)
     for pattern, sign in ((_LATER, 1), (_EARLIER, -1)):
         found = pattern.search(plain)
         if found:
-            return _shift(start, end, sign * _number(found), found.group("unit"))
+            return _shift(start, end, sign * _number(found), found.group("unit"), is_holiday)
     found = _NEXT_WEEK.search(plain)
     if found:
         ahead = 2 if found.group("which") == "sau nua" else 1
         monday = today - timedelta(days=today.weekday()) + timedelta(weeks=ahead)
         weeks = (monday - (start - timedelta(days=start.weekday()))).days // 7
-        return _shift(start, end, weeks if weeks > 0 else 1, "tuan")
+        return _shift(start, end, weeks if weeks > 0 else 1, "tuan", is_holiday)
     return None
 
 
-def edited_by_a_day(before: str, day: date, start: date, end: date) -> tuple[date, date] | None:
+def edited_by_a_day(before: str, day: date, start: date, end: date,
+                    is_holiday: IsHoliday = no_holidays) -> tuple[date, date] | None:
     """Lời sửa có nêu một ngày: "bỏ ngày 08/01", "bắt đầu từ 05/01", "kết thúc ngày 07/01". ``before``: phần câu đứng
     trước ngày đó, có dấu."""
     if _DROPS_DAY.search(before) and start <= day <= end:
-        if working_days(start, end) < 2:
+        if working_days(start, end, is_holiday) < 2:
             return None
         if day == start:
-            return _step(start, 1), end
-        return (start, _step(end, -1)) if day == end else None
+            return _step(start, 1, is_holiday), end
+        return (start, _step(end, -1, is_holiday)) if day == end else None
     if _NEW_START.search(before) and day <= end:
         return day, end
     if _NEW_END.search(before) and day >= start:
@@ -175,8 +188,8 @@ def drops_a_day_inside(before: str, day: date, start: date, end: date) -> bool:
     return bool(_DROPS_DAY.search(before)) and start < day < end
 
 
-def working_days(start: date, end: date) -> int:
-    return sum((start + timedelta(days=n)).weekday() not in REST_DAYS for n in range((end - start).days + 1))
+def working_days(start: date, end: date, is_holiday: IsHoliday = no_holidays) -> int:
+    return sum(not _is_off(start + timedelta(days=n), is_holiday) for n in range((end - start).days + 1))
 
 
 def _number(match: re.Match | None) -> int | None:
@@ -191,24 +204,35 @@ def _dmy(text: str) -> date:
     return date(year, month, day)
 
 
-def _step(day: date, days: int) -> date:
+def _is_off(day: date, is_holiday: IsHoliday) -> bool:
+    return day.weekday() in REST_DAYS or is_holiday(day)
+
+
+def _step(day: date, days: int, is_holiday: IsHoliday) -> date:
     """Đi tới hoặc lùi ``days`` ngày làm việc."""
     one = timedelta(days=1 if days > 0 else -1)
     for _count in range(abs(days)):
         day += one
-        while day.weekday() in REST_DAYS:
+        while _is_off(day, is_holiday):
             day += one
     return day
 
 
-def _last_day(start: date, length: int) -> date:
-    first = start if start.weekday() not in REST_DAYS else _step(start, 1)
-    return _step(first, length - 1)
+def _on_or_after(day: date, is_holiday: IsHoliday) -> date:
+    return _step(day, 1, is_holiday) if _is_off(day, is_holiday) else day
 
 
-def _shift(start: date, end: date, amount: int, unit: str) -> tuple[date, date]:
+def _on_or_before(day: date, is_holiday: IsHoliday) -> date:
+    return _step(day, -1, is_holiday) if _is_off(day, is_holiday) else day
+
+
+def _last_day(start: date, length: int, is_holiday: IsHoliday) -> date:
+    return _step(_on_or_after(start, is_holiday), length - 1, is_holiday)
+
+
+def _shift(start: date, end: date, amount: int, unit: str, is_holiday: IsHoliday) -> tuple[date, date]:
     if unit == "tuan":
         return start + timedelta(weeks=amount), end + timedelta(weeks=amount)
-    length = max(working_days(start, end), 1)
-    first = _step(start, amount)
-    return first, _last_day(first, length)
+    length = max(working_days(start, end, is_holiday), 1)
+    first = _step(start, amount, is_holiday)
+    return first, _last_day(first, length, is_holiday)
