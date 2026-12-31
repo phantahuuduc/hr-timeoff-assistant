@@ -14,7 +14,7 @@ from ..application.chat_service import ChatService
 from ..application.orchestrator import CARD_CANCELLED_REPLY, Orchestrator
 from ..application.tool_loop import ToolLoop
 from ..application.tool_registry import ToolRegistry
-from ..domain.date_normalizer import continue_dates, normalize_dates
+from ..domain.date_normalizer import continue_dates, exact_dates, normalize_dates
 from ..domain.leave_request import CANCELLED, CARD_READY, SUBMITTED, WITHDRAWN
 from ..domain.request_edit import (
     agrees,
@@ -26,7 +26,7 @@ from ..domain.request_edit import (
 )
 from ..ports.call_log import CallLog
 from ..ports.drafts import StoredDraft
-from ..ports.leave import LeaveTypeInfo
+from ..ports.leave import LeaveTypeInfo, PublicHoliday
 from .fakes import FakeLeave, MemoryConversations, MemoryDrafts, fake_context
 
 TODAY = date(2026, 12, 31)
@@ -64,6 +64,21 @@ class TestEditedRange(unittest.TestCase):
     def test_changes_add_up_over_several_messages(self):
         dates = self.range_after(REQUEST, "giảm 1 ngày", "phép năm nhé", "bớt thêm 1 ngày nữa", "lùi 1 tuần")
         self.assertEqual(dates.span(), (day(11), day(13)))
+
+    def test_holidays_and_weekends_are_not_counted(self):
+        # Đơn 01/02 đến 05/02/2027: 04, 05/02 là ngày Tết nên chỉ trừ ba ngày. Bớt một ngày là còn hai ngày.
+        first, tet = date(2027, 2, 1), range(4, 11)
+        for text, start, end in (
+            ("giảm bớt 1 ngày", 1, 2), ("bớt 1 ngày đầu", 2, 5), ("giảm còn 1 ngày", 1, 1), ("chỉ nghỉ 3 ngày", 1, 3),
+            ("bỏ ngày 05/02", 1, 3), ("thêm 1 ngày", 1, 11), ("tăng lên 4 ngày", 1, 11), ("lùi 1 ngày", 2, 11),
+        ):
+            with self.subTest(text):
+                dates = continue_dates(
+                    exact_dates(TODAY, first, date(2027, 2, 5)), normalize_dates(text, TODAY), text,
+                    lambda d: d.month == 2 and d.day in tet)
+                self.assertEqual(dates.span(), (date(2027, 2, start), date(2027, 2, end)))
+        # Đơn ghi tới Chủ nhật 10/01: ngày làm việc cuối là thứ Sáu 08/01.
+        self.assertEqual(self.range_after("nghỉ từ 04/01/2027 đến 10/01/2027", "bớt 1 ngày").span(), (day(4), day(7)))
 
     def test_not_a_change(self):
         for text in ("tôi còn 5 ngày phép đúng không", "chỉ còn 3 ngày phép à", "phép năm",
@@ -199,6 +214,17 @@ class TestDemoConversation(ConversationCase):
         self.first_card()
         for text, expected in (("giảm 1 ngày", ("04", "07")), ("bớt thêm 1 ngày nữa", ("04", "06")),
                                ("lùi 1 tuần", ("11", "13")), ("thêm 2 ngày", ("11", "15"))):
+            with self.subTest(text):
+                self.assertIsNotNone(self.say(text)["pending_action"])
+                self.assertEqual(self.last_range(), expected)
+
+    def test_shortening_across_a_holiday(self):
+        # Các câu sau phải tính trên đúng khoảng của thẻ, kể cả khi khoảng đó đã bỏ ngày lễ.
+        self.leave = FakeLeave(leave_types=[LeaveTypeInfo("Phép năm", "day", True)], holidays=[
+            PublicHoliday("Tết", date(2027, 1, 7), date(2027, 1, 8))])
+        self.first_card()
+        for text, expected in (("tạo lại đơn vừa hủy, bớt 1 ngày", ("04", "05")), ("bớt thêm 1 ngày", ("04", "04")),
+                               ("thêm 3 ngày", ("04", "11")), ("lùi 1 tuần", ("11", "18"))):
             with self.subTest(text):
                 self.assertIsNotNone(self.say(text)["pending_action"])
                 self.assertEqual(self.last_range(), expected)

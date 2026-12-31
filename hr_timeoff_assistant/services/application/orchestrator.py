@@ -37,7 +37,7 @@ from ..domain.question_text import (
     is_unaccented,
     with_accents,
 )
-from ..domain.request_edit import agrees
+from ..domain.request_edit import agrees, no_holidays
 from ..domain.small_talk import drops_the_request, small_talk_reply
 from ..domain.two_part_question import (
     APPROVER_RULE_QUESTION,
@@ -143,7 +143,8 @@ class Orchestrator:
                     "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
         # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
         context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name),
-                                lambda name: self.tools is not None and self.tools.is_live(name))
+                                lambda name: self.tools is not None and self.tools.is_live(name),
+                                self.tools.is_holiday if self.tools else no_holidays)
         if asks_holiday_rule(text):
             # Mô hình hay xếp câu này sang nhánh tra lịch, nên trả lời đúng mà không có nguồn (BR-04, HTA-72).
             # Hỏi quy chế bằng một câu chuẩn: câu gõ không dấu tìm không ra Điều 8.

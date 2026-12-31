@@ -24,6 +24,7 @@ from ..application.fallback import (
 from ..application.intent_router import BRANCH_KNOWLEDGE, BRANCH_TOOLS
 from ..application.orchestrator import Orchestrator
 from ..application.tool_loop import CLARIFY_REPLY
+from ..domain.request_edit import no_holidays
 from ..ports.llm import (
     LlmAuthError,
     LlmBadResponse,
@@ -45,6 +46,8 @@ class _FailingTools:
     """Nhánh công cụ có sẵn nhưng mô hình lỗi giữa chừng."""
 
     today = date(2026, 12, 31)
+
+    is_holiday = staticmethod(no_holidays)
 
     def __init__(self, exc):
         self.exc = exc

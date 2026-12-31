@@ -19,6 +19,7 @@ from ..domain.question_text import (
     search_text,
     with_accents,
 )
+from ..domain.request_edit import no_holidays
 from ..domain.small_talk import drops_the_request
 from ..domain.two_part_question import (
     APPROVER_RULE_QUESTION,
@@ -131,6 +132,8 @@ class _Tools:
 
     def resumed_request(self, text, context):
         return None
+
+    is_holiday = staticmethod(no_holidays)
 
     def is_live(self, name):
         return True
