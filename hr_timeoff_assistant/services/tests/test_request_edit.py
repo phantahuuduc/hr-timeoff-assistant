@@ -203,6 +203,19 @@ class TestDemoConversation(ConversationCase):
                 self.assertIsNotNone(self.say(text)["pending_action"])
                 self.assertEqual(self.last_range(), expected)
 
+    def test_the_next_message_is_not_another_change(self):
+        """Sửa ngày xong thì câu sau không nhắc tới ngày không được hiện lại thẻ."""
+        self.first_card()
+        self.say("giảm 1 ngày")
+        self.store.add_notice(self.cid, CANCELLED)
+        ran = len(self.ran)
+        for text in ("đúng", "đúng rồi", "để tôi nghĩ thêm đã", "thôi không nghỉ nữa"):
+            with self.subTest(text):
+                self.assertIsNone(self.say(text, "Vâng.")["pending_action"])
+        self.assertEqual(len(self.ran), ran)
+        self.say("bớt thêm 1 ngày nữa")  # vẫn nhớ khoảng đã sửa
+        self.assertEqual(self.last_range(), ("04", "06"))
+
     def test_a_question_is_not_a_request(self):
         self.first_card()
         ran = len(self.ran)

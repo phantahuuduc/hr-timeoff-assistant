@@ -237,7 +237,9 @@ class ToolLoop:
         Python tính, trợ lý hỏi lại và mắc kẹt ở câu hỏi đó. None: đi đường bình thường."""
         redo = asks_to_redo(text)
         dates = self._dates(text, context)
-        if not (redo or dates.edited) or is_a_question(text) or self.confirms_dates(text, context):
+        # ``carried``: câu này không đụng tới ngày, khoảng đã sửa là của câu trước.
+        edited = dates.edited and not dates.carried
+        if not (redo or edited) or is_a_question(text) or self.confirms_dates(text, context):
             return None
         if self.registry.get(PREPARE_REQUEST) is None or not self.registry.can_use(self.ctx, PREPARE_REQUEST):
             return None
