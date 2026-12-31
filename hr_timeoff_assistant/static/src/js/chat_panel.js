@@ -144,6 +144,11 @@ export class ChatPanel extends Component {
         // Hiện tin của người dùng ngay, rồi mới chờ máy chủ (REQ-CHAT-02).
         this.pushMessage("user", text);
         this.state.draft = "";
+        // t-model so với giá trị ở lần vẽ trước. Dán câu rồi Enter khi chưa kịp vẽ lại thì cả hai đều rỗng nên OWL
+        // không đụng tới ô nhập, chữ cũ nằm lại: phải xóa thẳng (HTA-72).
+        if (this.inputRef.el) {
+            this.inputRef.el.value = "";
+        }
         this.state.isLoading = true;
         this.state.error = null;
         try {

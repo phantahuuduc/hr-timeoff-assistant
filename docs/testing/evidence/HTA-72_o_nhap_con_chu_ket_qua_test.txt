@@ -1,0 +1,22 @@
+HTA-72 — Kết quả kiểm thử: ô nhập còn chữ cũ sau khi dán câu rồi nhấn Enter ngay (T-CHAT-03), 31/12/2026
+
+Mã: nhánh fix/HTA-72-o-nhap-con-chu, tách từ main 29a2c9d. Máy Windows, Odoo 19 chạy trong Docker, dữ liệu giả.
+
+Lỗi tìm thấy khi chạy lại quy trình test trên Chrome: đưa cả câu vào ô nhập rồi Enter khi trang chưa kịp vẽ lại thì câu vẫn được
+gửi và trả lời đúng, nhưng chữ cũ nằm lại trong ô nhập. Gõ tay bình thường không gặp.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+Bộ leave_rules: 26 ca đạt. Bộ services/tests: 571 ca đạt.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 371 tests (chạy thành hai nửa song song: 186 + 185)
+Ảnh Odoo không có Chrome nên các ca tour giao diện tự bỏ qua ở bước này, chạy riêng ở bước 4.
+
+=== 4/4  Tour hta_widget_paste_enter trên Google Chrome (trang Odoo mở với debug=tests, DeepSeek thật) ===
+Bản đang chạy có thêm mã của PR 98. Tệp chat_panel.js giống hệt nhánh này.
+- Mã trước khi sửa: FAILED ở bước 4/4, "Gửi xong ô nhập còn chữ cũ".
+- Mã sau khi sửa: SUCCEEDED.
+- Đưa câu vào rồi chờ 0 ms và 500 ms trước khi Enter, mã trước khi sửa: 0 ms còn chữ (2/2 lần), 500 ms không còn chữ (1/1 lần).
