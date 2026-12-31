@@ -1,0 +1,26 @@
+HTA-25 — Kết quả kiểm thử: nhân sự và quản lý hỏi đơn đã rút (T-FUNC-16), 31/12/2026
+
+Mã: nhánh fix/hr-hoi-don-da-rut, nối tiếp fix/giu-ngu-canh. Máy Windows, Python 3; Odoo 19 chạy trong Docker; mô hình deepseek-flash, dữ liệu giả.
+
+Lỗi gặp lúc demo: nhân viên rút đơn xong, nhân sự hỏi "đã có đơn nghỉ phép nào rút đơn chưa" thì trợ lý không biết.
+Nguyên nhân: Odoo 19 rút đơn chờ duyệt bằng cách xóa hẳn bản ghi, và trợ lý không có công cụ xem đơn đã xử lý của người khác.
+Quản lý và quản trị bị y như vậy.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+638 ca đạt.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 383 tests (hai nửa song song: 192 + 191)
+
+=== 4/4  DeepSeek thật ===
+An lập đơn 18/01 đến 19/01/2027, gửi rồi rút trong khung chat. Sau đó hỏi:
+- Nhân sự, quản trị, quản lý của An, mỗi người sáu câu ("có đơn nào đã được rút chưa", "có nhân viên nào rút đơn không",
+  "Trần Minh An đã rút đơn chưa", "Dũng có rút đơn nào không", "hôm nay có ai rút đơn ko"...): 18/18 câu đúng,
+  nêu tên, loại phép, ngày nghỉ, ngày rút, kèm liên kết danh sách. Không gọi mô hình.
+- An hỏi "đơn nào của tôi đã rút": thấy đơn của mình.
+- Dũng, nhân viên cùng phòng: chỉ xem được đơn của mình, hỏi về An thì trợ lý từ chối.
+- Hỏi đơn đã duyệt, đơn bị từ chối cũng trả lời được, gõ không dấu cũng được.
+Màn hình "Đơn đã rút" mở được bằng tài khoản nhân sự. Xóa đơn trên giao diện Odoo cũng được ghi lại.
