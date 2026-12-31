@@ -60,7 +60,7 @@ class TestCheckLeaveConflict(unittest.TestCase):
                     {"name": "Bù giờ", "remaining_before": 16, "unit": "giờ"},
                 ])
 
-    def test_mandatory_day(self):  # DEC-22
+    def test_mandatory_day(self):  # DEC-23
         result = call(FakeLeave(days=1.0, mandatory=[PublicHoliday("Kiểm kê", date(2027, 1, 4), date(2027, 1, 4))]))
         self.assertEqual(result["conflicts"], [
             {"type": "mandatory_day", "name": "Kiểm kê", "date_from": "2027-01-04", "date_to": "2027-01-04"}])

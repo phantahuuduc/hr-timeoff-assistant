@@ -152,7 +152,7 @@ class TestPrepareLeaveRequest(unittest.TestCase):
         self.assertRefused("HOLIDAYS_NOT_LOADED", "01/01/2027 (Tết Dương lịch)", date_from="2026-12-31",
                            date_to="2027-01-04", leave=FakeLeave(leave_types=TYPES, missing=missing))
 
-    def test_mandatory_day_makes_no_draft(self):  # DEC-22: Odoo chắc chắn từ chối, đừng hiện thẻ
+    def test_mandatory_day_makes_no_draft(self):  # DEC-23: Odoo chắc chắn từ chối, đừng hiện thẻ
         stock = PublicHoliday("Kiểm kê", date(2026, 12, 29), date(2026, 12, 30))
         leave = FakeLeave(days=2.0, leave_types=TYPES, mandatory=[stock])
         with self.assertRaises(ToolError) as caught:

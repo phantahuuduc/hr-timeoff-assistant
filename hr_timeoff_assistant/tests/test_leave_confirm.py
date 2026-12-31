@@ -158,7 +158,7 @@ class TestLeaveConfirm(ConfirmCase):
         self.assertFalse(self.leaves_of_a())
 
     def test_mandatory_day_is_explained(self):
-        """Nhân sự khai ngày bắt buộc đi làm khi thẻ đã hiện ra (DEC-22)."""
+        """Nhân sự khai ngày bắt buộc đi làm khi thẻ đã hiện ra (DEC-23)."""
         draft = self.prepare(self.lt_alloc)
         self.env["hr.leave.mandatory.day"].create({
             "name": "Kiểm kê", "start_date": self.monday, "end_date": self.monday,

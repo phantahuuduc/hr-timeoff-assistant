@@ -121,7 +121,7 @@ class LeavePort(ABC):
     @abstractmethod
     def uses_builtin_holidays(self) -> bool:
         """Công ty còn dùng bảng ngày lễ Việt Nam có sẵn trong module không. Tắt thì chỉ theo lịch nhân sự nhập, để luật
-        đổi mà module chưa cập nhật thì trợ lý vẫn theo đúng lịch mới (DEC-22)."""
+        đổi mà module chưa cập nhật thì trợ lý vẫn theo đúng lịch mới (DEC-23)."""
 
     @abstractmethod
     def mandatory_days(self, date_from: date, date_to: date) -> list[PublicHoliday]:

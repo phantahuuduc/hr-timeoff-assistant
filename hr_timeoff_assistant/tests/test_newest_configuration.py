@@ -1,4 +1,4 @@
-"""Nhân sự đổi cấu hình thì câu hỏi ngay sau đó đã theo cấu hình mới, không cần khởi động lại hay nạp lại gì (DEC-22).
+"""Nhân sự đổi cấu hình thì câu hỏi ngay sau đó đã theo cấu hình mới, không cần khởi động lại hay nạp lại gì (DEC-23).
 
 Truy vết: REQ-LEAVE-03, REQ-FUNC-01, REQ-FUNC-03, REQ-FUNC-08, BR-07, BR-14 → SDS 5.4.2 → T-FUNC-02, T-FUNC-08,
 T-FUNC-14.

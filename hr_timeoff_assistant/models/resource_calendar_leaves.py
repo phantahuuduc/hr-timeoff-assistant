@@ -19,7 +19,7 @@ from odoo.exceptions import UserError
 from ..services.domain.holiday_periods import holiday_periods, is_announced, missing_holidays, years_to_load
 
 VN_TZ = "Asia/Ho_Chi_Minh"
-PARAM_BUILTIN = "hr_timeoff_assistant.vn_holiday_table"  # tắt khi luật đổi mà module chưa cập nhật (DEC-22)
+PARAM_BUILTIN = "hr_timeoff_assistant.vn_holiday_table"  # tắt khi luật đổi mà module chưa cập nhật (DEC-23)
 PARAM_LOADED = "hr_timeoff_assistant.vn_holidays_loaded_%s"  # theo mã công ty, ví dụ "2027:day_du,2028:chac_chan"
 
 _logger = logging.getLogger(__name__)
