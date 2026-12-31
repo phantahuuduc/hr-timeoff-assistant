@@ -1,0 +1,23 @@
+HTA-53 — Kết quả kiểm thử: nhật ký trợ lý viết cho người làm nhân sự (T-OBS-01), 31/12/2026
+
+Mã: nhánh fix/nhat-ky-de-hieu, tách từ main 2ab516f. Máy Windows, Python 3; Odoo 19 chạy trong Docker; mô hình deepseek-flash, dữ liệu giả.
+
+Mentor góp ý sau demo 31/12: cột "Tên thao tác" toàn tên kỹ thuật (prepare_leave_request, get_leave_balance), người làm
+nhân sự không hiểu.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+606 ca đạt. test_log_labels.py quét mã nguồn: công cụ hay mã lỗi nào chưa có lời giải thích thì test đỏ.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 375 tests (hai nửa song song: 188 + 187)
+
+=== 4/4  Mở trên trình duyệt ===
+Tài khoản nhân sự: sáu cột Thời điểm, Người dùng, Việc, Chi tiết, Kết quả, Giải thích, vừa một màn hình, không có chữ kỹ thuật.
+Ví dụ: "Soạn đơn nghỉ để nhân viên xem lại", "Từ 08/02/2027 đến 10/02/2027", "Chưa làm được", "Khoảng ngày xin nghỉ không
+có ngày làm việc nào".
+Tài khoản quản trị: thêm thẻ "Thông tin kỹ thuật" có tên công cụ, mã lỗi, thời lượng, token.
+Lỗi tìm thấy khi mở bằng trình duyệt và đã sửa: bộ lọc mặc định trùng tên trường làm màn hình báo lỗi. Đã thêm test quét mọi
+màn hình của module.
