@@ -1,0 +1,24 @@
+HTA-65 — Kết quả kiểm thử: trợ lý theo cấu hình nhân sự mới nhất (T-FUNC-17), 31/12/2026
+
+Mã: nhánh fix/cau-hinh-moi-nhat, tách từ main 2ab516f. Máy Windows, Python 3; Odoo 19 chạy trong Docker; mô hình deepseek-flash, dữ liệu giả.
+
+Mentor hỏi sau demo 31/12: sau này đổi luật hoặc đổi cấu hình thì trợ lý theo cái nào.
+Đọc lại mã cũ: loại phép, phân bổ, ngày lễ đã đọc thẳng từ Odoo. Còn hai chỗ chưa theo cấu hình:
+- Ngày bắt buộc đi làm: trợ lý vẫn lập thẻ, bấm xác nhận mới bị Odoo từ chối.
+- Ngày lễ bị bỏ theo luật mới: bảng có sẵn của module vẫn coi là thiếu, tự nạp lại và chặn đơn.
+
+=== 1/4  Kiểm tra mã (ruff) ===
+All checks passed!
+
+=== 2/4  Test thuần Python ===
+603 ca đạt.
+
+=== 3/4  Test trong Odoo 19 ===
+0 failed, 0 error(s) of 381 tests (hai nửa song song: 191 + 190)
+
+=== 4/4  DeepSeek thật, đổi cấu hình rồi hỏi lại trong cùng cuộc trò chuyện ===
+- Xin nghỉ 08/03/2027: ra thẻ. Quản trị khai "Kiểm kê quý 1" 08/03 đến 09/03 là ngày bắt buộc. Hỏi lại đúng câu đó: trợ lý
+  không lập thẻ, nêu tên và ngày bắt buộc. "Tháng 3 có ngày nào bắt buộc đi làm không": trả lời đúng.
+- Khai ngày bắt buộc sau khi thẻ đã hiện: bấm xác nhận thì báo rõ lý do, không tạo đơn.
+- Nhân sự không sửa được cấu hình loại phép: Odoo chỉ cho quản trị Time Off.
+- Tắt "Dùng bảng ngày lễ Việt Nam có sẵn": chỉ còn lịch do nhân sự nhập, đơn không bị chặn vì thiếu ngày lễ.
