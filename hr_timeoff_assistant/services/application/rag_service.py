@@ -14,7 +14,7 @@ import re
 from dataclasses import replace
 from typing import Callable, Iterable
 
-from ..domain.policy_versions import asks_which_policy, names_new_policy, names_old_policy
+from ..domain.policy_versions import asks_to_compare, asks_which_policy, names_new_policy, names_old_policy
 from ..domain.question_text import search_text
 from ..ports.knowledge import KnowledgeHit, KnowledgeIndex, PolicyShelf, PolicySource
 from ..ports.llm import LlmClient
@@ -50,6 +50,8 @@ NEWEST_WINS_RULE = (
     "thì theo nguồn có ngày hiệu lực mới nhất và không nhắc tới quy định cũ hơn.")
 OLD_RULES_NOTE = (
     "Đây là quy định đang áp dụng. Bản quy chế cũ đã hết hiệu lực nên tôi không trả lời theo bản đó.")
+NO_COMPARISON = ("Tôi không so sánh được bản này với bản cũ, vì bản cũ ngừng dùng thì tôi không giữ nội dung nữa. "
+                 "Anh/chị hỏi phòng Nhân sự để biết những điểm đã thay đổi.")
 CONTENT_HINT = "Anh/chị muốn biết quy định cụ thể nào thì hỏi tôi, ví dụ \"nghỉ kết hôn được mấy ngày\"."
 _NO_GROUNDING_SENTINEL = "CHUA_CO_CAN_CU"
 # Mô hình chép nhãn của lời dặn: "NGỮ CẢNH không nêu có lương hay không" (HTA-72).
@@ -149,7 +151,8 @@ class RagService:
         """Trả ``{"answer", "citations", "token_in", "token_out"}`` theo hợp đồng ``Orchestrator._knowledge``."""
         shelf = self.shelf()
         if asks_which_policy(question) and (shelf.in_force or shelf.upcoming):
-            return _refused(_overview(shelf))  # Python trả lời: mô hình không biết bản nào đang áp dụng
+            # Python trả lời: mô hình không biết bản nào đang áp dụng.
+            return _refused(_overview(shelf, asks_to_compare(question)))
         allowed_ids = list(self.allowed_document_ids())
         ahead = names_new_policy(question) and shelf.upcoming  # hỏi đích danh bản sắp áp dụng
         if ahead:
@@ -199,7 +202,7 @@ def _upcoming_note(source: PolicySource) -> str:
     return f"Lưu ý: từ {_day(source.effective_date)} công ty áp dụng {source.title}, quy định có thể khác."
 
 
-def _overview(shelf: PolicyShelf) -> str:
+def _overview(shelf: PolicyShelf, compare: bool = False) -> str:
     lines = []
     if shelf.in_force:
         lines += ["Công ty đang áp dụng:", *(f"- {_describe(source)}" for source in shelf.in_force)]
@@ -209,6 +212,8 @@ def _overview(shelf: PolicyShelf) -> str:
         lines += ["Sắp áp dụng:", *(f"- {_describe(source)}" for source in shelf.upcoming)]
     elif shelf.in_force:
         lines.append("Chưa có bản mới nào chờ áp dụng.")
+    if compare:
+        lines.append(NO_COMPARISON)
     if shelf.in_force:
         lines.append(f"Tôi luôn trả lời theo bản đang áp dụng. {CONTENT_HINT}")
     return "\n".join(lines)

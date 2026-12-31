@@ -160,6 +160,9 @@ class TestAnswersFollowTheShelf(unittest.TestCase):
         self.assertIn("- Quy chế 2026 (bản 1.0, hiệu lực từ 01/01/2026)", answer)
         self.assertIn("Sắp áp dụng:\n- Quy chế 2027 (bản 2.0, hiệu lực từ 01/02/2027)", answer)
         self.assertNotIn("generate", [name for name, _ in self.llm.calls])
+        compared = self.ask("Quy chế mới có gì khác quy chế cũ?", PolicyShelf((OLD,)))["answer"]
+        self.assertIn("không so sánh được", compared)
+        self.assertNotIn("không so sánh được", self.ask("Có quy chế mới chưa?", PolicyShelf((OLD,)))["answer"])
         self.assertIn("Chưa có bản mới nào", self.ask("Có quy chế mới chưa?", PolicyShelf((OLD,)))["answer"])
 
     def test_nothing_in_force_yet(self):

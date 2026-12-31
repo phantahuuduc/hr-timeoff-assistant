@@ -71,6 +71,7 @@ _WHICH = re.compile(
 _TOPIC = re.compile(
     r"\b(?:nghi (?!phep\b)\w+|cuoi|ket hon|om|benh|tang|thai san|sinh con|khong luong|le|tet|bao truoc|duyet|tu choi|"
     r"giay to|thu viec|nua ngay|chuyen sang nam|cong don|phep nam)\b")
+_COMPARE = re.compile(r"\b(?:khac|so sanh|so voi|thay doi (?:gi|nao|nhung gi|the nao)|doi (?:gi|nhung gi))\b")
 _NEW_RULES = re.compile(rf"\b(?:{_POLICY}|ban)(?: (?:nghi phep|ban))? (?:moi|sap (?:toi|ap dung|co hieu luc))\b")
 _OLD_RULES = re.compile(rf"\b(?:{_POLICY}|ban) (?:cu|truoc|truoc day|truoc do|nam ngoai|nam truoc|het hieu luc)\b")
 
@@ -79,6 +80,11 @@ def asks_which_policy(text: str) -> bool:
     """"Đang áp dụng quy chế nào", "có quy chế mới chưa", "quy chế mới áp dụng từ khi nào"."""
     plain = plain_text(text)
     return bool(_WHICH.search(plain)) and not _TOPIC.search(plain)
+
+
+def asks_to_compare(text: str) -> bool:
+    """"Quy chế mới có gì khác quy chế cũ": trợ lý chỉ giữ bản đang áp dụng nên phải nói rõ là không so sánh được."""
+    return bool(_COMPARE.search(plain_text(text)))
 
 
 def names_new_policy(text: str) -> bool:
