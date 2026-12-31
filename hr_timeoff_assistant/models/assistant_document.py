@@ -251,7 +251,8 @@ class AssistantDocument(models.Model):
         when = f"từ {_day(starts)}" if starts and starts > today else "ngay khi đọc xong"
         note = f"Lưu xong, trợ lý tự đọc tệp trong khoảng một phút và áp dụng bản này {when}"
         note += f", thay cho {used}." if other else "."
-        return "waiting", note + (" Muốn dùng liền thì bấm Áp dụng ngay." if mine else "")
+        return "waiting", note + (
+            " Tải lại trang để xem kết quả, hoặc bấm Áp dụng ngay để khỏi chờ." if mine else "")
 
     @api.depends("chunk_ids")
     def _compute_chunk_count(self):

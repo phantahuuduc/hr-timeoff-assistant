@@ -9,7 +9,7 @@
                 <field name="name"/>
                 <field name="category"/>
                 <field name="version"/>
-                <field name="effective_date" options="{'numeric': True}"/>
+                <field name="effective_date" options="{'numeric': True}" width="125px"/>
                 <field name="usage" widget="badge"
                        decoration-success="usage == 'in_force'"
                        decoration-info="usage == 'upcoming'"
