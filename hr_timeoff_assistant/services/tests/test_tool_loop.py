@@ -109,6 +109,11 @@ class TestHappyPath(LoopCase):
     def test_empty_model_reply_becomes_a_question(self):
         self.assertEqual(self.run_loop("Tôi muốn nghỉ", "  ")["answer"], CLARIFY_REPLY)
 
+    def test_lookup_then_asking_to_confirm_without_a_card(self):  # HTA-72
+        said = "Anh/chị còn 5 ngày. Anh/chị xem lại đơn nghỉ Phép năm ngày 28/12/2026 rồi bấm xác nhận nếu đúng."
+        answer = self.run_loop("Tôi nghỉ phép năm 28/12", call("get_leave_balance"), said)["answer"]
+        self.assertEqual(answer, f"Anh/chị còn 5 ngày.\n\n{NO_CARD_REPLY}")
+
     def test_after_a_lookup_only_the_card_is_offered(self):
         # Còn đưa công cụ tra cứu thì mô hình có lúc đòi tra tiếp, hết lượt và người dùng nhận kết quả thô (HTA-72).
         self.run_loop("Còn mấy ngày phép?", call("get_leave_balance"), "Anh/chị còn 5 ngày.")
@@ -121,6 +126,19 @@ class TestHappyPath(LoopCase):
         day = call("prepare_leave_request", date_from="2026-12-28", date_to="2026-12-28")
         self.assertIsNotNone(self.run_loop("Tôi nghỉ 28/12", claim, day)["pending_action"])  # nhắc một lần là đủ
         self.assertEqual(self.run_loop("Tôi nghỉ 28/12", claim, claim)["answer"], NO_CARD_REPLY)
+        # HTA-72: mời xem lại đơn rồi bấm xác nhận, nhưng không có thẻ nào.
+        for claim in ("Anh/chị xem lại đơn nghỉ Phép năm từ 08/03/2027 đến 09/03/2027 (lý do: việc gia đình) rồi bấm "
+                      "xác nhận nếu đúng.",
+                      "Vâng. Anh/chị kiểm tra thông tin trên thẻ rồi bấm xác nhận nhé.",
+                      "Phép năm 08/03. Anh/chị vui lòng xem lại thẻ và xác nhận giúp tôi."):
+            with self.subTest(claim):
+                self.assertEqual(self.run_loop("Tôi nghỉ 28/12", claim, claim)["answer"], NO_CARD_REPLY)
+        for answer in ("Anh/chị cho tôi loại phép, tôi sẽ lập thẻ để anh/chị bấm xác nhận.",
+                       "Anh/chị xem đơn ở mục Time Off của Odoo.", "Anh/chị kiểm tra lại ngày giúp tôi nhé.",
+                       "Anh/chị xem đơn ở mục Time Off, quản lý sẽ xác nhận sau.",
+                       "Muốn rút đơn thì anh/chị nhắn ngày nghỉ, tôi hiện thẻ để anh/chị xác nhận."):
+            with self.subTest(answer):
+                self.assertEqual(self.run_loop("Tôi nghỉ 28/12", answer)["answer"], answer)
         for honest in ("Anh/chị đã gửi đơn rồi.", "Tôi chưa lập thẻ được vì thiếu ngày.",
                        "Tôi đã rõ, anh/chị nghỉ ngày nào?"):
             with self.subTest(honest):

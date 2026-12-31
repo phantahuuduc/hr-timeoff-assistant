@@ -19,8 +19,8 @@ from typing import Any
 from ..domain.approval_question import asks_waiting_requests
 from ..domain.date_normalizer import NormalizedDates, continue_dates, normalize_dates
 from ..domain.holiday_periods import COMPENSATORY_PREFIX, no_working_day_message
-from ..domain.leave_request import LeaveCalculatorError, validate_request
-from ..domain.leave_type_mention import leave_type_was_said
+from ..domain.leave_request import CARD_READY, REQUEST_DONE, LeaveCalculatorError, validate_request
+from ..domain.leave_type_mention import asks_for_a_request, leave_type_was_said
 from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
 from ..domain.people_mention import People, asks_about_someone_else
@@ -42,6 +42,11 @@ CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơ
 _CLAIMS_CARD = re.compile(
     r"(?:(?<!\w)tôi|^|[.!?:,\n])\s*(?:vừa\s+|cũng\s+)?(?:đã|vừa)\s+(?:\w+\s+)?"
     r"(?:lập|tạo|chuẩn bị|cập nhật|đổi|sửa|gửi|hiện)\s+(?:\w+\s+){0,3}?(?:thẻ|đơn|bản nháp)(?!\w)", re.IGNORECASE)
+# "Anh/chị xem lại đơn nghỉ... rồi bấm xác nhận nếu đúng" mà không có thẻ nào để bấm.
+_ASKS_TO_CONFIRM = re.compile(
+    r"(?:(?<=[.!?:,\n])|^)\s*(?:anh/chị\s+)?(?:vui lòng\s+|hãy\s+|giúp\s+)?(?:xem lại|xem|kiểm tra lại|kiểm tra)\s"
+    r"[^.!?\n]*?(?:đơn|thẻ|thông tin|bản nháp)(?!\w)[^.!?\n]*?(?:bấm|nhấn|rồi|và)\s+(?:nút\s+)?xác nhận(?!\w)"
+    r"[^.!?\n]*[.!?]?", re.IGNORECASE)
 NO_CARD_NOTE = (
     "[Hệ thống] Lượt này chưa gọi công cụ nào nên chưa có thẻ mới. Đủ loại phép và ngày nghỉ thì gọi công cụ lập đơn "
     "ngay; thiếu thì hỏi lại. Không nói đã lập thẻ.")
@@ -73,6 +78,10 @@ DAY_OFF_HINT = (
     "Hệ thống đã tra lịch cho khoảng ngày trên: \"{message}\"{whole} Người dùng xin nghỉ, xin nghỉ nửa ngày hay hỏi có "
     "bị trừ phép không thì trả lời ngay theo ý này; không hỏi loại phép, không lập đơn. Hỏi việc khác thì trả lời việc "
     "đó.")
+# Không cho biết thì lúc hỏi lại, mô hình lấy ví dụ một loại công ty không có, như "Nghỉ việc riêng" (HTA-72).
+LEAVE_TYPE_HINT = (
+    "Các loại phép người dùng đang dùng được: {names}. Họ xin nghỉ mà chưa nêu loại phép thì hỏi lại và liệt kê đúng "
+    "các loại này, không tự chọn, không nêu loại khác.")
 WHOLE_HOLIDAY = " Cả dịp này nghỉ {when}; hỏi nghỉ mấy ngày, từ ngày nào thì trả lời đúng như vậy."
 ERROR_REPLIES = {
     "INVALID_ARGUMENTS": CLARIFY_REPLY,
@@ -122,7 +131,8 @@ class ToolLoop:
         dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
         declarations = self.registry.declarations(self.ctx)
         can_propose = self.registry.can_propose(self.ctx)
-        date_hint = "\n\n".join(filter(None, (dates.prompt_hint(), self._day_off_hint(dates, text))))
+        date_hint = "\n\n".join(filter(None, (
+            self._leave_type_hint() if can_propose else "", dates.prompt_hint(), self._day_off_hint(dates, text))))
         system = build_tools_prompt(self.today, date_hint, declarations=declarations,
                                     can_propose=can_propose, summary=context.summary,
                                     has_history=bool(context.messages))
@@ -142,11 +152,15 @@ class ToolLoop:
                 out["answer"] = CLARIFY_REPLY
                 messages = [{"role": "user", "content": text}]  # bỏ lịch sử thì không còn ghi chú để chép
                 continue
-            if call is None and data is None and can_propose and _CLAIMS_CARD.search(reply["text"]):
+            if call is None and data is None and can_propose and (
+                    _CLAIMS_CARD.search(reply["text"]) or _ASKS_TO_CONFIRM.search(reply["text"])):
                 out["answer"] = NO_CARD_REPLY  # dùng khi lượt sau vẫn nói vậy
                 messages = [*messages, {"role": "assistant", "content": reply["text"]},
                             {"role": "user", "content": NO_CARD_NOTE}]
                 continue
+            if call is None and data is not None and can_propose and _ASKS_TO_CONFIRM.search(reply["text"]):
+                kept = _ASKS_TO_CONFIRM.sub("", reply["text"]).strip()
+                reply = {**reply, "text": f"{kept}\n\n{NO_CARD_REPLY}".strip()}
             if call is None and not _has_status(data):
                 checked = without_status_claims(reply["text"])
                 if checked != reply["text"] and data is None:
@@ -161,7 +175,7 @@ class ToolLoop:
                 out["answer"] = (reply["text"].strip() if call is None else "") or self._raw_answer(data)
                 return out
             try:
-                data = self._call_tool(call, dates, said, out)
+                data = self._call_tool(call, dates, said, out, context)
                 if self.registry.get(out["tool_calls"][-1]["name"]).direct_answer:
                     out["answer"] = data["answer"]  # có thể có họ tên: không đưa vào messages (DEC-16)
                     return out
@@ -210,7 +224,8 @@ class ToolLoop:
         out["token_out"] += reply["token_out"]
         return reply
 
-    def _call_tool(self, call: dict, dates: NormalizedDates, said: list[str], out: dict) -> dict:
+    def _call_tool(self, call: dict, dates: NormalizedDates, said: list[str], out: dict,
+                   context: ChatContext) -> dict:
         name, arguments = call["name"], call["arguments"]
         if (name == MY_REQUESTS and asks_waiting_requests(said[0])
                 and self.registry.can_use(self.ctx, PENDING_APPROVALS)):
@@ -226,7 +241,7 @@ class ToolLoop:
                 raise ToolError("NOT_FOR_SELF", OTHERS_DATA_REPLY)
             if spec.fresh_dates and dates.carried:
                 clean = {key: value for key, value in clean.items() if spec.properties[key].get("format") != "date"}
-            self._check_leave_type(spec, clean, said)
+            self._check_leave_type(spec, clean, _about_this_request(said[0], context, dates))
             question = _date_question(spec, clean, dates)
             if question:
                 raise ToolError("DATES_UNCLEAR", question)
@@ -281,6 +296,13 @@ class ToolLoop:
         message = self._day_off(*span)
         return DAY_OFF_HINT.format(message=message, whole=self._whole_holiday(*span)) if message else ""
 
+    def _leave_type_hint(self) -> str:
+        try:
+            names = [leave_type.name for leave_type in self.ctx.leave.leave_types()]
+        except LeaveCalculatorError:
+            return ""
+        return LEAVE_TYPE_HINT.format(names=", ".join(names)) if names else ""
+
     def _whole_holiday(self, start, end) -> str:
         """Cả dịp nghỉ chứa ngày người dùng nêu. Chỉ biết 30/04 thì câu "30/4 nghỉ đến ngày nào" bị thiếu 03/05."""
         holidays, nearby, periods = holidays_around(self.ctx.leave, start, end)
@@ -329,6 +351,23 @@ def _user_messages(text: str, context: ChatContext) -> list[str]:
     """Các câu của người dùng, mới trước cũ sau."""
     past = [m["content"] for m in context.messages if m["role"] == "user"]
     return [text, *reversed(past)]
+
+
+def _about_this_request(text: str, context: ChatContext, dates: NormalizedDates) -> list[str]:
+    """Các câu của người dùng nói về đơn đang lập, mới trước cũ sau (HTA-72).
+
+    Đơn trước đã gửi hay đã rút thì các câu của nó không tính: "phép năm" lần trước không phải là lựa chọn cho đơn này.
+    Thẻ trước chưa gửi mà người dùng xin một đơn khác, có nêu ngày, thì cũng vậy."""
+    done = REQUEST_DONE
+    if dates.mentions and not dates.carried and asks_for_a_request(text):
+        done = (*done, CARD_READY)
+    said = [text]
+    for message in reversed(context.messages):
+        if message["role"] == "user":
+            said.append(message["content"])
+        elif message["content"].startswith(done):
+            break
+    return said
 
 
 def _elapsed(started: float) -> int:

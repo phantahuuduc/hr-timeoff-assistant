@@ -7,13 +7,17 @@ Không tạo ``hr.leave``. Số ngày và số dư đều hỏi Odoo qua ``ctx.l
 """
 
 from ...domain.holiday_periods import no_working_day_message, not_loaded_message
-from ...domain.leave_request import LeaveCalculatorError, describe_range, match_leave_type, validate_request
+from ...domain.leave_request import (
+    CARD_READY,
+    LeaveCalculatorError,
+    describe_range,
+    match_leave_type,
+    validate_request,
+)
 from ...domain.leave_warnings import build_draft_warnings, own_overlap_message
 from ...ports.drafts import NewDraft
 from ..leave_card import create_leave_action, leave_summary
 from ..tool_registry import tool
-
-DRAFT_REPLY = "Tôi đã lập sẵn đơn nghỉ, anh/chị xem lại giúp rồi bấm xác nhận nếu đúng."
 
 
 @tool(
@@ -86,7 +90,7 @@ def prepare_leave_request(ctx, leave_type_name, date_from, date_to, reason=None)
         number_of_days=duration.number_of_days, reason=reason, warnings=warnings))
     return {
         "draft_id": draft_id,
-        "answer": DRAFT_REPLY,
+        "answer": CARD_READY,
         "pending_action": create_leave_action(draft_id, summary, warnings),
     }
 

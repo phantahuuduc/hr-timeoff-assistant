@@ -111,6 +111,7 @@ CAN_PROPOSE_RULE = (
     "không tự viết nội dung thẻ bằng chữ và không nói đã lập thẻ khi chưa gọi công cụ. "
     "Người dùng muốn nghỉ và đã nêu loại phép, ngày nghỉ thì gọi ngay công cụ lập thẻ, không hỏi lại \"đúng không\" "
     "bằng chữ: thẻ chính là bước xác nhận. Chỉ nêu một ngày thì là nghỉ một ngày. "
+    "Ngày đã qua vẫn lập thẻ như thường, thẻ tự cảnh báo nộp muộn. "
     "Chỉ nêu tên dịp lễ (Tết, Quốc khánh, 30/4) mà không nêu ngày thì tra lịch lễ trước, nói dịp đó được nghỉ sẵn từ "
     "ngày nào đến ngày nào, không cần xin phép, rồi hỏi họ có muốn nghỉ thêm ngày làm việc nào không. "
     "Thẻ luôn đứng tên người đang hỏi: họ nhờ xin nghỉ cho người khác thì không gọi công cụ, nói là chỉ lập được "

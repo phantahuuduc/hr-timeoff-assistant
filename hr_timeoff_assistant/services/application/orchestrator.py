@@ -31,7 +31,7 @@ from ..domain.small_talk import small_talk_reply
 from ..ports.conversation import PastMessage
 from ..ports.knowledge import KnowledgeError
 from ..ports.llm import LlmClient, LlmError
-from .context_builder import ChatContext, build_context
+from .context_builder import MAX_TURNS, ChatContext, build_context
 from .intent_router import (
     BRANCH_KNOWLEDGE,
     BRANCH_REFUSE,
@@ -118,10 +118,10 @@ class Orchestrator:
             except LlmError as exc:
                 exc.branch = name  # để chọn câu dự phòng theo nhánh (HTA-13)
                 raise
-        answers = [p["answer"] for p in parts if p.get("answer")]
+        answers = [p["answer"].replace(ACCOUNT_NOTE, "").strip() for p in parts if p.get("answer")]
         if len(answers) > 1 and answers[-1] == NO_GROUNDING_REPLY:
             answers[-1] = NO_RULE_NOTE
-        if claimed_before and BRANCH_TOOLS in intent.branches:
+        if claimed_before and any(self._shows_own_data(part) for part in parts):
             answers.insert(0, ACCOUNT_NOTE)
         return {
             # Chế độ hỗn hợp (REQ-INT-02): phần số liệu trước, phần quy chế sau, cách một dòng trống.
@@ -135,6 +135,14 @@ class Orchestrator:
             "token_in": sum(p.get("token_in", 0) for p in parts),
             "token_out": sum(p.get("token_out", 0) for p in parts),
         }
+
+    def _shows_own_data(self, part: dict) -> bool:
+        """Câu trả lời có số phép, đơn hay thẻ của tài khoản đang đăng nhập. Lời từ chối, hỏi lại thì không."""
+        if part.get("pending_action"):
+            return True
+        return self.tools is not None and any(
+            not call["error_code"] and (self.tools.is_live(call["name"]) or self.tools.is_private(call["name"]))
+            for call in part.get("tool_calls", []))
 
     def _other_identity(self) -> dict:
         """Dừng trước khi gọi mô hình: không nhánh nào được trả lời theo một danh tính không phải của tài khoản."""
@@ -163,16 +171,19 @@ class Orchestrator:
 
 
 def _without_false_claims(past: Iterable[PastMessage], people: People) -> tuple[list[PastMessage], bool]:
-    """Bỏ các lượt người dùng tự xưng là người khác, kèm câu trả lời của lượt đó, và cho biết có lượt nào như vậy không.
+    """Bỏ các lượt người dùng tự xưng là người khác, kèm câu trả lời của lượt đó, và cho biết vừa có lượt nào như vậy
+    không, trong ``MAX_TURNS`` lượt gần nhất.
 
     Còn để trong lịch sử thì mô hình tiếp tục gọi họ bằng tên đó, và "tạo đơn đi" ở câu sau lại thành đơn của
     người kia."""
-    kept, false_turn, found = [], False, False
+    kept, false_turn, since = [], False, MAX_TURNS
     for message in past:
         if message.role == "user":
             false_turn = claims_another_identity(message.text, people)
-            found = found or false_turn
+            since = 0 if false_turn else since + 1
             message = replace(message, text=people.own_name_as_self(message.text))
+        elif ACCOUNT_NOTE in message.text:  # còn trong lịch sử thì mô hình chép lại, người dùng thấy hai lần
+            message = replace(message, text=message.text.replace(ACCOUNT_NOTE, "").strip())
         if not false_turn:
             kept.append(message)
-    return kept, found
+    return kept, since < MAX_TURNS

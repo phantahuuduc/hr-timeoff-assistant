@@ -15,7 +15,7 @@ from ..application.context_builder import ChatContext
 from ..application.tool_loop import ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..domain.leave_request import LeaveCalculatorError
-from ..domain.leave_type_mention import leave_type_was_said
+from ..domain.leave_type_mention import asks_for_a_request, leave_type_was_said
 from ..ports.leave import LeaveTypeInfo
 from .fakes import FakeEnv, FakeLeave, fake_context
 
@@ -75,6 +75,16 @@ class TestLeaveTypeWasSaid(unittest.TestCase):
             with self.subTest(asked):
                 self.assertTrue(leave_type_was_said("Phép năm", [request, asked]))
         self.assertTrue(leave_type_was_said("Phép năm", ["Tôi còn mấy ngày phép năm, đủ thì xin nghỉ 11/01"]))
+
+    def test_a_new_request_or_a_change(self):  # HTA-72
+        for text in ("Cho tôi xin nghỉ ngày 13/01 vì việc gia đình", "Tạo đơn nghỉ 13/01", "tôi muốn nghỉ ngày 13/01",
+                     "dang ky nghi 13/01"):
+            with self.subTest(text):
+                self.assertTrue(asks_for_a_request(text))
+        for text in ("đổi sang 13/01", "kéo dài thêm 1 ngày", "à không, cho tôi nghỉ 13/01", "phép năm", "ngày 13/01",
+                     "cho tôi nghỉ thêm ngày 13/01", "Tôi còn mấy ngày phép?"):
+            with self.subTest(text):
+                self.assertFalse(asks_for_a_request(text))
 
     def test_a_reason_is_not_a_new_choice(self):
         self.assertTrue(leave_type_was_said("Nghỉ phép năm", ["lý do con ốm", "ngày mai", "phép năm"]))
