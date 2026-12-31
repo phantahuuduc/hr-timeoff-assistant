@@ -94,7 +94,7 @@ Dùng phiên mới (nút mũi tên tròn trên khung chat) sau tình huống t�
 | Vì sao không cho AI duyệt đơn? | Duyệt là quyết định quản trị, phải có người chịu trách nhiệm. AI có thể sai, nên nhóm không viết công cụ duyệt | Đức |
 | Làm sao biết AI không bịa? | Dưới ngưỡng tương đồng thì từ chối; câu trả lời phải có nguồn. Đã thử 20 câu không có căn cứ, từ chối đúng cả 20 | Khiêm |
 | Dữ liệu nhân sự có bị gửi ra ngoài không? | Họ tên, căn cước, lương, tài khoản bị lọc trước khi gọi mô hình. Vector tạo ngay trong Docker | Đô |
-| Kiểm thử thế nào khi AI trả lời mỗi lần một khác? | Test tự động dùng mô hình giả; chất lượng thật đo riêng bằng bộ câu hỏi có đáp án | Hiếu |
+| Kiểm thử thế nào khi AI trả lời mỗi lần một khác? | Test tự động dùng mô hình giả; chất lượng thật đo riêng bằng bộ câu hỏi có đáp án | Đức |
 | Cài ở máy khác ra sao? | Docker Compose dựng bốn dịch vụ; CI cài lại từ đầu trên mỗi PR | Tín |
 
 ## 9. Lịch sử phiên bản

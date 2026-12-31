@@ -5,7 +5,7 @@
 | Nhóm | Hi5 |
 | Chủ sở hữu | Đức — vùng 01, Điều phối & tiến độ (ticket HTA-55) |
 | Người soạn | Đô — vùng 03, Kiến trúc |
-| Phiên bản | 1.1 — 22/12/2026 |
+| Phiên bản | 1.2 — 31/12/2026 |
 | Áp dụng cho | Cả 5 thành viên và công cụ AI mà thành viên dùng |
 | Liên quan | `AGENTS.md` mục 8 và 9, `docs/testing/Testing_Strategy.md`, yêu cầu của mentor sau buổi 6 |
 | Trạng thái | **Chờ cả 5 thành viên xác nhận** (mục 13) |
@@ -137,15 +137,15 @@ Lệnh gốc, khi muốn chạy tay từng phần:
 
 ## 6. Ai làm gì trong quy trình
 
-| Việc | Người làm ticket | Đức (01) | Khiêm (02) | Đô (03) | Hiếu (04) | Tín (05) |
-|---|---|---|---|---|---|---|
-| Tạo ticket, Acceptance Criteria | | **Chịu trách nhiệm** | Góp ý nghiệp vụ | Góp ý kỹ thuật | Góp ý cách kiểm thử | |
-| Làm bước 1–7 | **Thực hiện** | | | | | |
-| Review nghiệp vụ, câu chữ | | | **Review** khi PR đổi SRS hay luật nghiệp vụ | | | |
-| Review kiến trúc | | | | **Review** khi PR chạm `models/`, `services/`, `controllers/`, SDS | | |
-| Review test | | | | | **Review** khi PR thêm hay sửa test | |
-| CI, Docker, cài đặt | | | | | | **Hỗ trợ** khi CI đỏ do môi trường |
-| Merge, đóng ticket | | **Merge** | | | | |
+| Việc | Người làm ticket | Đức (01, kiêm 04) | Khiêm (02) | Đô (03) | Tín (05) |
+|---|---|---|---|---|---|
+| Tạo ticket, Acceptance Criteria |  | **Chịu trách nhiệm**; góp ý cách kiểm thử | Góp ý nghiệp vụ | Góp ý kỹ thuật |  |
+| Làm bước 1–7 | **Thực hiện** |  |  |  |  |
+| Review nghiệp vụ, câu chữ |  |  | **Review** khi PR đổi SRS hay luật nghiệp vụ |  |  |
+| Review kiến trúc |  |  |  | **Review** khi PR chạm `models/`, `services/`, `controllers/`, SDS |  |
+| Review test |  | **Review** khi PR thêm hay sửa test |  |  |  |
+| CI, Docker, cài đặt |  |  |  |  | **Hỗ trợ** khi CI đỏ do môi trường |
+| Merge, đóng ticket |  | **Merge** |  |  |  |
 
 Một PR cần ít nhất một người review ngoài người làm. PR chạm vùng nào thì gắn chủ vùng đó làm reviewer.
 
@@ -255,14 +255,13 @@ Phát hiện trong lúc làm, được báo cho người liên quan:
 
 ## 13. Xác nhận của nhóm
 
-Theo HTA-55, quy trình chỉ có hiệu lực khi cả 5 thành viên đọc và đồng ý. Mỗi người duyệt PR hoặc trả lời trong nhóm chat, sau đó Đức điền ngày vào bảng.
+Theo HTA-55, quy trình chỉ có hiệu lực khi cả bốn thành viên đọc và đồng ý. Mỗi người duyệt PR hoặc trả lời trong nhóm chat, sau đó Đức điền ngày vào bảng.
 
 | Thành viên | Vùng | Đã đọc và đồng ý |
 |---|---|---|
-| Đức | 01 — Điều phối & tiến độ | |
+| Đức | 01 — Điều phối & tiến độ, kiêm 04 — Chất lượng & kiểm thử | |
 | Khiêm | 02 — Nghiệp vụ & sản phẩm | |
 | Đô | 03 — Kiến trúc | 21/12/2026 |
-| Hiếu | 04 — Chất lượng & kiểm thử | |
 | Tín | 05 — Module & triển khai | |
 
 **Lịch sử thay đổi**
@@ -271,3 +270,4 @@ Theo HTA-55, quy trình chỉ có hiệu lực khi cả 5 thành viên đọc v�
 |---|---|---|---|
 | 1.0 | 21/12/2026 | Đô | Bản đầu, dựa trên 9 bước ở `AGENTS.md` 9.2 (Đức viết) |
 | 1.1 | 22/12/2026 | Đức | HTA-60, góp ý mentor 22/12: quy ước thông điệp commit cho commit thường, commit gộp `main`, commit merge PR, kèm ví dụ đúng sai và hook kiểm tra (4.2); script `tools/run_tests.py` để ai cũng chạy được test trên máy mình (5); thêm ba tình huống vào mục 8 và checklist |
+| 1.2 | 31/12/2026 | Đức | Hiếu nghỉ, Đức kiêm vùng 04: bảng ai làm gì và bảng xác nhận còn bốn người |

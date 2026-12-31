@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.46 |
+| Phiên bản hiện hành | 1.47 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -17,7 +17,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | Nền tảng | Odoo Community 19.0, Python 3.12 (ảnh Docker; Odoo 19 hỗ trợ 3.10–3.14), PostgreSQL 16 |
 | Kho mã nguồn | github.com/phantahuuduc/hr-timeoff-assistant |
 | Đơn vị thực hiện | Nhóm Hi5 — Chuyên đề Python, Kiến Vua × ITC |
-| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Hiếu (04) · Tín (05) |
+| Thành viên | Đức (trưởng nhóm, vùng 01) · Khiêm (02) · Đô (03) · Tín (05). Hiếu (04) tham gia tới 12/2026, Đức kiêm vùng 04 |
 | Tác giả | Đô (vùng 03) |
 | Người đóng góp | Khiêm (vùng 02), Đức (vùng 01), Tín (vùng 05) |
 | Reviewer nội bộ | Đức (vùng 01), Khiêm (vùng 02) |
@@ -2441,4 +2441,5 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.43 | 30/12/2026 | Đô (vùng 03) | HTA-72, hỏi liền một phiên: loại phép của đơn đã xong không dùng lại cho đơn sau, chặn câu mời xác nhận khi không có thẻ, dòng nhắc sau khi tự xưng tên người khác chỉ hiện một lần và đúng chỗ, ngày đã qua vẫn lập thẻ, câu hỏi lại nêu đúng danh sách loại phép (5.4.3). |
 | 1.44 | 31/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời quy chế không để lộ nhãn "NGỮ CẢNH", câu hỏi nhiều ý thì trả lời ý có căn cứ (5.3.2); nhờ duyệt hay từ chối đơn thì trả lời bằng Python, không gọi mô hình (5.4.3). |
 | 1.45 | 31/12/2026 | Đô (vùng 03) | HTA-72, hỏi tự do: bộ phân loại trả thêm câu viết lại có dấu và đủ ý, câu gõ không dấu được phân loại lại (5.2), phần chữ đem tìm trong quy chế (5.3.2), `get_leave_balance` nhận `on_date` để trả lời số phép năm sau (5.4.2), bỏ yêu cầu khi thẻ chưa bấm (5.4.3). |
-| 1.46 | 31/12/2026 | Đô (vùng 03) | Theo góp ý của mentor sau demo 31/12: bản quy chế nào đang áp dụng (2.5, 3.3.3, DEC-21), dấu vết đơn đã rút và `get_team_leave_requests` (3.3.9, 5.4.2, DEC-22), trợ lý theo cấu hình mới nhất và ngày bắt buộc đi làm (3.3.10, DEC-23), sửa đơn vừa soạn (5.6), nhật ký viết cho người làm nhân sự (6.5). |
+| 1.46 | 31/12/2026 | Đức (vùng 01) | Cập nhật thành viên: Đức kiêm vùng 04. Không đổi thiết kế. |
+| 1.47 | 31/12/2026 | Đô (vùng 03) | Theo góp ý của mentor sau demo 31/12: bản quy chế nào đang áp dụng (2.5, 3.3.3, DEC-21), dấu vết đơn đã rút và `get_team_leave_requests` (3.3.9, 5.4.2, DEC-22), trợ lý theo cấu hình mới nhất và ngày bắt buộc đi làm (3.3.10, DEC-23), sửa đơn vừa soạn (5.6), nhật ký viết cho người làm nhân sự (6.5). |
