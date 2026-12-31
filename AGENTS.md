@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.29 — 31/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.30 — 31/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -270,7 +270,7 @@ Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 372 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 373 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -283,7 +283,7 @@ Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests
 | Chỉ chặn tự xưng là người khác | `hta_identity` | 3 |
 | Chỉ sổ công cụ và vòng gọi | `hta_tools` | 7 |
 | Chỉ cổng số dư phép | `hta_leave_port` | 1 |
-| Chỉ công cụ tra số dư phép | `hta_leave_balance` | 5 |
+| Chỉ công cụ tra số dư phép | `hta_leave_balance` | 6 |
 | Chỉ công cụ tra loại phép và ngày lễ | `hta_info_tools` | 10 |
 | Chỉ nạp ngày lễ Việt Nam và chặn đơn vào ngày lễ | `hta_vn_holidays` | 20 |
 | Chỉ kiểm tra trùng lịch | `hta_leave_conflict` | 11 |
@@ -414,3 +414,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.27 | 30/12/2026 | Đô (vùng 03) | HTA-72: `hta_info_tools` thành 10 ca, tổng 370 ca (9.4). |
 | 2.28 | 30/12/2026 | Đô (vùng 03) | HTA-65: `hta_vn_holidays` thành 20 ca, tổng 371 ca (9.4). |
 | 2.29 | 31/12/2026 | Đức (vùng 01) | Hiếu nghỉ, Đức kiêm vùng 04 (8, 10). HTA-72: `hta_leave_balance` thành 5 ca, tổng 372 ca (9.4). |
+| 2.30 | 31/12/2026 | Hiếu (vùng 04) | HTA-84: bổ sung ca đối chiếu 30 trường hợp số dư phép với màn hình Time Off, `hta_leave_balance` thành 6 ca, tổng 373 ca (9.4). |
