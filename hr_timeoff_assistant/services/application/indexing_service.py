@@ -76,7 +76,7 @@ def explain(exc: Exception) -> str:
                 "nếu dùng OpenAI thì cần khóa ở trang cài đặt hoặc biến OPENAI_API_KEY.")
     if isinstance(exc, EmbeddingUnavailable):
         return ("Dịch vụ embedding chưa sẵn sàng. Lần chạy đầu tiên cần vài phút để tải mô hình; "
-                "anh/chị đợi rồi bấm Lập chỉ mục lại. Vẫn lỗi thì liên hệ quản trị viên.")
+                "anh/chị đợi rồi bấm Áp dụng ngay. Vẫn lỗi thì liên hệ quản trị viên.")
     if isinstance(exc, LlmAuthError):
         return "OpenAI từ chối khóa đang dùng, có thể khóa sai hoặc hết số dư. Vui lòng liên hệ quản trị viên."
     if isinstance(exc, LlmRateLimited):

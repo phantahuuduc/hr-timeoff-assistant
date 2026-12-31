@@ -140,6 +140,7 @@
                             <t t-esc="citation.title"/>
                         </a>
                         <t t-else="" t-esc="citation.title"/>
+                        <t t-if="citation.effective_date"> (hiệu lực từ <t t-esc="this.formatDay(citation.effective_date)"/>)</t>
                         <t t-if="citation.section_title"> — <t t-esc="citation.section_title"/></t>
                         <t t-if="citation.page">, trang <t t-esc="citation.page"/></t>
                     </li>

@@ -22,6 +22,17 @@ class PolicySource:
     title: str
     category: str
     effective_date: str  # YYYY-MM-DD
+    version: str = ""
+
+
+@dataclass(frozen=True)
+class PolicyShelf:
+    """Các bản quy chế trợ lý được dùng lúc này, tên và ngày lấy thẳng từ Odoo (DEC-21).
+
+    Kho vector giữ tên và ngày của lúc lập chỉ mục, nhân sự sửa sau đó thì kho không biết."""
+
+    in_force: tuple[PolicySource, ...] = ()
+    upcoming: tuple[PolicySource, ...] = ()  # đã đọc xong, chờ tới ngày hiệu lực; sớm trước
 
 
 @dataclass(frozen=True)

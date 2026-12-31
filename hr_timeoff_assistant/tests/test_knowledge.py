@@ -71,13 +71,13 @@ class TestKnowledge(AssistantCase):
     def new_document(self, category="leave", raw=None, **values):
         attachment = self.env["ir.attachment"].create({"name": "quy_che.docx", "raw": raw or docx_bytes()})
         return self.env["hr.timeoff.assistant.document"].create({
-            "name": "Quy chế nghỉ phép 2027", "category": category, "effective_date": "2027-01-01",
+            "name": "Quy chế nghỉ phép 2027", "category": category, "effective_date": "2026-01-01",
             "attachment_id": attachment.id, **values})
 
     def search(self, text, documents, k=5):
         return self.index.search(self.llm.embed([text])[0], documents.ids, k)
 
-    # --- nút Lập chỉ mục ------------------------------------------------------
+    # --- nút Áp dụng ngay ------------------------------------------------------
 
     def test_hr_officer_indexes_a_real_word_file(self):
         document = self.new_document().with_user(self.user_hr)
@@ -92,7 +92,7 @@ class TestKnowledge(AssistantCase):
         best = self.search(f"{first.section_title}\n{first.content}", document)[0]
         self.assertAlmostEqual(best.score, 1.0, places=3)
         self.assertEqual((best.item.vector_id, best.item.source), (first.vector_id, PolicySource(
-            document.id, "Quy chế nghỉ phép 2027", "leave", "2027-01-01")))
+            document.id, "Quy chế nghỉ phép 2027", "leave", "2026-01-01")))
         self.assertTrue(best.item.text.startswith("Điều 5. Nghỉ việc riêng\n"))
 
     def test_system_admin_without_hr_role_can_index(self):
@@ -147,14 +147,13 @@ class TestKnowledge(AssistantCase):
         self.assertEqual(self.search("nghỉ ốm", document, k=100), [])
 
     def test_failed_reindex_keeps_the_document_in_use(self):
-        """OpenAI lỗi tạm thời hoặc tệp mới hỏng: trợ lý không được mất tài liệu đang dùng."""
+        """Đọc lại đúng tệp cũ mà dịch vụ lỗi tạm thời hoặc tệp hỏng: trợ lý không được mất tài liệu đang dùng."""
         document = self.new_document()
         document.action_index()
         chunks, indexed_at = document.chunk_ids, document.indexed_at
-        broken = self.env["ir.attachment"].create({"name": "hong.docx", "raw": docx_bytes()})
         for number, (reason, fail) in enumerate((
             ("Không tạo được embedding", lambda: setattr(self.llm, "fail_with", LlmBadResponse("hỏng"))),
-            ("DOCX", lambda: (document.write({"attachment_id": broken.id}), broken.write({"raw": b"PK hong"}))),
+            ("DOCX", lambda: document.attachment_id.write({"raw": b"PK hong"})),
         ), 1):
             with self.subTest(reason), mute_logger(MODEL_LOG):
                 fail()
@@ -189,7 +188,7 @@ class TestKnowledge(AssistantCase):
     def test_error_after_the_vectors_are_stored_rolls_everything_back(self):
         old, new = self.new_document(), self.new_document(version="2.0")
         old.action_index()
-        with patch.object(type(new), "deactivate_previous", side_effect=RuntimeError("chi tiết nội bộ")), \
+        with patch.object(type(new), "_retire_superseded", side_effect=RuntimeError("chi tiết nội bộ")), \
                 mute_logger(MODEL_LOG):
             new.action_index()
         self.assertEqual((new.state, new.chunk_count, old.active, old.chunk_count), ("failed", 0, True, 2))
