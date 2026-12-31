@@ -137,4 +137,4 @@ class TestAssistantModels(AssistantCase):
         for kind in kinds:
             log = self.Log.create({"user_id": self.user_a.id, "kind": kind, "operation": "x"})
             self.assertTrue(log.success)
-            self.assertEqual(log.display_name, "x")
+            self.assertEqual((log.operation, log.display_name), ("x", "Việc khác"))
