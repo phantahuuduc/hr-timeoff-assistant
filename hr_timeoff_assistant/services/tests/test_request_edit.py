@@ -11,7 +11,7 @@ from datetime import date
 
 from ..adapters.fake_llm import FakeLlmClient
 from ..application.chat_service import ChatService
-from ..application.orchestrator import Orchestrator
+from ..application.orchestrator import CARD_CANCELLED_REPLY, Orchestrator
 from ..application.tool_loop import ToolLoop
 from ..application.tool_registry import ToolRegistry
 from ..domain.date_normalizer import continue_dates, normalize_dates
@@ -209,12 +209,30 @@ class TestDemoConversation(ConversationCase):
         self.say("giảm 1 ngày")
         self.store.add_notice(self.cid, CANCELLED)
         ran = len(self.ran)
-        for text in ("đúng", "đúng rồi", "để tôi nghĩ thêm đã", "thôi không nghỉ nữa"):
+        for text in ("để tôi nghĩ thêm đã", "thôi không nghỉ nữa"):
             with self.subTest(text):
                 self.assertIsNone(self.say(text, "Vâng.")["pending_action"])
         self.assertEqual(len(self.ran), ran)
         self.say("bớt thêm 1 ngày nữa")  # vẫn nhớ khoảng đã sửa
         self.assertEqual(self.last_range(), ("04", "06"))
+
+    def test_yes_after_cancelling(self):
+        """Vừa bấm Hủy mà nhắn "đúng": hỏi có lập lại không, đáp "ừ" thì hiện thẻ, không gọi mô hình."""
+        for yes in ("ừ", "có", "đúng rồi", "ok bạn"):
+            with self.subTest(yes):
+                self.setUp()
+                self.first_card()
+                asked = self.say("đúng")
+                self.assertEqual((asked["answer"], asked["pending_action"]), (CARD_CANCELLED_REPLY, None))
+                self.assertIsNotNone(self.say(yes)["pending_action"])
+                self.assertEqual(self.last_range(), ("04", "08"))
+
+    def test_yes_to_an_offer_about_other_days(self):
+        self.first_card()
+        ran = len(self.ran)
+        self.say("còn tuần sau nữa thì sao", "Tôi lập lại thẻ đơn từ 18/01/2027 đến 22/01/2027 cho anh/chị nhé?")
+        self.say("đúng", "Anh/chị nghỉ loại phép nào?")
+        self.assertEqual(len(self.ran), ran)
 
     def test_a_question_is_not_a_request(self):
         self.first_card()

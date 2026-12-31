@@ -27,6 +27,7 @@ from ..domain.log_masking import MASK, is_loggable
 from ..domain.partial_day import asks_for_partial_day
 from ..domain.people_mention import People, asks_about_someone_else
 from ..domain.request_edit import (
+    accepts_a_new_card,
     asks_to_redo,
     confirmed_range,
     disagrees,
@@ -235,7 +236,7 @@ class ToolLoop:
         """Tham số lập đơn khi câu chỉ sửa hoặc lập lại đơn gần nhất: "tạo lại đơn vừa hủy, giảm bớt 1 ngày", "bỏ ngày
         cuối". Loại phép và ngày đều đã biết nên không cần mô hình; mô hình tự cộng trừ ngày thì hay lệch với ngày
         Python tính, trợ lý hỏi lại và mắc kẹt ở câu hỏi đó. None: đi đường bình thường."""
-        redo = asks_to_redo(text)
+        redo = asks_to_redo(text) or self._accepts_a_new_card(text, context)
         dates = self._dates(text, context)
         # ``carried``: câu này không đụng tới ngày, khoảng đã sửa là của câu trước.
         edited = dates.edited and not dates.carried
@@ -264,6 +265,10 @@ class ToolLoop:
     def confirms_dates(self, text: str, context: ChatContext) -> bool:
         """Câu này chỉ là lời đồng ý với khoảng ngày trợ lý vừa hỏi lại."""
         return confirmed_range(_last_reply(context), text) is not None
+
+    def _accepts_a_new_card(self, text: str, context: ChatContext) -> bool:
+        draft = self.ctx.drafts.last()
+        return draft is not None and accepts_a_new_card(_last_reply(context), text, draft.date_from, draft.date_to)
 
     def _leave_type_now(self, text: str, drafted: str) -> str | None:
         """Loại phép của đơn trước, trừ khi câu này đổi sang loại khác."""

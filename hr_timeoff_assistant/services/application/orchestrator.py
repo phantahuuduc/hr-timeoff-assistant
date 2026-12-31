@@ -27,7 +27,7 @@ from typing import Callable
 
 from ..domain.approval_command import asks_to_decide
 from ..domain.holiday_rule_question import HOLIDAY_RULE_QUESTION, asks_holiday_rule
-from ..domain.leave_request import CARD_READY
+from ..domain.leave_request import CANCELLED, CARD_READY
 from ..domain.leave_type_mention import asks_for_a_request
 from ..domain.people_mention import People, claims_another_identity
 from ..domain.question_text import (
@@ -37,6 +37,7 @@ from ..domain.question_text import (
     is_unaccented,
     with_accents,
 )
+from ..domain.request_edit import agrees
 from ..domain.small_talk import drops_the_request, small_talk_reply
 from ..domain.two_part_question import (
     APPROVER_RULE_QUESTION,
@@ -88,6 +89,11 @@ ACCOUNT_NOTE = "Thông tin dưới đây là của tài khoản đang đăng nh�
 CARD_NOT_SENT_REPLY = (
     "Vâng. Đơn trên thẻ chưa được gửi nên chưa trừ phép. Anh/chị bấm Hủy trên thẻ, hoặc cứ bỏ qua thẻ đó cũng được.")
 
+# Vừa bấm Hủy mà nhắn "đúng", "ok": mô hình hay bảo bấm xác nhận trên thẻ đã hủy (HTA-72).
+CARD_CANCELLED_REPLY = (
+    "Thẻ đó đã hủy nên chưa có đơn nào được gửi. Anh/chị có muốn tôi lập lại đơn đó không? Muốn đổi ngày thì anh/chị "
+    "nhắn ngày mới giúp tôi.")
+
 # Một nhánh nhận câu hỏi, kết quả phân loại và bối cảnh các lượt trước; trả dict có ít nhất khóa "answer".
 Branch = Callable[[str, IntentResult, ChatContext], dict]
 
@@ -127,8 +133,13 @@ class Orchestrator:
         if greeting:
             return {"answer": greeting, "citations": [], "pending_action": None, "intent": "out_of_scope",
                     "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
+        about_card = None
         if drops_the_request(text) and _card_is_waiting(past):
-            return {"answer": CARD_NOT_SENT_REPLY, "citations": [], "pending_action": None, "intent": "data_action",
+            about_card = CARD_NOT_SENT_REPLY
+        elif agrees(text) and past and past[-1].text == CANCELLED:
+            about_card = CARD_CANCELLED_REPLY
+        if about_card:
+            return {"answer": about_card, "citations": [], "pending_action": None, "intent": "data_action",
                     "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
         # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
         context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name),

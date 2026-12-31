@@ -51,6 +51,8 @@ _CHANGES = re.compile(
     r"|tru|chi|xuong|lai|nham|thoi)\b")
 _ASKS = re.compile(
     r"\b(?:may|bao nhieu|the nao|ra sao|tai sao|vi sao|khi nao|duoc khong|duoc ko|dung khong|con lai)\b")
+_OFFERS_AGAIN = re.compile(r"\b(?:lap|tao|lam|soan|hien) lai (?:\w+ ){0,3}?(?:don|the)\b")
+_YES_PLEASE = re.compile(r"(?:da |vang )?co(?: (?:a|nhe|nha|em|ban|chu|di))*")
 _YES = re.compile(
     r"(?:(?:u|uh|um|uhm|vang|da|dung|dung roi|dung vay|dung the|chinh xac|phai|phai roi|ok|oke|okie|okay|oki|duoc"
     r"|chuan|yes|dong y|chot|xac nhan|chuan roi|dung do)(?: (?:roi|vay|a|nhe|nha|em|ban|day|luon|di|ay|do))*(?: |$))+"
@@ -81,6 +83,15 @@ def disagrees(text: str) -> bool:
 def asks_to_redo(text: str) -> bool:
     """"Tạo lại đơn vừa hủy", "làm lại đơn đó"."""
     return bool(_REDO.search(plain_text(text)))
+
+
+def accepts_a_new_card(last_reply: str, text: str, start: date, end: date) -> bool:
+    """Trợ lý vừa ngỏ ý lập lại đơn ``start`` đến ``end`` và người dùng đáp "đúng", "ừ", "có"."""
+    if not _OFFERS_AGAIN.search(plain_text(last_reply)):
+        return False
+    if any(_dmy(found) not in (start, end) for found in re.findall(r"\d\d/\d\d/\d{4}", last_reply)):
+        return False  # đang nói về đơn khác
+    return agrees(text) or bool(_YES_PLEASE.fullmatch(plain_text(text)))
 
 
 def wants_a_change(text: str) -> bool:
