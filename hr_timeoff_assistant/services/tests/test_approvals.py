@@ -71,7 +71,7 @@ class TestPermissionAndPrivacy(unittest.TestCase):
                 test.logged.append((args, kwargs))
 
         self.llm = FakeLlmClient(replies=replies)
-        return ToolLoop(self.llm, registry, ctx, Log()).run("Duyệt đơn giúp tôi")
+        return ToolLoop(self.llm, registry, ctx, Log()).run("Có đơn nào đang chờ tôi duyệt không?")
 
     def test_only_managers_are_offered_the_tool(self):
         def names(ctx):

@@ -10,6 +10,7 @@ và hàm ``allowed_document_ids`` do ``bootstrap.py`` truyền vào.
 
 from __future__ import annotations
 
+import re
 from typing import Callable, Iterable
 
 from ..ports.knowledge import KnowledgeHit, KnowledgeIndex
@@ -34,9 +35,18 @@ RAG_SYSTEM_PROMPT = (
     "Trả lời bằng tiếng Việt ngắn gọn (tối đa 150 từ), dùng gạch đầu dòng khi liệt kê điều kiện, "
     "không mở đầu xã giao và không nhắc lại câu hỏi. "
     "Khi nêu quy định, ghi rõ số thứ tự nguồn dạng [1], [2]. "
-    "Nếu NGỮ CẢNH không đủ căn cứ, chỉ trả lời đúng câu: CHUA_CO_CAN_CU"
+    "Gọi nguồn là \"quy chế\", không viết chữ NGỮ CẢNH trong câu trả lời. "
+    "Nếu NGỮ CẢNH không quy định đúng trường hợp được hỏi, chỉ trả lời đúng câu: CHUA_CO_CAN_CU, không thêm chữ nào và "
+    "không kể quy định gần giống. "
+    "Riêng câu hỏi có từ hai ý mà NGỮ CẢNH trả lời được ít nhất một ý thì trả lời ý đó, "
+    "ý còn lại nói là quy chế không nêu."
 )
 _NO_GROUNDING_SENTINEL = "CHUA_CO_CAN_CU"
+# Mô hình chép nhãn của lời dặn: "NGỮ CẢNH không nêu có lương hay không" (HTA-72).
+_CONTEXT_LABEL = re.compile(
+    r"(?:quy chế (?:trong|ở) )?(?:(?:phần|nội dung|đoạn) )?ngữ cảnh"
+    r"(?: (?:được cung cấp|đã cung cấp|đã cho|hiện có|ở trên|dưới đây))?(?: (?:của )?quy chế)?(?!\w)", re.IGNORECASE)
+_STARTS_SENTENCE = re.compile(r"(?:^|[.!?:]\s+|\n)[\s*•-]*$")
 
 
 def _format_citation(hit: KnowledgeHit) -> dict:
@@ -64,6 +74,13 @@ def _build_context(hits: list[KnowledgeHit]) -> str:
             source_label = f"{source_label} (trang {hit.item.page})"
         parts.append(f"[{idx}] {source_label}\n{hit.item.text}")
     return "\n\n".join(parts)
+
+
+def _without_context_label(answer: str) -> str:
+    """Đổi nhãn "NGỮ CẢNH" của lời dặn thành "quy chế": người dùng không biết ngữ cảnh là gì."""
+    def replace(match: re.Match) -> str:
+        return "Quy chế" if _STARTS_SENTENCE.search(answer[:match.start()]) else "quy chế"
+    return _CONTEXT_LABEL.sub(replace, answer)
 
 
 class RagService:
@@ -122,7 +139,7 @@ class RagService:
             }
 
         return {
-            "answer": answer_text,
+            "answer": _without_context_label(answer_text),
             "citations": citations,
             "token_in": reply.get("token_in", 0),
             "token_out": reply.get("token_out", 0),
