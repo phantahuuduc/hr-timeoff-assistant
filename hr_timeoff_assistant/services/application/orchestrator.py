@@ -137,7 +137,8 @@ class Orchestrator:
             # Mô hình hay xếp câu này sang nhánh tra lịch, nên trả lời đúng mà không có nguồn (BR-04, HTA-72).
             # Hỏi quy chế bằng một câu chuẩn: câu gõ không dấu tìm không ra Điều 8.
             intent, text = IntentResult("policy_query", 1.0, False, 0), HOLIDAY_RULE_QUESTION
-        elif self.tools is not None and self.tools.available() and asks_to_decide(text):
+        elif self.tools is not None and self.tools.available() and (
+                asks_to_decide(text) or self.tools.asks_about_team(text)):
             intent = IntentResult("data_action", 1.0, False, 0)  # ToolLoop trả lời, không gọi mô hình (HTA-72)
         else:
             intent = self.router.classify(text, context)

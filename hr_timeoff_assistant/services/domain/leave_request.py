@@ -59,6 +59,7 @@ LEAVE_STATE_LABELS = {
     "validate": "đã duyệt",
     "refuse": "bị từ chối",
     "cancel": "đã hủy",
+    "withdrawn": "đã rút",  # Odoo xóa đơn khi rút; dấu vết ở hr.timeoff.assistant.withdrawal (DEC-22)
 }
 
 

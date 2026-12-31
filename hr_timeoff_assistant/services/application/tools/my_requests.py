@@ -21,7 +21,8 @@ STATE_FILTERS = {
     "cancelled": ("cancel",),
 }
 FILTER_LABELS = {
-    "waiting": "đang chờ duyệt", "approved": "đã duyệt", "refused": "bị từ chối", "cancelled": "đã hủy"}
+    "waiting": "đang chờ duyệt", "approved": "đã duyệt", "refused": "bị từ chối",
+    "cancelled": "đã hủy hoặc đã rút"}
 
 
 @tool(
@@ -36,7 +37,8 @@ FILTER_LABELS = {
         "type": "object",
         "properties": {
             "state": {"type": "string", "enum": list(STATE_FILTERS), "description": (
-                "waiting: đang chờ duyệt; approved: đã duyệt; refused: bị từ chối; cancelled: đã hủy.")},
+                "waiting: đang chờ duyệt; approved: đã duyệt; refused: bị từ chối; "
+                "cancelled: đã hủy hoặc đã rút.")},
             "date_from": {"type": "string", "format": "date", "description": "Ngày đầu khoảng cần xem, YYYY-MM-DD."},
             "date_to": {"type": "string", "format": "date", "description": "Ngày cuối khoảng cần xem, YYYY-MM-DD."},
         },
@@ -71,7 +73,9 @@ def _answer(requests, has_more, state, start, end) -> str:
     head = f"{MAX_REQUESTS} đơn nghỉ gần nhất của anh/chị" if has_more else f"Anh/chị có {len(requests)} đơn nghỉ"
     lines = [f"{head}{asked}:"]
     for request in requests:
-        lines += [f"- {_describe(request)}", f"  [Mở đơn]({request.url})"]
+        lines.append(f"- {_describe(request)}")
+        if request.url:  # đơn đã rút thì Odoo đã xóa, không còn gì để mở
+            lines.append(f"  [Mở đơn]({request.url})")
     if has_more:
         lines.append(f"Còn đơn cũ hơn. {LIST_LINK}")
     return "\n".join(lines)

@@ -154,13 +154,18 @@ class FakeLeave(LeavePort):
 
 
 class FakeApprovals(ApprovalPort):
-    def __init__(self, approvals=(), summaries=None):
+    def __init__(self, approvals=(), summaries=None, team=()):
         self._approvals = list(approvals)
+        self._team = list(team)
         self._summaries = dict(summaries or {})
         self.posted = {}
 
     def pending(self):
         return self._approvals
+
+    def team_requests(self, state, date_from, date_to, limit):
+        self.asked = (state, date_from, date_to, limit)
+        return self._team[:limit]
 
     def summary(self, leave_id, *, as_of=None):
         if leave_id in self._summaries:

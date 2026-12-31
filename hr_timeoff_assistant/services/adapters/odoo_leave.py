@@ -258,7 +258,16 @@ class OdooLeave(LeavePort):
         if date_to:
             domain.append(("request_date_from", "<=", date_to))
         leaves = self.env["hr.leave"].search(domain, order="request_date_from desc, id desc", limit=limit)
-        return [self._record(leave) for leave in leaves]
+        found = [self._record(leave) for leave in leaves]
+        if "cancel" in states:  # đơn đang chờ mà rút thì Odoo đã xóa, chỉ còn dấu vết (DEC-22)
+            traces = self.env["hr.timeoff.assistant.withdrawal"].search(
+                [leaf for leaf in domain if leaf[0] != "state"], order="request_date_from desc, id desc", limit=limit)
+            found += [LeaveRecord(
+                id=trace.leave_ref, leave_type=trace.holiday_status_id.name, date_from=trace.request_date_from,
+                date_to=trace.request_date_to, number_of_days=trace.number_of_days, state="withdrawn", url="",
+            ) for trace in traces]
+            found = sorted(found, key=lambda record: record.date_from, reverse=True)[:limit]
+        return found
 
     def my_request(self, leave_id):
         """HTA-25. ``search`` theo nhân viên thay vì ``browse``: đơn của người khác coi như không có."""

@@ -29,6 +29,35 @@
             <field name="groups" eval="[(4, ref('base.group_user'))]"/>
         </record>
 
+        <!-- Đơn đã rút: ai xem được đơn nào thì giống hệt hr.leave (DEC-22). Dòng này do Odoo ghi lúc xóa đơn. -->
+        <record id="rule_withdrawal_own" model="ir.rule">
+            <field name="name">Đơn đã rút: của chính mình</field>
+            <field name="model_id" ref="model_hr_timeoff_assistant_withdrawal"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="rule_withdrawal_responsible" model="ir.rule">
+            <field name="name">Đơn đã rút: của nhân viên mình phụ trách</field>
+            <field name="model_id" ref="model_hr_timeoff_assistant_withdrawal"/>
+            <field name="domain_force">[('employee_id.leave_manager_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('hr_holidays.group_hr_holidays_responsible'))]"/>
+            <field name="perm_create" eval="False"/>
+        </record>
+
+        <record id="rule_withdrawal_hr" model="ir.rule">
+            <field name="name">Đơn đã rút: nhân sự xem toàn bộ</field>
+            <field name="model_id" ref="model_hr_timeoff_assistant_withdrawal"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('hr_holidays.group_hr_holidays_user'))]"/>
+        </record>
+
+        <record id="rule_withdrawal_company" model="ir.rule">
+            <field name="name">Đơn đã rút: theo công ty</field>
+            <field name="model_id" ref="model_hr_timeoff_assistant_withdrawal"/>
+            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+        </record>
+
         <record id="rule_conversation_system_read" model="ir.rule">
             <field name="name">Phiên hội thoại: quản trị đọc toàn bộ</field>
             <field name="model_id" ref="model_hr_timeoff_assistant_conversation"/>

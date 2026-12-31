@@ -126,6 +126,9 @@ class _Tools:
     def available(self):
         return True
 
+    def asks_about_team(self, text):
+        return False
+
     def is_live(self, name):
         return True
 

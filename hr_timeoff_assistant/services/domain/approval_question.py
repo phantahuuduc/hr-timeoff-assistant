@@ -21,9 +21,17 @@ _OWN = re.compile(
     r"|\bduyet cho (?:toi|minh|em)\b")
 
 
+def asks_about_own_requests(text: str) -> bool:
+    return bool(_OWN.search(_plain(text)))
+
+
 def asks_waiting_requests(text: str) -> bool:
     """Hỏi đơn đang chờ duyệt mà không nói là đơn của chính mình."""
+    plain = _plain(text)
+    return bool(_REQUESTS.search(plain) and _WAITING.search(plain) and not _OWN.search(plain))
+
+
+def _plain(text: str) -> str:
     letters = unicodedata.normalize("NFD", (text or "").lower().replace("đ", "d"))
     kept = "".join(ch for ch in letters if not unicodedata.combining(ch))
-    plain = " ".join(re.findall(r"[a-z0-9]+", kept))
-    return bool(_REQUESTS.search(plain) and _WAITING.search(plain) and not _OWN.search(plain))
+    return " ".join(re.findall(r"[a-z0-9]+", kept))

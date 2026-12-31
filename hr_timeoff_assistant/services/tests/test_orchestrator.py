@@ -101,6 +101,9 @@ class TestIdentity(unittest.TestCase):
         def available(self):
             return True
 
+        def asks_about_team(self, text):
+            return False
+
         def is_live(self, name):
             return name == "get_leave_balance"
 

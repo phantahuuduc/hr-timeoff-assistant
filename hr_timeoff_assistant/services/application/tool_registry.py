@@ -57,6 +57,8 @@ class ToolContext:
     leave: LeavePort
     approvals: ApprovalPort
     drafts: DraftStore
+    # Câu đang hỏi, để công cụ lọc theo tên người ngay trong Python: tham số đi qua mô hình và vào nhật ký.
+    question: str = ""
 
 
 class ToolError(Exception):

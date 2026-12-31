@@ -52,6 +52,9 @@ class _FailingTools:
     def available(self):
         return True
 
+    def asks_about_team(self, text):
+        return False
+
     def run(self, text, context):
         raise self.exc
 

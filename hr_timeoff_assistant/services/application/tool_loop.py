@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from dataclasses import replace
 from typing import Any
 
 from ..domain.approval_command import asks_to_decide
@@ -27,6 +28,7 @@ from ..domain.partial_day import asks_for_partial_day
 from ..domain.people_mention import People, asks_about_someone_else
 from ..domain.request_for_other import asks_for_someone_else
 from ..domain.status_claim import without_status_claims
+from ..domain.team_request_question import team_request_state
 from ..domain.tool_schema import value_problem
 from ..ports.call_log import CallLog
 from ..ports.llm import LlmClient, LlmError
@@ -37,6 +39,7 @@ from .tool_registry import ToolContext, ToolError, ToolRegistry, ToolSpec
 
 MAX_MODEL_CALLS = 2  # cộng lượt phân loại là ba (SDS 5.4.3)
 MY_REQUESTS, PENDING_APPROVALS = "get_my_leave_requests", "get_pending_approvals"
+TEAM_REQUESTS = "get_team_leave_requests"
 
 CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơn giúp tôi được không?"
 # Mô hình nói đã lập thẻ mà không gọi công cụ nào: người dùng sẽ ngồi tìm một thẻ không có (HTA-72).
@@ -137,6 +140,8 @@ class ToolLoop:
         dates = continue_dates(context.dates, normalize_dates(text, self.today), text)
         if asks_to_decide(text):
             return self._decide_in_odoo(text, dates, context)
+        if self.asks_about_team(text):
+            return self._team_requests(text, dates, context)
         declarations = self.registry.declarations(self.ctx)
         can_propose = self.registry.can_propose(self.ctx)
         date_hint = "\n\n".join(filter(None, (
@@ -209,6 +214,24 @@ class ToolLoop:
         out["answer"] = out["answer"] or self._raw_answer(data)
         return out
 
+    def asks_about_team(self, text: str) -> bool:
+        """Người duyệt hỏi đơn nào đã rút, đã duyệt, bị từ chối: biết chắc phải tra gì nên không hỏi mô hình."""
+        return (self.registry.get(TEAM_REQUESTS) is not None and self.registry.can_use(self.ctx, TEAM_REQUESTS)
+                and team_request_state(self.ctx.session.people().names_replaced(text)) is not None)
+
+    def _team_requests(self, text: str, dates: NormalizedDates, context: ChatContext) -> dict:
+        out: dict[str, Any] = {"answer": "", "pending_action": None, "tool_calls": [], "token_in": 0, "token_out": 0}
+        arguments = {"state": team_request_state(self.ctx.session.people().names_replaced(text))}
+        span = dates.span()
+        if span and not dates.carried and not dates.ambiguous:
+            arguments |= {"date_from": span[0].isoformat(), "date_to": span[1].isoformat()}
+        try:
+            call = {"name": TEAM_REQUESTS, "arguments": arguments, "call_id": ""}
+            out["answer"] = self._call_tool(call, dates, [text], out, context)["answer"]
+        except ToolError as exc:
+            out["answer"] = exc.message or ERROR_REPLIES.get(exc.code, ERROR_REPLIES["TOOL_FAILED"])
+        return out
+
     def _decide_in_odoo(self, text: str, dates: NormalizedDates, context: ChatContext) -> dict:
         """Nhờ duyệt hay từ chối đơn: không gọi mô hình. Người duyệt nhận các đơn đang chờ kèm liên kết, người khác nhận
         câu từ chối. Cả hai đều có dòng nhật ký."""
@@ -265,7 +288,7 @@ class ToolLoop:
             question = _date_question(spec, clean, dates)
             if question:
                 raise ToolError("DATES_UNCLEAR", question)
-            return self.registry.execute(self.ctx, spec, clean)
+            return self.registry.execute(replace(self.ctx, question=said[0]), spec, clean)
         except ToolError as exc:
             error_code = exc.code
             raise
