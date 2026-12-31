@@ -42,7 +42,8 @@ CLARIFY_REPLY = "Tôi chưa hiểu rõ yêu cầu. Anh/chị nói cụ thể hơ
 # Mô hình nói đã lập thẻ mà không gọi công cụ nào: người dùng sẽ ngồi tìm một thẻ không có (HTA-72).
 _CLAIMS_CARD = re.compile(
     r"(?:(?<!\w)tôi|^|[.!?:,\n])\s*(?:vừa\s+|cũng\s+)?(?:đã|vừa)\s+(?:\w+\s+)?"
-    r"(?:lập|tạo|chuẩn bị|cập nhật|đổi|sửa|gửi|hiện)\s+(?:\w+\s+){0,3}?(?:thẻ|đơn|bản nháp)(?!\w)", re.IGNORECASE)
+    r"(?:lập|tạo|chuẩn bị|cập nhật|đổi|sửa|gửi|hiện)\s+(?:\w+\s+){0,3}?(?:thẻ|đơn|bản nháp)(?!\w)"
+    r"|(?:^|[.!?\n])\s*tôi\s+hiện\s+thẻ\s+(?:để|cho)(?!\w)", re.IGNORECASE)
 # "Anh/chị xem lại đơn nghỉ... rồi bấm xác nhận nếu đúng" mà không có thẻ nào để bấm.
 _ASKS_TO_CONFIRM = re.compile(
     r"(?:(?<=[.!?:,\n])|^)\s*(?:anh/chị\s+)?(?:vui lòng\s+|hãy\s+|giúp\s+)?(?:xem lại|xem|kiểm tra lại|kiểm tra)\s"

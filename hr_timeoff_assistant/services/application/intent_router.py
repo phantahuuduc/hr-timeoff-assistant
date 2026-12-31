@@ -56,6 +56,7 @@ class IntentResult:
     confidence: float
     mixed: bool  # True: chạy nhánh công cụ rồi nhánh tri thức (REQ-INT-02)
     latency_ms: int  # thời gian gọi mô hình; HTA-12 yêu cầu dưới 2.000 ms
+    question: str = ""  # câu viết lại đủ dấu, đủ ý; rỗng khi câu gốc đã dùng được (HTA-72)
 
     @property
     def branches(self) -> tuple[str, ...]:
@@ -96,7 +97,7 @@ class IntentRouter:
         intent = raw["intent"]
         confidence = raw["confidence"]
         mixed = intent == "data_action" and confidence < MIXED_THRESHOLD
-        return IntentResult(intent, confidence, mixed, latency_ms)
+        return IntentResult(intent, confidence, mixed, latency_ms, raw.get("question", ""))
 
 
 def normalize_text(text) -> str:

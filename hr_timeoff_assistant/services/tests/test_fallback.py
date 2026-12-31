@@ -9,6 +9,7 @@ Chạy từ thư mục hr_timeoff_assistant:
 from __future__ import annotations
 
 import unittest
+from datetime import date
 
 from ..adapters.fake_llm import FakeLlmClient
 from ..application.fallback import (
@@ -42,6 +43,8 @@ TECHNICAL_WORDS = ("Error", "Traceback", "sk-", "401", "openai", "api.", "PROVID
 
 class _FailingTools:
     """Nhánh công cụ có sẵn nhưng mô hình lỗi giữa chừng."""
+
+    today = date(2026, 12, 31)
 
     def __init__(self, exc):
         self.exc = exc

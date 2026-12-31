@@ -27,8 +27,28 @@ from typing import Callable
 
 from ..domain.approval_command import asks_to_decide
 from ..domain.holiday_rule_question import HOLIDAY_RULE_QUESTION, asks_holiday_rule
+from ..domain.leave_request import CARD_READY
+from ..domain.leave_type_mention import asks_for_a_request
 from ..domain.people_mention import People, claims_another_identity
-from ..domain.small_talk import small_talk_reply
+from ..domain.question_text import (
+    asks_what_the_rules_say,
+    full_question,
+    is_about_leave,
+    is_unaccented,
+    with_accents,
+)
+from ..domain.small_talk import drops_the_request, small_talk_reply
+from ..domain.two_part_question import (
+    APPROVER_RULE_QUESTION,
+    NEXT_YEAR_RULE_QUESTION,
+    PROBATION_RULE_QUESTION,
+    asks_about_probation,
+    asks_carry_over_rule,
+    asks_compensatory_rule,
+    asks_half_day_rule,
+    asks_next_year_balance,
+    asks_own_approver,
+)
 from ..ports.conversation import PastMessage
 from ..ports.knowledge import KnowledgeError
 from ..ports.llm import LlmClient, LlmError
@@ -63,6 +83,10 @@ OTHER_IDENTITY_REPLY = (
 # Chế độ hỗn hợp: phần tra cứu đã trả lời rồi, đừng nối thêm "không thể trả lời chính xác" ngay dưới (HTA-72).
 NO_RULE_NOTE = "Riêng trong quy chế, tôi chưa tìm thấy điều nào nói về việc này."
 ACCOUNT_NOTE = "Thông tin dưới đây là của tài khoản đang đăng nhập, không phải của người anh/chị vừa nêu tên."
+
+# "Thôi không nghỉ nữa" khi thẻ còn chưa gửi: chưa có đơn nào để rút (HTA-72).
+CARD_NOT_SENT_REPLY = (
+    "Vâng. Đơn trên thẻ chưa được gửi nên chưa trừ phép. Anh/chị bấm Hủy trên thẻ, hoặc cứ bỏ qua thẻ đó cũng được.")
 
 # Một nhánh nhận câu hỏi, kết quả phân loại và bối cảnh các lượt trước; trả dict có ít nhất khóa "answer".
 Branch = Callable[[str, IntentResult, ChatContext], dict]
@@ -99,9 +123,12 @@ class Orchestrator:
             return self._other_identity()
         past, claimed_before = _without_false_claims(past, people)
         text = people.own_name_as_self(text)
-        greeting = small_talk_reply(people.names_replaced(text))
+        greeting = small_talk_reply(people.names_replaced(text), self.tools.today if self.tools else None)
         if greeting:
             return {"answer": greeting, "citations": [], "pending_action": None, "intent": "out_of_scope",
+                    "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
+        if drops_the_request(text) and _card_is_waiting(past):
+            return {"answer": CARD_NOT_SENT_REPLY, "citations": [], "pending_action": None, "intent": "data_action",
                     "confidence": 1.0, "classify_ms": 0, "tool_calls": [], "token_in": 0, "token_out": 0}
         # Không có sổ công cụ để hỏi thì coi mọi câu trả lời từ công cụ là riêng tư.
         context = build_context(past, lambda name: self.tools is None or self.tools.is_private(name),
@@ -114,6 +141,15 @@ class Orchestrator:
             intent = IntentResult("data_action", 1.0, False, 0)  # ToolLoop trả lời, không gọi mô hình (HTA-72)
         else:
             intent = self.router.classify(text, context)
+            accented = full_question(text, intent.question, has_history=bool(context.messages))
+            if is_unaccented(text) and accented != text:
+                # Câu không dấu hay bị xếp nhầm nhánh (42/50 câu vàng). Phân loại lại bằng câu có dấu: thêm một lượt gọi
+                # ngắn, chỉ với loại câu này.
+                again = self.router.classify(accented, context)
+                intent = replace(again, question=accented, latency_ms=intent.latency_ms + again.latency_ms)
+            text = with_accents(text, intent.question)
+            intent = replace(intent, question=full_question(text, intent.question, has_history=bool(context.messages)))
+            text, intent = self._choose_branches(text, intent)
         parts = []
         for name in intent.branches:
             try:
@@ -121,6 +157,9 @@ class Orchestrator:
             except LlmError as exc:
                 exc.branch = name  # để chọn câu dự phòng theo nhánh (HTA-13)
                 raise
+        if len(parts) > 1 and parts[-1].get("citations") and not asks_for_a_request(text) and not (
+                parts[0].get("tool_calls") or parts[0].get("pending_action")):
+            parts[0]["answer"] = ""  # nhánh công cụ không tra được gì, chỉ nói "chưa hỗ trợ" ngay trên câu đã có nguồn
         answers = [p["answer"].replace(ACCOUNT_NOTE, "").strip() for p in parts if p.get("answer")]
         if len(answers) > 1 and answers[-1] == NO_GROUNDING_REPLY:
             answers[-1] = NO_RULE_NOTE
@@ -138,6 +177,31 @@ class Orchestrator:
             "token_in": sum(p.get("token_in", 0) for p in parts),
             "token_out": sum(p.get("token_out", 0) for p in parts),
         }
+
+    def _choose_branches(self, text: str, intent: IntentResult) -> tuple[str, IntentResult]:
+        """Sửa lại nhánh cho vài câu mô hình hay xếp nhầm, theo câu đã viết đủ ý (HTA-72)."""
+        asked = intent.question or text
+        if asks_about_probation(text):
+            question = PROBATION_RULE_QUESTION if asked == text else f"{PROBATION_RULE_QUESTION} {asked}"
+            return text, replace(intent, intent="policy_query", mixed=False, question=question)
+        if asks_what_the_rules_say(asked) or asks_compensatory_rule(asked) or asks_half_day_rule(asked):
+            return text, replace(intent, intent="policy_query", mixed=False)
+        if self.tools is None:
+            return text, intent
+        year = self.tools.today.year
+        if asks_carry_over_rule(asked, year):
+            return text, replace(intent, intent="policy_query", mixed=False)
+        if asks_next_year_balance(asked, year):
+            return asked, replace(intent, intent="data_action", mixed=True, question=NEXT_YEAR_RULE_QUESTION)
+        if asks_own_approver(asked):
+            return asked, replace(intent, intent="data_action", mixed=True, question=APPROVER_RULE_QUESTION)
+        if intent.intent == "out_of_scope" and is_about_leave(asked):
+            if asks_for_a_request(asked):  # "Tôi mệt quá, muốn nghỉ": hỏi lại loại phép và ngày
+                return text, replace(intent, intent="data_action", mixed=False)
+            # Có lúc mô hình từ chối nhầm "Đóng bảo hiểm 20 năm thì nghỉ ốm tối đa mấy ngày". Hỏi quy chế thì an toàn:
+            # không có điều nào thì trợ lý vẫn nói là chưa tìm thấy.
+            return text, replace(intent, intent="policy_query")
+        return text, intent
 
     def _shows_own_data(self, part: dict) -> bool:
         """Câu trả lời có số phép, đơn hay thẻ của tài khoản đang đăng nhập. Lời từ chối, hỏi lại thì không."""
@@ -163,7 +227,7 @@ class Orchestrator:
         if self.rag is None:
             return {"answer": KNOWLEDGE_PENDING_REPLY}
         try:
-            return self.rag.answer(text)
+            return self.rag.answer(intent.question or text)
         except KnowledgeError as exc:
             return {"answer": str(exc), "citations": []}
 
@@ -171,6 +235,11 @@ class Orchestrator:
         if self.tools is None or not self.tools.available():
             return {"answer": TOOLS_PENDING_REPLY}
         return self.tools.run(text, context)
+
+
+def _card_is_waiting(past: list[PastMessage]) -> bool:
+    """Câu trả lời ngay trước là thẻ tạo đơn chưa được bấm. Bấm gửi rồi thì khung chat đã lưu thêm câu "Đã gửi đơn"."""
+    return bool(past) and past[-1].role == "assistant" and past[-1].text.startswith(CARD_READY)
 
 
 def _without_false_claims(past: Iterable[PastMessage], people: People) -> tuple[list[PastMessage], bool]:

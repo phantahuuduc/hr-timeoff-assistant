@@ -108,7 +108,7 @@ class TestOpenAIClassify(unittest.TestCase):
         self.assertEqual(fmt["type"], "json_schema")
         self.assertIs(fmt["strict"], True)
         self.assertEqual(fmt["schema"]["properties"]["intent"]["enum"], list(INTENT_LABELS))
-        self.assertEqual(sorted(fmt["schema"]["required"]), ["confidence", "intent"])
+        self.assertEqual(sorted(fmt["schema"]["required"]), ["confidence", "intent", "question"])
         self.assertIs(fmt["schema"]["additionalProperties"], False)
         self.assertEqual(req["instructions"], CLASSIFY_PROMPT)
         self.assertEqual(req["input"], "tôi còn mấy ngày phép")

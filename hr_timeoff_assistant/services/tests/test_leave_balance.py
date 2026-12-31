@@ -113,6 +113,22 @@ class TestGetLeaveBalanceUnit(unittest.TestCase):
         self.assertIn("Từ 01/01/2027 anh/chị có 12 ngày Phép năm", granted_later)
         self.assertNotIn("phòng Nhân sự", granted_later)
 
+    def test_next_year(self):  # HTA-72
+        annual = LeaveBalance("Phép năm", 12.0, 2.0, 0.0, 10.0)
+        carried = registry.dispatch(self._ctx(FakeLeave([annual])), "get_leave_balance", {"on_date": "2027-01-01"})
+        self.assertEqual(carried["as_of"], "2027-01-01")
+        self.assertEqual(carried["balances"][0]["remaining"], 10.0)
+        self.assertIn("chưa cấp Phép năm của năm 2027", carried["explanations"][0])
+
+        granted = FakeLeave([annual], granted=["Phép năm"])
+        self.assertNotIn("explanations",
+                         registry.dispatch(self._ctx(granted), "get_leave_balance", {"on_date": "2027-01-01"}))
+        nothing = registry.dispatch(self._ctx(FakeLeave()), "get_leave_balance", {"on_date": "2027-01-01"})
+        self.assertIn("chưa có số phép nào được cấp cho năm 2027", nothing["explanations"][0])
+        past = _RecordingLeave(self.rows)  # ngày đã qua: tra hôm nay
+        registry.dispatch(self._ctx(past), "get_leave_balance", {"on_date": "2025-01-01"})
+        self.assertEqual(past.requested_dates, [self.today])
+
     def test_other_names_of_a_leave_type(self):  # HTA-72, HTA-85
         leave = FakeLeave([LeaveBalance("Paid Time Off", 12.0, 2.0, 0.0, 10.0), self.rows[1]])
         out = registry.dispatch(self._ctx(leave), "get_leave_balance", {"leave_type_name": "phép năm"})

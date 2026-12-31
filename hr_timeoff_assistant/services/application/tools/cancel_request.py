@@ -16,6 +16,8 @@ from ..tool_registry import tool
 
 MAX_CHOICES = 10
 WITHDRAW_REPLY = "Anh/chị xem lại đơn cần rút giúp rồi bấm xác nhận nếu đúng. Rút xong thì đơn bị xóa khỏi Odoo."
+# "Thôi không nghỉ nữa" ngay sau khi hiện thẻ: thẻ chưa gửi thì chưa có đơn nào cả (HTA-72).
+UNSENT_CARD_NOTE = "Thẻ anh/chị chưa bấm xác nhận thì chưa thành đơn, bấm Hủy trên thẻ hoặc bỏ qua là được."
 LIST_LINK = "[Mở danh sách đơn của tôi](/odoo/time-off)"
 
 
@@ -64,7 +66,8 @@ def cancel_leave_request(ctx, leave_id=None, date_from=None, date_to=None):
         return _propose(approved[0], today)
     when = " trong khoảng ngày này" if start else ""
     return _error(
-        "LEAVE_NOT_FOUND", f"Anh/chị không có đơn nào đang chờ duyệt{when} nên không có gì để rút. {LIST_LINK}")
+        "LEAVE_NOT_FOUND", f"Anh/chị không có đơn nào đang chờ duyệt{when} nên không có gì để rút. "
+        f"{UNSENT_CARD_NOTE} {LIST_LINK}")
 
 
 def _propose(request, today) -> dict:

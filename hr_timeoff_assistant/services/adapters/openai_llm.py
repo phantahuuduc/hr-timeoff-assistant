@@ -213,7 +213,7 @@ def to_openai_tool(declaration: dict) -> dict:
 
 
 def classify_format(labels: Iterable[str]) -> dict:
-    """Định dạng Structured Outputs cho bước phân loại: đúng hai khóa của CLASSIFY_PROMPT.
+    """Định dạng Structured Outputs cho bước phân loại: đúng ba khóa của CLASSIFY_PROMPT.
 
     Chế độ strict đòi mọi thuộc tính nằm trong ``required`` và ``additionalProperties: false``.
     Không đặt ``minimum``/``maximum`` cho confidence; ``coerce_intent`` đã kẹp về 0–1.
@@ -227,8 +227,9 @@ def classify_format(labels: Iterable[str]) -> dict:
             "properties": {
                 "intent": {"type": "string", "enum": list(labels)},
                 "confidence": {"type": "number"},
+                "question": {"type": "string"},
             },
-            "required": ["intent", "confidence"],
+            "required": ["intent", "confidence", "question"],
             "additionalProperties": False,
         },
     }

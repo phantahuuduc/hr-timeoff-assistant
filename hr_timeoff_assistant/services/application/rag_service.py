@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Iterable
 
+from ..domain.question_text import search_text
 from ..ports.knowledge import KnowledgeHit, KnowledgeIndex
 from ..ports.llm import LlmClient
 from .embedding_service import EmbeddingService
@@ -116,7 +117,7 @@ class RagService:
 
         # DEC-18: dùng embed_query() và ngưỡng min_score của mô hình embedding (khi không truyền đè).
         embedding = self._get_embedding()
-        query_vector = embedding.embed_query(question)
+        query_vector = embedding.embed_query(search_text(question))
         min_score = embedding.min_score if self.min_score is None else self.min_score
         hits = self.index.search(query_vector, allowed_ids, k=self.k)
         valid_hits = [hit for hit in hits if hit.score >= min_score]

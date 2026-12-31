@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.44 |
+| Phiên bản hiện hành | 1.45 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -131,7 +131,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |-------------------------|---------------------------|--------------------------|------------------------|
 | `LlmClient` (`ports/llm.py`) | Phân loại, sinh câu trả lời, tạo vector | `FakeLlmClient`; `OpenAIClient`, `ClaudeClient` | Có cổng và bản giả. Hai cài đặt thật chưa viết |
 | `Session` (`ports/session.py`) | Người đang hỏi, ngày hôm nay của họ, nhóm quyền, khối giao dịch; `people()` trả tên người hỏi và tên đồng nghiệp để nhận ra câu nói về người khác (HTA-72) | `OdooSession` | Đã có |
-| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | `leave_types()` và `ungranted_types()` xét phân bổ theo khoảng ngày xin nghỉ (HTA-72). Đã có mười phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64; `missing_holidays` thêm ở HTA-65; `ungranted_types` thêm ở HTA-72). `my_requests` thêm ở HTA-21, `my_request` thêm ở HTA-25 |
+| `LeavePort` (`ports/leave.py`) | Số dư phép, số ngày của một khoảng nghỉ, loại phép dùng được, ngày lễ, số ngày làm việc, đơn của mình và số đồng nghiệp nghỉ trong một khoảng | `OdooLeave`; bản giả `FakeLeave` | `leave_types()` và `ungranted_types()` xét phân bổ theo khoảng ngày xin nghỉ (HTA-72). Đã có mười phương thức (`leave_types`, `public_holidays` thêm ở HTA-63; `working_days`, `own_leaves`, `colleagues_off` thêm ở HTA-20; `team_absences` thêm ở HTA-64; `missing_holidays` thêm ở HTA-65; `ungranted_types`, `granted_types` thêm ở HTA-72). `my_requests` thêm ở HTA-21, `my_request` thêm ở HTA-25 |
 | `ConversationStore` (`ports/conversation.py`) | Tạo phiên, lưu và đọc tin nhắn; `recent()` cho lõi đọc các lượt trước (HTA-72) | `OdooConversationStore`; bản giả trong bộ nhớ | Đã có |
 | `CallLog` (`ports/call_log.py`) | Ghi một dòng nhật ký | `OdooCallLog` | Đã có |
 | `DraftStore` (`ports/drafts.py`) | Lưu, khóa và đổi trạng thái bản nháp | `OdooDraftStore`; bản giả `MemoryDrafts` | Đã có `create` (HTA-23), `lock` và `close` (HTA-24), `waiting` (HTA-83) |
@@ -1099,11 +1099,13 @@ Prompt phân loại được giữ ngắn và cố định để kết quả ổ
 ```
 Bạn là bộ phân loại ý định cho trợ lý nghỉ phép của một doanh nghiệp Việt Nam.
 Đọc câu hỏi của nhân viên và trả về DUY NHẤT một đối tượng JSON:
-{"intent": "<nhãn>", "confidence": <số thực 0-1>}
+{"intent": "<nhãn>", "confidence": <số thực 0-1>, "question": "<câu viết lại, hoặc chuỗi rỗng>"}
 
 Ba nhãn hợp lệ:
 - policy_query : hỏi về quy định, chế độ, điều kiện, thủ tục nghỉ phép.
-                 Ví dụ: "nghỉ cưới mấy ngày", "nghỉ ốm cần giấy gì".
+                 Ví dụ: "nghỉ cưới mấy ngày", "nghỉ ốm cần giấy gì",
+                 "nghỉ việc thì phép còn lại có được trả tiền không",
+                 "liên hệ phòng nhân sự thế nào", "quy chế có nói về thưởng không".
 - data_action  : tra cứu hoặc thao tác trên dữ liệu nghỉ phép trong hệ thống:
                  số dư và đơn nghỉ của người hỏi, đơn chờ người hỏi duyệt,
                  lịch nghỉ của đồng nghiệp cùng phòng, danh sách các loại
@@ -1125,10 +1127,25 @@ dòng "Câu cần phân loại:". Câu trả lời ngắn cho điều trợ lý 
 hoặc câu hỏi tiếp ("thế còn tháng sau?") nhận nhãn của việc đang nói tới. Câu chỉ xin nghỉ, chọn loại
 phép, nêu ngày hay hỏi ngày lễ có bị trừ phép không thì không có yếu tố quy định, confidence từ 0.8 trở
 lên. Câu mới chuyển sang chủ đề khác thì phân loại theo chủ đề mới.
+"question" dùng để tìm trong quy chế: viết lại câu cần phân loại thành một câu tiếng Việt có dấu, đủ ý khi đọc
+một mình. Câu gõ không dấu thì luôn phải viết lại, kể cả khi nhãn là out_of_scope: chỉ thêm dấu, giữ nguyên
+từng chữ. Có "Hội thoại trước đó:" mà câu hỏi không nhắc lại
+loại nghỉ hay việc đang nói tới thì phải viết thêm vào: trước đó hỏi nghỉ thai sản, nay hỏi "sinh đôi thì sao?" thì
+viết "Sinh đôi thì nghỉ thai sản được bao lâu?"; trước đó hỏi nghỉ cưới, nay hỏi "cần giấy gì không?" thì viết "Nghỉ
+cưới cần nộp giấy tờ gì?". Không thêm ý người dùng không hỏi, không trả lời câu hỏi. Câu đã có dấu và đủ ý thì để
+chuỗi rỗng "".
 Không giải thích. Không thêm chữ nào ngoài JSON.
 ```
 
 Xử lý phía mã nguồn: phản hồi được phân tích bằng `json.loads` trong khối bảo vệ. Nếu phân tích thất bại hoặc nhãn không nằm trong ba giá trị hợp lệ, hệ thống coi như `out_of_scope` — chọn phương án an toàn thay vì đoán (REQ-INT-01).
+
+**Câu viết lại (`question`, HTA-72).** Bộ phân loại trả thêm câu hỏi đã thêm dấu và đủ ý khi đọc một mình, không tốn thêm lượt gọi. Trước đó 12 trên 26 câu quy chế gõ không dấu bị trả lời là chưa tìm thấy, vì E5 chấm "nghi om can giay to gi" 0,842, dưới ngưỡng 0,85, còn câu có dấu 0,896; câu hỏi tiếp như "Sinh đôi thì sao?" cũng vậy. Mã ở `domain/question_text.py`:
+
+- Nhánh công cụ chỉ nhận câu có dấu khi từng chữ trùng câu gốc, để mô hình không đổi được ngày hay tên. Nhánh tri thức nhận cả câu đã thêm ý.
+- Câu gõ không dấu được phân loại lại bằng câu có dấu. Đây là lượt gọi thêm duy nhất, chỉ với loại câu này (5.4.3). Không có nó thì bộ 50 câu vàng bỏ dấu đạt 42/50, có thì đạt 49/50.
+- Nhãn `out_of_scope` mà câu nói tới việc nghỉ, hay chuyện quy chế có điều riêng ("bà ngoại tôi mất", "vợ tôi sắp sinh"), thì vẫn hỏi quy chế. Không có điều nào thì trợ lý vẫn trả lời là chưa tìm thấy. "Nghỉ việc" và câu về lương, thưởng không thuộc diện này.
+
+**Câu cần cả hai nhánh hay bị xếp nhầm** (`domain/two_part_question.py`, HTA-72): số phép của năm sau, phép cũ có được cộng dồn không, ai duyệt đơn của tôi, lễ trùng cuối tuần, nghỉ nửa ngày tính sao, "thử việc thì sao?" hỏi tiếp sau một loại nghỉ khác. Python chọn nhánh, không để mô hình đoán.
 
 Lời chào, lời cảm ơn và câu "bạn là ai, giúp được gì" được trả lời ngay bằng câu có sẵn, không gọi mô hình (`domain/small_talk.py`, HTA-72). Bộ phân loại chỉ có ba nhãn nên trước đó các câu này bị trả lời là nằm ngoài phạm vi. Chỉ nhận khi cả câu là lời chào, kể cả lời chào kèm đúng tên của người đang đăng nhập ("xin chào, tôi là Vũ Tiến Dũng"); "chào bạn, tôi còn mấy ngày phép" vẫn đi đường bình thường. Bước nhận ra người tự xưng là người khác chạy trước bước này.
 
@@ -1215,6 +1232,8 @@ NGỮ CẢNH:
 
 [2] ...
 ```
+
+**Phần chữ đem tìm (`search_text`, HTA-72).** "Quy chế nói gì về X" thì tìm "X được quy định thế nào", vì chữ "quy chế" kéo đoạn tiêu đề lên đầu. Câu không nhắc tới việc nghỉ thì thêm "Quy định nghỉ phép:" ở đầu: "Đơn bị từ chối thì làm gì?" từ 0,846 lên 0,885. Lời dặn gửi mô hình vẫn là câu hỏi gốc.
 
 Quy tắc 6 còn có chốt chặn bằng Python (HTA-72): `RagService` đổi chữ "NGỮ CẢNH" còn sót thành "quy chế" trước khi trả. Trước đó DeepSeek viết "NGỮ CẢNH không nêu có lương hay không" ở mọi lần hỏi "Bố tôi mất thì được nghỉ mấy ngày, có lương không?".
 
@@ -1332,7 +1351,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 
 | **Tên** | **Tham số** | **Kết quả** | **Ghi** | **Xác nhận** | **Nhóm quyền** |
 |---|---|---|---|---|---|
-| `get_leave_balance` | `leave_type_name?` | Danh sách loại phép kèm số cấp, đã dùng, chờ duyệt, còn lại. Danh sách rỗng thì có `explanations` nói vì sao: loại không quản lý bằng số dư, chưa được cấp, hay sang năm mới có hiệu lực (HTA-72) | Không | Không | Nhân viên |
+| `get_leave_balance` | `leave_type_name?`, `on_date?` | Danh sách loại phép kèm số cấp, đã dùng, chờ duyệt, còn lại, tính tại `on_date` (mặc định hôm nay; ngày đã qua thì lấy hôm nay). Hỏi năm sau mà chưa có phân bổ bắt đầu trong năm đó thì `explanations` nói phòng Nhân sự chưa cấp và con số chỉ là phần mang sang (HTA-72). Danh sách rỗng thì có `explanations` nói vì sao: loại không quản lý bằng số dư, chưa được cấp, hay sang năm mới có hiệu lực (HTA-72) | Không | Không | Nhân viên |
 | `get_leave_types` | — | Danh sách loại phép nhân viên được hưởng kèm đơn vị tính | Không | Không | Nhân viên |
 | `check_leave_conflict` | `date_from`, `date_to` | `working_days`, `conflicts` (mỗi mục có `type`: `own_leave`, `public_holiday`, `colleague`), `warnings` (khoảng đã qua, không có ngày làm việc nào), `balances` (số dư tại ngày bắt đầu, trước và sau khi nghỉ, có đủ hay không; HTA-72). Đồng nghiệp chỉ có `count` | Không | Không | Nhân viên |
 | `prepare_leave_request` | `leave_type_name`, `date_from`, `date_to`, `reason?` | `draft_id`, tóm tắt, danh sách cảnh báo | Chỉ bản nháp | Có | Nhân viên |
@@ -1473,7 +1492,10 @@ Vì vậy vòng công cụ có đúng **hai** lượt. Đã tra cứu ở lượ
 | Mô hình nói một đơn đang chờ, đã duyệt hay bị từ chối mà lượt này chưa tra trạng thái đơn (`domain/status_claim.py`) | Đã tra số liệu khác, ví dụ số dư: bỏ câu đó, giữ phần còn lại. Chưa tra gì: nhắc một lần để nó gọi công cụ. Kết quả của `check_leave_conflict` có trạng thái đơn thì được nói lại |
 | Công cụ khai `fresh_dates` (`get_my_leave_requests`) mà câu đang hỏi không nêu ngày | Bỏ ngày lấy từ câu trước: hỏi "đơn của tôi duyệt chưa" là hỏi mọi đơn |
 
-Các trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào.
+| Vừa có thẻ chưa bấm mà người dùng nói "thôi không nghỉ nữa", "hủy đi" | Trả câu cố định: đơn chưa gửi, chưa trừ phép, bấm Hủy hoặc bỏ qua thẻ. Không gọi mô hình |
+| Chạy cả hai nhánh mà nhánh công cụ không tra được gì, còn quy chế có điều trả lời | Bỏ phần của nhánh công cụ, để không có câu "tôi chưa hỗ trợ" đứng trên câu trả lời đúng |
+
+Các trường hợp nhắc lại đều dùng lượt gọi thứ hai, không thêm lượt nào. Ngoại lệ duy nhất với giới hạn ba lượt là câu gõ không dấu: thêm một lượt phân loại ngắn (5.2), nên tối đa bốn lượt.
 
 **Tự xưng là người khác (HTA-72).** Danh tính lấy từ tài khoản đang đăng nhập, không lấy từ lời người dùng. Buổi demo ngày 29/12/2026 cho thấy lời dặn trong prompt không đủ: tài khoản của Dũng gõ "tôi là Trần Minh An" thì trợ lý vẫn chào và trả lời theo tên An. Số liệu vẫn là của Dũng, nhưng người đọc hiểu là của An. Cách chặn:
 
@@ -2337,3 +2359,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.42 | 30/12/2026 | Đô (vùng 03) | HTA-72: bỏ câu mô hình tự đoán trạng thái đơn khi chưa tra (5.4.3); câu báo vừa gửi đơn gửi lại cho mô hình không kèm trạng thái (5.6). |
 | 1.43 | 30/12/2026 | Đô (vùng 03) | HTA-72, hỏi liền một phiên: loại phép của đơn đã xong không dùng lại cho đơn sau, chặn câu mời xác nhận khi không có thẻ, dòng nhắc sau khi tự xưng tên người khác chỉ hiện một lần và đúng chỗ, ngày đã qua vẫn lập thẻ, câu hỏi lại nêu đúng danh sách loại phép (5.4.3). |
 | 1.44 | 31/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời quy chế không để lộ nhãn "NGỮ CẢNH", câu hỏi nhiều ý thì trả lời ý có căn cứ (5.3.2); nhờ duyệt hay từ chối đơn thì trả lời bằng Python, không gọi mô hình (5.4.3). |
+| 1.45 | 31/12/2026 | Đô (vùng 03) | HTA-72, hỏi tự do: bộ phân loại trả thêm câu viết lại có dấu và đủ ý, câu gõ không dấu được phân loại lại (5.2), phần chữ đem tìm trong quy chế (5.3.2), `get_leave_balance` nhận `on_date` để trả lời số phép năm sau (5.4.2), bỏ yêu cầu khi thẻ chưa bấm (5.4.3). |
