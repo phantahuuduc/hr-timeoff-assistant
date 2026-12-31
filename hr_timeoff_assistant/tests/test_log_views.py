@@ -59,8 +59,8 @@ class TestLogScreen(AssistantCase):
                 views = self.views(user)
                 self.assertEqual(views["list"].tag, "list")  # Odoo 19 không còn <tree>
                 columns = {node.get("name") for node in views["list"].iter("field")}
-                self.assertLessEqual({"create_date", "user_id", "operation", "success", "error_code", "duration_ms",
-                                      "conversation_label"}, columns)
+                self.assertLessEqual({"create_date", "user_id", "activity", "details", "outcome", "reason", "operation",
+                                      "error_code", "duration_ms", "conversation_label"}, columns)
                 for kind in ("list", "form"):
                     for right in ("create", "edit", "delete", "duplicate"):
                         self.assertEqual(views[kind].get(right), "false", f"{kind} {right}")
@@ -76,10 +76,11 @@ class TestLogScreen(AssistantCase):
 
     def test_filters_return_the_right_rows(self):
         expected = {
-            "tool": self.balance | self.failed,
+            "activity": self.balance | self.failed,
             "admin_read": self.admin_read,
-            "succeeded": self.balance | self.model_call | self.admin_read,
-            "failed": self.failed,
+            "done": self.balance | self.model_call | self.admin_read,
+            "not_done": self.Log,
+            "trouble": self.failed,
             "today": self.balance,
             "last_7_days": self.balance | self.failed,
         }
@@ -93,11 +94,29 @@ class TestLogScreen(AssistantCase):
 
     def test_search_by_user_and_by_tool(self):
         fields_searched = {node.get("name") for node in self.views(self.user_hr)["search"].iter("field")}
-        self.assertLessEqual({"user_id", "operation"}, fields_searched)
+        self.assertLessEqual({"user_id", "activity", "outcome"}, fields_searched)
         mine = [("id", "in", self.rows.ids)]
         log = self.as_user(self.user_hr)
         self.assertEqual(log.search(mine + [("user_id", "ilike", "hta_user_b")]), self.failed)
-        self.assertEqual(log.search(mine + [("operation", "ilike", "balance")]), self.balance)
+        self.assertEqual(log.search(mine + [("activity", "=", "get_leave_balance")]), self.balance)
+
+    def test_hr_reads_plain_words(self):
+        """Cột nhân sự nhìn thấy khi mở màn hình không có tên hàm hay mã lỗi; hai thứ đó nằm ở cột ẩn."""
+        asked = self._log(self.user_a, "tool", "prepare_leave_request", success=False, error_code="DATES_UNCLEAR")
+        sent = self._log(self.user_a, "tool", "submit_leave_request", arguments={
+            "draft_id": 3, "date_from": "2027-01-04", "date_to": "2027-01-07", "leave_id": 12})
+        shown = [node.get("name") for node in self.views(self.user_hr)["list"].iter("field")
+                 if node.get("optional") != "hide"]
+        self.assertEqual(shown, ["create_date", "user_id", "activity", "details", "outcome", "reason"])
+        self.assertEqual(
+            [(row.display_name, row.outcome, row.reason, row.details)
+             for row in (asked | sent).with_user(self.user_hr)],
+            [("Soạn đơn nghỉ để nhân viên xem lại", "asked", "Người dùng chưa nói rõ nghỉ ngày nào.", ""),
+             ("Gửi đơn nghỉ", "done", "", "Từ 04/01/2027 đến 07/01/2027, đơn số 12")])
+        read = self._log(self.admin, "admin_read", "hr.timeoff.assistant.message",
+                         arguments={"owner_id": self.user_a.id, "record_ids": [1, 2]}).with_user(self.user_hr)
+        self.assertEqual((read.display_name, read.details),
+                         ("Quản trị đọc tin nhắn của người khác", f"Của {self.user_a.name}, 2 mục"))
 
     def test_every_group_by_runs(self):
         for name, node in self.filters().items():
