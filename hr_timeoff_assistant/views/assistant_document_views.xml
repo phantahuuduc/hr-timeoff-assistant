@@ -9,7 +9,7 @@
                 <field name="name"/>
                 <field name="category"/>
                 <field name="version"/>
-                <field name="effective_date"/>
+                <field name="effective_date" options="{'numeric': True}"/>
                 <field name="usage" widget="badge"
                        decoration-success="usage == 'in_force'"
                        decoration-info="usage == 'upcoming'"
@@ -80,7 +80,7 @@
                             <field name="upload" filename="upload_name" required="not attachment_id"
                                    options="{'accepted_file_extensions': '.docx'}"/>
                             <field name="category"/>
-                            <field name="effective_date"/>
+                            <field name="effective_date" options="{'numeric': True}"/>
                             <field name="version"/>
                         </group>
                         <group string="Trợ lý">
