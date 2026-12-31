@@ -74,6 +74,8 @@ class AssistantDocument(models.Model):
         required=True,
         ondelete="restrict",
     )
+    # Không dùng người sửa cuối: tác vụ nền đọc tệp xong thì người sửa cuối là OdooBot.
+    uploaded_by = fields.Many2one(related="attachment_id.create_uid", string="Người tải lên")
     # Ô chọn tệp trên form. Tệp lưu ở ``attachment_id``; hai trường này không lưu gì.
     upload = fields.Binary(string="Tệp quy chế (DOCX)", compute="_compute_upload", readonly=False)
     upload_name = fields.Char(string="Tên tệp", compute="_compute_upload", readonly=False)

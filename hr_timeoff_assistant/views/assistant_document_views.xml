@@ -15,7 +15,7 @@
                        decoration-info="usage == 'upcoming'"
                        decoration-warning="usage == 'waiting'"
                        decoration-danger="usage == 'failed'"/>
-                <field name="write_uid" string="Người cập nhật"/>
+                <field name="uploaded_by"/>
                 <field name="indexed_at"/>
                 <field name="chunk_count" optional="hide"/>
                 <field name="active" optional="hide"/>

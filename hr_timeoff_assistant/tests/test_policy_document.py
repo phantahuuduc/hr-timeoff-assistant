@@ -325,6 +325,13 @@ class TestPolicyInForce(AssistantCase):
                     self.assertRaises(AccessError):
                 self.upload("Quy chế", user=user)
 
+    def test_the_list_names_the_uploader_not_the_background_job(self):
+        document = self.upload("Quy chế 2027", read=False)
+        robot = self.env.ref("base.user_root")
+        document.with_user(robot).write({"retry_count": 1})
+        self.assertEqual(document.write_uid, robot)
+        self.assertEqual(document.uploaded_by, self.user_hr)
+
     def test_wrong_file_is_refused_on_save(self):
         with self.assertRaises(ValidationError):
             self.Document.create({"name": "Sai", "category": "leave", "upload": base64.b64encode(b"%PDF-1.4"),
