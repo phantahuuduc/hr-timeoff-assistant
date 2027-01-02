@@ -1,0 +1,32 @@
+Kết quả kiểm thử của main lúc chốt báo cáo 16:30 ngày 29/12/2026
+Lập ngày 02/01/2027 theo góp ý của mentor: số liệu trong báo cáo thiếu commit, môi trường và tên ca bị bỏ qua.
+
+Commit: e61f436 (main, merge PR #84 lúc 16:03 ngày 29/12/2026)
+PR #81 (HTA-73) và #87 vào main lúc 17:04, sau giờ chốt, nên KHÔNG nằm trong kết quả này.
+
+1. CI trên GitHub (push vào main, lượt chạy 52487202119, xanh cả ba việc)
+   https://github.com/phantahuuduc/hr-timeoff-assistant/actions/runs/52487202119
+   Môi trường: ubuntu-latest, Python 3.12, ảnh dựng từ odoo:19.0, postgres:16, chromadb/chroma:1.5.9,
+   AI giả (AI_PROVIDER=fake), cơ sở dữ liệu mới hta_ci.
+   Dòng kết quả trong log:
+   2026-12-29 09:06:22,873 1 INFO hta_ci odoo.tests.result: 0 failed, 0 error(s) of 344 tests when loading database 'hta_ci'
+   Odoo: 344 ca, 0 failed, 0 error, 6 skipped, 338 passed
+
+2. Test thuần Python, chạy lại trên đúng commit e61f436 ngày 02/01/2027 (Windows 11)
+   services/tests: 469 ca, OK. leave_rules/tests: 26 ca, OK. Tổng 495 ca.
+
+Sáu ca Odoo bị bỏ qua và lý do (đọc từ log CI)
+   Ảnh CI không có websocket-client và Chrome nên không chạy được test giao diện:
+   - TestConfirmationCard.test_cancel
+   - TestConfirmationCard.test_confirm
+   - TestConfirmationCard.test_expired
+   - TestConfirmationCard.test_restored_after_reload
+   - TestConfirmationCard.test_withdraw
+   README.md không nằm cạnh thư mục addon trong container:
+   - TestObservabilityOps.test_ops_01_readme_for_clean_machine
+
+Giới hạn
+   - Đây là kết quả test tự động của main, không phải của máy demo. Máy demo chạy bản gộp của PR #84 cộng phần tự
+     gọi lại DeepSeek (sau này là PR #87), nên không trùng đúng một commit nào trên main.
+   - Kho dữ liệu demo được đặt lại trước buổi demo và chưa nạp ngày lễ. Bộ test lúc đó chưa có ca cho lịch thiếu
+     ngày lễ; PR #90 đã bổ sung (test_leave_is_refused_while_the_holiday_is_missing).
