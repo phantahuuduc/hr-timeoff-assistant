@@ -5,7 +5,7 @@ Tệp này là bản hướng dẫn chung cho **mọi công cụ lập trình AI
 | | |
 |---|---|
 | Chủ sở hữu | Đô — vùng 03, Architecture. Sửa tệp này phải qua PR, Đô review |
-| Phiên bản | 2.29 — 31/12/2026 (lịch sử ở mục 12) |
+| Phiên bản | 2.30 — 31/12/2026 (lịch sử ở mục 12) |
 | Tệp con | `docs/AGENTS.md`: quy tắc riêng khi sửa tài liệu trong `docs/` |
 | Claude Code | Đọc `CLAUDE.md`. Tệp đó chỉ nạp lại tệp này (`@AGENTS.md`), nên không cần chép nội dung |
 
@@ -266,11 +266,11 @@ Chạy không xanh thì chưa xong. Không được báo hoàn thành kèm câu 
 
 Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests/common.py`. Hàm này bỏ qua tuần có ngày lễ, vì đơn vào ngày lễ bị từ chối (DEC-20).
 
-**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 372 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
+**Chạy riêng một phần thay vì chạy lại từ đầu.** Mỗi lớp test trong Odoo có một nhãn riêng, nên lúc sửa một tính năng không phải chờ hết 412 ca. Thay giá trị `--test-tags` bằng một dòng dưới đây:
 
 | Muốn chạy | `--test-tags` | Số ca |
 |---|---|---|
-| Toàn bộ module | `/hr_timeoff_assistant` | 372 |
+| Toàn bộ module | `/hr_timeoff_assistant` | 412 |
 | Chỉ phần cài đặt module | `hta_install` | 1 |
 | Chỉ bốn model của trợ lý | `hta_models` | 13 |
 | Chỉ phân quyền và record rule | `hta_security` | 11 |
@@ -294,16 +294,17 @@ Test cần một ngày trong tương lai thì dùng `future_monday()` ở `tests
 | Chỉ cảnh báo nhiều người cùng phòng nghỉ | `hta_team_warning` | 17 |
 | Chỉ lọc dữ liệu gửi ra ngoài | `hta_privacy` | 8 |
 | Chỉ nhật ký không chứa định danh | `hta_log_privacy` | 5 |
-| Chỉ màn hình nhật ký | `hta_log_views` | 10 |
+| Chỉ màn hình nhật ký | `hta_log_views` | 13 |
 | Chỉ trang cài đặt | `hta_settings` | 29 |
-| Chỉ tài liệu quy chế DOCX | `hta_documents` | 6 |
+| Chỉ trợ lý theo cấu hình mới nhất của nhân sự | `hta_configuration` | 9 |
+| Chỉ tài liệu quy chế DOCX | `hta_documents` | 23 |
 | Chỉ kho tri thức (cần dịch vụ `chroma`) | `hta_knowledge` | 20 |
 | Chỉ hỏi đáp quy chế có trích dẫn và ngưỡng RAG | `hta_rag` | 6 |
 | Chỉ bộ kiểm thử vùng 04 | chưa có nhãn riêng, chọn theo lớp như dòng dưới | 31 |
 | Chỉ kiểm thử đường lỗi (khóa sai, timeout, tắt Chroma) | `hta_error_paths` | 5 |
-| Chỉ bản nháp đơn nghỉ | `hta_draft` | 7 |
+| Chỉ bản nháp đơn nghỉ | `hta_draft` | 8 |
 | Chỉ xác nhận và hủy bản nháp | `hta_confirm` | 22 |
-| Chỉ rút đơn đang chờ duyệt | `hta_withdraw` | 7 |
+| Chỉ rút đơn và dấu vết đơn đã rút | `hta_withdraw` | 17 |
 | Chỉ kiểm thử chéo tài khoản (3 người dùng) | `hta_cross_account` | 7 |
 | Một lớp cụ thể | `/hr_timeoff_assistant:TestAssistantModels` | theo lớp |
 | Đúng một ca | `/hr_timeoff_assistant:TestAssistantModels.test_draft_defaults` | 1 |
@@ -414,3 +415,4 @@ Quy tắc khi sửa tài liệu nằm ở `docs/AGENTS.md`. Ba điểm chính:
 | 2.27 | 30/12/2026 | Đô (vùng 03) | HTA-72: `hta_info_tools` thành 10 ca, tổng 370 ca (9.4). |
 | 2.28 | 30/12/2026 | Đô (vùng 03) | HTA-65: `hta_vn_holidays` thành 20 ca, tổng 371 ca (9.4). |
 | 2.29 | 31/12/2026 | Đức (vùng 01) | Hiếu nghỉ, Đức kiêm vùng 04 (8, 10). HTA-72: `hta_leave_balance` thành 5 ca, tổng 372 ca (9.4). |
+| 2.30 | 31/12/2026 | Đô (vùng 03) | Sau demo cho mentor (HTA-14, 25, 53, 65, 72): nhãn `hta_configuration` (9 ca); `hta_documents` 23, `hta_withdraw` 17, `hta_log_views` 13, `hta_draft` 8 ca, tổng 412 ca (9.4). |

@@ -9,7 +9,7 @@ title: "ĐẶC TẢ THIẾT KẾ PHẦN MỀM (SDS)"
 | **Thuộc tính tài liệu** | **Giá trị** |
 |---|---|
 | Mã tài liệu | SDLC-SDS-HI5-TIMEOFF-2026-V1.1 |
-| Phiên bản hiện hành | 1.46 |
+| Phiên bản hiện hành | 1.47 |
 | Ngày ban hành | 10/12/2026 |
 | Tài liệu nguồn | SDLC-SRS-HI5-TIMEOFF-2026-V1.1; Odoo Technical Research 1.0; AI & Chatbot Research 1.0; Decision Log |
 | Vai trò trong bộ tài liệu D3 | Gộp **Solution Architecture** (chương 2, 3, 8, 10) và **AI Integration Design** (chương 5, 7, 9) |
@@ -61,7 +61,7 @@ Mỗi mục thiết kế đều tham chiếu ngược về mã yêu cầu trong 
 
 ## **1.2. Bảy nguyên tắc thiết kế**
 
-**Nguyên tắc 1 — Odoo là nguồn sự thật duy nhất.** Mọi dữ liệu nghiệp vụ nghỉ phép nằm trong các bảng chuẩn của `hr_holidays`. Module không tạo bảng song song lưu số dư phép hay bản sao đơn nghỉ. Hệ quả: số liệu trợ lý trả về luôn khớp với giao diện Odoo, và gỡ module không làm mất dữ liệu (BR-06, NFR-18).
+**Nguyên tắc 1 — Odoo là nguồn sự thật duy nhất.** Mọi dữ liệu nghiệp vụ nghỉ phép nằm trong các bảng chuẩn của `hr_holidays`. Module không tạo bảng song song lưu số dư phép hay bản sao đơn nghỉ. Hệ quả: số liệu trợ lý trả về luôn khớp với giao diện Odoo, và gỡ module không làm mất dữ liệu (BR-06, NFR-18). Ngoại lệ duy nhất là dấu vết đơn đã rút (3.3.9): Odoo xóa hẳn đơn khi rút nên không còn chỗ nào để đọc lại; bảng này chỉ để tra cứu, không dùng để tính số dư.
 
 **Nguyên tắc 2 — AI đề xuất, con người quyết định.** Lớp AI chỉ được phép đọc dữ liệu và lập bản nháp. Mọi lệnh ghi vào `hr.leave` chỉ đi qua hai endpoint: `chat/confirm` (tạo đơn từ bản nháp) và `chat/withdraw` (rút đơn chờ duyệt). Cả hai chỉ chạy khi người dùng bấm nút trên thẻ xác nhận; mô hình không có công cụ nào gọi được chúng. Không tồn tại đường dẫn mã nào cho phép mô hình ngôn ngữ trực tiếp tạo hay duyệt đơn (BR-01, BR-02).
 
@@ -119,7 +119,7 @@ Nút trên form  ─► │ │ │ domain/       │ │ │ ─► OpenAI, Cla
 |------------------------|----------------------------------|--------------------|------------------------|
 | `services/domain/` | Luật nghiệp vụ, Python thuần: phép năm, ngày lễ, kiểm tra khoảng ngày, chuẩn hóa ngày, kiểm tra tham số công cụ | Chỉ `domain` | `odoo`, `env`, gọi mạng |
 | `services/ports/` | Lớp trừu tượng: lõi cần gì từ bên ngoài | `domain` | Biết bên ngoài làm bằng công nghệ nào |
-| `services/application/` | Các bước xử lý: `ChatService`, `Orchestrator`, `ToolLoop`, 11 công cụ | `ports`, `domain` | `odoo`, `env`, `adapters` |
+| `services/application/` | Các bước xử lý: `ChatService`, `Orchestrator`, `ToolLoop`, 12 công cụ | `ports`, `domain` | `odoo`, `env`, `adapters` |
 | `services/adapters/` | Cài đặt cổng bằng Odoo, OpenAI, Claude, ChromaDB và bản giả | `ports`, `domain` | Gọi ngược `application` |
 | `services/bootstrap.py` | Nơi duy nhất lắp cổng với cài đặt | Tất cả | Chứa luật nghiệp vụ |
 
@@ -195,7 +195,7 @@ Hướng dẫn từng bước cho thành viên: `docs/design/Huong_Dan_Hexagonal
 | `KnowledgeIndex` | `services/ports/knowledge.py`; cài đặt ở `adapters/chroma_index.py` | Nạp, truy vấn, xóa đoạn theo `document_id` | Không biết gì về Odoo model |
 | `ToolRegistry` | `services/application/tool_registry.py` | Đăng ký công cụ bằng decorator, sinh khai báo JSON Schema, kiểm tra tham số, thực thi | Không gọi mô hình |
 | `ToolLoop` | `services/application/tool_loop.py` | Chạy vòng Function Calling của nhánh công cụ (mục 5.4.3): gọi mô hình, đối chiếu ngày, gọi `ToolRegistry`, ghi nhật ký | Không dùng ORM |
-| 11 công cụ nghiệp vụ | `services/application/tools/*.py` | Mỗi tệp một nhóm công cụ, hỏi dữ liệu qua `ctx.leave`, trả dict tối giản | Không nhận `env`, không ghi `hr.leave` trực tiếp |
+| 12 công cụ nghiệp vụ | `services/application/tools/*.py` | Mỗi tệp một nhóm công cụ, hỏi dữ liệu qua `ctx.leave`, trả dict tối giản | Không nhận `env`, không ghi `hr.leave` trực tiếp |
 | `OdooLeave` | `services/adapters/odoo_leave.py` | Mọi câu lệnh ORM trên dữ liệu nghỉ phép, chạy bằng quyền người hỏi | Không `sudo()`, không tự cộng trừ ngày |
 | `LlmClient` | `services/ports/llm.py`; cài đặt ở `adapters/` | Giao diện trừu tượng `generate()`, `classify()`, `embed()` | Không chứa logic nghiệp vụ |
 | `PromptBuilder` | `services/application/prompt_builder.py` | Dựng prompt hệ thống, chèn ngữ cảnh, lọc trường nhạy cảm trước khi gửi ra ngoài | Không gọi mạng |
@@ -325,7 +325,7 @@ Ba lần kiểm tra ở bước [4] là ba lớp bảo vệ độc lập: lớp 
 ## **2.5. Luồng lập chỉ mục tài liệu**
 
 ```
-HR tải tệp lên và bấm "Lập chỉ mục"
+HR tải tệp lên và lưu ──► tác vụ nền đọc ngay (hoặc HR bấm "Áp dụng ngay" để khỏi chờ)
         │
         ▼
 [1] document.state = 'processing'
@@ -352,9 +352,10 @@ HR tải tệp lên và bấm "Lập chỉ mục"
 [7] Xóa đoạn cũ của tài liệu này, KnowledgeIndex.upsert() theo lô 20
         │
         ▼
-[8] Nếu cùng category đã có bản active:
+[8] Nếu bản này đã tới ngày hiệu lực và mới hơn bản đang dùng cùng category:
     ├─ bản cũ: active = False
     └─ KnowledgeIndex.delete_by_document(bản cũ)
+    Chưa tới ngày hiệu lực thì để chờ, bản cũ vẫn dùng; tới ngày, tác vụ nền làm bước này
         │
         ▼
 [9] document.state = 'indexed', ghi chunk_count và indexed_at
@@ -373,6 +374,20 @@ Quyết định quan trọng ở bước [7]: hệ thống **xóa sạch rồi n
 **Lập chỉ mục lại bị lỗi thì không mất tài liệu đang dùng.** Có đủ vector mới rồi hệ thống mới xóa đoạn cũ. Vì vậy tệp mới bị hỏng, OpenAI quá tải hay thiếu khóa đều không làm trợ lý mất quy chế: đoạn cũ còn nguyên, form hiện cảnh báo kèm lý do. Khi kho đã bị đụng tới (bước 7) mà lỗi thì tài liệu phải thành `failed`, vì không chắc kho còn đủ đoạn.
 
 **ChromaDB nằm ngoài giao dịch của Odoo.** Odoo hoàn tác thì vector đã nạp không tự mất, nên kho có thể còn sót đoạn của tài liệu đã xóa, đã lưu trữ hoặc nạp dở. Vì vậy lúc tìm kiếm, `KnowledgeIndex.search` bắt buộc nhận danh sách `document_id` do Odoo đưa (`get_retrievable_documents()`: còn hiệu lực và đã `indexed`). Đoạn sót không bao giờ tới được câu trả lời, kể cả khi việc dọn bị lỗi (REQ-DOC-03).
+**Bản nào được áp dụng (HTA-14, DEC-21).** Mỗi danh mục luôn có đúng một bản đang áp dụng. Luật nằm ở `services/domain/policy_versions.py`:
+
+| **HR tải lên** | **Trợ lý làm gì** |
+|---|---|
+| Bản có ngày hiệu lực là hôm nay hoặc đã qua, mới hơn bản đang dùng | Đọc xong là áp dụng ngay, cất bản cũ và gỡ nội dung cũ khỏi kho |
+| Bản có ngày hiệu lực ở tương lai | Đọc sẵn rồi chờ. Nhân viên vẫn được trả lời theo bản hiện tại, kèm câu báo từ ngày nào có quy định mới. Tới ngày thì tự chuyển |
+| Bản có ngày hiệu lực cũ hơn bản đang dùng | Không thay bản đang dùng, form nói rõ lý do |
+| Thay tệp của bản đang dùng | Ngừng trả lời theo nội dung cũ ngay lúc lưu, đọc tệp mới |
+| Tệp lỗi | Thử lại tối đa 3 lần. Bản đang dùng không bị ảnh hưởng |
+
+Khi lưu, form báo trước điều sắp xảy ra bằng một câu (`usage_note`). Tác vụ nền `cron_read_documents` được gọi ngay sau khi lưu và chạy lại mỗi 30 phút.
+
+**Không nhầm sang quy chế cũ.** Câu trả lời cũ trong cùng phiên dựa trên tài liệu không còn áp dụng được đánh dấu trước khi gửi lại cho mô hình, và lời dặn RAG yêu cầu chỉ theo đoạn vừa truy hồi. Hỏi "đang áp dụng quy chế nào", "có quy chế mới chưa" thì Python trả lời, không gọi mô hình. Hỏi quy chế mới khác bản cũ ở đâu thì trợ lý nói rõ là không so sánh được, vì nội dung bản cũ đã gỡ.
+
 # **CHƯƠNG 3: THIẾT KẾ MODULE ODOO**
 
 ## **3.1. Tệp khai báo module**
@@ -647,13 +662,21 @@ class AssistantDocument(models.Model):
     effective_date = fields.Date(string="Ngày hiệu lực", required=True)
     attachment_id = fields.Many2one("ir.attachment", string="Tệp đính kèm",
                                     required=True, ondelete="restrict")
+    # ô chọn tệp trên form, không lưu; tệp vào attachment_id
+    upload = fields.Binary(compute="_compute_upload", readonly=False)
+    upload_name = fields.Char(compute="_compute_upload", readonly=False)
+    # người tải tệp đang dùng; write_uid thì thành OdooBot sau khi tác vụ nền đọc
+    uploaded_by = fields.Many2one(related="attachment_id.create_uid")
     file_type = fields.Selection([("pdf", "PDF"), ("docx", "DOCX")],
                                  compute="_compute_file_type", store=True)
-    state = fields.Selection([("draft", "Chờ xử lý"),
-                              ("processing", "Đang xử lý"),
-                              ("indexed", "Đã lập chỉ mục"),
-                              ("failed", "Lỗi")],
+    state = fields.Selection([("draft", "Chờ trợ lý đọc"),
+                              ("processing", "Trợ lý đang đọc"),
+                              ("indexed", "Trợ lý đã đọc"),
+                              ("failed", "Trợ lý chưa đọc được")],
                              default="draft", index=True)
+    # đang áp dụng, chờ tới ngày hiệu lực, chờ đọc, chưa đọc được, bản cũ (2.5)
+    usage = fields.Selection([...], compute="_compute_usage")
+    usage_note = fields.Text(compute="_compute_usage")
     active = fields.Boolean(default=True, index=True)
     chunk_ids = fields.One2many("hr.timeoff.assistant.chunk", "document_id")
     chunk_count = fields.Integer(compute="_compute_chunk_count", store=True)
@@ -729,6 +752,11 @@ class AssistantLog(models.Model):
     duration_ms = fields.Integer(string="Thời lượng (ms)")
     token_in = fields.Integer()
     token_out = fields.Integer()
+    # Lời cho người làm nhân sự (6.5). Tính từ operation, success, error_code.
+    activity = fields.Selection(ACTIVITIES, compute="_compute_labels", store=True)
+    outcome = fields.Selection(OUTCOMES, compute="_compute_labels", store=True)
+    reason = fields.Char(compute="_compute_explanation")
+    details = fields.Char(compute="_compute_explanation")
 ```
 
 ### **3.3.6. Model kế thừa**
@@ -753,7 +781,7 @@ class HrLeaveType(models.Model):
              "Trợ lý cảnh báo khi đơn không đáp ứng, nhưng không chặn.")
 ```
 
-Việc mở rộng bằng cách **thêm trường** thay vì **ghi đè phương thức** là quyết định có chủ đích. Module không override `create`, `write`, `action_approve`, `_action_validate` hay `_get_durations` của `hr_holidays`; tên trường không dùng tiền tố `x_` vì tiền tố này dành cho trường tạo thủ công (DEC-11); nhờ đó nâng cấp Odoo lên phiên bản vá lỗi không làm hỏng module, và gỡ module không làm thay đổi hành vi nghiệp vụ gốc (NFR-18). Phương thức duy nhất được nối thêm là `activity_update()`, xem 3.3.8.
+Việc mở rộng bằng cách **thêm trường** thay vì **ghi đè phương thức** là quyết định có chủ đích. Module không override `create`, `write`, `action_approve`, `_action_validate` hay `_get_durations` của `hr_holidays`; tên trường không dùng tiền tố `x_` vì tiền tố này dành cho trường tạo thủ công (DEC-11); nhờ đó nâng cấp Odoo lên phiên bản vá lỗi không làm hỏng module, và gỡ module không làm thay đổi hành vi nghiệp vụ gốc (NFR-18). Hai chỗ được nối thêm là `activity_update()` (3.3.8) và một hàm `@api.ondelete` ghi lại đơn sắp bị xóa (3.3.9).
 
 ### **3.3.7. Phân loại nguồn tạo đơn và chống trùng dữ liệu**
 
@@ -821,6 +849,29 @@ Lớp 3 là lớp cuối và là lớp duy nhất đứng vững trước tình 
 - Sửa ngày của đơn đã gửi thì nhãn đổi theo, nhưng không gửi thêm thông báo.
 - Đơn nhập từ tệp (`import_file`) và đơn Odoo tạo hàng loạt (`leave_fast_create`) không báo quản lý, vì Odoo không gọi `activity_update()`; nhãn vẫn hiện.
 - Quản lý nhận thông báo qua email hay trong Odoo là theo lựa chọn **Notification** của từng tài khoản. Mặc định của Odoo là email.
+
+### **3.3.9. `hr.timeoff.assistant.withdrawal` — Dấu vết đơn đã rút (HTA-25, DEC-22)**
+
+Odoo rút đơn chờ duyệt bằng cách xóa hẳn bản ghi `hr.leave`, nên hỏi "có đơn nào đã rút chưa" thì không còn gì để đọc. Trước khi đơn bị xóa, hàm `_keep_withdrawal_trace` (`@api.ondelete` trên `hr.leave`) chép lại nhân viên, loại phép, khoảng ngày, số ngày, người rút và lúc rút. Hàm chạy cho mọi cách rút: bấm trên thẻ của trợ lý hay xóa trên giao diện Odoo.
+
+- Chỉ ghi đơn `confirm`, `validate1`, `validate`. Đơn đã bị từ chối hay đã hủy thì Odoo vẫn còn bản ghi khi cần.
+- Không chép lý do nghỉ (BR-08).
+- Không ai sửa hay xóa được. Dấu vết ghi bằng quyền của người rút nên model có quyền tạo, và record rule giới hạn đúng những người họ được xem đơn. Record rule giống `hr.leave`: nhân viên thấy đơn của mình, quản lý thấy đơn của người mình phụ trách, cán bộ nhân sự thấy toàn công ty.
+- Nhân sự xem ở menu **Ngày nghỉ → Trợ lý nghỉ phép → Đơn đã rút** (`/odoo/time-off-withdrawn`).
+- Đơn rút trước khi nâng cấp lên bản này thì không khôi phục được.
+
+### **3.3.10. Trợ lý theo cấu hình mới nhất (HTA-65, DEC-23)**
+
+Trợ lý không giữ bản sao cấu hình. Mỗi câu hỏi đọc lại từ Odoo, nên sửa xong là câu hỏi kế tiếp đã theo cấu hình mới:
+
+| **Cấu hình** | **Đọc từ đâu** | **Tác dụng** |
+|---|---|---|
+| Loại ngày nghỉ, số ngày báo trước | `hr.leave.type` | Danh sách loại phép, cảnh báo trên thẻ |
+| Phân bổ, kế hoạch tích lũy | `get_allocation_data()` | Số phép còn lại tại ngày nghỉ |
+| Ngày lễ | `resource.calendar.leaves` | Số ngày bị trừ, câu trả lời về ngày lễ |
+| Ngày bắt buộc đi làm | `has_mandatory_day` của `hr.leave` trên bản ghi ảo | Không lập thẻ, nêu tên ngày đó (`MANDATORY_DAY`). Nhân sự thì Odoo vẫn nhận đơn nên trợ lý cũng lập thẻ |
+
+Bảng ngày lễ Việt Nam có sẵn trong module (DEC-20) dùng để nạp lịch và nhận ra lịch còn thiếu ngày lễ. Nếu luật đổi mà module chưa cập nhật, quản trị tắt **Dùng bảng ngày lễ Việt Nam có sẵn** trong Settings (`hr_timeoff_assistant.vn_holiday_table`): từ đó chỉ lịch do nhân sự nhập là căn cứ, không tự nạp và không chặn đơn vì thiếu ngày lễ.
 
 # **CHƯƠNG 4: THIẾT KẾ CƠ SỞ DỮ LIỆU**
 
@@ -896,12 +947,12 @@ Chỉ mục: `conversation_id`, `intent`, `create_date`.
 |---|---|---|---|---|
 | `name` | VARCHAR | NOT NULL | — | Tiêu đề tài liệu hiển thị cho HR và trong khối trích dẫn. |
 | `category` | VARCHAR | NOT NULL | — | `general`, `leave`, `benefit` hoặc `rule`; dùng để lọc khi truy hồi và để xác định bản nào thay thế bản nào. |
-| `version` | VARCHAR | — | `1.0` | Phiên bản tài liệu do HR đặt. |
-| `effective_date` | DATE | NOT NULL | — | Ngày hiệu lực; hiển thị kèm trích dẫn để người đọc biết quy định thuộc thời kỳ nào. |
+| `version` | VARCHAR | — | `1.0` | Phiên bản tài liệu; form đề xuất số kế tiếp khi danh mục đã có bản đang dùng. |
+| `effective_date` | DATE | NOT NULL | hôm nay | Ngày hiệu lực; quyết định bản nào đang áp dụng (2.5), hiển thị kèm trích dẫn để người đọc biết quy định thuộc thời kỳ nào. |
 | `attachment_id` | INTEGER | NOT NULL, FK → `ir_attachment(id)` ON DELETE RESTRICT | — | Tệp gốc. RESTRICT để không ai xóa nhầm tệp khi tài liệu còn hiệu lực. |
 | `file_type` | VARCHAR | — | tính từ tệp | `pdf` hoặc `docx`. |
 | `state` | VARCHAR | NOT NULL | `draft` | `draft`, `processing`, `indexed`, `failed`. |
-| `active` | BOOLEAN | NOT NULL | TRUE | Cờ lưu trữ chuẩn của Odoo; bản cũ chuyển FALSE khi có bản mới cùng danh mục. |
+| `active` | BOOLEAN | NOT NULL | TRUE | Cờ lưu trữ chuẩn của Odoo; bản cũ chuyển FALSE khi bản mới cùng danh mục tới ngày hiệu lực. |
 | `chunk_count` | INTEGER | — | 0 | Số đoạn đã tách, giúp HR nhận ra tài liệu tách lỗi (số quá nhỏ). |
 | `indexed_at` | TIMESTAMP | — | — | Thời điểm hoàn tất lập chỉ mục. |
 | `error_message` | TEXT | — | — | Thông điệp lỗi đã diễn giải, hiển thị cho HR. |
@@ -957,10 +1008,13 @@ Chỉ mục: `user_id`, `state`, `expires_at`.
 | `error_code` | VARCHAR | — | — | Mã lỗi nội bộ, tra cứu tại Phụ lục B. |
 | `duration_ms` | INTEGER | — | 0 | Thời lượng thực thi. |
 | `token_in` / `token_out` | INTEGER | — | 0 | Token tiêu thụ, phục vụ báo cáo chi phí. |
+| `activity`, `outcome` | VARCHAR | — | tính từ các cột trên | Việc trợ lý làm và kết quả, viết cho người làm nhân sự; chỉ nhận giá trị trong danh sách cố định (6.5). |
 
 Chỉ mục: `user_id`, `kind`, `operation`, `success`, `create_date`.
 
 ## **4.8. Bảng phụ trợ**
+
+**`hr_timeoff_assistant_withdrawal`** — dấu vết đơn đã rút (3.3.9): `employee_id` (FK, NOT NULL), `holiday_status_id` (FK, NOT NULL), `company_id`, `leave_ref` (số đơn cũ), `request_date_from`, `request_date_to` (DATE, NOT NULL), `number_of_days`, `was_approved`, `user_id` (người rút, NOT NULL), `create_date` (lúc rút). Không có cột lý do.
 
 **`hr_timeoff_assistant_feedback`** — đánh giá câu trả lời: `message_id` (FK, NOT NULL), `user_id` (FK, NOT NULL), `rating` (`good` | `bad`, NOT NULL), `comment` (TEXT). Ràng buộc `UNIQUE(message_id, user_id)` để một người chỉ đánh giá một lần cho mỗi câu trả lời.
 
@@ -1345,15 +1399,15 @@ class OdooLeave(LeavePort):
 
 Bản 1.0 của hàm này tự cộng trừ `number_of_days` và đếm **số đơn** thay vì số ngày; bản 1.1 gọi thẳng `get_allocation_data` — đã chạy thử bằng quyền nhân viên, trả `max_leaves = 5.0` rồi `virtual_remaining_leaves = 3.0` sau khi đơn 2 ngày được duyệt (POC-01, POC-07c).
 
-Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ chỉ gọi cổng, còn `env` nằm trong adapter và luôn là của người đang đăng nhập, không `sudo()`; công cụ không nhận tham số định danh nhân viên khác nên không có cách nào hỏi hộ người khác; và kết quả trả về là dict tối giản, không chứa họ tên hay mã nhân viên, phù hợp NFR-10.
+Ba điểm trong mẫu trên là khuôn mẫu cho cả 12 công cụ: công cụ chỉ gọi cổng, còn `env` nằm trong adapter và luôn là của người đang đăng nhập, không `sudo()`; công cụ không nhận tham số định danh nhân viên khác nên không có cách nào hỏi hộ người khác; và kết quả trả về là dict tối giản, không chứa họ tên hay mã nhân viên, phù hợp NFR-10.
 
-### **5.4.2. Bảng đặc tả 11 công cụ**
+### **5.4.2. Bảng đặc tả 12 công cụ**
 
 | **Tên** | **Tham số** | **Kết quả** | **Ghi** | **Xác nhận** | **Nhóm quyền** |
 |---|---|---|---|---|---|
 | `get_leave_balance` | `leave_type_name?`, `on_date?` | Danh sách loại phép kèm số cấp, đã dùng, chờ duyệt, còn lại, tính tại `on_date` (mặc định hôm nay; ngày đã qua thì lấy hôm nay). Hỏi năm sau mà chưa có phân bổ bắt đầu trong năm đó thì `explanations` nói phòng Nhân sự chưa cấp và con số chỉ là phần mang sang (HTA-72). Danh sách rỗng thì có `explanations` nói vì sao: loại không quản lý bằng số dư, chưa được cấp, hay sang năm mới có hiệu lực (HTA-72) | Không | Không | Nhân viên |
 | `get_leave_types` | — | Danh sách loại phép nhân viên được hưởng kèm đơn vị tính | Không | Không | Nhân viên |
-| `check_leave_conflict` | `date_from`, `date_to` | `working_days`, `conflicts` (mỗi mục có `type`: `own_leave`, `public_holiday`, `colleague`), `warnings` (khoảng đã qua, không có ngày làm việc nào), `balances` (số dư tại ngày bắt đầu, trước và sau khi nghỉ, có đủ hay không; HTA-72). Đồng nghiệp chỉ có `count` | Không | Không | Nhân viên |
+| `check_leave_conflict` | `date_from`, `date_to` | `working_days`, `conflicts` (mỗi mục có `type`: `own_leave`, `public_holiday`, `mandatory_day`, `colleague`), `warnings` (khoảng đã qua, không có ngày làm việc nào), `balances` (số dư tại ngày bắt đầu, trước và sau khi nghỉ, có đủ hay không; HTA-72). Đồng nghiệp chỉ có `count` | Không | Không | Nhân viên |
 | `prepare_leave_request` | `leave_type_name`, `date_from`, `date_to`, `reason?` | `draft_id`, tóm tắt, danh sách cảnh báo | Chỉ bản nháp | Có | Nhân viên |
 | `submit_leave_request` | `draft_id` | `leave_id`, số hiệu đơn, liên kết | Có | Chỉ `chat/confirm` gọi sau khi người dùng bấm; **không khai báo cho mô hình** | Nhân viên |
 | `get_my_leave_requests` | `state?`, `date_from?`, `date_to?` | Tối đa 10 đơn gần nhất kèm trạng thái tiếng Việt | Không | Không | Nhân viên |
@@ -1361,6 +1415,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 | `get_public_holidays` | `date_from`, `date_to` | Ngày lễ theo lịch công ty; `nearby_holidays` là ngày lễ và nghỉ bù trong một tuần trước sau, để "lễ 30/4 nghỉ mấy ngày" không bỏ sót 01/5; `consecutive_periods` là các đợt nghỉ liền nhau Python đã cộng sẵn (Tết 2027: 04/02–10/02, 7 ngày) vì mô hình tự cộng có lúc sai (HTA-65); `year_totals` là số ngày lễ và số ngày nghỉ bù của từng năm (2027: 13 ngày lễ, 3 ngày nghỉ bù). Khoảng hỏi đã có ngày lễ thì bỏ ngày lễ gần đó không cùng đợt, để hỏi năm 2027 không lẫn 01/01/2028 (HTA-72) | Không | Không | Nhân viên |
 | `get_team_absences` | `date_from?`, `date_to?` (mặc định 7 ngày từ hôm nay) | Họ tên và khoảng ngày của đồng nghiệp cùng phòng đang nghỉ, đọc từ `hr.leave.report.calendar` (POC-10) | Không | Không | Nhân viên |
 | `get_pending_approvals` | — | Đơn đang chờ người gọi duyệt: họ tên, loại phép, khoảng ngày, số ngày, số ngày đã chờ, liên kết mở đơn | Không | Không | Quản lý nghỉ phép |
+| `get_team_leave_requests` | `state`, `date_from?`, `date_to?` | Đơn đã rút, đã duyệt hoặc bị từ chối của những người người gọi được xem: họ tên, loại phép, khoảng ngày, số ngày, ngày xử lý | Không | Không | Quản lý nghỉ phép |
 | `summarize_leave_request` | `leave_id` | Bốn chỉ số ngữ cảnh của đơn | Không | Không | Quản lý nghỉ phép |
 
 **Quy tắc của `get_team_absences` (HTA-64):**
@@ -1378,6 +1433,13 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 - Số ngày đã chờ tính từ ngày tạo đơn, theo múi giờ người hỏi. Đơn sắp theo ngày bắt đầu nghỉ, tối đa 10 đơn, nhiều hơn thì báo còn bao nhiêu.
 - Không nêu lý do nghỉ. Người duyệt đọc lý do trên form đơn.
 - Nhờ duyệt hay từ chối giúp thì công cụ này cũng được gọi: trợ lý nói rõ không làm thay và đưa liên kết `/odoo/time-off-approval/<id>` (REQ-APPR-03, BR-01).
+
+**Quy tắc của `get_team_leave_requests` (HTA-25):**
+
+- Trả lời "có đơn nào đã rút chưa", "đơn nào đã duyệt", "An đã rút đơn chưa". Quản lý thấy đơn của người mình phụ trách, cán bộ nhân sự và quản trị thấy toàn công ty, theo record rule của Odoo.
+- Câu trả lời có họ tên nên do Python soạn (DEC-16). `domain/team_request_question.py` nhận ra câu hỏi ngay từ chữ người dùng gõ, không gọi mô hình, nên không phụ thuộc mô hình chọn đúng công cụ.
+- Nêu tên thì lọc theo người đó; nêu ngày thì lấy đơn được xử lý trong ngày đó hoặc nghỉ trong ngày đó. Tối đa 10 dòng, nhiều hơn thì báo còn bao nhiêu.
+- Nói rõ "đơn của tôi" thì trả đơn của chính họ. Nhân viên thường hỏi về người khác thì được báo là chỉ xem được đơn của mình.
 
 **Quy tắc của `cancel_leave_request` (HTA-25):**
 
@@ -1397,7 +1459,7 @@ Ba điểm trong mẫu trên là khuôn mẫu cho cả 11 công cụ: công cụ
 
 Cột **Ghi** và cột **Xác nhận** là căn cứ rà soát khi review Pull Request: bất kỳ công cụ nào có `writes_data = True` mà `requires_confirmation = False` đều là lỗi thiết kế, trừ `submit_leave_request` vốn chỉ chạy sau khi người dùng đã bấm xác nhận.
 
-**Mô hình gọi được 10 công cụ, không phải 11.** Sổ đăng ký giữ 11 mục, nhưng `submit_leave_request` có cờ `expose_to_model = False`: Orchestrator không đưa nó vào danh sách khai báo gửi mô hình, và nếu mô hình vẫn trả tên này thì Orchestrator từ chối, ghi nhật ký `TOOL_NOT_ALLOWED`. Hai thao tác ghi `hr.leave` (gửi đơn, rút đơn) luôn đi theo cùng một khuôn: **mô hình đề xuất → thẻ xác nhận → người dùng bấm → endpoint ghi dữ liệu bằng quyền người dùng**. Mô hình chỉ đi tới bước đề xuất.
+**Mô hình gọi được 11 công cụ, không phải 12.** Sổ đăng ký giữ 12 mục, nhưng `submit_leave_request` có cờ `expose_to_model = False`: Orchestrator không đưa nó vào danh sách khai báo gửi mô hình, và nếu mô hình vẫn trả tên này thì Orchestrator từ chối, ghi nhật ký `TOOL_NOT_ALLOWED`. Hai thao tác ghi `hr.leave` (gửi đơn, rút đơn) luôn đi theo cùng một khuôn: **mô hình đề xuất → thẻ xác nhận → người dùng bấm → endpoint ghi dữ liệu bằng quyền người dùng**. Mô hình chỉ đi tới bước đề xuất.
 
 **`prepare_leave_request` (HTA-23)** làm lần lượt:
 
@@ -1574,6 +1636,21 @@ Hai loại trên được kể lại thành `{role: assistant, tool_call}` và `
 - Con số đi sau "còn", "được", "đã", "mấy" là số dư hay quy định, không phải số ngày muốn nghỉ.
 - Chỉ ghép khi chắc ý. Các trường hợp khác lấy ngày của câu mới; mô hình điền khác thì trợ lý hỏi lại.
 
+**Sửa đơn vừa soạn (HTA-72).** Phép cộng trừ ngày do Python làm (`services/domain/request_edit.py`), không để mô hình tính: mô hình tính một đằng, Python đối chiếu một nẻo thì trợ lý hỏi lại mãi không ra.
+
+| **Người dùng nhắn** | **Trợ lý làm** |
+|---|---|
+| "giảm 1 ngày", "bỏ ngày 08/01", "lùi 1 tuần", "chỉ nghỉ 3 ngày thôi" | Hiện thẻ mới theo khoảng đã sửa, không gọi mô hình |
+| "tạo lại đơn vừa hủy", "làm lại đơn đó" | Lấy loại phép, ngày, lý do của bản nháp gần nhất trong phiên; mở phiên mới thì lấy bản nháp trong 24 giờ |
+| "đúng", "ừ" sau câu "Anh/chị muốn nói từ… đến…, đúng không?" | Dùng đúng khoảng vừa hỏi |
+| "đúng", "ok" ngay sau khi bấm Hủy | Nói thẻ đã hủy và hỏi có lập lại không; đáp "có" thì hiện thẻ |
+| Câu không nhắc tới ngày | Không hiện lại thẻ, trả lời như thường |
+
+- Bớt, thêm hay lùi theo ngày thì đếm ngày làm việc: bỏ thứ Bảy, Chủ nhật và ngày lễ trong lịch công ty (`holiday_check()`). Đơn 01/02 đến 05/02/2027 có hai ngày Tết, "bớt 1 ngày" ra 01/02 đến 02/02, trừ hai ngày phép.
+- Câu nêu ngày đã trôi khỏi sáu lượt gần nhất thì lấy ngày của thẻ gần nhất trong phiên.
+- Không hỏi lại hai lần cùng một câu: lần thứ hai thì chỉ cách nhắn đủ ngày bắt đầu và kết thúc.
+- Thẻ mới vẫn qua mọi bước kiểm tra của `prepare_leave_request`.
+
 **Việc còn mở.** HTA-16: nhánh tri thức nhận `context` nhưng chưa dùng; câu hỏi nối tiếp về quy chế ("còn nghỉ tang thì sao?") cần thêm bối cảnh trước khi truy hồi. Đổi ngày hay loại phép thì trợ lý lập bản nháp mới và bản cũ trong cùng phiên bị hủy (HTA-24, mục 2.4).
 
 # **CHƯƠNG 6: THIẾT KẾ GIAO DIỆN NGƯỜI DÙNG**
@@ -1694,9 +1771,11 @@ Thiết kế thẻ tuân thủ ba quy tắc: không nút nào được đặt l�
 | **Phần** | **Thiết kế** |
 |---|---|
 | Ai mở được | Cán bộ nhân sự (`hr_holidays.group_hr_holidays_user`) và quản trị hệ thống (`base.group_system`), trùng ma trận 8.1. Menu đặt cạnh Tài liệu chính sách, không đặt trong Configuration của Time Off, vì mục đó chỉ dành cho `group_hr_holidays_manager` nên cán bộ nhân sự không thấy. |
-| Danh sách | Thời điểm, người dùng, loại, tên thao tác, thành công, mã lỗi, thời lượng (ms), phiên hội thoại. Hai cột token ẩn sẵn. Dòng thất bại hiện màu đỏ. |
-| Lọc | Người dùng, công cụ, mã lỗi (ô tìm kiếm); gọi công cụ, quản trị đọc hội thoại; thành công, thất bại; hôm nay, 7 ngày qua, hoặc theo tháng, quý, năm. Mở ra là lọc sẵn "Gọi công cụ". |
-| Gom nhóm | Công cụ, trạng thái, người dùng, loại, ngày. |
+| Danh sách | Sáu cột: thời điểm, người dùng, việc, chi tiết, kết quả, giải thích. Viết bằng lời của người làm nhân sự: "Soạn đơn nghỉ để nhân viên xem lại", "Chưa làm được", "Trùng với một đơn nghỉ khác" thay cho `prepare_leave_request`, `LEAVE_OVERLAP`. Các cột kỹ thuật ẩn sẵn. Chỉ sự cố hệ thống mới tô đỏ: đơn trùng ngày không phải lỗi của trợ lý. |
+| Lời giải thích | `services/domain/log_labels.py`. Có test quét mã nguồn: công cụ hay mã lỗi mới mà chưa có câu giải thích thì test đỏ. |
+| Trang chi tiết | Ai, lúc nào, kết quả, lý do. Phần "Thông tin kỹ thuật" chỉ quản trị hệ thống thấy. |
+| Lọc | Người dùng, việc, kết quả, mã lỗi (ô tìm kiếm); việc trợ lý làm cho nhân viên, quản trị xem hội thoại; đã xong, chưa làm được hoặc không được phép, sự cố hệ thống; hôm nay, 7 ngày qua, hoặc theo tháng, quý, năm. Mở ra là lọc sẵn "Việc trợ lý làm cho nhân viên". Tên bộ lọc không được trùng tên trường, trùng thì trình duyệt báo lỗi. |
+| Gom nhóm | Việc, kết quả, người dùng, nhóm việc, ngày. |
 | Chỉ đọc | View tắt nút tạo, sửa, xóa, nhân bản. Chốt thật nằm ở ACL: không nhóm nào có quyền ghi (8.1). |
 | Phiên hội thoại | Chỉ hiện số phiên qua `conversation_label`, không dùng thẳng `conversation_id`: cán bộ nhân sự không có quyền mở phiên của người khác nên bấm Xuất dữ liệu sẽ báo lỗi quyền. |
 
@@ -1843,7 +1922,7 @@ Controller   ←  {"status":"ok","data":{"message_id":128,"answer":"Theo quy ch�
 ```
 Trình duyệt  →  POST /chat/send  {"message": "Tôi còn bao nhiêu ngày phép?"}
 Orchestrator →  IntentRouter.classify()  →  "data_action"
-             →  LlmClient.generate(kèm khai báo 10 công cụ)
+             →  LlmClient.generate(kèm khai báo 11 công cụ)
              →  mô hình chọn  {"tool":"get_leave_balance","arguments":{}}
              →  kiểm tra tham số theo JSON Schema  →  đạt
              →  ToolRegistry.execute() dưới env.user  →  get_allocation_data()
@@ -1916,6 +1995,7 @@ Hai dòng cần chú ý khi review Pull Request. Thứ nhất, **truy hồi dư�
 | `...document` | đọc | đọc | toàn quyền | toàn quyền |
 | `...chunk` | — | — | toàn quyền | toàn quyền |
 | `...log` | — | — | đọc | đọc |
+| `...withdrawal` | đọc, tạo (của mình) | đọc, tạo (người mình phụ trách) | đọc, tạo | đọc, tạo |
 | `...tool` | — | — | đọc | toàn quyền |
 
 Hai điểm đáng chú ý. Thứ nhất, nhân viên **không** có quyền trên bảng `chunk` — họ nhìn thấy trích dẫn qua dữ liệu do controller trả về chứ không truy vấn trực tiếp model, nên không thể duyệt toàn bộ kho tri thức bằng cách gọi ORM qua RPC. Cán bộ nhân sự và quản trị hệ thống có toàn quyền trên `chunk` vì nút Lập chỉ mục tạo và xóa đoạn bằng chính quyền của người bấm, không dùng `sudo()`; hai nhóm này vốn đã xóa được cả tài liệu. Thứ hai, không nhóm nào có quyền `unlink` trên bảng `log`; nhật ký chỉ bị dọn bởi tác vụ định kỳ theo chính sách lưu trữ, không ai xóa được dấu vết bằng tay.
@@ -2273,6 +2353,7 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | `INVALID_LEAVE_TYPE` | `OdooLeave.duration` | Loại phép rỗng, không tồn tại, đã lưu trữ, hoặc thuộc công ty khác với công ty của nhân viên | Đề nghị người dùng chọn lại loại phép; không lộ tên model |
 | `NO_WORKING_DAY` | `prepare_leave_request` | Khoảng ngày chỉ có ngày nghỉ hoặc ngày lễ, Odoo tính ra 0 ngày | Không lập bản nháp, nêu tên ngày lễ và nói rõ không cần xin phép. Báo trước cả `NO_ALLOCATION`: ngày lễ thì không cần được cấp phép |
 | `HOLIDAYS_NOT_LOADED` | `prepare_leave_request`, `check_leave_conflict`, `get_public_holidays` | Lịch công ty chưa có ngày lễ nằm trong khoảng được hỏi (HTA-65) | Không trả con số, chỉ cách để phòng Nhân sự nạp ngày lễ |
+| `MANDATORY_DAY` | `prepare_leave_request` | Khoảng ngày chạm ngày công ty yêu cầu đi làm (HTA-65) | Không lập bản nháp, nêu tên và ngày đó |
 | `INVALID_ARGUMENTS` | `ToolRegistry` | Tham số sai lược đồ | Thử lại một lần, rồi hỏi lại người dùng |
 | `TOOL_NOT_ALLOWED` | `ToolRegistry` | Người gọi không thuộc nhóm quyền yêu cầu | Trả thông điệp không đủ quyền |
 | `TOOL_FAILED` | `ToolRegistry` | Công cụ gặp lỗi không lường trước, hoặc trả kết quả sai hợp đồng | Hoàn tác phần công cụ đã ghi, trả câu dự phòng; chi tiết chỉ nằm trong log server |
@@ -2361,3 +2442,4 @@ Toàn bộ bộ kiểm thử dùng `FakeLlmClient` nên chạy nhanh, không t�
 | 1.44 | 31/12/2026 | Đô (vùng 03) | HTA-72: câu trả lời quy chế không để lộ nhãn "NGỮ CẢNH", câu hỏi nhiều ý thì trả lời ý có căn cứ (5.3.2); nhờ duyệt hay từ chối đơn thì trả lời bằng Python, không gọi mô hình (5.4.3). |
 | 1.45 | 31/12/2026 | Đô (vùng 03) | HTA-72, hỏi tự do: bộ phân loại trả thêm câu viết lại có dấu và đủ ý, câu gõ không dấu được phân loại lại (5.2), phần chữ đem tìm trong quy chế (5.3.2), `get_leave_balance` nhận `on_date` để trả lời số phép năm sau (5.4.2), bỏ yêu cầu khi thẻ chưa bấm (5.4.3). |
 | 1.46 | 31/12/2026 | Đức (vùng 01) | Cập nhật thành viên: Đức kiêm vùng 04. Không đổi thiết kế. |
+| 1.47 | 31/12/2026 | Đô (vùng 03) | Theo góp ý của mentor sau demo 31/12: bản quy chế nào đang áp dụng (2.5, 3.3.3, DEC-21), dấu vết đơn đã rút và `get_team_leave_requests` (3.3.9, 5.4.2, DEC-22), trợ lý theo cấu hình mới nhất và ngày bắt buộc đi làm (3.3.10, DEC-23), sửa đơn vừa soạn (5.6), nhật ký viết cho người làm nhân sự (6.5). |
